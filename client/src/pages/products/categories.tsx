@@ -260,7 +260,20 @@ export default function Categories() {
                         </div>
                       ) : (
                         <div className="h-10 w-10 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center border">
-                          <span className="text-gray-500 dark:text-gray-400 text-xs">No image</span>
+                          <svg 
+                            xmlns="http://www.w3.org/2000/svg" 
+                            className="h-6 w-6 text-gray-400" 
+                            fill="none" 
+                            viewBox="0 0 24 24" 
+                            stroke="currentColor"
+                          >
+                            <path 
+                              strokeLinecap="round" 
+                              strokeLinejoin="round" 
+                              strokeWidth={1.5} 
+                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
+                            />
+                          </svg>
                         </div>
                       )}
                     </TableCell>
@@ -372,7 +385,20 @@ export default function Categories() {
                             </div>
                           ) : (
                             <div className="flex items-center justify-center h-40 w-40 bg-gray-100 dark:bg-gray-800 rounded-md border border-dashed">
-                              <span className="text-gray-500 dark:text-gray-400 text-sm">No image uploaded</span>
+                              <svg 
+                                xmlns="http://www.w3.org/2000/svg" 
+                                className="h-12 w-12 text-gray-400" 
+                                fill="none" 
+                                viewBox="0 0 24 24" 
+                                stroke="currentColor"
+                              >
+                                <path 
+                                  strokeLinecap="round" 
+                                  strokeLinejoin="round" 
+                                  strokeWidth={1.5} 
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
+                                />
+                              </svg>
                             </div>
                           )}
                           <Button 
