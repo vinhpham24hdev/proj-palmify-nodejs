@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,7 +9,6 @@ import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
 import EditCustomer from "@/pages/customers/edit";
-import Users from "@/pages/users";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products";
 import Categories from "./pages/products/categories";
@@ -17,6 +16,7 @@ import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
 import Settings from "@/pages/settings";
+import SettingsUsers from "@/pages/settings/users";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,7 +28,9 @@ function Router() {
         <Route path="/customers/add" component={AddCustomer} />
         <Route path="/customers/:id" component={CustomerDetail} />
         <Route path="/customers/:id/edit" component={EditCustomer} />
-        <Route path="/users" component={Users} />
+        <Route path="/users">
+          {() => <Redirect to="/settings/users" />}
+        </Route>
         <Route path="/products" component={ProductListing} />
         <Route path="/products/add" component={AddProduct} />
         <Route path="/products/categories" component={Categories} />
@@ -36,6 +38,7 @@ function Router() {
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />
         <Route path="/settings" component={Settings} />
+        <Route path="/settings/users" component={SettingsUsers} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
