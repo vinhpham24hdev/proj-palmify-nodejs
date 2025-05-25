@@ -28,8 +28,8 @@ export default function CustomerDetail() {
 
   // Get customer order data (would be replaced with real API call in production)
   const getCustomerOrderData = (customerId: number) => {
-    // Use customerId as seed for deterministic random data
-    const seed = customerId;
+    // Use a valid number for seed or provide a default
+    const seed = isNaN(customerId) ? 1 : customerId;
     const random = (min: number, max: number) => {
       const x = Math.sin(seed) * 10000;
       const rand = x - Math.floor(x);
