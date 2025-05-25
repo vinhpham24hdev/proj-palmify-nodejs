@@ -6,22 +6,40 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Product } from "@/types";
 
 export default function ProductsListing() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+  const [activeTab, setActiveTab] = useState("all");
   
   // Fetch products
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
   
-  // Filter products based on search query
-  const filteredProducts = products?.filter(product => 
-    product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.sku.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter products based on search query and active tab
+  const filteredProducts = products?.filter(product => {
+    // First filter by search query
+    const matchesSearch = !searchQuery || 
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.sku.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Then filter by active tab
+    if (!matchesSearch) return false;
+    
+    switch (activeTab) {
+      case "active":
+        return product.isActive;
+      case "draft":
+        return !product.isActive;
+      case "archived":
+        return false; // We don't have an archived status yet
+      default:
+        return true; // "all" tab shows everything
+    }
+  });
   
   // Toggle product selection
   const toggleProductSelection = (productId: number) => {
@@ -49,157 +67,230 @@ export default function ProductsListing() {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-semibold">Products</h1>
+        <h1 className="text-2xl font-semibold flex items-center gap-2">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.91 8.84 8.56 2.23a1.93 1.93 0 0 0-1.81 0L3.1 4.13a1.94 1.94 0 0 0-.09 3.3l12.35 6.61c.55.3 1.22.3 1.77 0l3.65-1.9a1.94 1.94 0 0 0 .13-3.3Z"/>
+            <path d="M3.09 8.84v10.95c0 .62.36 1.16.89 1.4l3.64 1.9c.53.28 1.17.25 1.67-.1L20.91 16"/>
+            <path d="M12 10.93v10.95"/>
+          </svg>
+          Products
+        </h1>
         <div className="flex items-center gap-2">
-          <Link href="/products/add">
-            <Button>
-              <svg 
-                className="w-5 h-5 mr-1.5" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path 
-                  d="M12 5V19M5 12H19" 
-                  stroke="currentColor" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round"
-                />
+          <Button variant="outline" className="bg-white dark:bg-gray-800">
+            Export
+          </Button>
+          <Button variant="outline" className="bg-white dark:bg-gray-800">
+            Import
+          </Button>
+          <div className="relative">
+            <Button variant="outline" className="bg-white dark:bg-gray-800">
+              More actions
+              <svg className="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
+            </Button>
+          </div>
+          <Link href="/products/add">
+            <Button className="bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700">
               Add product
             </Button>
           </Link>
         </div>
       </div>
       
-      <Card>
-        <CardHeader className="px-6 py-4 border-b">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <Checkbox 
-                id="selectAll" 
-                checked={filteredProducts?.length > 0 && selectedProducts.length === filteredProducts?.length}
-                onCheckedChange={selectAllProducts}
-              />
-              <CardTitle className="text-base font-medium">
-                {selectedProducts.length > 0 
-                  ? `${selectedProducts.length} selected` 
-                  : `${filteredProducts?.length || 0} products`}
-              </CardTitle>
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Input 
-                placeholder="Search products" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="max-w-sm"
-              />
+      <Card className="shadow-sm border-gray-200 dark:border-gray-700">
+        <CardHeader className="px-6 py-0 border-b">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="bg-transparent border-b-0">
+                <TabsTrigger 
+                  value="all" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-gray-900 data-[state=active]:shadow-none rounded-none py-3 px-4 data-[state=active]:font-medium data-[state=active]:bg-transparent dark:data-[state=active]:border-gray-100"
+                >
+                  All
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="active" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-gray-900 data-[state=active]:shadow-none rounded-none py-3 px-4 data-[state=active]:font-medium data-[state=active]:bg-transparent dark:data-[state=active]:border-gray-100"
+                >
+                  Active
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="draft" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-gray-900 data-[state=active]:shadow-none rounded-none py-3 px-4 data-[state=active]:font-medium data-[state=active]:bg-transparent dark:data-[state=active]:border-gray-100"
+                >
+                  Draft
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="archived" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-gray-900 data-[state=active]:shadow-none rounded-none py-3 px-4 data-[state=active]:font-medium data-[state=active]:bg-transparent dark:data-[state=active]:border-gray-100"
+                >
+                  Archived
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <div className="flex items-center gap-2 pb-2">
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-4 w-4">
+                  <path d="M5.5 3C4.67157 3 4 3.67157 4 4.5C4 5.32843 4.67157 6 5.5 6C6.32843 6 7 5.32843 7 4.5C7 3.67157 6.32843 3 5.5 3ZM3 5C3.01671 5 3.03323 4.99918 3.04952 4.99758C3.28022 6.1399 4.28967 7 5.5 7C6.71033 7 7.71978 6.1399 7.95048 4.99758C7.96677 4.99918 7.98329 5 8 5H13.5C13.7761 5 14 4.77614 14 4.5C14 4.22386 13.7761 4 13.5 4H8C7.98329 4 7.96677 4.00082 7.95048 4.00242C7.71978 2.86009 6.71033 2 5.5 2C4.28967 2 3.28022 2.86009 3.04952 4.00242C3.03323 4.00082 3.01671 4 3 4H1.5C1.22386 4 1 4.22386 1 4.5C1 4.77614 1.22386 5 1.5 5H3ZM11.9505 10.9976C11.7198 12.1399 10.7103 13 9.5 13C8.28967 13 7.28022 12.1399 7.04952 10.9976C7.03323 10.9992 7.01671 11 7 11H1.5C1.22386 11 1 10.7761 1 10.5C1 10.2239 1.22386 10 1.5 10H7C7.01671 10 7.03323 10.0008 7.04952 10.0024C7.28022 8.8601 8.28967 8 9.5 8C10.7103 8 11.7198 8.8601 11.9505 10.0024C11.9668 10.0008 11.9833 10 12 10H13.5C13.7761 10 14 10.2239 14 10.5C14 10.7761 13.7761 11 13.5 11H12C11.9833 11 11.9668 10.9992 11.9505 10.9976ZM8 10.5C8 9.67157 8.67157 9 9.5 9C10.3284 9 11 9.67157 11 10.5C11 11.3284 10.3284 12 9.5 12C8.67157 12 8 11.3284 8 10.5Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path>
+                </svg>
+              </Button>
+              <div className="relative">
+                <svg className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <Input 
+                  placeholder="Search products" 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 h-9 md:w-[180px] lg:w-[240px] rounded-md bg-white dark:bg-gray-800"
+                />
+              </div>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="py-6 px-4">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="flex items-center p-4 border-b border-gray-200 dark:border-gray-700 last:border-0">
-                  <div className="flex-1 flex items-center gap-4">
-                    <Checkbox disabled />
-                    <Skeleton className="h-10 w-10 rounded-md" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-48" />
-                      <Skeleton className="h-3 w-24" />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-4 w-16" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredProducts && filteredProducts.length > 0 ? (
-            <div className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredProducts.map((product) => (
-                <div key={product.id} className="flex items-center p-4 hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <div className="flex-1 flex items-center gap-4">
-                    <Checkbox 
-                      checked={selectedProducts.includes(product.id)}
-                      onCheckedChange={() => toggleProductSelection(product.id)}
-                    />
-                    <div className="h-10 w-10 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center overflow-hidden">
-                      {product.imageUrl ? (
-                        <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+                <th className="px-4 py-3 text-left">
+                  <Checkbox 
+                    id="selectAll" 
+                    checked={filteredProducts?.length > 0 && selectedProducts.length === filteredProducts?.length}
+                    onCheckedChange={selectAllProducts}
+                  />
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Product
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Status
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Inventory
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Category
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Channels
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                Array.from({ length: 3 }).map((_, index) => (
+                  <tr key={index} className="border-b border-gray-200 dark:border-gray-700">
+                    <td className="px-4 py-4">
+                      <Checkbox disabled />
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-10 w-10 rounded-md" />
+                        <Skeleton className="h-4 w-32" />
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-6 w-16" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-4 w-28" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-4 w-12" />
+                    </td>
+                  </tr>
+                ))
+              ) : filteredProducts && filteredProducts.length > 0 ? (
+                filteredProducts.map((product) => (
+                  <tr key={product.id} className="border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <td className="px-4 py-4">
+                      <Checkbox 
+                        checked={selectedProducts.includes(product.id)}
+                        onCheckedChange={() => toggleProductSelection(product.id)}
+                      />
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-gray-100 dark:bg-gray-700 rounded-md flex items-center justify-center overflow-hidden border border-gray-200 dark:border-gray-600">
+                          {product.imageUrl ? (
+                            <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
+                          ) : (
+                            <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                          )}
+                        </div>
+                        <div>
+                          <Link href={`/products/${product.id}`}>
+                            <span className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
+                              {product.name}
+                            </span>
+                          </Link>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        product.isActive 
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' 
+                          : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                      }`}>
+                        {product.isActive ? 'Active' : 'Draft'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-sm">
+                      {product.stockQuantity > 0 ? (
+                        <span>{product.stockQuantity} in stock</span>
                       ) : (
-                        <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
+                        <span className="text-red-600 dark:text-red-400">0 in stock</span>
                       )}
-                    </div>
-                    <div>
-                      <Link href={`/products/${product.id}`}>
-                        <span className="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 cursor-pointer">
-                          {product.name}
-                        </span>
-                      </Link>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        SKU: {product.sku}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-8">
-                    <div className="text-right">
-                      <div className="font-medium">{formatPrice(product.price)}</div>
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        {product.stockQuantity} in stock
-                      </div>
-                    </div>
-                    <div className="flex items-center">
-                      <Button variant="ghost" size="sm">
-                        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                    </td>
+                    <td className="px-4 py-4 text-sm">
+                      {product.category || '—'}
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className="text-gray-500 dark:text-gray-400">3</span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center">
+                    <div className="inline-flex flex-col items-center justify-center">
+                      <div className="rounded-full bg-gray-100 dark:bg-gray-800 p-3 mb-4">
+                        <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                         </svg>
-                      </Button>
+                      </div>
+                      <h3 className="text-sm font-medium mb-1">No products found</h3>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                        {searchQuery ? "Try a different search term" : "Start by adding your first product"}
+                      </p>
+                      <Link href="/products/add">
+                        <Button size="sm">
+                          Add product
+                        </Button>
+                      </Link>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="py-12 text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-800 mb-4">
-                <svg className="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-medium mb-1">No products found</h3>
-              <p className="text-gray-500 dark:text-gray-400 mb-6">
-                {searchQuery ? "Try a different search term" : "Start by adding your first product"}
-              </p>
-              <Link href="/products/add">
-                <Button>
-                  <svg 
-                    className="w-5 h-5 mr-1.5" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path 
-                      d="M12 5V19M5 12H19" 
-                      stroke="currentColor" 
-                      strokeWidth="2" 
-                      strokeLinecap="round" 
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  Add product
-                </Button>
-              </Link>
-            </div>
-          )}
-        </CardContent>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        
+        {filteredProducts && filteredProducts.length > 0 && (
+          <div className="p-4 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
+            Learn more about <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline">products</a>
+          </div>
+        )}
       </Card>
     </div>
   );
