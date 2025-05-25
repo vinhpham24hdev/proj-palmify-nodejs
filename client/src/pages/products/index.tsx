@@ -173,7 +173,6 @@ export default function Products() {
           </Button>
         </div>
       </div>
-
       <Form {...form}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
@@ -354,7 +353,7 @@ export default function Products() {
                       </div>
                       
                       <div>
-                        <Label htmlFor="comparePrice">Compare-at price</Label>
+                        <Label htmlFor="comparePrice">Discounted Price</Label>
                         <div className="relative mt-1">
                           <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
                           <Input 
@@ -375,18 +374,20 @@ export default function Products() {
                       </div>
                     </div>
                     
-                    <div className="mt-4 flex items-center space-x-2">
-                      <Checkbox 
-                        id="chargeTax" 
-                        checked={form.watch("chargeTax")}
-                        onCheckedChange={(checked) => form.setValue("chargeTax", checked as boolean)}
-                      />
-                      <label
-                        htmlFor="chargeTax"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                      >
-                        Charge tax on this product
-                      </label>
+                    <div className="mt-4">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox 
+                          id="chargeTax" 
+                          checked={form.watch("chargeTax")}
+                          onCheckedChange={(checked) => form.setValue("chargeTax", checked as boolean)}
+                        />
+                        <label
+                          htmlFor="chargeTax"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          Charge tax on this product
+                        </label>
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
@@ -431,70 +432,76 @@ export default function Products() {
                     </div>
                   </div>
                   
-                  <div className="border-t pt-4">
-                    <h3 className="text-lg font-medium mb-4">Inventory</h3>
-                    
-                    <div className="flex items-center space-x-2">
-                      <Checkbox 
-                        id="trackQuantity" 
-                        checked={form.watch("trackQuantity")}
-                        onCheckedChange={(checked) => form.setValue("trackQuantity", checked as boolean)}
-                      />
-                      <label
-                        htmlFor="trackQuantity"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                      >
-                        Track quantity
-                      </label>
-                    </div>
-                    
-                    {form.watch("trackQuantity") && (
-                      <div className="mt-4">
-                        <Label>Quantity</Label>
-                        <div className="flex gap-4 mt-1">
-                          <div className="text-sm text-muted-foreground pt-2">
-                            Shop location
-                          </div>
-                          <Input 
-                            type="number" 
-                            min="0" 
-                            step="1"
-                            placeholder="0"
-                            className="w-32"
-                            {...form.register("stockQuantity", { valueAsNumber: true })}
-                          />
+
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium mb-4">Inventory</h3>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="trackQuantity" 
+                      checked={form.watch("trackQuantity")}
+                      onCheckedChange={(checked) => form.setValue("trackQuantity", checked as boolean)}
+                    />
+                    <label
+                      htmlFor="trackQuantity"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Track quantity
+                    </label>
+                  </div>
+                  
+                  {form.watch("trackQuantity") && (
+                    <div className="mt-4">
+                      <Label>Quantity</Label>
+                      <div className="flex gap-4 mt-1">
+                        <div className="text-sm text-muted-foreground pt-2">
+                          Shop location
                         </div>
+                        <Input 
+                          type="number" 
+                          min="0" 
+                          step="1"
+                          placeholder="0"
+                          className="w-32"
+                          {...form.register("stockQuantity", { valueAsNumber: true })}
+                        />
                       </div>
-                    )}
-                    
-                    <div className="mt-4 flex items-center space-x-2">
-                      <Checkbox 
-                        id="continueSelling" 
-                        checked={form.watch("continueSelling")}
-                        onCheckedChange={(checked) => form.setValue("continueSelling", checked as boolean)}
-                        disabled={!form.watch("trackQuantity")}
-                      />
-                      <label
-                        htmlFor="continueSelling"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                      >
-                        Continue selling when out of stock
-                      </label>
                     </div>
-                    
-                    <div className="mt-4 flex items-center space-x-2">
-                      <Checkbox 
-                        id="hasSku" 
-                        checked={form.watch("hasSku")}
-                        onCheckedChange={(checked) => form.setValue("hasSku", checked as boolean)}
-                      />
-                      <label
-                        htmlFor="hasSku"
-                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                      >
-                        This product has a SKU or barcode
-                      </label>
-                    </div>
+                  )}
+                  
+                  <div className="mt-4 flex items-center space-x-2">
+                    <Checkbox 
+                      id="continueSelling" 
+                      checked={form.watch("continueSelling")}
+                      onCheckedChange={(checked) => form.setValue("continueSelling", checked as boolean)}
+                      disabled={!form.watch("trackQuantity")}
+                    />
+                    <label
+                      htmlFor="continueSelling"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Continue selling when out of stock
+                    </label>
+                  </div>
+                  
+                  <div className="mt-4 flex items-center space-x-2">
+                    <Checkbox 
+                      id="hasSku" 
+                      checked={form.watch("hasSku")}
+                      onCheckedChange={(checked) => form.setValue("hasSku", checked as boolean)}
+                    />
+                    <label
+                      htmlFor="hasSku"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      This product has a SKU or barcode
+                    </label>
                   </div>
                 </div>
               </CardContent>
