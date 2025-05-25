@@ -679,12 +679,76 @@ export default function Products() {
                                       </div>
                                     ))}
                                   </div>
-                                  <div>HK$ {variant.price || form.getValues().price}</div>
-                                  <div className="hidden md:block">
-                                    {variant.comparePrice ? `HK$ ${variant.comparePrice}` : '-'}
+                                  <div>
+                                    <div className="relative">
+                                      <span className="absolute left-2 top-1.5 text-gray-500 dark:text-gray-400 text-xs">HK$</span>
+                                      <Input 
+                                        type="number" 
+                                        min="0" 
+                                        step="0.01" 
+                                        className="w-full pl-8 h-7 text-xs"
+                                        placeholder="0.00"
+                                        value={variant.price || form.getValues().price}
+                                        onChange={(e) => {
+                                          const newPrice = parseFloat(e.target.value);
+                                          const updatedVariants = [...generatedVariants];
+                                          updatedVariants[index].price = newPrice;
+                                          setGeneratedVariants(updatedVariants);
+                                          form.setValue('variants', updatedVariants);
+                                        }}
+                                      />
+                                    </div>
                                   </div>
-                                  <div>{variant.sku || '-'}</div>
-                                  <div className="hidden md:block">{variant.stockQuantity || 0}</div>
+                                  <div className="hidden md:block">
+                                    <div className="relative">
+                                      <span className="absolute left-2 top-1.5 text-gray-500 dark:text-gray-400 text-xs">HK$</span>
+                                      <Input 
+                                        type="number" 
+                                        min="0" 
+                                        step="0.01" 
+                                        className="w-full pl-8 h-7 text-xs"
+                                        placeholder="0.00"
+                                        value={variant.comparePrice || ""}
+                                        onChange={(e) => {
+                                          const newPrice = e.target.value ? parseFloat(e.target.value) : null;
+                                          const updatedVariants = [...generatedVariants];
+                                          updatedVariants[index].comparePrice = newPrice;
+                                          setGeneratedVariants(updatedVariants);
+                                          form.setValue('variants', updatedVariants);
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <Input 
+                                      className="w-full h-7 text-xs"
+                                      placeholder="SKU"
+                                      value={variant.sku || ""}
+                                      onChange={(e) => {
+                                        const updatedVariants = [...generatedVariants];
+                                        updatedVariants[index].sku = e.target.value;
+                                        setGeneratedVariants(updatedVariants);
+                                        form.setValue('variants', updatedVariants);
+                                      }}
+                                    />
+                                  </div>
+                                  <div className="hidden md:block">
+                                    <Input 
+                                      type="number" 
+                                      min="0" 
+                                      step="1"
+                                      className="w-full h-7 text-xs"
+                                      placeholder="0"
+                                      value={variant.stockQuantity || 0}
+                                      onChange={(e) => {
+                                        const newQuantity = parseInt(e.target.value);
+                                        const updatedVariants = [...generatedVariants];
+                                        updatedVariants[index].stockQuantity = newQuantity;
+                                        setGeneratedVariants(updatedVariants);
+                                        form.setValue('variants', updatedVariants);
+                                      }}
+                                    />
+                                  </div>
                                 </div>
                               ))}
                               {generatedVariants.length > 5 && (
