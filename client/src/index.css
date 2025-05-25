@@ -3,51 +3,49 @@
 @tailwind utilities;
 
 :root {
-  /* Shopify-inspired color palette */
-  --background: 0 0% 100%; /* Pure white background */
-  --foreground: 220 6% 10%; /* Dark gray text, slightly blue-tinted */
-  --muted: 210 40% 96.1%; /* Light blue-gray for muted backgrounds */
-  --muted-foreground: 220 5% 40%; /* Medium gray for secondary text */
-  --popover: 0 0% 100%;
-  --popover-foreground: 220 6% 10%;
-  --card: 0 0% 100%;
-  --card-foreground: 220 6% 10%;
-  --border: 220 13% 91%; /* Light gray border with slight blue tint */
-  --input: 220 13% 91%;
-  --primary: 267 76% 40%; /* Shopify purple */
-  --primary-foreground: 0 0% 100%;
-  --secondary: 220 14% 96%; /* Light blue-gray for secondary buttons */
-  --secondary-foreground: 220 6% 10%;
-  --accent: 220 14% 96%;
-  --accent-foreground: 220 6% 10%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 100%;
-  --ring: 267 76% 40%;
-  --radius: 0.5rem;
-}
-
-.dark {
-  --background: 220 14% 10%; /* Dark background with blue tint */
-  --foreground: 0 0% 98%;
-  --muted: 220 10% 20%; /* Darker blue-gray for muted backgrounds */
-  --muted-foreground: 220 10% 70%;
-  --popover: 220 14% 10%;
-  --popover-foreground: 0 0% 98%;
-  --card: 220 14% 10%;
-  --card-foreground: 0 0% 98%;
-  --border: 220 10% 25%; /* Darker border with blue tint */
-  --input: 220 10% 25%;
-  --primary: 267 76% 40%; /* Shopify purple - same in dark mode */
-  --primary-foreground: 0 0% 100%;
-  --secondary: 220 10% 20%;
-  --secondary-foreground: 0 0% 98%;
-  --accent: 220 10% 20%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --ring: 267 76% 40%;
-  --radius: 0.5rem;
-}
+      --background: 0 0% 100%;
+--foreground: 20 14.3% 4.1%;
+--muted: 60 4.8% 95.9%;
+--muted-foreground: 25 5.3% 44.7%;
+--popover: 0 0% 100%;
+--popover-foreground: 20 14.3% 4.1%;
+--card: 0 0% 100%;
+--card-foreground: 20 14.3% 4.1%;
+--border: 20 5.9% 90%;
+--input: 20 5.9% 90%;
+--primary: 207 90% 54%;
+--primary-foreground: 211 100% 99%;
+--secondary: 60 4.8% 95.9%;
+--secondary-foreground: 24 9.8% 10%;
+--accent: 60 4.8% 95.9%;
+--accent-foreground: 24 9.8% 10%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 20 14.3% 4.1%;
+--radius: 0.5rem;
+  }
+  .dark {
+      --background: 240 10% 3.9%;
+--foreground: 0 0% 98%;
+--muted: 240 3.7% 15.9%;
+--muted-foreground: 240 5% 64.9%;
+--popover: 240 10% 3.9%;
+--popover-foreground: 0 0% 98%;
+--card: 240 10% 3.9%;
+--card-foreground: 0 0% 98%;
+--border: 240 3.7% 15.9%;
+--input: 240 3.7% 15.9%;
+--primary: 207 90% 54%;
+--primary-foreground: 211 100% 99%;
+--secondary: 240 3.7% 15.9%;
+--secondary-foreground: 0 0% 98%;
+--accent: 240 3.7% 15.9%;
+--accent-foreground: 0 0% 98%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 240 4.9% 83.9%;
+--radius: 0.5rem;
+  }
 
 @layer base {
   * {
@@ -55,25 +53,6 @@
   }
 
   body {
-    @apply antialiased bg-background text-foreground;
-    font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-medium tracking-tight;
-  }
-
-  h1 {
-    @apply text-2xl md:text-3xl;
-  }
-
-  h2 {
-    @apply text-xl md:text-2xl;
-  }
-
-  /* Shopify-style buttons */
-  .btn, .button, button[type="submit"] {
-    @apply font-medium;
+    @apply font-sans antialiased bg-background text-foreground;
   }
 }

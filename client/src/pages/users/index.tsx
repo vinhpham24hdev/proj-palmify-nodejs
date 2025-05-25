@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import type { User } from "@/types";
 
-export default function SettingsUsers() {
+export default function Users() {
   const [search, setSearch] = useState("");
   
   const { data: users, isLoading } = useQuery<User[]>({
@@ -34,12 +34,12 @@ export default function SettingsUsers() {
 
   return (
     <>
-      <Header title="Users and Permissions" />
+      <Header title="Users" />
 
       <main className="p-6">
         <Card className="mb-6">
           <CardHeader className="pb-3">
-            <CardTitle>Manage users and permissions</CardTitle>
+            <CardTitle>Users</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">
