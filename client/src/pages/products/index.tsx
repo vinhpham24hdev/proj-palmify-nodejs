@@ -458,21 +458,25 @@ export default function Products() {
                     </p>
                   </div>
                   
-                  <div className="mt-4 border rounded-md p-6 flex flex-col items-center justify-center">
-                    <div className="mb-3">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  <div className="mt-4 flex items-center gap-4">
+                    <Button variant="outline">
+                      Size
+                    </Button>
+                    <Button variant="outline">
+                      Color
+                    </Button>
+                    <Button variant="outline">
+                      Material
+                    </Button>
+                    <Button variant="outline">
+                      Style
+                    </Button>
+                    <Button variant="outline" className="ml-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                       </svg>
-                    </div>
-                    <div className="text-center">
-                      <h4 className="font-medium mb-2">This product has no variants</h4>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Add options like size or color for customers to choose from.
-                      </p>
-                      <Button variant="outline">
-                        Add options
-                      </Button>
-                    </div>
+                      Custom
+                    </Button>
                   </div>
                 </div>
               </CardContent>
