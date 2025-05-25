@@ -33,6 +33,13 @@ export interface IStorage {
   updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: number): Promise<boolean>;
 
+  // Product Categories
+  getCategories(): Promise<Category[]>;
+  getCategory(id: number): Promise<Category | undefined>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined>;
+  deleteCategory(id: number): Promise<boolean>;
+
   // Shipping Methods
   getShippingMethods(): Promise<ShippingMethod[]>;
   getShippingMethod(id: number): Promise<ShippingMethod | undefined>;
