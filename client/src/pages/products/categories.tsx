@@ -277,6 +277,7 @@ export default function Categories() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editCategory ? "Edit Category" : "Add New Category"}</DialogTitle>
+            <DialogDescription>Create or edit a product category</DialogDescription>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -308,6 +309,69 @@ export default function Categories() {
                         value={field.value || ""}
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="imageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category Image</FormLabel>
+                    <FormControl>
+                      <div className="space-y-2">
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                          ref={fileInputRef}
+                          className="hidden"
+                          id="category-image-upload"
+                        />
+                        <div className="flex flex-col items-center gap-4">
+                          {uploadedImage ? (
+                            <div className="relative">
+                              <img 
+                                src={uploadedImage} 
+                                alt="Category thumbnail" 
+                                className="object-cover rounded-md border h-40 w-40"
+                              />
+                              <Button 
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
+                                onClick={() => {
+                                  setUploadedImage(null);
+                                  form.setValue("imageUrl", null);
+                                  if (fileInputRef.current) {
+                                    fileInputRef.current.value = "";
+                                  }
+                                }}
+                              >
+                                ✕
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-center h-40 w-40 bg-gray-100 dark:bg-gray-800 rounded-md border border-dashed">
+                              <span className="text-gray-500 dark:text-gray-400 text-sm">No image uploaded</span>
+                            </div>
+                          )}
+                          <Button 
+                            type="button" 
+                            variant="outline"
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            {uploadedImage ? "Change Image" : "Upload Image"}
+                          </Button>
+                        </div>
+                      </div>
+                    </FormControl>
+                    <FormDescription>
+                      Upload an image to represent this category (optional).
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
