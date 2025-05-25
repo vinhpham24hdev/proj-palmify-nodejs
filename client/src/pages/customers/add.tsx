@@ -22,6 +22,8 @@ export default function AddCustomer() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState(""); // Added gender field
+  const [referrer, setReferrer] = useState(""); // Added referrer field
   const [notes, setNotes] = useState("");
   const [language, setLanguage] = useState("English");
   const [marketingEmails, setMarketingEmails] = useState(false);
@@ -151,6 +153,48 @@ export default function AddCustomer() {
                     </Select>
                     <p className="text-sm text-gray-500 mt-1">
                       This customer will receive notifications in this language.
+                    </p>
+                  </div>
+
+                  {/* Gender Field */}
+                  <div>
+                    <div className="text-sm font-medium mb-2">Gender</div>
+                    <Select 
+                      defaultValue={gender} 
+                      onValueChange={setGender}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="not_specified">Prefer not to say</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Referrer Field */}
+                  <div>
+                    <label className="text-sm font-medium">Referrer</label>
+                    <Select
+                      defaultValue={referrer}
+                      onValueChange={setReferrer}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="How did they find us?" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="search">Search Engine</SelectItem>
+                        <SelectItem value="social">Social Media</SelectItem>
+                        <SelectItem value="friend">Friend Referral</SelectItem>
+                        <SelectItem value="advertisement">Advertisement</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Where the customer first heard about your store.
                     </p>
                   </div>
 
