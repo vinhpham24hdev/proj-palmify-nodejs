@@ -159,6 +159,10 @@ export default function Products() {
   // State for image selector modal
   const [showImageSelector, setShowImageSelector] = useState(false);
   const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
+  
+  // State for delete confirmation
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [variantToDelete, setVariantToDelete] = useState<number | null>(null);
 
   // Open image selector for variant
   const openImageSelector = (variantIndex: number) => {
@@ -214,6 +218,26 @@ export default function Products() {
       setGeneratedVariants([]);
       form.setValue('variants', []);
     }
+  };
+  
+  // Initiate delete variant process
+  const confirmDeleteVariant = (index: number) => {
+    setVariantToDelete(index);
+    setShowDeleteConfirm(true);
+  };
+  
+  // Delete a specific variant
+  const deleteVariant = () => {
+    if (variantToDelete === null) return;
+    
+    const updatedVariants = [...generatedVariants];
+    updatedVariants.splice(variantToDelete, 1);
+    setGeneratedVariants(updatedVariants);
+    form.setValue('variants', updatedVariants);
+    
+    // Close the confirmation dialog
+    setShowDeleteConfirm(false);
+    setVariantToDelete(null);
   };
 
   // Generate all possible variant combinations
@@ -329,6 +353,46 @@ export default function Products() {
           </Button>
         </div>
       </div>
+
+      {/* Delete confirmation dialog */}
+      {showDeleteConfirm && variantToDelete !== null && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-md overflow-hidden flex flex-col">
+            <div className="p-4 border-b">
+              <h3 className="font-medium">Confirm Deletion</h3>
+            </div>
+            <div className="p-6">
+              <p className="mb-4">Are you sure you want to delete this variant? This action cannot be undone.</p>
+              {variantToDelete !== null && generatedVariants[variantToDelete] && (
+                <div className="bg-gray-50 dark:bg-gray-900 p-3 rounded-md mb-4 text-sm">
+                  {Object.entries(generatedVariants[variantToDelete].options).map(([name, value]) => (
+                    <div key={name}>
+                      <span className="font-medium">{name}:</span> {value}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="p-4 border-t flex justify-end space-x-2">
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  setShowDeleteConfirm(false);
+                  setVariantToDelete(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                variant="destructive"
+                onClick={deleteVariant}
+              >
+                Delete Variant
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Image selector dialog */}
       {showImageSelector && currentVariantIndex !== null && (
@@ -744,17 +808,18 @@ export default function Products() {
                         <div>
                           <h4 className="font-medium text-sm mb-2">Preview variants ({generatedVariants.length})</h4>
                           <div className="border rounded-md overflow-hidden">
-                            <div className="grid grid-cols-3 md:grid-cols-6 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-medium">
+                            <div className="grid grid-cols-3 md:grid-cols-7 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-medium">
                               <div>Variant</div>
                               <div>Price</div>
                               <div className="hidden md:block">Compare at</div>
                               <div>SKU</div>
                               <div className="hidden md:block">Quantity</div>
                               <div className="hidden md:block">Image</div>
+                              <div>Actions</div>
                             </div>
                             <div className="divide-y">
                               {generatedVariants.slice(0, 5).map((variant, index) => (
-                                <div key={index} className="grid grid-cols-3 md:grid-cols-6 p-3 text-sm items-center">
+                                <div key={index} className="grid grid-cols-3 md:grid-cols-7 p-3 text-sm items-center">
                                   <div>
                                     {Object.entries(variant.options).map(([name, value]) => (
                                       <div key={name}>
@@ -863,6 +928,18 @@ export default function Products() {
                                         Set
                                       </Button>
                                     )}
+                                  </div>
+                                  <div className="flex items-center justify-center">
+                                    <Button 
+                                      variant="ghost" 
+                                      size="sm"
+                                      className="h-7 w-7 p-0"
+                                      onClick={() => confirmDeleteVariant(index)}
+                                    >
+                                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                      </svg>
+                                    </Button>
                                   </div>
                                 </div>
                               ))}
