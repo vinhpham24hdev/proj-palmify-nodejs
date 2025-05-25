@@ -28,7 +28,11 @@ const productFormSchema = z.object({
   price: z.coerce.number().min(0.01, { message: "Price must be greater than 0" }),
   salePrice: z.coerce.number().min(0).nullable().optional(),
   costPrice: z.coerce.number().min(0).nullable().optional(),
+  trackInventory: z.boolean().default(true),
+  allowBackorders: z.boolean().default(false),
   stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }),
+  lowStockThreshold: z.coerce.number().int().min(0).nullable().optional(),
+  barcode: z.string().nullable().optional(),
   category: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
@@ -61,7 +65,11 @@ export default function Products() {
       price: 0,
       salePrice: null,
       costPrice: null,
+      trackInventory: true,
+      allowBackorders: false,
       stockQuantity: 0,
+      lowStockThreshold: 5,
+      barcode: "",
       category: "",
       imageUrl: "",
       imageGallery: [],
@@ -397,25 +405,131 @@ export default function Products() {
                           )}
                         />
                         
-                        <FormField
-                          control={form.control}
-                          name="stockQuantity"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Initial Stock*</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="0"
-                                  min="0"
-                                  step="1"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div className="md:col-span-2">
+                          <h3 className="text-base font-medium mb-3 border-b pb-2">Inventory Management</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="trackInventory"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                  <div className="space-y-0.5">
+                                    <FormLabel>Track Inventory</FormLabel>
+                                    <FormDescription>
+                                      Enable inventory tracking for this product
+                                    </FormDescription>
+                                  </div>
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="allowBackorders"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                  <div className="space-y-0.5">
+                                    <FormLabel>Allow Backorders</FormLabel>
+                                    <FormDescription>
+                                      Allow ordering when out of stock
+                                    </FormDescription>
+                                  </div>
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="stockQuantity"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Current Stock*</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      placeholder="0"
+                                      min="0"
+                                      step="1"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="lowStockThreshold"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Low Stock Alert</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      type="number"
+                                      placeholder="5"
+                                      min="0"
+                                      step="1"
+                                      onChange={(e) => {
+                                        const value = e.target.value ? Number(e.target.value) : undefined;
+                                        field.onChange(value);
+                                      }}
+                                      value={field.value || ""}
+                                    />
+                                  </FormControl>
+                                  <FormDescription>
+                                    Get notified when stock reaches this level
+                                  </FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="sku"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>SKU*</FormLabel>
+                                  <FormControl>
+                                    <Input placeholder="SKU123" {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            
+                            <FormField
+                              control={form.control}
+                              name="barcode"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Barcode/UPC</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      placeholder="Enter barcode" 
+                                      {...field} 
+                                      value={field.value || ""}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
                         
                         <FormField
                           control={form.control}
