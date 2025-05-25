@@ -77,6 +77,11 @@ export default function Products() {
   const [optionValues, setOptionValues] = useState("");
   const [generatedVariants, setGeneratedVariants] = useState<any[]>([]);
   
+  // State for tag management
+  const [tagInput, setTagInput] = useState("");
+  const [availableTags, setAvailableTags] = useState<string[]>(['sale', 'new', 'featured', 'seasonal', 'limited', 'bestseller']);
+  const [showTagSuggestions, setShowTagSuggestions] = useState(false);
+  
   // Set up form with validation
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -1150,12 +1155,118 @@ export default function Products() {
                   
                   <div>
                     <Label htmlFor="tags">Tags</Label>
-                    <Input 
-                      id="tags"
-                      placeholder="e.g. new, sale"
-                      className="mt-1"
-                      {...form.register("tags")}
-                    />
+                    <div className="relative">
+                      <Input 
+                        id="tags"
+                        placeholder="e.g. new, sale"
+                        className="mt-1"
+                        value={tagInput}
+                        onChange={(e) => {
+                          setTagInput(e.target.value);
+                          if (e.target.value.trim()) {
+                            setShowTagSuggestions(true);
+                          } else {
+                            setShowTagSuggestions(false);
+                          }
+                        }}
+                        onFocus={() => {
+                          if (tagInput.trim()) {
+                            setShowTagSuggestions(true);
+                          }
+                        }}
+                        onBlur={() => {
+                          // Delay hiding suggestions to allow for clicks
+                          setTimeout(() => {
+                            setShowTagSuggestions(false);
+                          }, 200);
+                        }}
+                      />
+                      
+                      {showTagSuggestions && (
+                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg">
+                          {availableTags
+                            .filter(tag => tag.toLowerCase().includes(tagInput.toLowerCase()))
+                            .slice(0, 5)
+                            .map(tag => (
+                              <div 
+                                key={tag}
+                                className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                                onClick={() => {
+                                  const currentTags = form.getValues().tags || '';
+                                  const tagsArray = currentTags.split(',').map(t => t.trim()).filter(Boolean);
+                                  
+                                  if (!tagsArray.includes(tag)) {
+                                    const newTags = [...tagsArray, tag].join(', ');
+                                    form.setValue('tags', newTags);
+                                  }
+                                  
+                                  setTagInput('');
+                                  setShowTagSuggestions(false);
+                                }}
+                              >
+                                {tag}
+                              </div>
+                            ))}
+                            
+                          {/* Add new tag option */}
+                          {tagInput.trim() && !availableTags.some(tag => 
+                            tag.toLowerCase() === tagInput.toLowerCase()
+                          ) && (
+                            <div 
+                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                              onClick={() => {
+                                // Add the new tag to available tags
+                                setAvailableTags([...availableTags, tagInput]);
+                                
+                                // Add to form value
+                                const currentTags = form.getValues().tags || '';
+                                const tagsArray = currentTags.split(',').map(t => t.trim()).filter(Boolean);
+                                const newTags = [...tagsArray, tagInput].join(', ');
+                                form.setValue('tags', newTags);
+                                
+                                setTagInput('');
+                                setShowTagSuggestions(false);
+                              }}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                              </svg>
+                              Add "{tagInput}"
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Display selected tags */}
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {(form.getValues().tags || '')
+                        .split(',')
+                        .map(tag => tag.trim())
+                        .filter(Boolean)
+                        .map(tag => (
+                          <div 
+                            key={tag} 
+                            className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                              onClick={() => {
+                                const currentTags = form.getValues().tags || '';
+                                const tagsArray = currentTags.split(',').map(t => t.trim()).filter(t => t && t !== tag);
+                                form.setValue('tags', tagsArray.join(', '));
+                              }}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))
+                      }
+                    </div>
                   </div>
                 </div>
               </CardContent>
