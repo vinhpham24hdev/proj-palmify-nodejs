@@ -12,8 +12,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { apiRequest } from "@/lib/queryClient";
-import { useNavigate } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 // Schema for variant options
 const variantOptionSchema = z.object({
@@ -64,7 +64,7 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 export default function AddProduct() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [_, navigate] = useNavigate();
+  const [_, setLocation] = useLocation();
   
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
@@ -313,8 +313,9 @@ export default function AddProduct() {
         description: "The product has been added successfully",
       });
       
-      // Redirect to products list
-      navigate('/products');
+      // Invalidate products cache and redirect to products list
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      setLocation('/products');
     },
     onError: (error) => {
       toast({
