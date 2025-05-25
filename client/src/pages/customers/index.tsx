@@ -51,9 +51,47 @@ export default function Customers() {
     customer.email.toLowerCase().includes(search.toLowerCase())
   );
   
+  // Helper function to get random order data for each customer
+  // This would be replaced with real data in a production environment
+  const getCustomerOrderData = (customerId: number) => {
+    // Use customerId as seed for deterministic random data
+    const seed = customerId;
+    const random = (min: number, max: number) => {
+      const x = Math.sin(seed) * 10000;
+      const rand = x - Math.floor(x);
+      return Math.floor(rand * (max - min + 1)) + min;
+    };
+    
+    const orderCount = random(0, 10);
+    const totalSpent = random(0, 1000) + random(0, 99) / 100;
+    
+    // Generate first and last order dates
+    const now = new Date();
+    const lastOrderDaysAgo = random(1, 60);
+    const firstOrderDaysAgo = random(60, 365);
+    
+    const lastOrderDate = new Date(now);
+    lastOrderDate.setDate(now.getDate() - lastOrderDaysAgo);
+    
+    const firstOrderDate = new Date(now);
+    firstOrderDate.setDate(now.getDate() - firstOrderDaysAgo);
+    
+    return {
+      orderCount,
+      totalSpent,
+      lastOrderDate,
+      firstOrderDate,
+      isSubscribed: random(0, 100) > 50
+    };
+  };
+  
   // Sort customers based on selected option
   const sortedCustomers = filteredCustomers ? [...filteredCustomers].sort((a, b) => {
     const direction = sortDirection === "asc" ? 1 : -1;
+    
+    // Get customer order data for sorting
+    const aOrderData = getCustomerOrderData(a.id);
+    const bOrderData = getCustomerOrderData(b.id);
     
     switch(sortBy) {
       case "lastUpdate":
@@ -66,6 +104,16 @@ export default function Customers() {
         const aLocation = a.city || a.state || a.country || "";
         const bLocation = b.city || b.state || b.country || "";
         return direction * aLocation.localeCompare(bLocation);
+      case "amountSpent":
+        return direction * (bOrderData.totalSpent - aOrderData.totalSpent);
+      case "totalOrders":
+        return direction * (bOrderData.orderCount - aOrderData.orderCount);
+      case "lastOrderDate":
+        return direction * (bOrderData.lastOrderDate.getTime() - aOrderData.lastOrderDate.getTime());
+      case "firstOrderDate":
+        return direction * (bOrderData.firstOrderDate.getTime() - aOrderData.firstOrderDate.getTime());
+      case "dateAdded":
+        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       default:
         return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
@@ -274,12 +322,28 @@ export default function Customers() {
                             <Label htmlFor="lastUpdate">Last update</Label>
                           </div>
                           <div className="flex items-center space-x-2 mb-2">
-                            <RadioGroupItem value="name" id="name" />
-                            <Label htmlFor="name">Name</Label>
+                            <RadioGroupItem value="amountSpent" id="amountSpent" />
+                            <Label htmlFor="amountSpent">Amount spent</Label>
                           </div>
                           <div className="flex items-center space-x-2 mb-2">
-                            <RadioGroupItem value="email" id="email" />
-                            <Label htmlFor="email">Email</Label>
+                            <RadioGroupItem value="totalOrders" id="totalOrders" />
+                            <Label htmlFor="totalOrders">Total orders</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="lastOrderDate" id="lastOrderDate" />
+                            <Label htmlFor="lastOrderDate">Last order date</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="firstOrderDate" id="firstOrderDate" />
+                            <Label htmlFor="firstOrderDate">First order date</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="dateAdded" id="dateAdded" />
+                            <Label htmlFor="dateAdded">Date added as customer</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="name" id="name" />
+                            <Label htmlFor="name">Name</Label>
                           </div>
                           <div className="flex items-center space-x-2">
                             <RadioGroupItem value="location" id="location" />
@@ -361,7 +425,7 @@ export default function Customers() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          {Math.random() > 0.5 ? (
+                          {getCustomerOrderData(customer.id).isSubscribed ? (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
                               Subscribed
                             </span>
@@ -376,12 +440,12 @@ export default function Customers() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-900 dark:text-gray-200">
-                            {Math.floor(Math.random() * 10)} orders
+                            {getCustomerOrderData(customer.id).orderCount} orders
                           </p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-900 dark:text-gray-200">
-                            HK${(Math.random() * 1000).toFixed(2)}
+                            HK${getCustomerOrderData(customer.id).totalSpent.toFixed(2)}
                           </p>
                         </td>
                       </tr>
