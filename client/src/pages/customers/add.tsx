@@ -300,7 +300,7 @@ export default function AddCustomer() {
               <CardContent>
                 <div className="space-y-4">
                   <div>
-                    <FormLabel>Tax settings</FormLabel>
+                    <div className="text-sm font-medium mb-2">Tax settings</div>
                     <Select defaultValue="collect">
                       <SelectTrigger>
                         <SelectValue />
