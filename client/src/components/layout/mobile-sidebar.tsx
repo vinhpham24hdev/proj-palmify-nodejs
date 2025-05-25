@@ -1,10 +1,30 @@
 import { useState, useEffect } from "react";
-import { NavLink } from "wouter";
+import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "@/types";
 import { useTheme } from "@/lib/theme-provider";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+// Custom Mobile NavLink component to handle active routes
+function MobileNavLink({ href, icon, title, onClick }: { href: string; icon: string; title: string; onClick: () => void }) {
+  const [location] = useLocation();
+  const isActive = location === href;
+  
+  return (
+    <Link 
+      href={href}
+      onClick={onClick}
+      className={cn(
+        "flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
+        isActive && "bg-primary-50 text-primary-700 border-l-3 border-primary-500 font-medium dark:bg-gray-700 dark:text-primary-400"
+      )}
+    >
+      <i className={`ri-${icon} mr-3 text-xl`}></i>
+      <span>{title}</span>
+    </Link>
+  );
+}
 
 interface MobileSidebarProps {
   sections: NavSection[];
@@ -96,20 +116,13 @@ export function MobileSidebar({ sections }: MobileSidebarProps) {
                 {section.title}
               </div>
               {section.items.map((item, itemIndex) => (
-                <NavLink
+                <MobileNavLink
                   key={itemIndex}
                   href={item.href}
+                  icon={item.icon}
+                  title={item.title}
                   onClick={() => setIsOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
-                      isActive && "bg-primary-50 text-primary-700 border-l-3 border-primary-500 font-medium dark:bg-gray-700 dark:text-primary-400"
-                    )
-                  }
-                >
-                  <i className={`ri-${item.icon} mr-3 text-xl`}></i>
-                  <span>{item.title}</span>
-                </NavLink>
+                />
               ))}
             </div>
           ))}

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link as WouterLink } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,11 +29,11 @@ export function RecentOrders() {
     <Card className="overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <CardTitle className="text-lg font-medium">Recent Orders</CardTitle>
-        <Link href="/orders">
+        <WouterLink href="/orders">
           <Button variant="ghost" size="sm" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300">
             View All
           </Button>
-        </Link>
+        </WouterLink>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
@@ -103,11 +103,11 @@ export function RecentOrders() {
                       <StatusBadge status={order.status} />
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <Link href={`/orders/${order.id}`}>
+                      <WouterLink href={`/orders/${order.id}`}>
                         <Button variant="link" size="sm" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 px-0">
                           View
                         </Button>
-                      </Link>
+                      </WouterLink>
                     </td>
                   </tr>
                 ))
