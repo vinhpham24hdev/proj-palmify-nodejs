@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ImageUploader } from "@/components/ui/image-uploader";
+import { ImageSelectorDialog } from "@/components/ui/image-selector-dialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
@@ -64,6 +65,8 @@ export default function Products() {
   const [variantImages, setVariantImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [imageSelectorOpen, setImageSelectorOpen] = useState(false);
+  const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
   
   // Helper function to generate variant combinations
   const generateVariantCombinations = () => {
@@ -221,7 +224,22 @@ export default function Products() {
     }
   };
   
-  // Handle variant image upload
+  // Handle variant image selection dialog
+  const openImageSelector = (variantIndex: number) => {
+    setCurrentVariantIndex(variantIndex);
+    setImageSelectorOpen(true);
+  };
+
+  // Handle image selection from dialog
+  const handleImageSelected = (imageUrl: string) => {
+    if (currentVariantIndex !== null) {
+      const newVariantImages = [...variantImages];
+      newVariantImages[currentVariantIndex] = imageUrl;
+      setVariantImages(newVariantImages);
+    }
+  };
+  
+  // Legacy direct variant image upload (still used as fallback)
   const handleVariantImageUpload = (e: ChangeEvent<HTMLInputElement>, variantIndex: number) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
