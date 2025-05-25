@@ -148,6 +148,31 @@ export default function Products() {
     }
   };
 
+  // Set variant image
+  const setVariantImage = (variantIndex: number, imageUrl: string | null) => {
+    const updatedVariants = [...generatedVariants];
+    updatedVariants[variantIndex].imageUrl = imageUrl;
+    setGeneratedVariants(updatedVariants);
+    form.setValue('variants', updatedVariants);
+  };
+
+  // State for image selector modal
+  const [showImageSelector, setShowImageSelector] = useState(false);
+  const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
+
+  // Open image selector for variant
+  const openImageSelector = (variantIndex: number) => {
+    // If we have uploaded images, show a selection dialog
+    if (uploadedImages.length > 0) {
+      // Open the image selector dialog
+      setCurrentVariantIndex(variantIndex);
+      setShowImageSelector(true);
+    } else {
+      // Prompt to upload an image first
+      fileInputRef.current?.click();
+    }
+  };
+
   // Add a new variant option (e.g., Size, Color)
   const addVariantOption = () => {
     if (!optionName || !optionValues) return;
@@ -304,6 +329,63 @@ export default function Products() {
           </Button>
         </div>
       </div>
+
+      {/* Image selector dialog */}
+      {showImageSelector && currentVariantIndex !== null && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
+            <div className="p-4 border-b flex items-center justify-between">
+              <h3 className="font-medium">Select Image for Variant</h3>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setShowImageSelector(false)}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </Button>
+            </div>
+            <div className="p-4 overflow-y-auto flex-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {uploadedImages.map((image, index) => (
+                  <div 
+                    key={index} 
+                    className={`relative aspect-square rounded-md overflow-hidden border cursor-pointer ${
+                      generatedVariants[currentVariantIndex].imageUrl === image ? 'ring-2 ring-primary' : ''
+                    }`}
+                    onClick={() => {
+                      setVariantImage(currentVariantIndex, image);
+                      setShowImageSelector(false);
+                    }}
+                  >
+                    <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="p-4 border-t flex justify-between">
+              <Button 
+                variant="outline"
+                onClick={() => {
+                  setVariantImage(currentVariantIndex, null);
+                  setShowImageSelector(false);
+                }}
+              >
+                Remove Image
+              </Button>
+              <Button 
+                onClick={() => {
+                  fileInputRef.current?.click();
+                  setShowImageSelector(false);
+                }}
+              >
+                Upload New
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Form {...form}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -662,16 +744,17 @@ export default function Products() {
                         <div>
                           <h4 className="font-medium text-sm mb-2">Preview variants ({generatedVariants.length})</h4>
                           <div className="border rounded-md overflow-hidden">
-                            <div className="grid grid-cols-3 md:grid-cols-5 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-medium">
+                            <div className="grid grid-cols-3 md:grid-cols-6 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-medium">
                               <div>Variant</div>
                               <div>Price</div>
                               <div className="hidden md:block">Compare at</div>
                               <div>SKU</div>
                               <div className="hidden md:block">Quantity</div>
+                              <div className="hidden md:block">Image</div>
                             </div>
                             <div className="divide-y">
                               {generatedVariants.slice(0, 5).map((variant, index) => (
-                                <div key={index} className="grid grid-cols-3 md:grid-cols-5 p-3 text-sm items-center">
+                                <div key={index} className="grid grid-cols-3 md:grid-cols-6 p-3 text-sm items-center">
                                   <div>
                                     {Object.entries(variant.options).map(([name, value]) => (
                                       <div key={name}>
@@ -748,6 +831,38 @@ export default function Products() {
                                         form.setValue('variants', updatedVariants);
                                       }}
                                     />
+                                  </div>
+                                  <div className="hidden md:flex items-center justify-center">
+                                    {variant.imageUrl ? (
+                                      <div className="relative group w-10 h-10 cursor-pointer">
+                                        <img 
+                                          src={variant.imageUrl} 
+                                          alt={`Variant ${index + 1}`} 
+                                          className="w-full h-full object-cover rounded-md"
+                                          onClick={() => openImageSelector(index)}
+                                        />
+                                        <div 
+                                          className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 rounded-md"
+                                          onClick={() => setVariantImage(index, null)}
+                                        >
+                                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                          </svg>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <Button 
+                                        variant="outline" 
+                                        size="sm"
+                                        className="h-7 text-xs px-2 py-0"
+                                        onClick={() => openImageSelector(index)}
+                                      >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                        Set
+                                      </Button>
+                                    )}
                                   </div>
                                 </div>
                               ))}
