@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash, PlusCircle } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
 // Define the category schema
@@ -21,6 +21,7 @@ const categorySchema = z.object({
   description: z.string().optional(),
   isActive: z.boolean().default(true),
   parentId: z.number().optional().nullable(),
+  imageUrl: z.string().optional().nullable(),
 });
 
 type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -33,12 +34,15 @@ interface Category {
   isActive: boolean;
   parentId: number | null;
   createdAt: Date | null;
+  imageUrl: string | null;
 }
 
 export default function Categories() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Setup form with validation
   const form = useForm<CategoryFormValues>({
@@ -48,6 +52,7 @@ export default function Categories() {
       description: "",
       isActive: true,
       parentId: null,
+      imageUrl: null,
     },
   });
 
@@ -142,6 +147,20 @@ export default function Categories() {
     },
   });
 
+  // Handle file upload
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const imageUrl = reader.result as string;
+        setUploadedImage(imageUrl);
+        form.setValue("imageUrl", imageUrl);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   // Handle form submission
   const onSubmit = (data: CategoryFormValues) => {
     if (editCategory) {
@@ -154,11 +173,13 @@ export default function Categories() {
   // Handle edit category
   const handleEdit = (category: Category) => {
     setEditCategory(category);
+    setUploadedImage(category.imageUrl);
     form.reset({
       name: category.name,
       description: category.description || "",
       isActive: category.isActive,
       parentId: category.parentId,
+      imageUrl: category.imageUrl,
     });
     setIsOpen(true);
   };
