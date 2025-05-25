@@ -93,12 +93,24 @@ export default function CustomerDetail() {
     );
   }
 
-  const orderData = getCustomerOrderData(customer.id);
-  const initials = customer.name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
+  const orderData = customer ? getCustomerOrderData(customer.id) : {
+    orderCount: 0,
+    totalSpent: 0,
+    lastOrderDate: new Date(),
+    firstOrderDate: new Date(),
+    customerSinceDate: new Date(),
+    minutesSince: 0,
+    isSubscribed: false,
+    emailSubscribed: false,
+    smsSubscribed: false
+  };
+  const initials = customer && customer.name 
+    ? customer.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+    : "CN";
 
   return (
     <div className="container mx-auto p-6">
@@ -107,7 +119,7 @@ export default function CustomerDetail() {
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
-        <h1 className="text-xl font-semibold">{customer.name}</h1>
+        <h1 className="text-xl font-semibold">{customer?.name || "Customer"}</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -240,8 +252,8 @@ export default function CustomerDetail() {
               <div className="space-y-6">
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Contact information</h3>
-                  <a href={`mailto:${customer.email}`} className="text-primary flex items-center hover:underline">
-                    {customer.email}
+                  <a href={`mailto:${customer?.email || ""}`} className="text-primary flex items-center hover:underline">
+                    {customer?.email || "No email provided"}
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 ml-1">
                       <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -252,10 +264,10 @@ export default function CustomerDetail() {
 
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Default address</h3>
-                  <p className="text-sm">{customer.name}</p>
-                  <p className="text-sm">{customer.address || "No address provided"}</p>
-                  <p className="text-sm">{customer.city || "Hong Kong"} {customer.state || ""}</p>
-                  <p className="text-sm">{customer.country || "Hong Kong SAR"}</p>
+                  <p className="text-sm">{customer?.name || "Customer"}</p>
+                  <p className="text-sm">{customer?.address || "No address provided"}</p>
+                  <p className="text-sm">{customer?.city || "Hong Kong"} {customer?.state || ""}</p>
+                  <p className="text-sm">{customer?.country || "Hong Kong SAR"}</p>
                 </div>
 
                 <div>
