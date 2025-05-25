@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Header } from "@/components/layout/header";
@@ -7,10 +7,21 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/layout/user-avatar";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { Download, Upload, MoreVertical } from "lucide-react";
 import type { Customer } from "@/types";
 
 export default function Customers() {
   const [search, setSearch] = useState("");
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
   
   const { data: customers, isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
@@ -20,6 +31,120 @@ export default function Customers() {
     customer.name.toLowerCase().includes(search.toLowerCase()) ||
     customer.email.toLowerCase().includes(search.toLowerCase())
   );
+  
+  // Export customers to CSV
+  const exportCustomers = () => {
+    if (!customers || customers.length === 0) {
+      toast({
+        title: "No customers to export",
+        description: "There are no customers available to export.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Create CSV header
+    const headers = ["Name", "Email", "Phone", "City", "State", "Country", "Created At"];
+    
+    // Format customer data for CSV
+    const csvData = customers.map(customer => [
+      customer.name,
+      customer.email,
+      customer.phone || "",
+      customer.city || "",
+      customer.state || "",
+      customer.country || "",
+      new Date(customer.createdAt).toISOString()
+    ]);
+    
+    // Combine headers and data
+    const csvContent = [
+      headers.join(','),
+      ...csvData.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+    
+    // Create download link
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `customers-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "Export successful",
+      description: `${customers.length} customers exported to CSV.`,
+    });
+  };
+  
+  // Trigger file input click
+  const handleImportClick = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+  
+  // Handle file import
+  const handleFileImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    setIsImporting(true);
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const csvText = e.target?.result as string;
+        const lines = csvText.split('\n');
+        
+        // Parse CSV header
+        const headers = lines[0].split(',').map(header => 
+          header.replace(/"/g, '').trim().toLowerCase()
+        );
+        
+        // Check required headers
+        const requiredHeaders = ["name", "email"];
+        const missingHeaders = requiredHeaders.filter(h => !headers.includes(h));
+        
+        if (missingHeaders.length > 0) {
+          throw new Error(`CSV is missing required headers: ${missingHeaders.join(', ')}`);
+        }
+        
+        // Display preview message
+        toast({
+          title: "CSV parsed successfully",
+          description: `Found ${lines.length - 1} customers to import. Note: This is a preview only, actual import functionality will be implemented in a future update.`,
+        });
+        
+        // Reset file input
+        if (event.target) {
+          event.target.value = '';
+        }
+      } catch (error) {
+        toast({
+          title: "Import failed",
+          description: error instanceof Error ? error.message : "Failed to parse CSV file",
+          variant: "destructive",
+        });
+      } finally {
+        setIsImporting(false);
+      }
+    };
+    
+    reader.onerror = () => {
+      toast({
+        title: "Import failed",
+        description: "Failed to read the file",
+        variant: "destructive",
+      });
+      setIsImporting(false);
+    };
+    
+    reader.readAsText(file);
+  };
 
   const formatDate = (dateString: string | Date) => {
     const date = new Date(dateString);
@@ -36,8 +161,39 @@ export default function Customers() {
 
       <main className="p-6">
         <Card className="mb-6">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 flex flex-row items-center justify-between">
             <CardTitle>Customers</CardTitle>
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={exportCustomers}
+                disabled={isLoading || !customers || customers.length === 0}
+              >
+                Export
+              </Button>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleImportClick}
+                disabled={isImporting}
+              >
+                Import
+              </Button>
+              <Link href="/customers/add">
+                <Button size="sm">
+                  Add customer
+                </Button>
+              </Link>
+              {/* Hidden file input for import */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={handleFileImport}
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">
@@ -51,12 +207,6 @@ export default function Customers() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
-              <Link href="/customers/add">
-                <Button>
-                  <i className="ri-user-add-line mr-2"></i>
-                  Add Customer
-                </Button>
-              </Link>
             </div>
 
             <div className="overflow-x-auto">
