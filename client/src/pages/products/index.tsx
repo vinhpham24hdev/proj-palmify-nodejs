@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, ChangeEvent } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -27,6 +27,7 @@ const productFormSchema = z.object({
   stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }),
   category: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
+  imageGallery: z.array(z.string()).optional(),
   isActive: z.boolean().default(true)
 });
 
@@ -41,6 +42,10 @@ export default function Products() {
     queryKey: ["/api/products"],
   });
   
+  // State for uploaded images
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  
   // Product form
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -52,6 +57,7 @@ export default function Products() {
       stockQuantity: 0,
       category: "",
       imageUrl: "",
+      imageGallery: [],
       isActive: true
     }
   });
