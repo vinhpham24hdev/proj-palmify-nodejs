@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Customer, insertCustomerSchema } from "@shared/schema";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Pencil, Plus, Save } from "lucide-react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -10,24 +10,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-
-// Extend customer schema for form validation
-const formSchema = insertCustomerSchema.extend({
-  address: z.string().nullable().optional(),
-  phone: z.string().nullable().optional(),
-  city: z.string().nullable().optional(),
-  state: z.string().nullable().optional(),
-  country: z.string().nullable().optional(),
-  zipCode: z.string().nullable().optional(),
-  emailSubscribed: z.boolean().default(false),
-  smsSubscribed: z.boolean().default(false),
-  notes: z.string().nullable().optional(),
-  tags: z.string().nullable().optional(),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Header } from "@/components/layout/header";
 
 export default function EditCustomer() {
   const [location, setLocation] = useLocation();
@@ -35,6 +20,7 @@ export default function EditCustomer() {
   const customerId = parseInt(id);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isAddingAddress, setIsAddingAddress] = useState(false);
 
   // Get customer data
   const { data: customer, isLoading } = useQuery<Customer>({
@@ -42,24 +28,31 @@ export default function EditCustomer() {
   });
 
   // Form state
-  const [formData, setFormData] = useState<FormValues>({
-    name: "",
-    email: "",
-    address: "",
-    phone: "",
-    city: "",
-    state: "",
-    country: "",
-    zipCode: "",
-    emailSubscribed: false,
-    smsSubscribed: false,
-    notes: "",
-    tags: "",
-  });
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState("");
+  const [referrerEmail, setReferrerEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [language, setLanguage] = useState("English");
+  const [marketingEmails, setMarketingEmails] = useState(false);
+  const [marketingSms, setMarketingSms] = useState(false);
+  const [tags, setTags] = useState("");
+  const [countryCode, setCountryCode] = useState("+1");
+  const [taxSetting, setTaxSetting] = useState("collect");
+
+  // Form validation
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
 
   // Update form values when customer data is loaded
   useEffect(() => {
     if (customer) {
+      // Split name into first and last name (best effort)
+      const nameParts = customer.name.split(' ');
+      const fName = nameParts[0] || '';
+      const lName = nameParts.slice(1).join(' ') || '';
+      
       // Get marketing preferences from a pseudo-random value based on customerId
       const seed = customer.id;
       const random = (min: number, max: number) => {
@@ -68,48 +61,71 @@ export default function EditCustomer() {
         return Math.floor(rand * (max - min + 1)) + min;
       };
       
-      const emailSubscribed = random(0, 100) > 30;
-      const smsSubscribed = random(0, 100) > 70;
+      setFirstName(fName);
+      setLastName(lName);
+      setEmail(customer.email);
       
-      setFormData({
-        name: customer.name,
-        email: customer.email,
-        address: customer.address || "",
-        phone: customer.phone || "",
-        city: customer.city || "",
-        state: customer.state || "",
-        country: customer.country || "",
-        zipCode: customer.zipCode || "",
-        emailSubscribed,
-        smsSubscribed,
-        notes: "", // We'd load this from a real API
-        tags: "", // We'd load this from a real API
-      });
+      // Strip country code if present
+      let phoneNumber = customer.phone || '';
+      let detectedCountryCode = "+1";
+      
+      // Common country codes to check
+      const countryCodes = ["+1", "+44", "+49", "+33", "+81", "+86", "+91", "+61", "+52", "+55", "+82", "+39", "+34"];
+      
+      for (const code of countryCodes) {
+        if (phoneNumber.startsWith(code)) {
+          detectedCountryCode = code;
+          phoneNumber = phoneNumber.substring(code.length);
+          break;
+        }
+      }
+      
+      setPhone(phoneNumber);
+      setCountryCode(detectedCountryCode);
+      
+      // Set marketing preferences based on pseudo-random values
+      // In a real app, these would come from the database
+      setMarketingEmails(random(0, 100) > 30);
+      setMarketingSms(random(0, 100) > 70);
+      
+      // Set other fields (these would typically come from a database)
+      setGender(random(0, 3) === 0 ? "male" : random(0, 2) === 0 ? "female" : random(0, 1) === 0 ? "other" : "not_specified");
+      setLanguage(["English", "Spanish", "French", "German", "Chinese", "Japanese"][random(0, 5)]);
+      setTaxSetting(random(0, 10) > 2 ? "collect" : "exempt");
+      
+      // Notes and tags would come from database - use placeholder for now
+      setNotes("Customer added on " + new Date(customer.createdAt || Date.now()).toLocaleDateString());
+      setTags("customer, " + (random(0, 1) === 0 ? "vip" : "regular"));
     }
   }, [customer]);
 
-  // Handle form field changes
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  // Handle switch changes
-  const handleSwitchChange = (name: string, value: boolean) => {
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  // Validation function
+  const validateForm = () => {
+    const newErrors: {[key: string]: string} = {};
+    
+    if (!firstName.trim()) newErrors.firstName = "First name is required";
+    if (!lastName.trim()) newErrors.lastName = "Last name is required";
+    if (!email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!/\S+@\S+\.\S+/.test(email)) {
+      newErrors.email = "Email is invalid";
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   // Update customer mutation
-  const updateCustomer = useMutation({
-    mutationFn: async (data: FormValues) => {
-      // Filter out marketing preferences and other UI-only fields before sending to API
-      const { emailSubscribed, smsSubscribed, notes, tags, ...customerData } = data;
+  const updateCustomerMutation = useMutation({
+    mutationFn: async () => {
+      // Format data for API
+      const customerData = {
+        name: `${firstName} ${lastName}`,
+        email,
+        phone: phone ? `${countryCode}${phone}` : null,
+        // Other fields as applicable
+        // We'll only update basic fields for now
+      };
       
       const response = await fetch(`/api/customers/${customerId}`, {
         method: "PATCH",
@@ -146,18 +162,9 @@ export default function EditCustomer() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Basic validation
-    if (!formData.name || !formData.email) {
-      toast({
-        title: "Validation Error",
-        description: "Name and email are required",
-        variant: "destructive",
-      });
-      return;
+    if (validateForm()) {
+      updateCustomerMutation.mutate();
     }
-    
-    updateCustomer.mutate(formData);
   };
 
   if (isLoading) {
@@ -187,196 +194,310 @@ export default function EditCustomer() {
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center">
-          <Button variant="ghost" onClick={() => setLocation(`/customers/${customerId}`)} className="mr-2">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
-          <h1 className="text-xl font-semibold">Edit {customer.name}</h1>
-        </div>
-        <Button 
-          onClick={handleSubmit} 
-          disabled={updateCustomer.isPending}
-          className="flex items-center"
-        >
-          <Save className="h-4 w-4 mr-2" />
-          Save changes
-        </Button>
-      </div>
-
-      <form onSubmit={handleSubmit}>
+    <>
+      <Header title={`Edit ${customer.name}`} isGoBack />
+      
+      <main className="p-6 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="col-span-2">
+          {/* Left column - Customer info */}
+          <div className="md:col-span-2 space-y-6">
+            {/* Customer Overview Card */}
             <Card>
               <CardHeader>
-                <CardTitle>Customer Information</CardTitle>
+                <CardTitle>Customer overview</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Name</Label>
+                <form onSubmit={handleSubmit} className="space-y-6">
+                  {/* Name Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label className="text-sm font-medium">First name</label>
                       <Input 
-                        id="name"
-                        name="name"
-                        placeholder="Customer name" 
-                        value={formData.name} 
-                        onChange={handleChange}
+                        placeholder="First name" 
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        className={errors.firstName ? "border-red-500" : ""}
                       />
+                      {errors.firstName && (
+                        <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>
+                      )}
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email</Label>
+                    <div>
+                      <label className="text-sm font-medium">Last name</label>
                       <Input 
-                        id="email"
-                        name="email"
-                        placeholder="customer@example.com" 
-                        value={formData.email} 
-                        onChange={handleChange}
+                        placeholder="Last name" 
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        className={errors.lastName ? "border-red-500" : ""}
                       />
+                      {errors.lastName && (
+                        <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Phone</Label>
+                  {/* Language Field */}
+                  <div>
+                    <div className="text-sm font-medium mb-2">Language</div>
+                    <Select 
+                      defaultValue={language || "English"} 
+                      onValueChange={setLanguage}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a language" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="English">English (Default)</SelectItem>
+                        <SelectItem value="Spanish">Spanish</SelectItem>
+                        <SelectItem value="French">French</SelectItem>
+                        <SelectItem value="German">German</SelectItem>
+                        <SelectItem value="Chinese">Chinese</SelectItem>
+                        <SelectItem value="Japanese">Japanese</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-gray-500 mt-1">
+                      This customer will receive notifications in this language.
+                    </p>
+                  </div>
+
+                  {/* Gender Field */}
+                  <div>
+                    <div className="text-sm font-medium mb-2">Gender</div>
+                    <Select 
+                      defaultValue={gender || "not_specified"} 
+                      onValueChange={setGender}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                        <SelectItem value="not_specified">Prefer not to say</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Referrer Field */}
+                  <div>
+                    <label className="text-sm font-medium">Referrer Email</label>
+                    <Input 
+                      type="email" 
+                      placeholder="referrer@example.com" 
+                      value={referrerEmail}
+                      onChange={(e) => setReferrerEmail(e.target.value)}
+                    />
+                    <p className="text-sm text-gray-500 mt-1">
+                      Email address of the person who referred this customer.
+                    </p>
+                  </div>
+
+                  {/* Email Field */}
+                  <div>
+                    <label className="text-sm font-medium">Email</label>
+                    <Input 
+                      type="email" 
+                      placeholder="customer@example.com" 
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={errors.email ? "border-red-500" : ""}
+                    />
+                    {errors.email && (
+                      <p className="text-sm text-red-500 mt-1">{errors.email}</p>
+                    )}
+                  </div>
+
+                  {/* Phone Field */}
+                  <div>
+                    <label className="text-sm font-medium">Phone number</label>
+                    <div className="flex">
+                      <div className="w-24">
+                        <Select 
+                          defaultValue={countryCode || "+1"}
+                          onValueChange={setCountryCode}
+                        >
+                          <SelectTrigger className="rounded-r-none border-r-0">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="+1">+1 (US/CA)</SelectItem>
+                            <SelectItem value="+44">+44 (UK)</SelectItem>
+                            <SelectItem value="+49">+49 (DE)</SelectItem>
+                            <SelectItem value="+33">+33 (FR)</SelectItem>
+                            <SelectItem value="+81">+81 (JP)</SelectItem>
+                            <SelectItem value="+86">+86 (CN)</SelectItem>
+                            <SelectItem value="+91">+91 (IN)</SelectItem>
+                            <SelectItem value="+61">+61 (AU)</SelectItem>
+                            <SelectItem value="+52">+52 (MX)</SelectItem>
+                            <SelectItem value="+55">+55 (BR)</SelectItem>
+                            <SelectItem value="+82">+82 (KR)</SelectItem>
+                            <SelectItem value="+39">+39 (IT)</SelectItem>
+                            <SelectItem value="+34">+34 (ES)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <Input 
-                        id="phone"
-                        name="phone"
+                        className="flex-1 rounded-l-none" 
                         placeholder="Phone number" 
-                        value={formData.phone} 
-                        onChange={handleChange}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="address">Address</Label>
-                      <Input 
-                        id="address"
-                        name="address"
-                        placeholder="Address" 
-                        value={formData.address} 
-                        onChange={handleChange}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="city">City</Label>
-                      <Input 
-                        id="city"
-                        name="city"
-                        placeholder="City" 
-                        value={formData.city} 
-                        onChange={handleChange}
+                  {/* Marketing Checkboxes */}
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="marketingEmails"
+                        checked={marketingEmails}
+                        onCheckedChange={(checked) => 
+                          setMarketingEmails(checked === true)
+                        }
                       />
+                      <label 
+                        htmlFor="marketingEmails"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Customer agreed to receive marketing emails.
+                      </label>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="state">State / Province</Label>
-                      <Input 
-                        id="state"
-                        name="state"
-                        placeholder="State" 
-                        value={formData.state} 
-                        onChange={handleChange}
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="marketingSms"
+                        checked={marketingSms}
+                        onCheckedChange={(checked) => 
+                          setMarketingSms(checked === true)
+                        }
                       />
+                      <label 
+                        htmlFor="marketingSms"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Customer agreed to receive SMS marketing text messages.
+                      </label>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="country">Country</Label>
-                      <Input 
-                        id="country"
-                        name="country"
-                        placeholder="Country" 
-                        value={formData.country} 
-                        onChange={handleChange}
-                      />
+                  </div>
+                  
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    You should ask your customers for permission before you subscribe them to your marketing emails or SMS.
+                  </div>
+
+                  {/* Form Submit Buttons */}
+                  <div className="pt-4 flex justify-end">
+                    <div className="flex gap-2">
+                      <Link href={`/customers/${customerId}`}>
+                        <Button variant="outline" type="button">
+                          Cancel
+                        </Button>
+                      </Link>
+                      <Button type="submit" disabled={updateCustomerMutation.isPending}>
+                        {updateCustomerMutation.isPending ? "Saving..." : "Save changes"}
+                      </Button>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="zipCode">Postal / ZIP Code</Label>
-                      <Input 
-                        id="zipCode"
-                        name="zipCode"
-                        placeholder="ZIP Code" 
-                        value={formData.zipCode} 
-                        onChange={handleChange}
-                      />
-                    </div>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+            
+            {/* Address Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Default address</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                  The primary address of this customer
+                </div>
+                
+                {!isAddingAddress ? (
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start" 
+                    onClick={() => setIsAddingAddress(true)}
+                  >
+                    <Plus className="h-4 w-4 mr-2" /> Add address
+                  </Button>
+                ) : (
+                  <div className="text-center py-4 text-sm text-gray-500">
+                    Address form will be implemented in a future update
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Tax Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Tax details</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <div className="text-sm font-medium mb-2">Tax settings</div>
+                    <Select 
+                      defaultValue={taxSetting || "collect"}
+                      onValueChange={setTaxSetting}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="collect">Collect tax</SelectItem>
+                        <SelectItem value="exempt">Tax exempt</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               </CardContent>
             </Card>
           </div>
-
-          <div className="col-span-1">
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Marketing Preferences</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="email-marketing">Email marketing</Label>
-                    <Switch 
-                      id="email-marketing" 
-                      checked={formData.emailSubscribed}
-                      onCheckedChange={(checked) => handleSwitchChange("emailSubscribed", checked)}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="sms-marketing">SMS notifications</Label>
-                    <Switch 
-                      id="sms-marketing" 
-                      checked={formData.smsSubscribed}
-                      onCheckedChange={(checked) => handleSwitchChange("smsSubscribed", checked)}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle>Tags</CardTitle>
+          
+          {/* Right column - Notes and Tags */}
+          <div className="space-y-6">
+            {/* Notes Card */}
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Notes</CardTitle>
+                <Button size="icon" variant="ghost">
+                  <Pencil size={16} />
+                </Button>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  <Label htmlFor="tags">Tags</Label>
-                  <Input 
-                    id="tags"
-                    name="tags"
-                    placeholder="Add tags separated by commas" 
-                    value={formData.tags} 
-                    onChange={handleChange}
+                  <Textarea 
+                    placeholder="Add notes about this customer" 
+                    className="min-h-32 resize-none"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                   />
-                  <p className="text-xs text-gray-500">
-                    E.g. VIP, loyal, wholesale
+                  <p className="text-sm text-gray-500">
+                    Notes are private and won't be shared with the customer.
                   </p>
                 </div>
               </CardContent>
             </Card>
-
+            
+            {/* Tags Card */}
             <Card>
-              <CardHeader>
-                <CardTitle>Notes</CardTitle>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>Tags</CardTitle>
+                <Button size="icon" variant="ghost">
+                  <Pencil size={16} />
+                </Button>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Notes</Label>
-                  <Textarea 
-                    id="notes"
-                    name="notes"
-                    placeholder="Add notes about this customer" 
-                    className="min-h-[120px]"
-                    value={formData.notes} 
-                    onChange={handleChange}
-                  />
-                </div>
+                <Input 
+                  placeholder="VIP, returning, wholesale, etc."
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                />
               </CardContent>
             </Card>
           </div>
         </div>
-      </form>
-    </div>
+      </main>
+    </>
   );
 }
