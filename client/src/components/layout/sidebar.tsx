@@ -9,17 +9,17 @@ import { useState } from "react";
 // Custom NavLink component for desktop sidebar
 function CustomNavLink({ href, icon, title }: { href: string; icon: string; title: string }) {
   const [location] = useLocation();
-  const isActive = location === href;
+  const isActive = location === href || location.startsWith(`${href}/`);
   
   return (
     <Link 
       href={href}
       className={cn(
-        "flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
-        isActive && "bg-primary-50 text-primary-700 border-l-3 border-primary-500 font-medium dark:bg-gray-700 dark:text-primary-400"
+        "flex items-center px-4 py-2 mx-2 my-0.5 rounded text-gray-700 hover:bg-gray-100 text-sm font-medium dark:text-gray-300 dark:hover:bg-gray-700 transition-colors duration-150",
+        isActive && "bg-gray-100 text-primary dark:bg-gray-700 dark:text-primary-400"
       )}
     >
-      <i className={`ri-${icon} mr-3 text-xl`}></i>
+      <i className={`ri-${icon} mr-3 text-lg`}></i>
       <span>{title}</span>
     </Link>
   );
@@ -71,17 +71,17 @@ export function Sidebar({ sections }: SidebarProps) {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="hidden md:flex flex-col w-64 bg-white shadow-lg dark:bg-gray-800 dark:border-r dark:border-gray-700">
+    <div className="hidden md:flex flex-col w-64 bg-gray-50 border-r border-gray-200 dark:bg-gray-900 dark:border-gray-800">
       {/* Admin Header */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <h1 className="text-xl font-bold text-gray-800 dark:text-gray-200">E-commerce Admin</h1>
+      <div className="px-4 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center">
+        <h1 className="text-lg font-semibold text-primary dark:text-gray-100">E-commerce Admin</h1>
       </div>
       
       {/* Navigation Links */}
       <nav className="flex-1 overflow-y-auto py-4">
         {sections.map((section, index) => (
-          <div key={index}>
-            <div className="px-4 mb-3 text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+          <div key={index} className="mb-6">
+            <div className="px-6 mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
               {section.title}
             </div>
             {section.items.map((item, itemIndex) => (
@@ -100,8 +100,8 @@ export function Sidebar({ sections }: SidebarProps) {
         ))}
         
         {/* Bottom Settings Link */}
-        <div className="mt-auto pt-6 border-t border-gray-200 dark:border-gray-700">
-          <div className="px-4 mb-3 text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+        <div className="mt-auto pt-4 border-t border-gray-200 dark:border-gray-800">
+          <div className="px-6 mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
             System
           </div>
           <CustomNavLink 
@@ -109,6 +109,28 @@ export function Sidebar({ sections }: SidebarProps) {
             icon="settings-line" 
             title="Settings" 
           />
+          
+          {/* Theme Toggle */}
+          <div className="px-4 mt-4 flex justify-center">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="w-full"
+            >
+              {theme === "dark" ? (
+                <div className="flex items-center">
+                  <Sun className="h-4 w-4 mr-2" />
+                  <span>Light Mode</span>
+                </div>
+              ) : (
+                <div className="flex items-center">
+                  <Moon className="h-4 w-4 mr-2" />
+                  <span>Dark Mode</span>
+                </div>
+              )}
+            </Button>
+          </div>
         </div>
       </nav>
     </div>
