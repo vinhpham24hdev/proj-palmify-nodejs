@@ -6,8 +6,13 @@ import { useTheme } from "@/lib/theme-provider";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-// Custom Mobile NavLink component to handle active routes
-function MobileNavLink({ href, icon, title, onClick }: { href: string; icon: string; title: string; onClick: () => void }) {
+// MobileNavItem component for navigation links
+function MobileNavItem({ href, icon, title, onClick }: { 
+  href: string; 
+  icon: string; 
+  title: string; 
+  onClick: () => void;
+}) {
   const [location] = useLocation();
   const isActive = location === href;
   
@@ -116,7 +121,7 @@ export function MobileSidebar({ sections }: MobileSidebarProps) {
                 {section.title}
               </div>
               {section.items.map((item, itemIndex) => (
-                <MobileNavLink
+                <MobileNavItem
                   key={itemIndex}
                   href={item.href}
                   icon={item.icon}

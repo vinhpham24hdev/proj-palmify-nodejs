@@ -6,6 +6,7 @@ import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 // Custom NavLink component to handle active routes
+// Custom NavLink component for desktop sidebar
 function CustomNavLink({ href, icon, title }: { href: string; icon: string; title: string }) {
   const [location] = useLocation();
   const isActive = location === href;
