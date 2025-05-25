@@ -167,7 +167,7 @@ export default function CustomerDetail() {
                     <p className="text-lg font-medium">Last order placed</p>
                     {orderData.orderCount > 0 ? (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Order #{10000 + customer.id} • {orderData.lastOrderDate.toLocaleDateString()}
+                        Order #{10000 + (customer?.id || 0)} • {orderData.lastOrderDate.toLocaleDateString()}
                       </p>
                     ) : (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
