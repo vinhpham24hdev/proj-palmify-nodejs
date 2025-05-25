@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
+import EditCustomer from "@/pages/customers/edit";
 import Users from "@/pages/users";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products";
@@ -25,6 +26,7 @@ function Router() {
         <Route path="/customers" component={Customers} />
         <Route path="/customers/add" component={AddCustomer} />
         <Route path="/customers/:id" component={CustomerDetail} />
+        <Route path="/customers/:id/edit" component={EditCustomer} />
         <Route path="/users" component={Users} />
         <Route path="/products" component={ProductListing} />
         <Route path="/products/add" component={AddProduct} />

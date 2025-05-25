@@ -240,12 +240,12 @@ export default function CustomerDetail() {
           <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Customer</CardTitle>
-              <Button variant="ghost" size="icon">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                  <circle cx="12" cy="12" r="1" />
-                  <circle cx="19" cy="12" r="1" />
-                  <circle cx="5" cy="12" r="1" />
-                </svg>
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setLocation(`/customers/${customer?.id}/edit`)}
+              >
+                <Edit2 className="h-4 w-4" />
               </Button>
             </CardHeader>
             <CardContent>
