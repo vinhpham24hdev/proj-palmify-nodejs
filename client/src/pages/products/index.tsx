@@ -1160,29 +1160,6 @@ export default function Products() {
                 </div>
               </CardContent>
             </Card>
-            
-            <Card>
-              <CardContent className="pt-6">
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="themeTemplate">Theme template</Label>
-                    <Select 
-                      onValueChange={(value) => form.setValue("themeTemplate", value)}
-                      defaultValue={form.getValues("themeTemplate") || "default"}
-                    >
-                      <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder="Default product" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="default">Default product</SelectItem>
-                        <SelectItem value="featured">Featured product</SelectItem>
-                        <SelectItem value="sale">Sale product</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </Form>
