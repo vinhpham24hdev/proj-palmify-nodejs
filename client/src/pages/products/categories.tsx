@@ -43,6 +43,9 @@ export default function Categories() {
   const [editCategory, setEditCategory] = useState<Category | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [parentFilter, setParentFilter] = useState<number | "all" | "none">("all");
 
   // Setup form with validation
   const form = useForm<CategoryFormValues>({
@@ -209,6 +212,28 @@ export default function Categories() {
     const parent = categories.find(cat => cat.id === parentId);
     return parent ? parent.name : "-";
   };
+  
+  // Filter categories based on search query and filters
+  const filteredCategories = categories.filter(category => {
+    // Search filter
+    const matchesSearch = !searchQuery || 
+      category.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (category.description && category.description.toLowerCase().includes(searchQuery.toLowerCase()));
+      
+    // Status filter
+    const matchesStatus = 
+      statusFilter === "all" || 
+      (statusFilter === "active" && category.isActive) ||
+      (statusFilter === "inactive" && !category.isActive);
+      
+    // Parent filter
+    const matchesParent = 
+      parentFilter === "all" || 
+      (parentFilter === "none" && !category.parentId) ||
+      (typeof parentFilter === "number" && category.parentId === parentFilter);
+      
+    return matchesSearch && matchesStatus && matchesParent;
+  });
 
   return (
     <div className="container mx-auto p-6">
@@ -218,6 +243,61 @@ export default function Categories() {
           <PlusCircle className="mr-2 h-4 w-4" />
           Add Category
         </Button>
+      </div>
+      
+      <div className="mb-6 space-y-4">
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <Input 
+              placeholder="Search categories..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          
+          <div className="flex flex-row gap-4">
+            <div className="w-48">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "inactive")}
+                className="w-full p-2 border rounded-md dark:bg-gray-800 dark:text-white"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="inactive">Inactive Only</option>
+              </select>
+            </div>
+            
+            <div className="w-48">
+              <select
+                value={parentFilter === "all" ? "all" : parentFilter === "none" ? "none" : parentFilter.toString()}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === "all") {
+                    setParentFilter("all");
+                  } else if (value === "none") {
+                    setParentFilter("none");
+                  } else {
+                    setParentFilter(parseInt(value));
+                  }
+                }}
+                className="w-full p-2 border rounded-md dark:bg-gray-800 dark:text-white"
+              >
+                <option value="all">All Parents</option>
+                <option value="none">Top Level Only</option>
+                {categories.map(cat => (
+                  <option key={cat.id} value={cat.id.toString()}>
+                    Children of: {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
       </div>
 
       <Card>
@@ -240,14 +320,31 @@ export default function Categories() {
                     Loading categories...
                   </TableCell>
                 </TableRow>
-              ) : categories.length === 0 ? (
+              ) : filteredCategories.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-4">
-                    No categories found. Create your first category.
+                  <TableCell colSpan={6} className="text-center py-8">
+                    <div className="flex flex-col items-center justify-center">
+                      <svg 
+                        xmlns="http://www.w3.org/2000/svg" 
+                        className="h-12 w-12 text-gray-400 mb-3" 
+                        fill="none" 
+                        viewBox="0 0 24 24" 
+                        stroke="currentColor"
+                      >
+                        <path 
+                          strokeLinecap="round" 
+                          strokeLinejoin="round" 
+                          strokeWidth={1.5} 
+                          d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 20a8 8 0 100-16 8 8 0 000 16z" 
+                        />
+                      </svg>
+                      <p className="text-gray-500 dark:text-gray-400 text-lg">No categories found</p>
+                      <p className="text-gray-400 dark:text-gray-500 text-sm mt-1">Try adjusting your search or filters</p>
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : (
-                categories.map((category) => (
+                filteredCategories.map((category) => (
                   <TableRow key={category.id}>
                     <TableCell>
                       {category.imageUrl ? (
