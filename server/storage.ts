@@ -2,6 +2,7 @@ import {
   users, User, InsertUser,
   customers, Customer, InsertCustomer,
   products, Product, InsertProduct,
+  categories, Category, InsertCategory,
   shippingMethods, ShippingMethod, InsertShippingMethod,
   paymentMethods, PaymentMethod, InsertPaymentMethod,
   orders, Order, InsertOrder,
@@ -100,6 +101,7 @@ export class MemStorage implements IStorage {
   private users: Map<number, User> = new Map();
   private customers: Map<number, Customer> = new Map();
   private products: Map<number, Product> = new Map();
+  private categories: Map<number, Category> = new Map();
   private shippingMethods: Map<number, ShippingMethod> = new Map();
   private paymentMethods: Map<number, PaymentMethod> = new Map();
   private orders: Map<number, Order> = new Map();
@@ -109,6 +111,7 @@ export class MemStorage implements IStorage {
   private userCurrentId = 1;
   private customerCurrentId = 1;
   private productCurrentId = 1;
+  private categoryCurrentId = 1;
   private shippingMethodCurrentId = 1;
   private paymentMethodCurrentId = 1;
   private orderCurrentId = 1;
@@ -129,6 +132,57 @@ export class MemStorage implements IStorage {
       email: "admin@example.com",
       role: "admin",
       avatar: ""
+    });
+    
+    // Add sample categories
+    const electronics = this.createCategory({
+      name: "Electronics",
+      description: "Electronic devices and accessories",
+      isActive: true,
+      parentId: null
+    });
+    
+    const clothing = this.createCategory({
+      name: "Clothing",
+      description: "Apparel and fashion items",
+      isActive: true,
+      parentId: null
+    });
+    
+    const homeKitchen = this.createCategory({
+      name: "Home & Kitchen",
+      description: "Household and kitchen products",
+      isActive: true,
+      parentId: null
+    });
+    
+    // Create subcategories
+    this.createCategory({
+      name: "Smartphones",
+      description: "Mobile phones and accessories",
+      isActive: true,
+      parentId: electronics.id
+    });
+    
+    this.createCategory({
+      name: "Laptops",
+      description: "Notebook computers",
+      isActive: true,
+      parentId: electronics.id
+    });
+    
+    this.createCategory({
+      name: "Men's Clothing",
+      description: "Clothing for men",
+      isActive: true,
+      parentId: clothing.id
+    });
+    
+    this.createCategory({
+      name: "Women's Clothing",
+      description: "Clothing for women",
+      isActive: true,
+      parentId: clothing.id
     });
 
     // Add sample customers
@@ -381,6 +435,97 @@ export class MemStorage implements IStorage {
 
   async deleteProduct(id: number): Promise<boolean> {
     return this.products.delete(id);
+  }
+
+  // Categories
+  async getCategories(): Promise<Category[]> {
+    return Array.from(this.categories.values());
+  }
+
+  async getCategory(id: number): Promise<Category | undefined> {
+    return this.categories.get(id);
+  }
+
+  async createCategory(categoryData: InsertCategory): Promise<Category> {
+    const id = this.categoryCurrentId++;
+    const now = new Date();
+    
+    const category: Category = { 
+      ...categoryData, 
+      id, 
+      createdAt: now,
+      description: categoryData.description || null,
+      isActive: categoryData.isActive !== undefined ? categoryData.isActive : true,
+      parentId: categoryData.parentId || null 
+    };
+    
+    this.categories.set(id, category);
+    
+    // Create activity
+    this.createActivity({
+      type: "category_created",
+      description: `Category "${category.name}" was created`,
+      entityId: id,
+      entityType: "category",
+      metadata: {}
+    });
+    
+    return category;
+  }
+
+  async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
+    const category = this.categories.get(id);
+    
+    if (!category) {
+      return undefined;
+    }
+    
+    const updatedCategory: Category = {
+      ...category,
+      ...categoryData,
+      description: categoryData.description !== undefined ? categoryData.description : category.description,
+      isActive: categoryData.isActive !== undefined ? categoryData.isActive : category.isActive,
+      parentId: categoryData.parentId !== undefined ? categoryData.parentId : category.parentId
+    };
+    
+    this.categories.set(id, updatedCategory);
+    
+    // Create activity
+    this.createActivity({
+      type: "category_updated",
+      description: `Category "${updatedCategory.name}" was updated`,
+      entityId: id,
+      entityType: "category",
+      metadata: {}
+    });
+    
+    return updatedCategory;
+  }
+
+  async deleteCategory(id: number): Promise<boolean> {
+    const category = this.categories.get(id);
+    if (!category) {
+      return false;
+    }
+    
+    // Check if there are any child categories
+    const hasChildren = Array.from(this.categories.values()).some(cat => cat.parentId === id);
+    if (hasChildren) {
+      // Instead of deleting, mark as inactive
+      this.updateCategory(id, { isActive: false });
+      return true;
+    }
+    
+    // Create activity
+    this.createActivity({
+      type: "category_deleted",
+      description: `Category "${category.name}" was deleted`,
+      entityId: id,
+      entityType: "category",
+      metadata: {}
+    });
+    
+    return this.categories.delete(id);
   }
 
   // Shipping Methods
