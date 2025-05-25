@@ -16,6 +16,7 @@ import Categories from "./pages/products/categories";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
+import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,6 +35,7 @@ function Router() {
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

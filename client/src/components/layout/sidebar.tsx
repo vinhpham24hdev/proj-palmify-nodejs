@@ -98,6 +98,18 @@ export function Sidebar({ sections }: SidebarProps) {
             ))}
           </div>
         ))}
+        
+        {/* Bottom Settings Link */}
+        <div className="mt-auto pt-6 border-t border-gray-200 dark:border-gray-700">
+          <div className="px-4 mb-3 text-xs font-semibold text-gray-500 uppercase tracking-wider dark:text-gray-400">
+            System
+          </div>
+          <CustomNavLink 
+            href="/settings" 
+            icon="settings-line" 
+            title="Settings" 
+          />
+        </div>
       </nav>
     </div>
   );
