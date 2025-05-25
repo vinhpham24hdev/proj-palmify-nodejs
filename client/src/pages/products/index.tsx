@@ -52,13 +52,7 @@ const productFormSchema = z.object({
 type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export default function Products() {
-  const [search, setSearch] = useState("");
-  const [showAddForm, setShowAddForm] = useState(false);
   const { toast } = useToast();
-  
-  const { data: products, isLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
-  });
   
   // State for uploaded images
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
