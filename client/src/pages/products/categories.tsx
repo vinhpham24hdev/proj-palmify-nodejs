@@ -230,7 +230,7 @@ export default function Categories() {
     const matchesParent = 
       parentFilter === "all" || 
       (parentFilter === "none" && !category.parentId) ||
-      (typeof parentFilter === "number" && category.parentId === parentFilter);
+      (typeof parentFilter === "number" && (category.parentId === parentFilter || category.id === parentFilter));
       
     return matchesSearch && matchesStatus && matchesParent;
   });
