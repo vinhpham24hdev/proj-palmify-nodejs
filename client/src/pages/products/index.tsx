@@ -810,33 +810,31 @@ export default function Products() {
                                               </td>
                                               <td className="px-4 py-2 whitespace-nowrap text-sm">
                                                 <div className="flex items-center">
-                                                  <label htmlFor={`variant-image-${index}`} className="cursor-pointer">
-                                                    <div className="w-10 h-10 border rounded-md flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-800">
-                                                      {/* Show image if available */}
+                                                  <Button 
+                                                    type="button" 
+                                                    variant="outline" 
+                                                    size="sm"
+                                                    className="p-0 h-10 w-10 flex items-center justify-center"
+                                                    onClick={() => openImageSelector(index)}
+                                                  >
+                                                    {variantImages[index] ? (
                                                       <img 
-                                                        src={variantImages[index] || ''}
+                                                        src={variantImages[index]} 
                                                         alt=""
-                                                        className={`h-full w-full object-cover rounded-md ${!variantImages[index] ? 'hidden' : ''}`}
+                                                        className="h-full w-full object-cover rounded-sm"
                                                       />
-                                                      {/* Show plus icon if no image */}
+                                                    ) : (
                                                       <svg 
                                                         xmlns="http://www.w3.org/2000/svg" 
-                                                        className={`h-5 w-5 text-gray-400 ${variantImages[index] ? 'hidden' : ''}`}
+                                                        className="h-5 w-5 text-gray-400"
                                                         fill="none" 
                                                         viewBox="0 0 24 24" 
                                                         stroke="currentColor"
                                                       >
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                       </svg>
-                                                    </div>
-                                                  </label>
-                                                  <input
-                                                    id={`variant-image-${index}`}
-                                                    type="file"
-                                                    accept="image/*"
-                                                    className="hidden"
-                                                    onChange={(e) => handleVariantImageUpload(e, index)}
-                                                  />
+                                                    )}
+                                                  </Button>
                                                 </div>
                                               </td>
                                             </tr>
@@ -1214,7 +1212,14 @@ export default function Products() {
         </Card>
       </main>
 
-
+      {/* Image Selector Dialog for Variants */}
+      <ImageSelectorDialog
+        open={imageSelectorOpen}
+        onOpenChange={setImageSelectorOpen}
+        onImageSelected={handleImageSelected}
+        existingImages={uploadedImages}
+        title="Select Variant Image"
+      />
     </>
   );
 }
