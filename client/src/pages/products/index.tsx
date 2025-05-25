@@ -340,13 +340,13 @@ export default function Products() {
                       <div>
                         <Label htmlFor="price">Price</Label>
                         <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
                           <Input 
                             id="price"
                             type="number" 
                             min="0" 
                             step="0.01" 
-                            className="pl-10"
+                            className="pl-12"
                             placeholder="0.00"
                             {...form.register("price", { valueAsNumber: true })}
                           />
@@ -356,13 +356,13 @@ export default function Products() {
                       <div>
                         <Label htmlFor="comparePrice">Compare-at price</Label>
                         <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
                           <Input 
                             id="comparePrice"
                             type="number" 
                             min="0" 
                             step="0.01" 
-                            className="pl-10"
+                            className="pl-12"
                             placeholder="0.00"
                             {...form.register("comparePrice", { valueAsNumber: true })}
                           />
@@ -393,13 +393,13 @@ export default function Products() {
                       <div>
                         <Label htmlFor="costPerItem">Cost per item</Label>
                         <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
                           <Input 
                             id="costPerItem"
                             type="number" 
                             min="0" 
                             step="0.01" 
-                            className="pl-10"
+                            className="pl-12"
                             placeholder="0.00"
                             {...form.register("costPerItem", { valueAsNumber: true })}
                           />
