@@ -16,6 +16,23 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
 
+// Variant option schema
+const variantOptionSchema = z.object({
+  name: z.string().min(1, { message: "Option name is required" }),
+  values: z.array(z.string()).min(1, { message: "At least one option value is required" }),
+});
+
+// Variant schema
+const variantSchema = z.object({
+  id: z.string().optional(),
+  options: z.record(z.string()),
+  price: z.coerce.number().min(0).optional(),
+  comparePrice: z.coerce.number().min(0).nullable().optional(),
+  sku: z.string().optional(),
+  stockQuantity: z.coerce.number().int().min(0).optional(),
+  imageUrl: z.string().nullable().optional(),
+});
+
 // Create a product form schema
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
@@ -38,6 +55,9 @@ const productFormSchema = z.object({
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
   status: z.string().default("active"),
+  hasVariants: z.boolean().default(false),
+  variantOptions: z.array(variantOptionSchema).optional(),
+  variants: z.array(variantSchema).optional(),
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -49,6 +69,13 @@ export default function Products() {
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  
+  // State for variant management
+  const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
+  const [showVariantForm, setShowVariantForm] = useState(false);
+  const [optionName, setOptionName] = useState("");
+  const [optionValues, setOptionValues] = useState("");
+  const [generatedVariants, setGeneratedVariants] = useState<any[]>([]);
   
   // Set up form with validation
   const form = useForm<ProductFormValues>({
@@ -74,6 +101,9 @@ export default function Products() {
       imageUrl: "",
       imageGallery: [],
       status: "active",
+      hasVariants: false,
+      variantOptions: [],
+      variants: [],
     }
   });
   
