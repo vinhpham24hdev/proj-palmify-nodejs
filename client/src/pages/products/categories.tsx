@@ -287,11 +287,11 @@ export default function Categories() {
                 }}
                 className="w-full p-2 border rounded-md dark:bg-gray-800 dark:text-white"
               >
-                <option value="all">All Parents</option>
-                <option value="none">Top Level Only</option>
+                <option value="all">All Categories</option>
+                <option value="none">Top Level Categories</option>
                 {categories.map(cat => (
                   <option key={cat.id} value={cat.id.toString()}>
-                    Children of: {cat.name}
+                    {cat.name}
                   </option>
                 ))}
               </select>
