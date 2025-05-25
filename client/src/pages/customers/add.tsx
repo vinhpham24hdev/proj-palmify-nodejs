@@ -23,7 +23,7 @@ export default function AddCustomer() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [gender, setGender] = useState(""); // Added gender field
-  const [referrer, setReferrer] = useState(""); // Added referrer field
+  const [referrerEmail, setReferrerEmail] = useState(""); // Changed to referrer email
   const [notes, setNotes] = useState("");
   const [language, setLanguage] = useState("English");
   const [marketingEmails, setMarketingEmails] = useState(false);
@@ -59,6 +59,8 @@ export default function AddCustomer() {
         name: `${firstName} ${lastName}`,
         email,
         phone: phone ? `${countryCode}${phone}` : null,
+        gender: gender || null,
+        referrerEmail: referrerEmail || null,
         // We'll add address fields when we implement the address form
       };
       return apiRequest('/api/customers', 'POST', customerData);
@@ -177,24 +179,15 @@ export default function AddCustomer() {
 
                   {/* Referrer Field */}
                   <div>
-                    <label className="text-sm font-medium">Referrer</label>
-                    <Select
-                      defaultValue={referrer}
-                      onValueChange={setReferrer}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="How did they find us?" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="search">Search Engine</SelectItem>
-                        <SelectItem value="social">Social Media</SelectItem>
-                        <SelectItem value="friend">Friend Referral</SelectItem>
-                        <SelectItem value="advertisement">Advertisement</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <label className="text-sm font-medium">Referrer Email</label>
+                    <Input 
+                      type="email" 
+                      placeholder="referrer@example.com" 
+                      value={referrerEmail}
+                      onChange={(e) => setReferrerEmail(e.target.value)}
+                    />
                     <p className="text-sm text-gray-500 mt-1">
-                      Where the customer first heard about your store.
+                      Email address of the person who referred this customer.
                     </p>
                   </div>
 
@@ -217,7 +210,7 @@ export default function AddCustomer() {
                   <div>
                     <label className="text-sm font-medium">Phone number</label>
                     <div className="flex">
-                      <div className="w-16">
+                      <div className="w-24">
                         <Select 
                           defaultValue={countryCode}
                           onValueChange={setCountryCode}
@@ -226,11 +219,19 @@ export default function AddCustomer() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="+1">+1</SelectItem>
-                            <SelectItem value="+44">+44</SelectItem>
-                            <SelectItem value="+86">+86</SelectItem>
-                            <SelectItem value="+91">+91</SelectItem>
-                            <SelectItem value="+61">+61</SelectItem>
+                            <SelectItem value="+1">+1 (US/CA)</SelectItem>
+                            <SelectItem value="+44">+44 (UK)</SelectItem>
+                            <SelectItem value="+49">+49 (DE)</SelectItem>
+                            <SelectItem value="+33">+33 (FR)</SelectItem>
+                            <SelectItem value="+81">+81 (JP)</SelectItem>
+                            <SelectItem value="+86">+86 (CN)</SelectItem>
+                            <SelectItem value="+91">+91 (IN)</SelectItem>
+                            <SelectItem value="+61">+61 (AU)</SelectItem>
+                            <SelectItem value="+52">+52 (MX)</SelectItem>
+                            <SelectItem value="+55">+55 (BR)</SelectItem>
+                            <SelectItem value="+82">+82 (KR)</SelectItem>
+                            <SelectItem value="+39">+39 (IT)</SelectItem>
+                            <SelectItem value="+34">+34 (ES)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
