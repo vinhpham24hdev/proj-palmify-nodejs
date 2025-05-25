@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Header } from "@/components/layout/header";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function EditCustomer() {
   const [location, setLocation] = useLocation();
@@ -127,18 +128,7 @@ export default function EditCustomer() {
         // We'll only update basic fields for now
       };
       
-      const response = await fetch(`/api/customers/${customerId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(customerData),
-      });
-      
-      if (!response.ok) {
-        throw new Error("Failed to update customer");
-      }
-      
+      const response = await apiRequest("PATCH", `/api/customers/${customerId}`, customerData);
       return await response.json();
     },
     onSuccess: () => {
