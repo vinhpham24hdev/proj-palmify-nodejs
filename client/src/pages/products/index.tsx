@@ -60,6 +60,7 @@ export default function Products() {
   
   // State for uploaded images
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [variantImages, setVariantImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   
   // Helper function to generate variant combinations
@@ -215,6 +216,28 @@ export default function Products() {
         };
         reader.readAsDataURL(file);
       });
+    }
+  };
+  
+  // Handle variant image upload
+  const handleVariantImageUpload = (e: ChangeEvent<HTMLInputElement>, variantIndex: number) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          const imageUrl = event.target.result as string;
+          
+          // Create a new array with the updated image at the specific index
+          const newVariantImages = [...variantImages];
+          newVariantImages[variantIndex] = imageUrl;
+          
+          setVariantImages(newVariantImages);
+        }
+      };
+      
+      reader.readAsDataURL(file);
     }
   };
   
@@ -727,6 +750,9 @@ export default function Products() {
                                             <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                               SKU
                                             </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                              Image
+                                            </th>
                                           </tr>
                                         </thead>
                                         <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
@@ -761,6 +787,37 @@ export default function Products() {
                                                   placeholder={`${form.watch('sku')}-${index + 1}`}
                                                   className="w-32"
                                                 />
+                                              </td>
+                                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                                <div className="flex items-center">
+                                                  <label htmlFor={`variant-image-${index}`} className="cursor-pointer">
+                                                    <div className="w-10 h-10 border rounded-md flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-800">
+                                                      {/* Show image if available */}
+                                                      <img 
+                                                        src={variantImages[index] || ''}
+                                                        alt=""
+                                                        className={`h-full w-full object-cover rounded-md ${!variantImages[index] ? 'hidden' : ''}`}
+                                                      />
+                                                      {/* Show plus icon if no image */}
+                                                      <svg 
+                                                        xmlns="http://www.w3.org/2000/svg" 
+                                                        className={`h-5 w-5 text-gray-400 ${variantImages[index] ? 'hidden' : ''}`}
+                                                        fill="none" 
+                                                        viewBox="0 0 24 24" 
+                                                        stroke="currentColor"
+                                                      >
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                                      </svg>
+                                                    </div>
+                                                  </label>
+                                                  <input
+                                                    id={`variant-image-${index}`}
+                                                    type="file"
+                                                    accept="image/*"
+                                                    className="hidden"
+                                                    onChange={(e) => handleVariantImageUpload(e, index)}
+                                                  />
+                                                </div>
                                               </td>
                                             </tr>
                                           ))}
