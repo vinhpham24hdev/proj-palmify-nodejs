@@ -26,6 +26,8 @@ const productFormSchema = z.object({
   description: z.string().nullable().optional(),
   longDescription: z.string().nullable().optional(),
   price: z.coerce.number().min(0.01, { message: "Price must be greater than 0" }),
+  salePrice: z.coerce.number().min(0).nullable().optional(),
+  costPrice: z.coerce.number().min(0).nullable().optional(),
   stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }),
   category: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
@@ -57,6 +59,8 @@ export default function Products() {
       description: "",
       longDescription: "",
       price: 0,
+      salePrice: null,
+      costPrice: null,
       stockQuantity: 0,
       category: "",
       imageUrl: "",
@@ -273,25 +277,96 @@ export default function Products() {
                           )}
                         />
                         
-                        <FormField
-                          control={form.control}
-                          name="price"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Price*</FormLabel>
-                              <FormControl>
-                                <Input
-                                  type="number"
-                                  placeholder="0.00"
-                                  step="0.01"
-                                  min="0"
-                                  {...field}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div className="md:col-span-2">
+                          <h3 className="text-base font-medium mb-3 border-b pb-2">Pricing Information</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="price"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Regular Price*</FormLabel>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                                      <Input
+                                        type="number"
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        className="pl-7"
+                                        {...field}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name="salePrice"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Sale Price</FormLabel>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                                      <Input
+                                        type="number"
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        className="pl-7"
+                                        onChange={(e) => {
+                                          const value = e.target.value ? Number(e.target.value) : undefined;
+                                          field.onChange(value);
+                                        }}
+                                        value={field.value || ""}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormDescription>
+                                    Leave empty for no sale price
+                                  </FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name="costPrice"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Cost Price</FormLabel>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-2.5 text-gray-500">$</span>
+                                      <Input
+                                        type="number"
+                                        placeholder="0.00"
+                                        step="0.01"
+                                        min="0"
+                                        className="pl-7"
+                                        onChange={(e) => {
+                                          const value = e.target.value ? Number(e.target.value) : undefined;
+                                          field.onChange(value);
+                                        }}
+                                        value={field.value || ""}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormDescription>
+                                    Internal cost tracking (not shown to customers)
+                                  </FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </div>
                         
                         <FormField
                           control={form.control}
