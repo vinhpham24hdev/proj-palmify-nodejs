@@ -406,7 +406,9 @@ export default function Customers() {
                         <td className="pl-4 pr-6 py-4 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" />
-                            <span className="text-sm font-medium text-gray-900 dark:text-gray-200">{customer.name}</span>
+                            <Link href={`/customers/${customer.id}`}>
+                              <span className="text-sm font-medium text-gray-900 dark:text-gray-200 hover:text-primary hover:underline cursor-pointer">{customer.name}</span>
+                            </Link>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">

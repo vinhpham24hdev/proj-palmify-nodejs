@@ -1,0 +1,322 @@
+import { useState } from "react";
+import { useParams, useLocation, Link } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { Customer } from "@shared/schema";
+import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+
+export default function CustomerDetail() {
+  const [location, setLocation] = useLocation();
+  const { id } = useParams<{ id: string }>();
+  const customerId = parseInt(id);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [commentText, setCommentText] = useState("");
+
+  // Get customer data
+  const { data: customer, isLoading } = useQuery<Customer>({
+    queryKey: ["/api/customers", customerId],
+  });
+
+  // Get customer order data (would be replaced with real API call in production)
+  const getCustomerOrderData = (customerId: number) => {
+    // Use customerId as seed for deterministic random data
+    const seed = customerId;
+    const random = (min: number, max: number) => {
+      const x = Math.sin(seed) * 10000;
+      const rand = x - Math.floor(x);
+      return Math.floor(rand * (max - min + 1)) + min;
+    };
+    
+    const orderCount = random(0, 10);
+    const totalSpent = random(0, 1000) + random(0, 99) / 100;
+    
+    // Generate first and last order dates
+    const now = new Date();
+    const lastOrderDaysAgo = random(1, 60);
+    const firstOrderDaysAgo = random(60, 365);
+    const customerSinceDaysAgo = random(90, 500);
+    
+    const lastOrderDate = new Date(now);
+    lastOrderDate.setDate(now.getDate() - lastOrderDaysAgo);
+    
+    const firstOrderDate = new Date(now);
+    firstOrderDate.setDate(now.getDate() - firstOrderDaysAgo);
+    
+    const customerSinceDate = new Date(now);
+    customerSinceDate.setDate(now.getDate() - customerSinceDaysAgo);
+    
+    return {
+      orderCount,
+      totalSpent,
+      lastOrderDate,
+      firstOrderDate,
+      customerSinceDate,
+      minutesSince: random(5, 60),
+      isSubscribed: random(0, 100) > 50,
+      emailSubscribed: random(0, 100) > 30,
+      smsSubscribed: random(0, 100) > 70
+    };
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center mb-6">
+          <Button variant="ghost" onClick={() => setLocation("/customers")} className="mr-2">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back
+          </Button>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <p className="text-center text-gray-500 dark:text-gray-400">Customer not found</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const orderData = getCustomerOrderData(customer.id);
+  const initials = customer.name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className="container mx-auto p-6">
+      <div className="flex items-center mb-6">
+        <Button variant="ghost" onClick={() => setLocation("/customers")} className="mr-2">
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
+        </Button>
+        <h1 className="text-xl font-semibold">{customer.name}</h1>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="col-span-3">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Amount spent</p>
+                  <p className="text-2xl font-bold">HK${orderData.totalSpent.toFixed(2)}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Orders</p>
+                  <p className="text-2xl font-bold">{orderData.orderCount}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Customer since</p>
+                  <p className="text-2xl font-bold">{orderData.minutesSince} minutes</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">RFM group</p>
+                  <p className="text-2xl font-bold">—</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="space-y-1">
+                    <p className="text-lg font-medium">Last order placed</p>
+                    {orderData.orderCount > 0 ? (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        Order #{10000 + customer.id} • {orderData.lastOrderDate.toLocaleDateString()}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        This customer hasn't placed any orders yet
+                      </p>
+                    )}
+                  </div>
+                  <div className="w-20 h-20 flex items-center justify-center">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiByeD0iNDAiIGZpbGw9IiNFREYyRjciLz4KPHBhdGggZD0iTTI2LjI5MTcgMjguOTE2N0g1My43MDgzVjUxLjA4MzNDNTMuNzA4MyA1MS43MjkgNTMuNDUyNSA1Mi4zNDgxIDUyLjk5OTMgNTIuODAxM0M1Mi41NDYxIDUzLjI1NDUgNTEuOTI3IDUzLjUgNTEuMjgxMiA1My41SDI4LjcxODdDMjguMDczIDUzLjUgMjcuNDUzOSA1My4yNTQ1IDI3LjAwMDcgNTIuODAxM0MyNi41NDc1IDUyLjM0ODEgMjYuMjkxNyA1MS43MjkgMjYuMjkxNyA1MS4wODMzVjI4LjkxNjdaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjYuMjkxNyAyOC45MTY3SDUzLjcwODNWNTEuMDgzM0M1My43MDgzIDUxLjcyOSA1My40NTI1IDUyLjM0ODEgNTIuOTk5MyA1Mi44MDEzQzUyLjU0NjEgNTMuMjU0NSA1MS45MjcgNTMuNSA1MS4yODEyIDUzLjVIMjguNzE4N0MyOC4wNzMgNTMuNSAyNy40NTM5IDUzLjI1NDUgMjcuMDAwNyA1Mi44MDEzQzI2LjU0NzUgNTIuMzQ4MSAyNi4yOTE3IDUxLjcyOSAyNi4yOTE3IDUxLjA4MzNWMjguOTE2N1oiIHN0cm9rZT0iIzBCOEFGRiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTMzLjU0MTcgMjUuMjkxN0gzMy41NDU4IiBzdHJva2U9IiMwQjhBRkYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik00Ni40NTgzIDI1LjI5MTdINDYuNDYyNSIgc3Ryb2tlPSIjMEI4QUZGIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMzMuNTQxNyAzNi4xNjY3SDMzLjU0NTgiIHN0cm9rZT0iI0VGNEY3QiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTQ2LjQ1ODMgMzYuMTY2N0g0Ni40NjI1IiBzdHJva2U9IiNFRjRGN0IiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0zMy41NDE3IDQ3LjA0MTdIMzMuNTQ1OCIgc3Ryb2tlPSIjREREREREIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNNDYuNDU4MyA0Ny4wNDE3SDQ2LjQ2MjUiIHN0cm9rZT0iI0RERERERCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==" alt="Order icon" />
+                  </div>
+                </div>
+                {orderData.orderCount === 0 && (
+                  <Button variant="outline" size="sm">
+                    Create order
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="mb-6">
+            <CardHeader>
+              <h2 className="text-lg font-medium">Timeline</h2>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-start space-x-4">
+                <Avatar className="bg-primary/10 text-primary">
+                  <AvatarFallback className="bg-green-100 text-green-800">{initials}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <Textarea 
+                    placeholder="Leave a comment..." 
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    className="resize-none mb-4"
+                  />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                        <Clock className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                        <Mail className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                        <Calendar className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <Button size="sm" disabled={!commentText.trim()}>Post</Button>
+                  </div>
+                </div>
+              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400 text-center my-4">
+                Only you and other staff can see comments
+              </p>
+              <Separator />
+              <div className="mt-6">
+                <h3 className="text-sm font-medium mb-4">Today</h3>
+                <div className="relative pl-6 pb-6 border-l border-gray-200 dark:border-gray-700">
+                  <div className="absolute left-0 top-0 -translate-x-1/2 w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600"></div>
+                  <p className="text-sm">You created this customer.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{orderData.minutesSince} minutes ago</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="col-span-1">
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Customer</CardTitle>
+              <Button variant="ghost" size="icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                  <circle cx="12" cy="12" r="1" />
+                  <circle cx="19" cy="12" r="1" />
+                  <circle cx="5" cy="12" r="1" />
+                </svg>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Contact information</h3>
+                  <a href={`mailto:${customer.email}`} className="text-primary flex items-center hover:underline">
+                    {customer.email}
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 ml-1">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                  </a>
+                  <p className="text-sm mt-1">Will receive notifications in English</p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Default address</h3>
+                  <p className="text-sm">{customer.name}</p>
+                  <p className="text-sm">{customer.address || "No address provided"}</p>
+                  <p className="text-sm">{customer.city || "Hong Kong"} {customer.state || ""}</p>
+                  <p className="text-sm">{customer.country || "Hong Kong SAR"}</p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Marketing</h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 rounded-full bg-green-500 mr-2"></div>
+                      <Label htmlFor="email-subscribed" className="ml-2">Email subscribed</Label>
+                    </div>
+                    <div className="flex items-center">
+                      <div className="w-4 h-4 rounded-full border border-gray-300 mr-2"></div>
+                      <Label htmlFor="sms-not-subscribed" className="ml-2">SMS not subscribed</Label>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Tax details</h3>
+                  <p className="text-sm">Collect tax</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Store credit</CardTitle>
+              <Button variant="ghost" size="icon">
+                <Edit2 className="h-4 w-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm">No store credit</p>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Tags</CardTitle>
+              <Button variant="ghost" size="icon">
+                <Edit2 className="h-4 w-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <Input placeholder="Search or create tags" />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Notes</CardTitle>
+              <Button variant="ghost" size="icon">
+                <Edit2 className="h-4 w-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm">No notes</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
