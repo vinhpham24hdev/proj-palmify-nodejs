@@ -96,14 +96,6 @@ export default function Customers() {
     switch(sortBy) {
       case "lastUpdate":
         return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      case "name":
-        return direction * a.name.localeCompare(b.name);
-      case "email":
-        return direction * a.email.localeCompare(b.email);
-      case "location":
-        const aLocation = a.city || a.state || a.country || "";
-        const bLocation = b.city || b.state || b.country || "";
-        return direction * aLocation.localeCompare(bLocation);
       case "amountSpent":
         return direction * (bOrderData.totalSpent - aOrderData.totalSpent);
       case "totalOrders":
@@ -341,14 +333,7 @@ export default function Customers() {
                             <RadioGroupItem value="dateAdded" id="dateAdded" />
                             <Label htmlFor="dateAdded">Date added as customer</Label>
                           </div>
-                          <div className="flex items-center space-x-2 mb-2">
-                            <RadioGroupItem value="name" id="name" />
-                            <Label htmlFor="name">Name</Label>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem value="location" id="location" />
-                            <Label htmlFor="location">Location</Label>
-                          </div>
+
                         </RadioGroup>
                       </div>
                       <div>
