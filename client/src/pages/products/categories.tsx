@@ -302,13 +302,13 @@ export default function Categories() {
                       <select 
                         className="w-full p-2 border rounded-md dark:bg-gray-800 dark:text-white"
                         {...field}
-                        value={field.value || "none"}
+                        value={field.value || ""}
                         onChange={(e) => {
-                          const value = e.target.value === "none" ? null : parseInt(e.target.value);
+                          const value = e.target.value === "" ? null : parseInt(e.target.value);
                           field.onChange(value);
                         }}
                       >
-                        <option value="none">No Parent (Top Level)</option>
+                        <option value="">No Parent (Top Level)</option>
                         {categories
                           .filter(cat => cat.id !== editCategory?.id) // Prevent selecting self as parent
                           .map(cat => (

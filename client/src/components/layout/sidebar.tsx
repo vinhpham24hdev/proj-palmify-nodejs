@@ -27,38 +27,25 @@ function CustomNavLink({ href, icon, title }: { href: string; icon: string; titl
 
 // Component for a navigation item with children
 function NavItemWithChildren({ item }: { item: SidebarNavItem }) {
-  const [location, navigate] = useLocation();
+  const [location] = useLocation();
   const [isExpanded, setIsExpanded] = useState(location.startsWith(item.href));
   const hasActiveChild = item.children?.some(child => location === child.href);
   
-  const handleItemClick = () => {
-    // Navigate to the products page directly
-    navigate(item.href);
-  };
-  
   return (
     <div>
-      <div className="flex">
-        <button 
-          onClick={handleItemClick}
-          className={cn(
-            "flex-grow flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 text-left",
-            location === item.href && "bg-primary-50 text-primary-700 border-l-3 border-primary-500 font-medium dark:bg-gray-700 dark:text-primary-400"
-          )}
-        >
+      <button
+        onClick={() => setIsExpanded(!isExpanded)}
+        className={cn(
+          "w-full flex items-center justify-between px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
+          (hasActiveChild || location === item.href) && "bg-primary-50 text-primary-700 font-medium dark:bg-gray-700 dark:text-primary-400"
+        )}
+      >
+        <div className="flex items-center">
           <i className={`ri-${item.icon} mr-3 text-xl`}></i>
           <span>{item.title}</span>
-        </button>
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className={cn(
-            "px-3 flex items-center justify-center text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
-            (hasActiveChild || location === item.href) && "bg-primary-50 text-primary-700 dark:bg-gray-700 dark:text-primary-400"
-          )}
-        >
-          <i className={`ri-arrow-${isExpanded ? 'down' : 'right'}-s-line`}></i>
-        </button>
-      </div>
+        </div>
+        <i className={`ri-arrow-${isExpanded ? 'down' : 'right'}-s-line`}></i>
+      </button>
       
       {isExpanded && item.children && (
         <div className="pl-4 border-l border-gray-200 dark:border-gray-700 ml-6">
