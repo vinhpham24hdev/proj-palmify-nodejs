@@ -19,6 +19,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
 
+// Define variant option schema
+const variantOptionSchema = z.object({
+  name: z.string().min(1, { message: "Variant option name is required" }),
+  values: z.array(z.string()).min(1, { message: "At least one value is required" })
+});
+
 // Create a product form schema
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
@@ -36,7 +42,9 @@ const productFormSchema = z.object({
   category: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
-  isActive: z.boolean().default(true)
+  isActive: z.boolean().default(true),
+  hasVariants: z.boolean().default(false),
+  variantOptions: z.array(variantOptionSchema).optional(),
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -54,6 +62,38 @@ export default function Products() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   
+  // Helper function to generate variant combinations
+  const generateVariantCombinations = () => {
+    const options = form.watch("variantOptions") || [];
+    if (!options.length) return [];
+    
+    // Filter out empty options or those with no values
+    const validOptions = options.filter(option => 
+      option.name && option.values && option.values.length > 0 && 
+      option.values.some(value => value.trim() !== "")
+    );
+    
+    if (!validOptions.length) return [];
+    
+    // Get all values for each option
+    const optionValues = validOptions.map(option => 
+      option.values.filter(value => value.trim() !== "")
+    );
+    
+    // Generate all possible combinations
+    const generateCombinations = (arrays: string[][], current: string[] = [], index = 0): string[][] => {
+      if (index === arrays.length) {
+        return [current];
+      }
+      
+      return arrays[index].flatMap(value => 
+        generateCombinations(arrays, [...current, value], index + 1)
+      );
+    };
+    
+    return generateCombinations(optionValues);
+  };
+
   // Product form
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -73,6 +113,8 @@ export default function Products() {
       category: "",
       imageUrl: "",
       imageGallery: [],
+      hasVariants: false,
+      variantOptions: [{ name: "", values: [""] }],
       isActive: true
     }
   });
@@ -528,6 +570,207 @@ export default function Products() {
                                 </FormItem>
                               )}
                             />
+                          </div>
+                        </div>
+                        
+                        <div className="md:col-span-2">
+                          <h3 className="text-base font-medium mb-3 border-b pb-2">Product Variants</h3>
+                          <div className="grid grid-cols-1 gap-4">
+                            <FormField
+                              control={form.control}
+                              name="hasVariants"
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                  <div className="space-y-0.5">
+                                    <FormLabel>Enable Variants</FormLabel>
+                                    <FormDescription>
+                                      Create multiple variations of this product (sizes, colors, etc.)
+                                    </FormDescription>
+                                  </div>
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                    />
+                                  </FormControl>
+                                </FormItem>
+                              )}
+                            />
+                            
+                            {form.watch("hasVariants") && (
+                              <div className="border rounded-md p-4 space-y-4">
+                                <div className="flex flex-col space-y-2">
+                                  <h4 className="text-sm font-medium">Variant Options</h4>
+                                  <p className="text-sm text-muted-foreground">Add options like Size, Color, etc.</p>
+                                </div>
+                                
+                                <div className="space-y-4">
+                                  {form.watch("variantOptions")?.map((option, optionIndex) => (
+                                    <div key={optionIndex} className="space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <FormField
+                                          control={form.control}
+                                          name={`variantOptions.${optionIndex}.name`}
+                                          render={({ field }) => (
+                                            <FormItem className="flex-1 mr-2">
+                                              <FormControl>
+                                                <Input
+                                                  placeholder="Option name (e.g., Size, Color)"
+                                                  {...field}
+                                                />
+                                              </FormControl>
+                                              <FormMessage />
+                                            </FormItem>
+                                          )}
+                                        />
+                                        <Button
+                                          type="button"
+                                          variant="destructive"
+                                          size="sm"
+                                          onClick={() => {
+                                            const currentOptions = form.getValues("variantOptions") || [];
+                                            form.setValue("variantOptions", 
+                                              currentOptions.filter((_, i) => i !== optionIndex)
+                                            );
+                                          }}
+                                        >
+                                          Remove
+                                        </Button>
+                                      </div>
+                                      
+                                      <div className="pl-4 space-y-2">
+                                        {option.values?.map((_, valueIndex) => (
+                                          <div key={valueIndex} className="flex items-center">
+                                            <FormField
+                                              control={form.control}
+                                              name={`variantOptions.${optionIndex}.values.${valueIndex}`}
+                                              render={({ field }) => (
+                                                <FormItem className="flex-1 mr-2">
+                                                  <FormControl>
+                                                    <Input
+                                                      placeholder="Value (e.g., Small, Red)"
+                                                      {...field}
+                                                    />
+                                                  </FormControl>
+                                                  <FormMessage />
+                                                </FormItem>
+                                              )}
+                                            />
+                                            <Button
+                                              type="button"
+                                              variant="outline"
+                                              size="sm"
+                                              onClick={() => {
+                                                const currentOptions = form.getValues("variantOptions") || [];
+                                                const currentValues = currentOptions[optionIndex].values || [];
+                                                
+                                                currentOptions[optionIndex].values = 
+                                                  currentValues.filter((_, i) => i !== valueIndex);
+                                                
+                                                form.setValue("variantOptions", [...currentOptions]);
+                                              }}
+                                            >
+                                              Remove
+                                            </Button>
+                                          </div>
+                                        ))}
+                                        
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            const currentOptions = form.getValues("variantOptions") || [];
+                                            const currentValues = currentOptions[optionIndex].values || [];
+                                            
+                                            currentOptions[optionIndex].values = [...currentValues, ""];
+                                            form.setValue("variantOptions", [...currentOptions]);
+                                          }}
+                                        >
+                                          Add Value
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                  
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                      const currentOptions = form.getValues("variantOptions") || [];
+                                      form.setValue("variantOptions", [
+                                        ...currentOptions,
+                                        { name: "", values: [""] }
+                                      ]);
+                                    }}
+                                  >
+                                    Add Option
+                                  </Button>
+                                </div>
+                                
+                                {form.watch("variantOptions")?.length > 0 && generateVariantCombinations().length > 0 && (
+                                  <div className="border-t pt-4 mt-4">
+                                    <h4 className="text-sm font-medium mb-2">Generated Variants</h4>
+                                    <div className="max-h-60 overflow-y-auto border rounded-md">
+                                      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                        <thead className="bg-gray-50 dark:bg-gray-800">
+                                          <tr>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                              Variant
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                              Price
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                              Stock
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                              SKU
+                                            </th>
+                                          </tr>
+                                        </thead>
+                                        <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                                          {generateVariantCombinations().map((variant, index) => (
+                                            <tr key={index}>
+                                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                                {variant.join(' / ')}
+                                              </td>
+                                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                                <div className="relative w-24">
+                                                  <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">$</span>
+                                                  <Input 
+                                                    type="number" 
+                                                    placeholder={`${form.watch('price')}`}
+                                                    className="pl-7"
+                                                    min="0"
+                                                    step="0.01"
+                                                  />
+                                                </div>
+                                              </td>
+                                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                                <Input 
+                                                  type="number" 
+                                                  placeholder="0"
+                                                  className="w-20"
+                                                  min="0"
+                                                  step="1"
+                                                />
+                                              </td>
+                                              <td className="px-4 py-2 whitespace-nowrap text-sm">
+                                                <Input 
+                                                  placeholder={`${form.watch('sku')}-${index + 1}`}
+                                                  className="w-32"
+                                                />
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                         
