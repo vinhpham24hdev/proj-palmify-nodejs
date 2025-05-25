@@ -225,6 +225,7 @@ export default function Categories() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead>Image</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Description</TableHead>
                 <TableHead>Parent Category</TableHead>
@@ -235,19 +236,34 @@ export default function Categories() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-4">
+                  <TableCell colSpan={6} className="text-center py-4">
                     Loading categories...
                   </TableCell>
                 </TableRow>
               ) : categories.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-4">
+                  <TableCell colSpan={6} className="text-center py-4">
                     No categories found. Create your first category.
                   </TableCell>
                 </TableRow>
               ) : (
                 categories.map((category) => (
                   <TableRow key={category.id}>
+                    <TableCell>
+                      {category.imageUrl ? (
+                        <div className="relative h-10 w-10">
+                          <img 
+                            src={category.imageUrl} 
+                            alt={category.name}
+                            className="h-10 w-10 rounded-md object-cover border"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-10 w-10 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center border">
+                          <span className="text-gray-500 dark:text-gray-400 text-xs">No image</span>
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">{category.name}</TableCell>
                     <TableCell>{category.description || "-"}</TableCell>
                     <TableCell>{getParentName(category.parentId)}</TableCell>
