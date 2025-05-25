@@ -45,9 +45,8 @@ export default function ProductList() {
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
   // Fetch products
-  const { data: products = [], isLoading, error } = useQuery({
-    queryKey: ['/api/products'],
-    keepPreviousData: true
+  const { data: products = [], isLoading, error } = useQuery<Product[]>({
+    queryKey: ['/api/products']
   });
 
   // Handle search
@@ -61,21 +60,25 @@ export default function ProductList() {
 
   // Handle sorting
   const sortedProducts = [...filteredProducts].sort((a: Product, b: Product) => {
-    if (a[sortField] === null) return 1;
-    if (b[sortField] === null) return -1;
+    // Handle null or undefined values
+    const aValue = a[sortField];
+    const bValue = b[sortField];
+    
+    if (aValue === null || aValue === undefined) return 1;
+    if (bValue === null || bValue === undefined) return -1;
     
     // Handle special cases for sorting different types
-    if (typeof a[sortField] === 'string' && typeof b[sortField] === 'string') {
+    if (typeof aValue === 'string' && typeof bValue === 'string') {
       return sortDirection === "asc" 
-        ? (a[sortField] as string).localeCompare(b[sortField] as string)
-        : (b[sortField] as string).localeCompare(a[sortField] as string);
+        ? aValue.localeCompare(bValue)
+        : bValue.localeCompare(aValue);
     }
     
     // For numbers and other types
     if (sortDirection === "asc") {
-      return a[sortField] > b[sortField] ? 1 : -1;
+      return aValue > bValue ? 1 : -1;
     } else {
-      return a[sortField] < b[sortField] ? 1 : -1;
+      return aValue < bValue ? 1 : -1;
     }
   });
 
@@ -288,12 +291,13 @@ export default function ProductList() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <Badge 
-                          variant={product.isActive ? "success" : "secondary"}
-                          className={product.isActive ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : ""}
-                        >
+                        <div className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          product.isActive 
+                            ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" 
+                            : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300"
+                        }`}>
                           {product.isActive ? "Active" : "Inactive"}
-                        </Badge>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>

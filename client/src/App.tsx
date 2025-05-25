@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import Users from "@/pages/users";
 import Products from "@/pages/products";
+import ProductList from "@/pages/products/list";
 import Categories from "./pages/products/categories";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
@@ -22,6 +23,7 @@ function Router() {
         <Route path="/customers" component={Customers} />
         <Route path="/users" component={Users} />
         <Route path="/products" component={Products} />
+        <Route path="/products/list" component={ProductList} />
         <Route path="/products/categories" component={Categories} />
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />

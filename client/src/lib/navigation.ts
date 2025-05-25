@@ -31,7 +31,7 @@ export const navigationConfig: NavSection[] = [
         children: [
           {
             title: "All Products",
-            href: "/products",
+            href: "/products/list",
             icon: "shopping-bag-line"
           },
           {
