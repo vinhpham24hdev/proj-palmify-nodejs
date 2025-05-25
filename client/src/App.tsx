@@ -8,7 +8,6 @@ import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import Users from "@/pages/users";
 import Products from "@/pages/products";
-import BulkUpload from "@/pages/products/bulk-upload";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
@@ -22,7 +21,6 @@ function Router() {
         <Route path="/customers" component={Customers} />
         <Route path="/users" component={Users} />
         <Route path="/products" component={Products} />
-        <Route path="/products/bulk-upload" component={BulkUpload} />
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />

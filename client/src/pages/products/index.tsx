@@ -3,7 +3,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Link } from "wouter";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,18 +177,10 @@ export default function Products() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
-              <div className="flex gap-2">
-                <Button onClick={() => setShowAddForm(!showAddForm)}>
-                  <i className={`ri-${showAddForm ? 'close-line' : 'add-line'} mr-2`}></i>
-                  {showAddForm ? 'Cancel' : 'Add Product'}
-                </Button>
-                <Link href="/products/bulk-upload">
-                  <Button variant="outline">
-                    <i className="ri-image-add-line mr-2"></i>
-                    Bulk Upload Images
-                  </Button>
-                </Link>
-              </div>
+              <Button onClick={() => setShowAddForm(!showAddForm)}>
+                <i className={`ri-${showAddForm ? 'close-line' : 'add-line'} mr-2`}></i>
+                {showAddForm ? 'Cancel' : 'Add Product'}
+              </Button>
             </div>
 
             {showAddForm && (
