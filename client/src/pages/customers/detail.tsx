@@ -104,13 +104,18 @@ export default function CustomerDetail() {
     emailSubscribed: false,
     smsSubscribed: false
   };
-  const initials = customer && customer.name 
-    ? customer.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-    : "CN";
+  // Get initials for avatar
+  let initials = "C";
+  if (customer?.name) {
+    const nameParts = customer.name.split(" ");
+    if (nameParts.length > 0 && nameParts[0].length > 0) {
+      initials = nameParts[0][0];
+      if (nameParts.length > 1 && nameParts[1].length > 0) {
+        initials += nameParts[1][0];
+      }
+    }
+    initials = initials.toUpperCase();
+  }
 
   return (
     <div className="container mx-auto p-6">
