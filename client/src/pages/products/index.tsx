@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { ImageSelectorDialog } from "@/components/ui/image-selector-dialog";
@@ -18,25 +20,32 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
 
-// Define variant option schema
-const variantOptionSchema = z.object({
-  name: z.string().min(1, { message: "Variant option name is required" }),
-  values: z.array(z.string()).min(1, { message: "At least one value is required" })
-});
-
 // Create a product form schema
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
-  sku: z.string().min(3, { message: "SKU must be at least 3 characters" }),
+  sku: z.string().min(3, { message: "SKU must be at least 3 characters" }).optional(),
   description: z.string().nullable().optional(),
   price: z.coerce.number().min(0.01, { message: "Price must be greater than 0" }),
-  stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }),
+  comparePrice: z.coerce.number().min(0).nullable().optional(),
+  costPerItem: z.coerce.number().min(0).nullable().optional(),
+  trackQuantity: z.boolean().default(true),
+  chargeTax: z.boolean().default(true),
+  stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }).optional(),
+  continueSelling: z.boolean().default(false),
   category: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
+  vendor: z.string().nullable().optional(),
+  collections: z.string().nullable().optional(),
+  tags: z.string().nullable().optional(),
+  themeTemplate: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
-  isActive: z.boolean().default(true),
-  hasVariants: z.boolean().default(false),
-  variantOptions: z.array(variantOptionSchema).optional(),
+  status: z.string().default("active"),
+  publishingChannels: z.object({
+    onlineStore: z.boolean().default(true),
+    shop: z.boolean().default(false),
+    pointOfSale: z.boolean().default(false)
+  }).optional(),
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -47,11 +56,8 @@ export default function Products() {
   
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-  const [variantImages, setVariantImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [imageSelectorOpen, setImageSelectorOpen] = useState(false);
-  const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
   
   // Set up form with validation
   const form = useForm<ProductFormValues>({
@@ -61,42 +67,28 @@ export default function Products() {
       sku: "",
       description: "",
       price: 0,
+      comparePrice: null,
+      costPerItem: null,
+      trackQuantity: true,
+      chargeTax: true,
       stockQuantity: 0,
+      continueSelling: false,
       category: "",
+      type: "",
+      vendor: "",
+      collections: "",
+      tags: "",
+      themeTemplate: "Default product",
       imageUrl: "",
       imageGallery: [],
-      hasVariants: false,
-      variantOptions: [{ name: "", values: [""] }],
-      isActive: true
+      status: "active",
+      publishingChannels: {
+        onlineStore: true,
+        shop: false,
+        pointOfSale: false
+      }
     }
   });
-  
-  // Helper function to generate variant combinations
-  const generateVariantCombinations = () => {
-    const options = form.watch("variantOptions") || [];
-    if (!options.length) return [];
-    
-    // Extract all values from each option
-    const optionValues = options.map(option => option.values || []);
-    if (optionValues.some(values => values.length === 0)) return [];
-    
-    // Generate all possible combinations
-    const generateCombinations = (arrays: string[][], current: string[] = []): string[][] => {
-      if (arrays.length === 0) return [current];
-      
-      const result: string[][] = [];
-      const currentArray = arrays[0];
-      const remainingArrays = arrays.slice(1);
-      
-      for (const value of currentArray) {
-        result.push(...generateCombinations(remainingArrays, [...current, value]));
-      }
-      
-      return result;
-    };
-    
-    return generateCombinations(optionValues);
-  };
   
   // Handle file uploads for product images
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -126,41 +118,10 @@ export default function Products() {
     e.target.value = '';
   };
   
-  // Handle variant image selection dialog
-  const openImageSelector = (variantIndex: number) => {
-    setCurrentVariantIndex(variantIndex);
-    setImageSelectorOpen(true);
-  };
-
   // Handle image selection from dialog
   const handleImageSelected = (imageUrl: string) => {
-    if (currentVariantIndex !== null) {
-      const newVariantImages = [...variantImages];
-      newVariantImages[currentVariantIndex] = imageUrl;
-      setVariantImages(newVariantImages);
-    }
-  };
-  
-  // Legacy direct variant image upload (still used as fallback)
-  const handleVariantImageUpload = (e: ChangeEvent<HTMLInputElement>, variantIndex: number) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      const reader = new FileReader();
-      
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const imageUrl = event.target.result as string;
-          
-          // Create a new array with the updated image at the specific index
-          const newVariantImages = [...variantImages];
-          newVariantImages[variantIndex] = imageUrl;
-          
-          setVariantImages(newVariantImages);
-        }
-      };
-      
-      reader.readAsDataURL(file);
-    }
+    setUploadedImages(prev => [...prev, imageUrl]);
+    form.setValue('imageGallery', [...uploadedImages, imageUrl]);
   };
   
   // Remove an image from the uploaded images
@@ -179,12 +140,7 @@ export default function Products() {
   // Product save mutation
   const addProductMutation = useMutation({
     mutationFn: async (data: ProductFormValues) => {
-      // Include the variant images in the product data
-      const productData = {
-        ...data,
-        variantImages: variantImages.length > 0 ? variantImages : undefined
-      };
-      return apiRequest("POST", "/api/products", productData);
+      return apiRequest("POST", "/api/products", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
@@ -197,7 +153,6 @@ export default function Products() {
       // Reset form and related states
       form.reset();
       setUploadedImages([]);
-      setVariantImages([]);
     },
     onError: (error) => {
       toast({
@@ -215,314 +170,163 @@ export default function Products() {
   
   return (
     <>
-      <Header title="Product Management" showBorder>
+      <Header title="Add product" showBorder>
         <div className="flex items-center gap-4">
           <Button 
             variant="outline"
-            className="hidden" // Hidden since we're focused on product creation
+            onClick={() => window.history.back()}
           >
-            Back to Products
+            Cancel
+          </Button>
+          <Button 
+            onClick={form.handleSubmit(onSubmit)}
+            disabled={addProductMutation.isPending}
+          >
+            {addProductMutation.isPending ? "Saving..." : "Save"}
           </Button>
         </div>
       </Header>
       
       <main className="container py-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Create New Product</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Product Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter product name" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="sku"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>SKU</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter product SKU" {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          Stock Keeping Unit - unique identifier for the product
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="category"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Category</FormLabel>
-                        <Select 
-                          onValueChange={field.onChange} 
-                          defaultValue={field.value || ""}
-                        >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardContent className="pt-6">
+                <Form {...form}>
+                  <form className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
+                            <Input placeholder="Short sleeve t-shirt" {...field} />
                           </FormControl>
-                          <SelectContent>
-                            <SelectItem value="Clothing">Clothing</SelectItem>
-                            <SelectItem value="Electronics">Electronics</SelectItem>
-                            <SelectItem value="Home & Kitchen">Home & Kitchen</SelectItem>
-                            <SelectItem value="Sports">Sports</SelectItem>
-                            <SelectItem value="Beauty">Beauty</SelectItem>
-                            <SelectItem value="Toys">Toys</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="price"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Price</FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">$</span>
-                            <Input 
-                              type="number" 
-                              min="0" 
-                              step="0.01" 
-                              className="pl-7"
-                              {...field}
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="stockQuantity"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Stock Quantity</FormLabel>
-                        <FormControl>
-                          <Input 
-                            type="number" 
-                            min="0" 
-                            step="1"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem className="md:col-span-2">
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter product description" 
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ""}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="imageGallery"
-                    render={({ field }) => (
-                      <FormItem className="md:col-span-2">
-                        <FormLabel>Product Images</FormLabel>
-                        <FormControl>
-                          <div className="space-y-6">
-                            {/* Main Image Preview */}
-                            <div className="flex items-center gap-4">
-                              <div className="relative w-32 h-32 border rounded-md overflow-hidden bg-gray-50 dark:bg-gray-800">
-                                {uploadedImages.length > 0 && (
-                                  <img
-                                    src={form.watch('imageUrl') || uploadedImages[0]}
-                                    alt="Main product"
-                                    className="w-full h-full object-contain"
-                                  />
-                                )}
-                                {uploadedImages.length === 0 && (
-                                  <div className="flex items-center justify-center w-full h-full text-gray-400">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                    </svg>
-                                  </div>
-                                )}
-                              </div>
-                              <div className="space-y-2">
-                                <h4 className="text-sm font-medium">Main Product Image</h4>
-                                <p className="text-sm text-muted-foreground">
-                                  {uploadedImages.length > 0 
-                                    ? "Select an image to be the main product image"
-                                    : "Upload images to select a main image"}
-                                </p>
-                                {uploadedImages.length > 0 && (
-                                  <FormField
-                                    control={form.control}
-                                    name="imageUrl"
-                                    render={({ field }) => (
-                                      <FormItem>
-                                        <Select 
-                                          onValueChange={field.onChange}
-                                          defaultValue={field.value || ""}>
-                                          <FormControl>
-                                            <SelectTrigger className="w-[180px]">
-                                              <SelectValue placeholder="Select main image" />
-                                            </SelectTrigger>
-                                          </FormControl>
-                                          <SelectContent>
-                                            {uploadedImages.map((image, index) => (
-                                              <SelectItem key={index} value={image}>
-                                                Image {index + 1}
-                                              </SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                      </FormItem>
-                                    )}
-                                  />
-                                )}
-                              </div>
-                            </div>
-
-                            {/* File Upload Area */}
-                            <div 
-                              className={`border border-dashed rounded-lg p-6 relative ${isDragging ? 'border-primary bg-primary/5' : ''}`}
-                              onDragOver={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setIsDragging(true);
-                              }}
-                              onDragLeave={() => setIsDragging(false)}
-                              onDrop={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setIsDragging(false);
-                                
-                                if (!e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
-                                
-                                setIsUploading(true);
-                                const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith('image/'));
-                                const newImages: string[] = [];
-                                
-                                files.forEach((file) => {
-                                  const reader = new FileReader();
-                                  reader.onload = (event) => {
-                                    if (event.target?.result) {
-                                      newImages.push(event.target.result.toString());
-                                      
-                                      if (newImages.length === files.length) {
-                                        setUploadedImages(prev => [...prev, ...newImages]);
-                                        form.setValue('imageGallery', [...uploadedImages, ...newImages]);
-                                        setIsUploading(false);
-                                      }
-                                    }
-                                  };
-                                  reader.readAsDataURL(file);
-                                });
-                              }}
-                            >
-                              <div className="flex flex-col items-center justify-center space-y-2 text-center">
-                                <div className="mb-2 mt-2">
-                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <div className="min-h-[200px] w-full border rounded-md">
+                              <div className="border-b p-2 flex items-center gap-2">
+                                <button type="button" className="p-1 hover:bg-gray-100 rounded">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
                                   </svg>
-                                </div>
-                                <div className="text-sm">
-                                  <label htmlFor="file-upload" className="relative cursor-pointer bg-white dark:bg-gray-800 rounded-md font-medium text-primary hover:text-primary/80">
-                                    <span>Click to upload</span>
-                                    <input 
-                                      id="file-upload"
-                                      type="file"
-                                      ref={fileInputRef}
-                                      multiple
-                                      accept="image/*"
-                                      className="sr-only"
-                                      onChange={handleFileChange}
-                                    />
-                                  </label>
-                                  <span className="text-gray-500 dark:text-gray-400"> or drag and drop</span>
-                                </div>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                  PNG, JPG, GIF up to 10MB
-                                </p>
-                                {isUploading && (
-                                  <div className="mt-2 flex items-center text-sm text-primary">
-                                    <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                    Uploading...
-                                  </div>
-                                )}
+                                </button>
+                                
+                                <div className="border-r h-6"></div>
+                                
+                                <button type="button" className="p-1 hover:bg-gray-100 rounded">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                  </svg>
+                                </button>
+                                
+                                <div className="border-r h-6"></div>
+                                
+                                <button type="button" className="p-1 font-bold hover:bg-gray-100 rounded">
+                                  B
+                                </button>
+                                
+                                <button type="button" className="p-1 italic hover:bg-gray-100 rounded">
+                                  I
+                                </button>
+                                
+                                <button type="button" className="p-1 underline hover:bg-gray-100 rounded">
+                                  U
+                                </button>
+                                
+                                <div className="border-r h-6"></div>
+                                
+                                <button type="button" className="p-1 hover:bg-gray-100 rounded">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" />
+                                  </svg>
+                                </button>
+                                
+                                <button type="button" className="p-1 hover:bg-gray-100 rounded">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                  </svg>
+                                </button>
+                                
+                                <button type="button" className="p-1 hover:bg-gray-100 rounded">
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
+                                  </svg>
+                                </button>
                               </div>
+                              
+                              <Textarea 
+                                className="min-h-[160px] border-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                                placeholder="Product description"
+                                {...field}
+                                value={field.value || ""}
+                              />
                             </div>
-
-                            {/* Image Gallery */}
-                            {uploadedImages.length > 0 && (
-                              <div>
-                                <div className="flex items-center justify-between mb-2">
-                                  <h4 className="text-sm font-medium">Uploaded Images ({uploadedImages.length})</h4>
-                                  <div className="flex space-x-2">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => fileInputRef.current?.click()}
-                                      disabled={isUploading}
-                                    >
-                                      {isUploading ? 'Uploading...' : 'Add Files'}
-                                    </Button>
-                                  </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="imageGallery"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Media</FormLabel>
+                          <FormControl>
+                            <div className="flex flex-col gap-4">
+                              <div className="border rounded-md border-dashed p-10 flex flex-col items-center justify-center text-center">
+                                <div className="space-x-2 mb-4">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="rounded-md px-4"
+                                  >
+                                    Upload new
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setImageSelectorOpen(true)}
+                                    className="rounded-md px-4"
+                                  >
+                                    Select existing
+                                  </Button>
+                                  <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    multiple
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={handleFileChange}
+                                  />
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                                <p className="text-sm text-muted-foreground">
+                                  Accepts images, videos, or 3D models
+                                </p>
+                              </div>
+                              
+                              {uploadedImages.length > 0 && (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                   {uploadedImages.map((image, index) => (
-                                    <div key={index} className="relative aspect-square rounded-md overflow-hidden border group bg-gray-50 dark:bg-gray-800">
+                                    <div key={index} className="relative aspect-square rounded-md overflow-hidden border group">
                                       <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
-                                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                        <button
-                                          type="button"
-                                          onClick={() => form.setValue('imageUrl', image)}
-                                          className="bg-white rounded-full p-1.5"
-                                          title="Set as main image"
-                                        >
-                                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                          </svg>
-                                        </button>
+                                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                         <button
                                           type="button"
                                           onClick={() => removeImage(index)}
@@ -542,9 +346,414 @@ export default function Products() {
                                     </div>
                                   ))}
                                 </div>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Category</FormLabel>
+                          <FormControl>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value || ""}
+                            >
+                              <FormControl>
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Choose a product category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="clothing">Clothing</SelectItem>
+                                <SelectItem value="electronics">Electronics</SelectItem>
+                                <SelectItem value="home">Home & Kitchen</SelectItem>
+                                <SelectItem value="sports">Sports</SelectItem>
+                                <SelectItem value="beauty">Beauty</SelectItem>
+                                <SelectItem value="toys">Toys</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormDescription>
+                            Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="border-t pt-4">
+                      <h3 className="text-lg font-medium mb-4">Pricing</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="price"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Price</FormLabel>
+                              <FormControl>
+                                <div className="relative">
+                                  <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                                  <Input 
+                                    type="number" 
+                                    min="0" 
+                                    step="0.01" 
+                                    className="pl-10"
+                                    placeholder="0.00"
+                                    {...field}
+                                  />
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="comparePrice"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Compare-at price</FormLabel>
+                              <FormControl>
+                                <div className="relative">
+                                  <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                                  <Input 
+                                    type="number" 
+                                    min="0" 
+                                    step="0.01" 
+                                    className="pl-10"
+                                    placeholder="0.00"
+                                    {...field}
+                                    value={field.value || ""}
+                                  />
+                                  <span className="absolute right-3 top-2.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                  </span>
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      
+                      <div className="mt-4">
+                        <FormField
+                          control={form.control}
+                          name="chargeTax"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-2">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>Charge tax on this product</FormLabel>
                               </div>
-                            )}
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        <FormField
+                          control={form.control}
+                          name="costPerItem"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Cost per item</FormLabel>
+                              <FormControl>
+                                <div className="relative">
+                                  <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$</span>
+                                  <Input 
+                                    type="number" 
+                                    min="0" 
+                                    step="0.01" 
+                                    className="pl-10"
+                                    placeholder="0.00"
+                                    {...field}
+                                    value={field.value || ""}
+                                  />
+                                  <span className="absolute right-3 top-2.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                  </span>
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormItem>
+                          <FormLabel>Profit</FormLabel>
+                          <Input 
+                            disabled
+                            placeholder="--"
+                          />
+                        </FormItem>
+                        
+                        <FormItem>
+                          <FormLabel>Margin</FormLabel>
+                          <Input 
+                            disabled
+                            placeholder="--"
+                          />
+                        </FormItem>
+                      </div>
+                    </div>
+                    
+                    <div className="border-t pt-4">
+                      <h3 className="text-lg font-medium mb-4">Inventory</h3>
+                      
+                      <FormField
+                        control={form.control}
+                        name="trackQuantity"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-2">
+                            <FormControl>
+                              <Checkbox
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel>Track quantity</FormLabel>
+                            </div>
+                          </FormItem>
+                        )}
+                      />
+                      
+                      {form.watch("trackQuantity") && (
+                        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <FormLabel>Quantity</FormLabel>
+                            <div className="flex gap-4">
+                              <div className="text-sm text-muted-foreground pt-2">
+                                Shop location
+                              </div>
+                              <FormField
+                                control={form.control}
+                                name="stockQuantity"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <Input 
+                                        type="number" 
+                                        min="0" 
+                                        step="1"
+                                        placeholder="0"
+                                        {...field}
+                                        value={field.value || ""}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
                           </div>
+                        </div>
+                      )}
+                      
+                      <div className="mt-4">
+                        <FormField
+                          control={form.control}
+                          name="continueSelling"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-2">
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value}
+                                  onCheckedChange={field.onChange}
+                                  disabled={!form.watch("trackQuantity")}
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>Continue selling when out of stock</FormLabel>
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      
+                      <div className="mt-4">
+                        <FormField
+                          control={form.control}
+                          name="sku"
+                          render={({ field }) => (
+                            <FormItem className="flex flex-row items-start space-x-3 space-y-0 p-2">
+                              <FormControl>
+                                <Checkbox
+                                  checked={!!field.value}
+                                  onCheckedChange={(checked) => {
+                                    if (checked) {
+                                      field.onChange("");
+                                    } else {
+                                      field.onChange(undefined);
+                                    }
+                                  }}
+                                />
+                              </FormControl>
+                              <div className="space-y-1 leading-none">
+                                <FormLabel>This product has a SKU or barcode</FormLabel>
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </form>
+                </Form>
+              </CardContent>
+            </Card>
+          </div>
+          
+          <div className="space-y-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Status</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select product status" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="draft">Draft</SelectItem>
+                            <SelectItem value="archived">Archived</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <FormLabel>Publishing</FormLabel>
+                    <Button variant="outline" size="sm" className="text-primary">
+                      Manage
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-4 mt-2">
+                    <FormField
+                      control={form.control}
+                      name="publishingChannels.onlineStore"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-3 space-y-0 rounded-md border p-3">
+                          <div className="flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                            </svg>
+                            <span>Online Store</span>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="publishingChannels.shop"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-3 space-y-0 rounded-md border p-3">
+                          <div className="flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                            </svg>
+                            <span>Shop</span>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="publishingChannels.pointOfSale"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between space-x-3 space-y-0 rounded-md border p-3">
+                          <div className="flex items-center space-x-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            </svg>
+                            <span>Point of Sale</span>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Product organization</FormLabel>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="type"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Type</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="e.g. T-shirt, Shoes"
+                            {...field}
+                            value={field.value || ""}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -553,275 +762,103 @@ export default function Products() {
                   
                   <FormField
                     control={form.control}
-                    name="hasVariants"
+                    name="vendor"
                     render={({ field }) => (
-                      <FormItem className="md:col-span-2 flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <div className="space-y-0.5">
-                          <FormLabel>Product Variants</FormLabel>
-                          <FormDescription>
-                            Enable if this product has multiple variants (size, color, etc.)
-                          </FormDescription>
-                        </div>
+                      <FormItem>
+                        <FormLabel>Vendor</FormLabel>
                         <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
+                          <Input 
+                            placeholder="e.g. Nike, Apple"
+                            {...field}
+                            value={field.value || ""}
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="collections"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Collections</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="e.g. Summer, Winter"
+                            {...field}
+                            value={field.value || ""}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={form.control}
+                    name="tags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tags</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="e.g. new, sale"
+                            {...field}
+                            value={field.value || ""}
+                          />
+                        </FormControl>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
                 </div>
-                
-                {form.watch("hasVariants") && (
-                  <div className="border rounded-lg p-4 space-y-4">
-                    <h3 className="text-base font-medium">Configure Variants</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Define options like size, color, material, etc.
-                    </p>
-                    
-                    <div className="space-y-4">
-                      {form.watch("variantOptions")?.map((option, optionIndex) => (
-                        <div key={optionIndex} className="border rounded-md p-4 space-y-4">
-                          <div className="flex items-center justify-between">
-                            <Input
-                              placeholder="Option name (e.g., Size, Color)"
-                              value={option.name}
-                              onChange={(e) => {
-                                const currentOptions = form.getValues("variantOptions") || [];
-                                currentOptions[optionIndex].name = e.target.value;
-                                form.setValue("variantOptions", [...currentOptions]);
-                              }}
-                              className="max-w-xs"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentOptions = form.getValues("variantOptions") || [];
-                                form.setValue("variantOptions", currentOptions.filter((_, i) => i !== optionIndex));
-                              }}
-                            >
-                              Remove Option
-                            </Button>
-                          </div>
-                          
-                          <div className="space-y-2">
-                            <Label>Values</Label>
-                            {option.values?.map((value, valueIndex) => (
-                              <div key={valueIndex} className="flex items-center gap-2">
-                                <Input
-                                  placeholder="Option value (e.g., Small, Red)"
-                                  value={value}
-                                  onChange={(e) => {
-                                    const currentOptions = form.getValues("variantOptions") || [];
-                                    if (currentOptions[optionIndex].values) {
-                                      currentOptions[optionIndex].values[valueIndex] = e.target.value;
-                                      form.setValue("variantOptions", [...currentOptions]);
-                                    }
-                                  }}
-                                />
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    const currentOptions = form.getValues("variantOptions") || [];
-                                    const currentValues = currentOptions[optionIndex].values || [];
-                                    
-                                    currentOptions[optionIndex].values = 
-                                      currentValues.filter((_, i) => i !== valueIndex);
-                                    
-                                    form.setValue("variantOptions", [...currentOptions]);
-                                  }}
-                                >
-                                  Remove
-                                </Button>
-                              </div>
-                            ))}
-                            
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentOptions = form.getValues("variantOptions") || [];
-                                const currentValues = currentOptions[optionIndex].values || [];
-                                
-                                currentOptions[optionIndex].values = [...currentValues, ""];
-                                form.setValue("variantOptions", [...currentOptions]);
-                              }}
-                            >
-                              Add Value
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                      
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          const currentOptions = form.getValues("variantOptions") || [];
-                          form.setValue("variantOptions", [
-                            ...currentOptions,
-                            { name: "", values: [""] }
-                          ]);
-                        }}
-                      >
-                        Add Option
-                      </Button>
-                    </div>
-                    
-                    {form.watch("variantOptions")?.length > 0 && generateVariantCombinations().length > 0 && (
-                      <div className="border-t pt-4 mt-4">
-                        <h4 className="text-sm font-medium mb-2">Generated Variants</h4>
-                        <div className="max-h-60 overflow-y-auto border rounded-md">
-                          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead className="bg-gray-50 dark:bg-gray-800">
-                              <tr>
-                                <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                  Variant
-                                </th>
-                                <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                  Price
-                                </th>
-                                <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                  Stock
-                                </th>
-                                <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                  SKU
-                                </th>
-                                <th scope="col" className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                  Image
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-                              {generateVariantCombinations().map((variant, index) => (
-                                <tr key={index}>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                    {variant.join(' / ')}
-                                  </td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                    <div className="relative w-24">
-                                      <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">$</span>
-                                      <Input 
-                                        type="number" 
-                                        placeholder={`${form.watch('price')}`}
-                                        className="pl-7"
-                                        min="0"
-                                        step="0.01"
-                                      />
-                                    </div>
-                                  </td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                    <Input 
-                                      type="number" 
-                                      placeholder="0"
-                                      className="w-20"
-                                      min="0"
-                                      step="1"
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                    <Input 
-                                      placeholder={`${form.watch('sku')}-${index + 1}`}
-                                      className="w-32"
-                                    />
-                                  </td>
-                                  <td className="px-4 py-2 whitespace-nowrap text-sm">
-                                    <div className="flex items-center">
-                                      <Button 
-                                        type="button" 
-                                        variant="outline" 
-                                        size="sm"
-                                        className="p-0 h-10 w-10 flex items-center justify-center"
-                                        onClick={() => openImageSelector(index)}
-                                      >
-                                        {variantImages[index] ? (
-                                          <img 
-                                            src={variantImages[index]} 
-                                            alt=""
-                                            className="h-full w-full object-cover rounded-sm"
-                                          />
-                                        ) : (
-                                          <svg 
-                                            xmlns="http://www.w3.org/2000/svg" 
-                                            className="h-5 w-5 text-gray-400"
-                                            fill="none" 
-                                            viewBox="0 0 24 24" 
-                                            stroke="currentColor"
-                                          >
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                          </svg>
-                                        )}
-                                      </Button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="themeTemplate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Theme template</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value || "default"}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select template" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="default">Default product</SelectItem>
+                            <SelectItem value="featured">Featured product</SelectItem>
+                            <SelectItem value="sale">Sale product</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </div>
-                )}
-                
-                <FormField
-                  control={form.control}
-                  name="isActive"
-                  render={({ field }) => (
-                    <FormItem className="md:col-span-2 flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                      <div className="space-y-0.5">
-                        <FormLabel>Active Status</FormLabel>
-                        <FormDescription>
-                          Product will be visible to customers if active
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                
-                <div className="flex justify-end gap-2">
-                  <Button 
-                    type="submit"
-                    disabled={addProductMutation.isPending}
-                  >
-                    {addProductMutation.isPending ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        Saving...
-                      </>
-                    ) : (
-                      "Save Product"
-                    )}
-                  </Button>
+                  />
                 </div>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </main>
 
-      {/* Image Selector Dialog for Variants */}
+      {/* Image Selector Dialog */}
       <ImageSelectorDialog
         open={imageSelectorOpen}
         onOpenChange={setImageSelectorOpen}
         onImageSelected={handleImageSelected}
         existingImages={uploadedImages}
-        title="Select Variant Image"
+        title="Select Image"
       />
     </>
   );
