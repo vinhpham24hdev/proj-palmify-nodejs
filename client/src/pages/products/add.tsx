@@ -1070,7 +1070,7 @@ export default function AddProduct() {
                                 <SelectValue placeholder="Select category" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
+                                <SelectItem value="none">None</SelectItem>
                                 <SelectItem value="clothing">Clothing</SelectItem>
                                 <SelectItem value="electronics">Electronics</SelectItem>
                                 <SelectItem value="home">Home & Garden</SelectItem>
@@ -1098,7 +1098,7 @@ export default function AddProduct() {
                                 <SelectValue placeholder="Select product type" />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="">None</SelectItem>
+                                <SelectItem value="none">None</SelectItem>
                                 <SelectItem value="physical">Physical</SelectItem>
                                 <SelectItem value="digital">Digital</SelectItem>
                                 <SelectItem value="service">Service</SelectItem>
