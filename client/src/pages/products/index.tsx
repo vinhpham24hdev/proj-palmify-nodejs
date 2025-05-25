@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Editor } from "@tinymce/tinymce-react";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
   sku: z.string().min(3, { message: "SKU must be at least 3 characters" }),
   description: z.string().nullable().optional(),
+  longDescription: z.string().nullable().optional(),
   price: z.coerce.number().min(0.01, { message: "Price must be greater than 0" }),
   stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }),
   category: z.string().nullable().optional(),
@@ -53,6 +55,7 @@ export default function Products() {
       name: "",
       sku: "",
       description: "",
+      longDescription: "",
       price: 0,
       stockQuantity: 0,
       category: "",
@@ -440,16 +443,76 @@ export default function Products() {
                           name="description"
                           render={({ field }) => (
                             <FormItem className="md:col-span-2">
-                              <FormLabel>Description</FormLabel>
+                              <FormLabel>Short Description</FormLabel>
                               <FormControl>
                                 <Textarea 
-                                  placeholder="Enter product description" 
+                                  placeholder="Enter a brief product description" 
                                   className="resize-none" 
-                                  rows={4}
+                                  rows={3}
                                   {...field}
                                   value={field.value || ""}
                                 />
                               </FormControl>
+                              <FormDescription>
+                                A brief summary shown in product listings (up to 200 characters)
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="longDescription"
+                          render={({ field }) => (
+                            <FormItem className="md:col-span-2">
+                              <FormLabel>Detailed Description</FormLabel>
+                              <FormControl>
+                                <div className="border rounded-md">
+                                  <Editor
+                                    apiKey="no-api-key"
+                                    init={{
+                                      height: 400,
+                                      menubar: true,
+                                      plugins: [
+                                        'advlist', 'autolink', 'lists', 'link', 'image', 'charmap',
+                                        'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+                                        'insertdatetime', 'media', 'table', 'preview', 'help', 'wordcount'
+                                      ],
+                                      toolbar: 'undo redo | blocks | ' +
+                                        'bold italic forecolor | alignleft aligncenter ' +
+                                        'alignright alignjustify | bullist numlist outdent indent | ' +
+                                        'removeformat | image | help',
+                                      content_style: 'body { font-family:Inter,Arial,sans-serif; font-size:14px }',
+                                      images_upload_handler: (blobInfo, progress) => {
+                                        return new Promise((resolve, reject) => {
+                                          const reader = new FileReader();
+                                          reader.onload = (e) => {
+                                            if (e.target?.result) {
+                                              // This will return a data URL representing the image
+                                              resolve(e.target.result.toString());
+                                            } else {
+                                              reject('Failed to process image');
+                                            }
+                                          };
+                                          reader.onerror = () => reject('Failed to read image');
+                                          reader.readAsDataURL(blobInfo.blob());
+                                        });
+                                      },
+                                      automatic_uploads: true,
+                                      file_picker_types: 'image',
+                                      promotion: false
+                                    }}
+                                    value={field.value || ''}
+                                    onEditorChange={(content) => {
+                                      field.onChange(content);
+                                    }}
+                                  />
+                                </div>
+                              </FormControl>
+                              <FormDescription>
+                                Rich text editor for detailed product description with image upload capability
+                              </FormDescription>
                               <FormMessage />
                             </FormItem>
                           )}
