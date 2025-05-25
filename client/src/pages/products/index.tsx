@@ -130,7 +130,53 @@ export default function Products() {
     },
   });
   
+  // Handle file input change for image uploads
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setIsUploading(true);
+      const newFiles = Array.from(e.target.files);
+      const newImages: string[] = [];
+      
+      // Process each file
+      newFiles.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          if (event.target?.result) {
+            // Convert the file to a data URL
+            newImages.push(event.target.result as string);
+            
+            // If all files have been processed
+            if (newImages.length === newFiles.length) {
+              setUploadedImages(prev => [...prev, ...newImages]);
+              // Update the form value
+              form.setValue('imageGallery', [...uploadedImages, ...newImages]);
+              setIsUploading(false);
+            }
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+  
+  const removeImage = (index: number) => {
+    const updatedImages = [...uploadedImages];
+    updatedImages.splice(index, 1);
+    setUploadedImages(updatedImages);
+    form.setValue('imageGallery', updatedImages);
+  };
+  
   function onSubmit(data: ProductFormValues) {
+    // Set the first image as the main image if available
+    if (uploadedImages.length > 0 && !data.imageUrl) {
+      data.imageUrl = uploadedImages[0];
+    }
+    
+    // Add the image gallery
+    data.imageGallery = uploadedImages;
+    
     addProductMutation.mutate(data);
   }
 
@@ -298,10 +344,92 @@ export default function Products() {
                           name="imageUrl"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Image URL</FormLabel>
+                              <FormLabel>Main Image URL (Optional)</FormLabel>
                               <FormControl>
                                 <Input placeholder="https://example.com/image.jpg" {...field} value={field.value || ""} />
                               </FormControl>
+                              <FormDescription>
+                                If not provided, the first uploaded image will be used as the main image
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        
+                        <FormField
+                          control={form.control}
+                          name="imageGallery"
+                          render={() => (
+                            <FormItem className="md:col-span-2">
+                              <FormLabel>Product Images</FormLabel>
+                              <div className="mt-2">
+                                <div className="flex items-center justify-center w-full">
+                                  <label
+                                    htmlFor="product-images"
+                                    className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 dark:hover:bg-gray-800 dark:bg-gray-700 hover:bg-gray-100 border-gray-300 dark:border-gray-600"
+                                  >
+                                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                      <i className="ri-upload-cloud-2-line text-2xl mb-2 text-gray-500 dark:text-gray-400"></i>
+                                      <p className="mb-2 text-sm text-gray-500 dark:text-gray-400">
+                                        <span className="font-semibold">Click to upload</span> or drag and drop
+                                      </p>
+                                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                                        PNG, JPG or GIF (MAX. 5MB per image)
+                                      </p>
+                                    </div>
+                                    <input
+                                      id="product-images"
+                                      type="file"
+                                      className="hidden"
+                                      accept="image/*"
+                                      multiple
+                                      onChange={handleFileChange}
+                                      ref={fileInputRef}
+                                      disabled={isUploading}
+                                    />
+                                  </label>
+                                </div>
+                              </div>
+                              
+                              {/* Image preview section */}
+                              {uploadedImages.length > 0 && (
+                                <div className="mt-4">
+                                  <h4 className="text-sm font-medium mb-2">Uploaded Images</h4>
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                                    {uploadedImages.map((image, index) => (
+                                      <div key={index} className="relative group">
+                                        <div className="h-24 w-full rounded-md overflow-hidden border dark:border-gray-700">
+                                          <img
+                                            src={image}
+                                            alt={`Product image ${index + 1}`}
+                                            className="h-full w-full object-cover"
+                                          />
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => removeImage(index)}
+                                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                                        >
+                                          <i className="ri-delete-bin-line text-xs"></i>
+                                        </button>
+                                        {index === 0 && !form.getValues().imageUrl && (
+                                          <div className="absolute top-0 left-0 bg-blue-500 text-white text-xs px-1 rounded-br-md">
+                                            Main
+                                          </div>
+                                        )}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {isUploading && (
+                                <div className="mt-2 flex items-center text-sm text-blue-500">
+                                  <i className="ri-loader-4-line animate-spin mr-2"></i>
+                                  Uploading images...
+                                </div>
+                              )}
+                              
                               <FormMessage />
                             </FormItem>
                           )}
