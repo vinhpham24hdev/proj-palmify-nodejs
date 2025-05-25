@@ -27,23 +27,28 @@ function CustomNavLink({ href, icon, title }: { href: string; icon: string; titl
 
 // Component for a navigation item with children
 function NavItemWithChildren({ item }: { item: SidebarNavItem }) {
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const [isExpanded, setIsExpanded] = useState(location.startsWith(item.href));
   const hasActiveChild = item.children?.some(child => location === child.href);
+  
+  const handleItemClick = () => {
+    // Navigate to the products page directly
+    navigate(item.href);
+  };
   
   return (
     <div>
       <div className="flex">
-        <Link 
-          href={item.href}
+        <button 
+          onClick={handleItemClick}
           className={cn(
-            "flex-grow flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700",
+            "flex-grow flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 text-left",
             location === item.href && "bg-primary-50 text-primary-700 border-l-3 border-primary-500 font-medium dark:bg-gray-700 dark:text-primary-400"
           )}
         >
           <i className={`ri-${item.icon} mr-3 text-xl`}></i>
           <span>{item.title}</span>
-        </Link>
+        </button>
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
