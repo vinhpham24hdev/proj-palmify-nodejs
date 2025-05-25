@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,10 +51,12 @@ export default function Customers() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
-              <Button>
-                <i className="ri-user-add-line mr-2"></i>
-                Add Customer
-              </Button>
+              <Link href="/customers/add">
+                <Button>
+                  <i className="ri-user-add-line mr-2"></i>
+                  Add Customer
+                </Button>
+              </Link>
             </div>
 
             <div className="overflow-x-auto">
