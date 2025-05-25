@@ -440,6 +440,43 @@ export default function Products() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Variants */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-medium">Variants</h3>
+                    <Button variant="outline" size="sm" className="text-primary">
+                      Add option
+                    </Button>
+                  </div>
+                  
+                  <div className="mt-2">
+                    <p className="text-sm text-muted-foreground">
+                      Add options like size or color to create variants of this product. Each combination creates a unique SKU that customers can purchase.
+                    </p>
+                  </div>
+                  
+                  <div className="mt-4 border rounded-md p-6 flex flex-col items-center justify-center">
+                    <div className="mb-3">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                      </svg>
+                    </div>
+                    <div className="text-center">
+                      <h4 className="font-medium mb-2">This product has no variants</h4>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Add options like size or color for customers to choose from.
+                      </p>
+                      <Button variant="outline">
+                        Add options
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
             
             {/* Inventory */}
             <Card>
