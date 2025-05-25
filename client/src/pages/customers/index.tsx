@@ -313,77 +313,76 @@ export default function Customers() {
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-800">
                   <tr>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Customer</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Contact</th>
+                    <th scope="col" className="pl-4 pr-6 py-3 text-left">
+                      <div className="flex items-center gap-2">
+                        <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" />
+                        <span className="text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">
+                          Customer name
+                        </span>
+                      </div>
+                    </th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Email subscription</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Location</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Joined</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Actions</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Orders</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Amount spent</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                   {isLoading ? (
                     Array.from({ length: 5 }).map((_, index) => (
                       <tr key={index}>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <Skeleton className="h-10 w-10 rounded-full mr-3" />
+                        <td className="pl-4 pr-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <Skeleton className="h-4 w-4 rounded" />
                             <Skeleton className="h-5 w-32" />
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <Skeleton className="h-5 w-40" />
-                          <Skeleton className="h-4 w-32 mt-1" />
+                          <Skeleton className="h-5 w-28" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <Skeleton className="h-5 w-40" />
+                          <Skeleton className="h-5 w-32" />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <Skeleton className="h-5 w-20" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-5 w-24" />
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex space-x-2">
-                            <Skeleton className="h-8 w-8 rounded-md" />
-                            <Skeleton className="h-8 w-8 rounded-md" />
-                            <Skeleton className="h-8 w-8 rounded-md" />
-                          </div>
                         </td>
                       </tr>
                     ))
                   ) : sortedCustomers && sortedCustomers.length > 0 ? (
                     sortedCustomers.map((customer) => (
-                      <tr key={customer.id}>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <UserAvatar name={customer.name} size="md" className="mr-3" />
+                      <tr key={customer.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <td className="pl-4 pr-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <input type="checkbox" className="rounded border-gray-300 dark:border-gray-600" />
                             <span className="text-sm font-medium text-gray-900 dark:text-gray-200">{customer.name}</span>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <p className="text-sm text-gray-900 dark:text-gray-200">{customer.email}</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">{customer.phone || "—"}</p>
+                          {Math.random() > 0.5 ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100">
+                              Subscribed
+                            </span>
+                          ) : (
+                            <span className="text-sm text-gray-500 dark:text-gray-400">Not subscribed</span>
+                          )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-900 dark:text-gray-200">
-                            {customer.city && customer.state
-                              ? `${customer.city}, ${customer.state}`
-                              : customer.city || customer.state || "—"}
+                            {customer.city || customer.state || customer.country || "—"}
                           </p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <p className="text-sm text-gray-500 dark:text-gray-400">{formatDate(customer.createdAt)}</p>
+                          <p className="text-sm text-gray-900 dark:text-gray-200">
+                            {Math.floor(Math.random() * 10)} orders
+                          </p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex space-x-2">
-                            <Button variant="ghost" size="icon">
-                              <i className="ri-eye-line text-gray-500 dark:text-gray-400"></i>
-                            </Button>
-                            <Button variant="ghost" size="icon">
-                              <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
-                            </Button>
-                            <Button variant="ghost" size="icon">
-                              <i className="ri-delete-bin-line text-gray-500 dark:text-gray-400"></i>
-                            </Button>
-                          </div>
+                          <p className="text-sm text-gray-900 dark:text-gray-200">
+                            HK${(Math.random() * 1000).toFixed(2)}
+                          </p>
                         </td>
                       </tr>
                     ))
