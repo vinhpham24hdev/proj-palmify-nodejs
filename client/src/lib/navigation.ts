@@ -1,0 +1,64 @@
+import type { NavSection } from "@/types";
+
+export const navigationConfig: NavSection[] = [
+  {
+    title: "Dashboard",
+    items: [
+      {
+        title: "Overview",
+        href: "/",
+        icon: "dashboard-line"
+      }
+    ]
+  },
+  {
+    title: "Management",
+    items: [
+      {
+        title: "Customers",
+        href: "/customers",
+        icon: "user-line"
+      },
+      {
+        title: "Users",
+        href: "/users",
+        icon: "team-line"
+      },
+      {
+        title: "Products",
+        href: "/products",
+        icon: "shopping-bag-line"
+      },
+      {
+        title: "Shipping Methods",
+        href: "/shipping",
+        icon: "truck-line"
+      },
+      {
+        title: "Payment Methods",
+        href: "/payment",
+        icon: "bank-card-line"
+      },
+      {
+        title: "Orders",
+        href: "/orders",
+        icon: "file-list-3-line"
+      }
+    ]
+  },
+  {
+    title: "Reports",
+    items: [
+      {
+        title: "Sales",
+        href: "/reports/sales",
+        icon: "bar-chart-box-line"
+      },
+      {
+        title: "Inventory",
+        href: "/reports/inventory",
+        icon: "stack-line"
+      }
+    ]
+  }
+];

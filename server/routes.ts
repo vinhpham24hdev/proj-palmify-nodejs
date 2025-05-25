@@ -1,0 +1,549 @@
+import type { Express, Request, Response } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertUserSchema, 
+  insertCustomerSchema, 
+  insertProductSchema, 
+  insertShippingMethodSchema, 
+  insertPaymentMethodSchema, 
+  insertOrderSchema,
+  insertOrderItemSchema,
+  insertActivitySchema
+} from "@shared/schema";
+import { ZodError } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Error handler for validation errors
+  const handleZodError = (err: ZodError, res: Response) => {
+    return res.status(400).json({ 
+      message: "Validation error", 
+      errors: err.errors 
+    });
+  };
+
+  // Dashboard routes
+  app.get("/api/dashboard/stats", async (req: Request, res: Response) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get dashboard stats" });
+    }
+  });
+
+  app.get("/api/dashboard/recent-orders", async (req: Request, res: Response) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
+      const orders = await storage.getRecentOrders(limit);
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get recent orders" });
+    }
+  });
+
+  app.get("/api/dashboard/top-products", async (req: Request, res: Response) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
+      const products = await storage.getTopProducts(limit);
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get top products" });
+    }
+  });
+
+  app.get("/api/dashboard/low-stock", async (req: Request, res: Response) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
+      const products = await storage.getLowStockProducts(limit);
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get low stock products" });
+    }
+  });
+
+  app.get("/api/activities", async (req: Request, res: Response) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
+      const activities = await storage.getActivities(limit);
+      res.json(activities);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get activities" });
+    }
+  });
+
+  // User routes
+  app.get("/api/users", async (req: Request, res: Response) => {
+    try {
+      const users = await storage.getUsers();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get users" });
+    }
+  });
+
+  app.get("/api/users/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const user = await storage.getUser(id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  app.post("/api/users", async (req: Request, res: Response) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      const user = await storage.createUser(userData);
+      res.status(201).json(user);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.patch("/api/users/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const userData = insertUserSchema.partial().parse(req.body);
+      const user = await storage.updateUser(id, userData);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update user" });
+    }
+  });
+
+  app.delete("/api/users/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteUser(id);
+      if (!success) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  // Customer routes
+  app.get("/api/customers", async (req: Request, res: Response) => {
+    try {
+      const customers = await storage.getCustomers();
+      res.json(customers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get customers" });
+    }
+  });
+
+  app.get("/api/customers/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const customer = await storage.getCustomer(id);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get customer" });
+    }
+  });
+
+  app.post("/api/customers", async (req: Request, res: Response) => {
+    try {
+      const customerData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer(customerData);
+      
+      // Create activity for new customer
+      await storage.createActivity({
+        type: "customer_created",
+        description: "New customer registered",
+        entityId: customer.id,
+        entityType: "customer",
+        metadata: { customerId: customer.id }
+      });
+      
+      res.status(201).json(customer);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create customer" });
+    }
+  });
+
+  app.patch("/api/customers/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const customerData = insertCustomerSchema.partial().parse(req.body);
+      const customer = await storage.updateCustomer(id, customerData);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.json(customer);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update customer" });
+    }
+  });
+
+  app.delete("/api/customers/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteCustomer(id);
+      if (!success) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete customer" });
+    }
+  });
+
+  // Product routes
+  app.get("/api/products", async (req: Request, res: Response) => {
+    try {
+      const products = await storage.getProducts();
+      res.json(products);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get products" });
+    }
+  });
+
+  app.get("/api/products/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const product = await storage.getProduct(id);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get product" });
+    }
+  });
+
+  app.post("/api/products", async (req: Request, res: Response) => {
+    try {
+      const productData = insertProductSchema.parse(req.body);
+      const product = await storage.createProduct(productData);
+      
+      // Create activity for new product
+      await storage.createActivity({
+        type: "product_created",
+        description: `New product added: ${productData.name}`,
+        entityId: product.id,
+        entityType: "product",
+        metadata: { productId: product.id }
+      });
+      
+      res.status(201).json(product);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create product" });
+    }
+  });
+
+  app.patch("/api/products/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const productData = insertProductSchema.partial().parse(req.body);
+      const product = await storage.updateProduct(id, productData);
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.json(product);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update product" });
+    }
+  });
+
+  app.delete("/api/products/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteProduct(id);
+      if (!success) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Shipping Method routes
+  app.get("/api/shipping-methods", async (req: Request, res: Response) => {
+    try {
+      const shippingMethods = await storage.getShippingMethods();
+      res.json(shippingMethods);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping methods" });
+    }
+  });
+
+  app.get("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const shippingMethod = await storage.getShippingMethod(id);
+      if (!shippingMethod) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.json(shippingMethod);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping method" });
+    }
+  });
+
+  app.post("/api/shipping-methods", async (req: Request, res: Response) => {
+    try {
+      const shippingMethodData = insertShippingMethodSchema.parse(req.body);
+      const shippingMethod = await storage.createShippingMethod(shippingMethodData);
+      res.status(201).json(shippingMethod);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create shipping method" });
+    }
+  });
+
+  app.patch("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const shippingMethodData = insertShippingMethodSchema.partial().parse(req.body);
+      const shippingMethod = await storage.updateShippingMethod(id, shippingMethodData);
+      if (!shippingMethod) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.json(shippingMethod);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update shipping method" });
+    }
+  });
+
+  app.delete("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteShippingMethod(id);
+      if (!success) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete shipping method" });
+    }
+  });
+
+  // Payment Method routes
+  app.get("/api/payment-methods", async (req: Request, res: Response) => {
+    try {
+      const paymentMethods = await storage.getPaymentMethods();
+      res.json(paymentMethods);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get payment methods" });
+    }
+  });
+
+  app.get("/api/payment-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const paymentMethod = await storage.getPaymentMethod(id);
+      if (!paymentMethod) {
+        return res.status(404).json({ message: "Payment method not found" });
+      }
+      res.json(paymentMethod);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get payment method" });
+    }
+  });
+
+  app.post("/api/payment-methods", async (req: Request, res: Response) => {
+    try {
+      const paymentMethodData = insertPaymentMethodSchema.parse(req.body);
+      const paymentMethod = await storage.createPaymentMethod(paymentMethodData);
+      res.status(201).json(paymentMethod);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create payment method" });
+    }
+  });
+
+  app.patch("/api/payment-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const paymentMethodData = insertPaymentMethodSchema.partial().parse(req.body);
+      const paymentMethod = await storage.updatePaymentMethod(id, paymentMethodData);
+      if (!paymentMethod) {
+        return res.status(404).json({ message: "Payment method not found" });
+      }
+      res.json(paymentMethod);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update payment method" });
+    }
+  });
+
+  app.delete("/api/payment-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deletePaymentMethod(id);
+      if (!success) {
+        return res.status(404).json({ message: "Payment method not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete payment method" });
+    }
+  });
+
+  // Order routes
+  app.get("/api/orders", async (req: Request, res: Response) => {
+    try {
+      const orders = await storage.getOrders();
+      res.json(orders);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get orders" });
+    }
+  });
+
+  app.get("/api/orders/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const order = await storage.getOrder(id);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // Get order items
+      const orderItems = await storage.getOrderItems(id);
+      res.json({ ...order, items: orderItems });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get order" });
+    }
+  });
+
+  app.post("/api/orders", async (req: Request, res: Response) => {
+    try {
+      const orderData = insertOrderSchema.parse(req.body);
+      const order = await storage.createOrder(orderData);
+      res.status(201).json(order);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create order" });
+    }
+  });
+
+  app.patch("/api/orders/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const orderData = insertOrderSchema.partial().parse(req.body);
+      const order = await storage.updateOrder(id, orderData);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.json(order);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
+  app.delete("/api/orders/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteOrder(id);
+      if (!success) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete order" });
+    }
+  });
+
+  // Order Items routes
+  app.get("/api/orders/:orderId/items", async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      const orderItems = await storage.getOrderItems(orderId);
+      res.json(orderItems);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get order items" });
+    }
+  });
+
+  app.post("/api/orders/:orderId/items", async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      const orderItemData = insertOrderItemSchema.parse({
+        ...req.body,
+        orderId
+      });
+      const orderItem = await storage.createOrderItem(orderItemData);
+      res.status(201).json(orderItem);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create order item" });
+    }
+  });
+
+  // Auth route (simplified for development)
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    const { username, password } = req.body;
+    
+    try {
+      const user = await storage.getUserByUsername(username);
+      
+      if (!user || user.password !== password) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+      
+      res.json({
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar: user.avatar
+      });
+      
+    } catch (error) {
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
