@@ -120,6 +120,8 @@ export interface SidebarNavItem {
   href: string;
   icon: string;
   label?: string;
+  children?: SidebarNavItem[];
+  isExpanded?: boolean;
 }
 
 export interface NavSection {

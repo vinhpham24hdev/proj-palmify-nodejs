@@ -27,12 +27,19 @@ export const navigationConfig: NavSection[] = [
       {
         title: "Products",
         href: "/products",
-        icon: "shopping-bag-line"
-      },
-      {
-        title: "Categories",
-        href: "/products/categories",
-        icon: "folder-line"
+        icon: "shopping-bag-line",
+        children: [
+          {
+            title: "All Products",
+            href: "/products",
+            icon: "shopping-bag-line"
+          },
+          {
+            title: "Categories",
+            href: "/products/categories",
+            icon: "folder-line"
+          }
+        ]
       },
       {
         title: "Shipping Methods",
