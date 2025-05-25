@@ -147,6 +147,107 @@ export default function Products() {
       form.setValue('imageUrl', updatedImages.length > 0 ? updatedImages[0] : '');
     }
   };
+
+  // Add a new variant option (e.g., Size, Color)
+  const addVariantOption = () => {
+    if (!optionName || !optionValues) return;
+    
+    const values = optionValues.split(',').map(val => val.trim()).filter(val => val);
+    
+    if (values.length === 0) return;
+    
+    const newOption = {
+      name: optionName,
+      values
+    };
+    
+    const updatedOptions = [...variantOptions, newOption];
+    setVariantOptions(updatedOptions);
+    form.setValue('variantOptions', updatedOptions);
+    
+    // Clear the form fields
+    setOptionName('');
+    setOptionValues('');
+    
+    // Generate variants if we have at least one option
+    if (updatedOptions.length > 0) {
+      generateVariants(updatedOptions);
+    }
+  };
+
+  // Remove a variant option
+  const removeVariantOption = (index: number) => {
+    const updatedOptions = [...variantOptions];
+    updatedOptions.splice(index, 1);
+    setVariantOptions(updatedOptions);
+    form.setValue('variantOptions', updatedOptions);
+    
+    // Update generated variants
+    if (updatedOptions.length > 0) {
+      generateVariants(updatedOptions);
+    } else {
+      setGeneratedVariants([]);
+      form.setValue('variants', []);
+    }
+  };
+
+  // Generate all possible variant combinations
+  const generateVariants = (options: Array<{ name: string; values: string[] }>) => {
+    // Helper function to generate all combinations
+    const generateCombinations = (optionIndex: number, currentCombination: Record<string, string> = {}) => {
+      if (optionIndex >= options.length) {
+        // Base case: we've processed all options
+        return [currentCombination];
+      }
+
+      const currentOption = options[optionIndex];
+      const combinations: Record<string, string>[] = [];
+
+      currentOption.values.forEach(value => {
+        const newCombination = { ...currentCombination, [currentOption.name]: value };
+        const nextCombinations = generateCombinations(optionIndex + 1, newCombination);
+        combinations.push(...nextCombinations);
+      });
+
+      return combinations;
+    };
+
+    const variantCombinations = generateCombinations(0);
+    
+    // Create variant objects from combinations, preserving existing data if possible
+    const newVariants = variantCombinations.map(combination => {
+      // Create a key for this combination
+      const variantKey = Object.entries(combination)
+        .map(([name, value]) => `${name}:${value}`)
+        .join('|');
+      
+      // Check if we already have this variant
+      const existingVariant = generatedVariants.find(v => {
+        const existingKey = Object.entries(v.options)
+          .map(([name, value]) => `${name}:${value}`)
+          .join('|');
+        return existingKey === variantKey;
+      });
+      
+      // Return existing variant or create a new one
+      if (existingVariant) {
+        return existingVariant;
+      } else {
+        return {
+          id: Math.random().toString(36).substr(2, 9),
+          options: combination,
+          price: form.getValues().price,
+          comparePrice: form.getValues().comparePrice,
+          sku: '',
+          stockQuantity: 0,
+          imageUrl: null
+        };
+      }
+    });
+    
+    setGeneratedVariants(newVariants);
+    form.setValue('variants', newVariants);
+  };
   
   // Product save mutation
   const addProductMutation = useMutation({
@@ -471,6 +572,144 @@ export default function Products() {
               </CardContent>
             </Card>
             
+            {/* Variants */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-medium mb-4">Variants</h3>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      type="button"
+                      onClick={() => form.setValue("hasVariants", !form.watch("hasVariants"))}
+                    >
+                      {form.watch("hasVariants") ? "Disable variants" : "Add variants"}
+                    </Button>
+                  </div>
+                  
+                  {form.watch("hasVariants") && (
+                    <div className="space-y-6">
+                      <div className="bg-gray-50 dark:bg-gray-900 p-4 rounded-md">
+                        <h4 className="font-medium text-sm mb-2">Add options like size or color</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Add up to 3 options to create variants for this product. Each combination of options will create a unique variant.
+                        </p>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="optionName">Option name</Label>
+                            <Input 
+                              id="optionName"
+                              placeholder="Size, Color, Material..."
+                              className="mt-1"
+                              value={optionName}
+                              onChange={(e) => setOptionName(e.target.value)}
+                            />
+                          </div>
+                          
+                          <div>
+                            <Label htmlFor="optionValues">Option values</Label>
+                            <Input 
+                              id="optionValues"
+                              placeholder="S, M, L, XL (comma separated)"
+                              className="mt-1"
+                              value={optionValues}
+                              onChange={(e) => setOptionValues(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="mt-4"
+                          onClick={addVariantOption}
+                          disabled={!optionName || !optionValues}
+                        >
+                          Add option
+                        </Button>
+                      </div>
+                      
+                      {variantOptions.length > 0 && (
+                        <div>
+                          <h4 className="font-medium text-sm mb-2">Options</h4>
+                          <div className="space-y-3">
+                            {variantOptions.map((option, index) => (
+                              <div key={index} className="flex items-center justify-between p-3 border rounded-md">
+                                <div>
+                                  <div className="font-medium">{option.name}</div>
+                                  <div className="text-sm text-muted-foreground">
+                                    {option.values.join(', ')}
+                                  </div>
+                                </div>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => removeVariantOption(index)}
+                                >
+                                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                  </svg>
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {generatedVariants.length > 0 && (
+                        <div>
+                          <h4 className="font-medium text-sm mb-2">Preview variants ({generatedVariants.length})</h4>
+                          <div className="border rounded-md overflow-hidden">
+                            <div className="grid grid-cols-3 md:grid-cols-5 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-medium">
+                              <div>Variant</div>
+                              <div>Price</div>
+                              <div className="hidden md:block">Compare at</div>
+                              <div>SKU</div>
+                              <div className="hidden md:block">Quantity</div>
+                            </div>
+                            <div className="divide-y">
+                              {generatedVariants.slice(0, 5).map((variant, index) => (
+                                <div key={index} className="grid grid-cols-3 md:grid-cols-5 p-3 text-sm items-center">
+                                  <div>
+                                    {Object.entries(variant.options).map(([name, value]) => (
+                                      <div key={name}>
+                                        <span className="text-muted-foreground">{name}:</span> {value}
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <div>HK$ {variant.price || form.getValues().price}</div>
+                                  <div className="hidden md:block">
+                                    {variant.comparePrice ? `HK$ ${variant.comparePrice}` : '-'}
+                                  </div>
+                                  <div>{variant.sku || '-'}</div>
+                                  <div className="hidden md:block">{variant.stockQuantity || 0}</div>
+                                </div>
+                              ))}
+                              {generatedVariants.length > 5 && (
+                                <div className="p-3 text-sm text-center text-muted-foreground">
+                                  + {generatedVariants.length - 5} more variants
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <Button 
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            onClick={() => setShowVariantForm(!showVariantForm)}
+                          >
+                            {showVariantForm ? "Hide detailed form" : "Edit variants details"}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+            
             {/* Inventory */}
             <Card>
               <CardContent className="pt-6">
@@ -491,7 +730,7 @@ export default function Products() {
                     </label>
                   </div>
                   
-                  {form.watch("trackQuantity") && (
+                  {form.watch("trackQuantity") && !form.watch("hasVariants") && (
                     <div className="mt-4">
                       <Label>Quantity</Label>
                       <div className="flex gap-4 mt-1">
