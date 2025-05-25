@@ -252,13 +252,17 @@ export default function CustomerDetail() {
               <div className="space-y-6">
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Contact information</h3>
-                  <a href={`mailto:${customer?.email || ""}`} className="text-primary flex items-center hover:underline">
-                    {customer?.email || "No email provided"}
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 ml-1">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
-                  </a>
+                  {customer?.email ? (
+                    <a href={`mailto:${customer.email}`} className="text-primary flex items-center hover:underline">
+                      {customer.email}
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 ml-1">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    </a>
+                  ) : (
+                    <p className="text-sm">No email provided</p>
+                  )}
                   <p className="text-sm mt-1">Will receive notifications in English</p>
                 </div>
 
