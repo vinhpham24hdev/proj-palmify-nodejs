@@ -47,7 +47,7 @@ export default function EditCustomer() {
 
   // Update form values when customer data is loaded
   useEffect(() => {
-    if (customer) {
+    if (customer && customer.name) {
       // Split name into first and last name (best effort)
       const nameParts = customer.name.split(' ');
       const fName = nameParts[0] || '';
@@ -63,7 +63,7 @@ export default function EditCustomer() {
       
       setFirstName(fName);
       setLastName(lName);
-      setEmail(customer.email);
+      setEmail(customer.email || '');
       
       // Strip country code if present
       let phoneNumber = customer.phone || '';
