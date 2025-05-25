@@ -100,37 +100,27 @@ export function Sidebar({ sections }: SidebarProps) {
         ))}
       </nav>
       
-      {/* User Profile Section */}
+      {/* Theme Toggle Button */}
       <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center">
-            <div className="h-10 w-10 rounded-full bg-primary-500 text-white flex items-center justify-center">
-              <span>JD</span>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-gray-800 dark:text-gray-200">John Doe</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">Admin</p>
-            </div>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              className="h-8 w-8"
-              aria-label="Toggle theme"
-            >
-              {theme === "light" ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )}
-            </Button>
-            <button className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700">
-              <i className="ri-logout-box-r-line text-lg text-gray-500 dark:text-gray-400"></i>
-            </button>
-          </div>
-        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          className="w-full flex items-center justify-center"
+          aria-label="Toggle theme"
+        >
+          {theme === "light" ? (
+            <>
+              <Moon className="h-4 w-4 mr-2" />
+              <span>Dark Mode</span>
+            </>
+          ) : (
+            <>
+              <Sun className="h-4 w-4 mr-2" />
+              <span>Light Mode</span>
+            </>
+          )}
+        </Button>
       </div>
     </div>
   );
