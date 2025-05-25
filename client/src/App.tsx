@@ -23,6 +23,7 @@ function Router() {
         <Route path="/customers" component={Customers} />
         <Route path="/users" component={Users} />
         <Route path="/products" component={Products} />
+        <Route path="/products/add" component={AddProduct} />
         <Route path="/products/categories" component={Categories} />
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />

@@ -52,11 +52,11 @@ export default function Products() {
               product.sku.toLowerCase().includes(searchTerm.toLowerCase())
             : true;
 
-          const matchesCategory = categoryFilter
+          const matchesCategory = categoryFilter && categoryFilter !== "all"
             ? product.category === categoryFilter
             : true;
 
-          const matchesStatus = statusFilter
+          const matchesStatus = statusFilter && statusFilter !== "all"
             ? product.isActive === (statusFilter === "active")
             : true;
 
@@ -136,9 +136,9 @@ export default function Products() {
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Categories</SelectItem>
+                  <SelectItem value="all">All Categories</SelectItem>
                   {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
+                    category && <SelectItem key={category} value={category}>
                       {category}
                     </SelectItem>
                   ))}
@@ -154,7 +154,7 @@ export default function Products() {
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Status</SelectItem>
+                  <SelectItem value="all">All Status</SelectItem>
                   <SelectItem value="active">Active</SelectItem>
                   <SelectItem value="inactive">Inactive</SelectItem>
                 </SelectContent>
