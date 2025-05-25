@@ -11,15 +11,34 @@ import {
   DropdownMenu, 
   DropdownMenuContent, 
   DropdownMenuItem, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Download, Upload, MoreVertical } from "lucide-react";
+import { Download, Upload, MoreVertical, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import type { Customer } from "@/types";
 
 export default function Customers() {
   const [search, setSearch] = useState("");
   const [isImporting, setIsImporting] = useState(false);
+  const [sortBy, setSortBy] = useState<string>("lastUpdate");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   
@@ -31,6 +50,31 @@ export default function Customers() {
     customer.name.toLowerCase().includes(search.toLowerCase()) ||
     customer.email.toLowerCase().includes(search.toLowerCase())
   );
+  
+  // Sort customers based on selected option
+  const sortedCustomers = filteredCustomers ? [...filteredCustomers].sort((a, b) => {
+    const direction = sortDirection === "asc" ? 1 : -1;
+    
+    switch(sortBy) {
+      case "lastUpdate":
+        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      case "name":
+        return direction * a.name.localeCompare(b.name);
+      case "email":
+        return direction * a.email.localeCompare(b.email);
+      case "location":
+        const aLocation = a.city || a.state || a.country || "";
+        const bLocation = b.city || b.state || b.country || "";
+        return direction * aLocation.localeCompare(bLocation);
+      default:
+        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+  }) : [];
+  
+  // Toggle sort direction
+  const toggleSortDirection = () => {
+    setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+  };
   
   // Export customers to CSV
   const exportCustomers = () => {
@@ -207,6 +251,62 @@ export default function Customers() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
+              
+              <div className="flex items-center">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="flex items-center gap-1 min-w-[120px]">
+                      <span>Sort by</span>
+                      {sortDirection === "asc" ? (
+                        <ArrowUp className="h-4 w-4" />
+                      ) : (
+                        <ArrowDown className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-56 p-0" align="end">
+                    <div className="p-2">
+                      <div className="mb-4">
+                        <p className="font-medium text-sm mb-2">Sort by</p>
+                        <RadioGroup value={sortBy} onValueChange={setSortBy}>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="lastUpdate" id="lastUpdate" />
+                            <Label htmlFor="lastUpdate">Last update</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="name" id="name" />
+                            <Label htmlFor="name">Name</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="email" id="email" />
+                            <Label htmlFor="email">Email</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="location" id="location" />
+                            <Label htmlFor="location">Location</Label>
+                          </div>
+                        </RadioGroup>
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm mb-2">Direction</p>
+                        <RadioGroup 
+                          value={sortDirection} 
+                          onValueChange={(value) => setSortDirection(value as "asc" | "desc")}
+                        >
+                          <div className="flex items-center space-x-2 mb-2">
+                            <RadioGroupItem value="desc" id="desc" />
+                            <Label htmlFor="desc">Newest to oldest</Label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="asc" id="asc" />
+                            <Label htmlFor="asc">Oldest to newest</Label>
+                          </div>
+                        </RadioGroup>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -249,8 +349,8 @@ export default function Customers() {
                         </td>
                       </tr>
                     ))
-                  ) : filteredCustomers && filteredCustomers.length > 0 ? (
-                    filteredCustomers.map((customer) => (
+                  ) : sortedCustomers && sortedCustomers.length > 0 ? (
+                    sortedCustomers.map((customer) => (
                       <tr key={customer.id}>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
