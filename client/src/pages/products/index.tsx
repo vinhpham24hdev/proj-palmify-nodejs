@@ -173,6 +173,7 @@ export default function Products() {
           </Button>
         </div>
       </div>
+
       <Form {...form}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
@@ -332,111 +333,115 @@ export default function Products() {
                       Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
                     </p>
                   </div>
-                  
-                  <div className="border-t pt-4">
-                    <h3 className="text-base font-medium mb-4">Pricing</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label htmlFor="price">Price</Label>
-                        <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
-                          <Input 
-                            id="price"
-                            type="number" 
-                            min="0" 
-                            step="0.01" 
-                            className="pl-12"
-                            placeholder="0.00"
-                            {...form.register("price", { valueAsNumber: true })}
-                          />
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <Label htmlFor="comparePrice">Discounted Price</Label>
-                        <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
-                          <Input 
-                            id="comparePrice"
-                            type="number" 
-                            min="0" 
-                            step="0.01" 
-                            className="pl-12"
-                            placeholder="0.00"
-                            {...form.register("comparePrice", { valueAsNumber: true })}
-                          />
-                          <span className="absolute right-3 top-2.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="mt-4">
-                      <div className="flex items-center space-x-2">
-                        <Checkbox 
-                          id="chargeTax" 
-                          checked={form.watch("chargeTax")}
-                          onCheckedChange={(checked) => form.setValue("chargeTax", checked as boolean)}
-                        />
-                        <label
-                          htmlFor="chargeTax"
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                        >
-                          Charge tax on this product
-                        </label>
-                      </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                      <div>
-                        <Label htmlFor="costPerItem">Cost per item</Label>
-                        <div className="relative mt-1">
-                          <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
-                          <Input 
-                            id="costPerItem"
-                            type="number" 
-                            min="0" 
-                            step="0.01" 
-                            className="pl-12"
-                            placeholder="0.00"
-                            {...form.register("costPerItem", { valueAsNumber: true })}
-                          />
-                          <span className="absolute right-3 top-2.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <Label>Profit</Label>
-                        <Input 
-                          disabled
-                          placeholder="--"
-                          className="mt-1"
-                        />
-                      </div>
-                      
-                      <div>
-                        <Label>Margin</Label>
-                        <Input 
-                          disabled
-                          placeholder="--"
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-
                 </div>
               </CardContent>
             </Card>
             
+            {/* Pricing */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium mb-4">Pricing</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="price">Price</Label>
+                      <div className="relative mt-1">
+                        <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
+                        <Input 
+                          id="price"
+                          type="number" 
+                          min="0" 
+                          step="0.01" 
+                          className="pl-12"
+                          placeholder="0.00"
+                          {...form.register("price", { valueAsNumber: true })}
+                        />
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="comparePrice">Compare-at price</Label>
+                      <div className="relative mt-1">
+                        <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
+                        <Input 
+                          id="comparePrice"
+                          type="number" 
+                          min="0" 
+                          step="0.01" 
+                          className="pl-12"
+                          placeholder="0.00"
+                          {...form.register("comparePrice", { valueAsNumber: true })}
+                        />
+                        <span className="absolute right-3 top-2.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-4">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="chargeTax" 
+                        checked={form.watch("chargeTax")}
+                        onCheckedChange={(checked) => form.setValue("chargeTax", checked as boolean)}
+                      />
+                      <label
+                        htmlFor="chargeTax"
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Charge tax on this product
+                      </label>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                    <div>
+                      <Label htmlFor="costPerItem">Cost per item</Label>
+                      <div className="relative mt-1">
+                        <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">HK$ </span>
+                        <Input 
+                          id="costPerItem"
+                          type="number" 
+                          min="0" 
+                          step="0.01" 
+                          className="pl-12"
+                          placeholder="0.00"
+                          {...form.register("costPerItem", { valueAsNumber: true })}
+                        />
+                        <span className="absolute right-3 top-2.5">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </span>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <Label>Profit</Label>
+                      <Input 
+                        disabled
+                        placeholder="--"
+                        className="mt-1"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label>Margin</Label>
+                      <Input 
+                        disabled
+                        placeholder="--"
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            {/* Inventory */}
             <Card>
               <CardContent className="pt-6">
                 <div className="space-y-4">
@@ -508,6 +513,7 @@ export default function Products() {
             </Card>
           </div>
           
+          {/* Right sidebar */}
           <div className="space-y-6">
             <Card>
               <CardContent className="pt-6">
@@ -630,26 +636,28 @@ export default function Products() {
               </CardContent>
             </Card>
             
-            <div className="p-6 bg-white dark:bg-gray-950 border rounded-lg shadow-sm">
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="themeTemplate">Theme template</Label>
-                  <Select 
-                    onValueChange={(value) => form.setValue("themeTemplate", value)}
-                    defaultValue={form.getValues("themeTemplate") || "default"}
-                  >
-                    <SelectTrigger className="w-full mt-1">
-                      <SelectValue placeholder="Default product" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="default">Default product</SelectItem>
-                      <SelectItem value="featured">Featured product</SelectItem>
-                      <SelectItem value="sale">Sale product</SelectItem>
-                    </SelectContent>
-                  </Select>
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="themeTemplate">Theme template</Label>
+                    <Select 
+                      onValueChange={(value) => form.setValue("themeTemplate", value)}
+                      defaultValue={form.getValues("themeTemplate") || "default"}
+                    >
+                      <SelectTrigger className="w-full mt-1">
+                        <SelectValue placeholder="Default product" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="default">Default product</SelectItem>
+                        <SelectItem value="featured">Featured product</SelectItem>
+                        <SelectItem value="sale">Sale product</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </Form>
