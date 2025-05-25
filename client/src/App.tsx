@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import Users from "@/pages/users";
 import Products from "@/pages/products";
+import AddProduct from "@/pages/products/add";
 import Categories from "./pages/products/categories";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
