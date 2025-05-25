@@ -269,9 +269,17 @@ export default function CustomerDetail() {
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Default address</h3>
                   <p className="text-sm">{customer?.name || "Customer"}</p>
-                  <p className="text-sm">{customer?.address || "No address provided"}</p>
-                  <p className="text-sm">{customer?.city || "Hong Kong"} {customer?.state || ""}</p>
-                  <p className="text-sm">{customer?.country || "Hong Kong SAR"}</p>
+                  {customer?.address ? (
+                    <p className="text-sm">{customer.address}</p>
+                  ) : (
+                    <p className="text-sm">No address provided</p>
+                  )}
+                  {(customer?.city || customer?.state) && (
+                    <p className="text-sm">{customer?.city || ""} {customer?.state || ""}</p>
+                  )}
+                  {customer?.country && (
+                    <p className="text-sm">{customer.country}</p>
+                  )}
                 </div>
 
                 <div>
