@@ -1,5 +1,5 @@
 import { 
-  users, User, InsertUser,
+  users, User, InsertUser, UpsertUser,
   customers, Customer, InsertCustomer,
   products, Product, InsertProduct,
   categories, Category, InsertCategory,
@@ -7,25 +7,38 @@ import {
   paymentMethods, PaymentMethod, InsertPaymentMethod,
   orders, Order, InsertOrder,
   orderItems, OrderItem, InsertOrderItem,
-  activities, Activity, InsertActivity
+  activities, Activity, InsertActivity,
+  cartItems, CartItem, InsertCartItem
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 // Storage interface with CRUD methods
 export interface IStorage {
-  // Users
+  // Users (Admin users)
   getUsers(): Promise<User[]>;
-  getUser(id: number): Promise<User | undefined>;
+  getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined>;
-  deleteUser(id: number): Promise<boolean>;
+  updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: string): Promise<boolean>;
+  upsertUser(user: UpsertUser): Promise<User>;
 
   // Customers
   getCustomers(): Promise<Customer[]>;
   getCustomer(id: number): Promise<Customer | undefined>;
+  getCustomerByEmail(email: string): Promise<Customer | undefined>;
   createCustomer(customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined>;
   deleteCustomer(id: number): Promise<boolean>;
+  authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
+
+  // Shopping Cart
+  getCartItems(customerId: number): Promise<CartItem[]>;
+  addToCart(cartItem: InsertCartItem): Promise<CartItem>;
+  updateCartItem(id: number, quantity: number): Promise<CartItem | undefined>;
+  removeFromCart(id: number): Promise<boolean>;
+  clearCart(customerId: number): Promise<boolean>;
 
   // Products
   getProducts(): Promise<Product[]>;
