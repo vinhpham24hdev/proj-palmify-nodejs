@@ -10,8 +10,10 @@ import {
   insertPaymentMethodSchema, 
   insertOrderSchema,
   insertOrderItemSchema,
-  insertActivitySchema
+  insertActivitySchema,
+  insertCartItemSchema
 } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { ZodError } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -614,6 +616,179 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
     } catch (error) {
       res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  // Customer registration endpoint
+  app.post("/api/shop/register", async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertCustomerSchema.parse(req.body);
+      const customer = await storage.createCustomer(validatedData);
+      
+      res.status(201).json({ 
+        message: "Registration successful",
+        customer: {
+          id: customer.id,
+          name: customer.name,
+          email: customer.email
+        }
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Registration failed" });
+    }
+  });
+
+  // Customer login endpoint
+  app.post("/api/shop/login", async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password required" });
+      }
+
+      const customer = await storage.authenticateCustomer(email, password);
+      
+      if (!customer) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      res.json({ 
+        message: "Login successful",
+        customer: {
+          id: customer.id,
+          name: customer.name,
+          email: customer.email
+        }
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  // Public shop API routes
+  app.get("/api/shop/products", async (req: Request, res: Response) => {
+    try {
+      const products = await storage.getProducts();
+      res.json(products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      res.status(500).json({ message: "Failed to fetch products" });
+    }
+  });
+
+  app.get("/api/shop/products/:id", async (req: Request, res: Response) => {
+    try {
+      const productId = parseInt(req.params.id);
+      const product = await storage.getProduct(productId);
+      
+      if (!product) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      
+      res.json(product);
+    } catch (error) {
+      console.error("Error fetching product:", error);
+      res.status(500).json({ message: "Failed to fetch product" });
+    }
+  });
+
+  app.get("/api/shop/categories", async (req: Request, res: Response) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  // Shopping cart routes
+  app.get("/api/shop/cart/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const cartItems = await storage.getCartItems(customerId);
+      
+      // Get product details for each cart item
+      const cartWithProducts = [];
+      for (const item of cartItems) {
+        const product = await storage.getProduct(item.productId);
+        if (product) {
+          cartWithProducts.push({
+            ...item,
+            product
+          });
+        }
+      }
+      
+      res.json(cartWithProducts);
+    } catch (error) {
+      console.error("Error fetching cart items:", error);
+      res.status(500).json({ message: "Failed to fetch cart items" });
+    }
+  });
+
+  app.post("/api/shop/cart", async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertCartItemSchema.parse(req.body);
+      const cartItem = await storage.addToCart(validatedData);
+      res.status(201).json(cartItem);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error adding to cart:", error);
+      res.status(500).json({ message: "Failed to add item to cart" });
+    }
+  });
+
+  app.patch("/api/shop/cart/:id", async (req: Request, res: Response) => {
+    try {
+      const cartItemId = parseInt(req.params.id);
+      const { quantity } = req.body;
+      
+      const cartItem = await storage.updateCartItem(cartItemId, quantity);
+      
+      if (!cartItem) {
+        return res.status(404).json({ message: "Cart item not found" });
+      }
+      
+      res.json(cartItem);
+    } catch (error) {
+      console.error("Error updating cart item:", error);
+      res.status(500).json({ message: "Failed to update cart item" });
+    }
+  });
+
+  app.delete("/api/shop/cart/:id", async (req: Request, res: Response) => {
+    try {
+      const cartItemId = parseInt(req.params.id);
+      const success = await storage.removeFromCart(cartItemId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Cart item not found" });
+      }
+      
+      res.json({ message: "Item removed from cart" });
+    } catch (error) {
+      console.error("Error removing from cart:", error);
+      res.status(500).json({ message: "Failed to remove item from cart" });
+    }
+  });
+
+  app.delete("/api/shop/cart/clear/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      await storage.clearCart(customerId);
+      res.json({ message: "Cart cleared" });
+    } catch (error) {
+      console.error("Error clearing cart:", error);
+      res.status(500).json({ message: "Failed to clear cart" });
     }
   });
 

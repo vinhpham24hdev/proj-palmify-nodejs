@@ -744,4 +744,383 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage Implementation
+export class DatabaseStorage implements IStorage {
+  // Users (Admin users)
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users);
+  }
+
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(userData).returning();
+    return user;
+  }
+
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({ ...userData, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user || undefined;
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount > 0;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Customers
+  async getCustomers(): Promise<Customer[]> {
+    return await db.select().from(customers);
+  }
+
+  async getCustomer(id: number): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
+    return customer || undefined;
+  }
+
+  async getCustomerByEmail(email: string): Promise<Customer | undefined> {
+    const [customer] = await db.select().from(customers).where(eq(customers.email, email));
+    return customer || undefined;
+  }
+
+  async createCustomer(customerData: InsertCustomer): Promise<Customer> {
+    const [customer] = await db.insert(customers).values(customerData).returning();
+    return customer;
+  }
+
+  async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
+    const [customer] = await db
+      .update(customers)
+      .set(customerData)
+      .where(eq(customers.id, id))
+      .returning();
+    return customer || undefined;
+  }
+
+  async deleteCustomer(id: number): Promise<boolean> {
+    const result = await db.delete(customers).where(eq(customers.id, id));
+    return result.rowCount > 0;
+  }
+
+  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
+    const [customer] = await db
+      .select()
+      .from(customers)
+      .where(and(eq(customers.email, email), eq(customers.password, password)));
+    return customer || undefined;
+  }
+
+  // Shopping Cart
+  async getCartItems(customerId: number): Promise<CartItem[]> {
+    return await db.select().from(cartItems).where(eq(cartItems.customerId, customerId));
+  }
+
+  async addToCart(cartItemData: InsertCartItem): Promise<CartItem> {
+    const [existingItem] = await db
+      .select()
+      .from(cartItems)
+      .where(and(
+        eq(cartItems.customerId, cartItemData.customerId),
+        eq(cartItems.productId, cartItemData.productId)
+      ));
+
+    if (existingItem) {
+      const [updatedItem] = await db
+        .update(cartItems)
+        .set({ quantity: existingItem.quantity + cartItemData.quantity })
+        .where(eq(cartItems.id, existingItem.id))
+        .returning();
+      return updatedItem;
+    } else {
+      const [cartItem] = await db.insert(cartItems).values(cartItemData).returning();
+      return cartItem;
+    }
+  }
+
+  async updateCartItem(id: number, quantity: number): Promise<CartItem | undefined> {
+    const [cartItem] = await db
+      .update(cartItems)
+      .set({ quantity })
+      .where(eq(cartItems.id, id))
+      .returning();
+    return cartItem || undefined;
+  }
+
+  async removeFromCart(id: number): Promise<boolean> {
+    const result = await db.delete(cartItems).where(eq(cartItems.id, id));
+    return result.rowCount > 0;
+  }
+
+  async clearCart(customerId: number): Promise<boolean> {
+    const result = await db.delete(cartItems).where(eq(cartItems.customerId, customerId));
+    return result.rowCount >= 0;
+  }
+
+  // Products
+  async getProducts(): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.isActive, true));
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const [product] = await db.insert(products).values(productData).returning();
+    return product;
+  }
+
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
+    const [product] = await db
+      .update(products)
+      .set(productData)
+      .where(eq(products.id, id))
+      .returning();
+    return product || undefined;
+  }
+
+  async deleteProduct(id: number): Promise<boolean> {
+    const result = await db.delete(products).where(eq(products.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Categories
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories).where(eq(categories.isActive, true));
+  }
+
+  async getCategory(id: number): Promise<Category | undefined> {
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category || undefined;
+  }
+
+  async createCategory(categoryData: InsertCategory): Promise<Category> {
+    const [category] = await db.insert(categories).values(categoryData).returning();
+    return category;
+  }
+
+  async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
+    const [category] = await db
+      .update(categories)
+      .set(categoryData)
+      .where(eq(categories.id, id))
+      .returning();
+    return category || undefined;
+  }
+
+  async deleteCategory(id: number): Promise<boolean> {
+    const result = await db.delete(categories).where(eq(categories.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Shipping Methods
+  async getShippingMethods(): Promise<ShippingMethod[]> {
+    return await db.select().from(shippingMethods).where(eq(shippingMethods.isActive, true));
+  }
+
+  async getShippingMethod(id: number): Promise<ShippingMethod | undefined> {
+    const [method] = await db.select().from(shippingMethods).where(eq(shippingMethods.id, id));
+    return method || undefined;
+  }
+
+  async createShippingMethod(methodData: InsertShippingMethod): Promise<ShippingMethod> {
+    const [method] = await db.insert(shippingMethods).values(methodData).returning();
+    return method;
+  }
+
+  async updateShippingMethod(id: number, methodData: Partial<InsertShippingMethod>): Promise<ShippingMethod | undefined> {
+    const [method] = await db
+      .update(shippingMethods)
+      .set(methodData)
+      .where(eq(shippingMethods.id, id))
+      .returning();
+    return method || undefined;
+  }
+
+  async deleteShippingMethod(id: number): Promise<boolean> {
+    const result = await db.delete(shippingMethods).where(eq(shippingMethods.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Payment Methods
+  async getPaymentMethods(): Promise<PaymentMethod[]> {
+    return await db.select().from(paymentMethods).where(eq(paymentMethods.isActive, true));
+  }
+
+  async getPaymentMethod(id: number): Promise<PaymentMethod | undefined> {
+    const [method] = await db.select().from(paymentMethods).where(eq(paymentMethods.id, id));
+    return method || undefined;
+  }
+
+  async createPaymentMethod(methodData: InsertPaymentMethod): Promise<PaymentMethod> {
+    const [method] = await db.insert(paymentMethods).values(methodData).returning();
+    return method;
+  }
+
+  async updatePaymentMethod(id: number, methodData: Partial<InsertPaymentMethod>): Promise<PaymentMethod | undefined> {
+    const [method] = await db
+      .update(paymentMethods)
+      .set(methodData)
+      .where(eq(paymentMethods.id, id))
+      .returning();
+    return method || undefined;
+  }
+
+  async deletePaymentMethod(id: number): Promise<boolean> {
+    const result = await db.delete(paymentMethods).where(eq(paymentMethods.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Orders
+  async getOrders(): Promise<Order[]> {
+    return await db.select().from(orders);
+  }
+
+  async getOrder(id: number): Promise<Order | undefined> {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    return order || undefined;
+  }
+
+  async createOrder(orderData: InsertOrder): Promise<Order> {
+    const [order] = await db.insert(orders).values(orderData).returning();
+    return order;
+  }
+
+  async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
+    const [order] = await db
+      .update(orders)
+      .set(orderData)
+      .where(eq(orders.id, id))
+      .returning();
+    return order || undefined;
+  }
+
+  async deleteOrder(id: number): Promise<boolean> {
+    const result = await db.delete(orders).where(eq(orders.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Order Items
+  async getOrderItems(orderId: number): Promise<OrderItem[]> {
+    return await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  }
+
+  async getOrderItem(id: number): Promise<OrderItem | undefined> {
+    const [item] = await db.select().from(orderItems).where(eq(orderItems.id, id));
+    return item || undefined;
+  }
+
+  async createOrderItem(itemData: InsertOrderItem): Promise<OrderItem> {
+    const [item] = await db.insert(orderItems).values(itemData).returning();
+    return item;
+  }
+
+  async updateOrderItem(id: number, itemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
+    const [item] = await db
+      .update(orderItems)
+      .set(itemData)
+      .where(eq(orderItems.id, id))
+      .returning();
+    return item || undefined;
+  }
+
+  async deleteOrderItem(id: number): Promise<boolean> {
+    const result = await db.delete(orderItems).where(eq(orderItems.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Activities
+  async getActivities(limit = 10): Promise<Activity[]> {
+    return await db.select().from(activities).limit(limit);
+  }
+
+  async createActivity(activityData: InsertActivity): Promise<Activity> {
+    const [activity] = await db.insert(activities).values(activityData).returning();
+    return activity;
+  }
+
+  // Dashboard Data
+  async getDashboardStats(): Promise<DashboardStats> {
+    const totalSales = await db.select().from(orders);
+    const customersCount = await db.select().from(customers);
+    const lowStockProducts = await db.select().from(products).where(eq(products.stockQuantity, 0));
+
+    return {
+      totalSales: totalSales.reduce((sum, order) => sum + order.totalAmount, 0),
+      ordersCount: totalSales.length,
+      customersCount: customersCount.length,
+      lowStockCount: lowStockProducts.length,
+    };
+  }
+
+  async getRecentOrders(limit = 5): Promise<OrderWithCustomer[]> {
+    const recentOrders = await db.select().from(orders).limit(limit);
+    const ordersWithCustomers: OrderWithCustomer[] = [];
+
+    for (const order of recentOrders) {
+      const customer = await this.getCustomer(order.customerId);
+      if (customer) {
+        ordersWithCustomers.push({ ...order, customer });
+      }
+    }
+
+    return ordersWithCustomers;
+  }
+
+  async getTopProducts(limit = 5): Promise<TopProduct[]> {
+    const allOrderItems = await db.select().from(orderItems);
+    const productSales = new Map<number, { totalSold: number; totalRevenue: number }>();
+
+    for (const item of allOrderItems) {
+      const existing = productSales.get(item.productId) || { totalSold: 0, totalRevenue: 0 };
+      productSales.set(item.productId, {
+        totalSold: existing.totalSold + item.quantity,
+        totalRevenue: existing.totalRevenue + item.totalPrice,
+      });
+    }
+
+    const topProducts: TopProduct[] = [];
+    for (const [productId, sales] of productSales.entries()) {
+      const product = await this.getProduct(productId);
+      if (product) {
+        topProducts.push({ ...product, ...sales });
+      }
+    }
+
+    return topProducts.sort((a, b) => b.totalSold - a.totalSold).slice(0, limit);
+  }
+
+  async getLowStockProducts(limit = 5): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.stockQuantity, 0)).limit(limit);
+  }
+}
+
+export const storage = new DatabaseStorage();
