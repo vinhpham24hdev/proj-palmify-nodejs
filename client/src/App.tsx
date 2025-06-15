@@ -17,31 +17,48 @@ import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
 import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
+import Shop from "@/pages/shop";
+import ShopLogin from "@/pages/shop/login";
+import ShopRegister from "@/pages/shop/register";
+import ShopCart from "@/pages/shop/cart";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={Dashboard} />
-        <Route path="/customers" component={Customers} />
-        <Route path="/customers/add" component={AddCustomer} />
-        <Route path="/customers/:id" component={CustomerDetail} />
-        <Route path="/customers/:id/edit" component={EditCustomer} />
-        <Route path="/users">
-          {() => <Redirect to="/settings/users" />}
-        </Route>
-        <Route path="/products" component={ProductListing} />
-        <Route path="/products/add" component={AddProduct} />
-        <Route path="/products/categories" component={Categories} />
-        <Route path="/shipping" component={ShippingMethods} />
-        <Route path="/payment" component={PaymentMethods} />
-        <Route path="/orders" component={Orders} />
-        <Route path="/settings" component={Settings} />
-        <Route path="/settings/users" component={SettingsUsers} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      {/* Shop routes (no admin layout) */}
+      <Route path="/shop" component={Shop} />
+      <Route path="/shop/login" component={ShopLogin} />
+      <Route path="/shop/register" component={ShopRegister} />
+      <Route path="/shop/cart" component={ShopCart} />
+      
+      {/* Admin routes (with layout) */}
+      <Route>
+        {() => (
+          <Layout>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/customers" component={Customers} />
+              <Route path="/customers/add" component={AddCustomer} />
+              <Route path="/customers/:id" component={CustomerDetail} />
+              <Route path="/customers/:id/edit" component={EditCustomer} />
+              <Route path="/users">
+                {() => <Redirect to="/settings/users" />}
+              </Route>
+              <Route path="/products" component={ProductListing} />
+              <Route path="/products/add" component={AddProduct} />
+              <Route path="/products/categories" component={Categories} />
+              <Route path="/shipping" component={ShippingMethods} />
+              <Route path="/payment" component={PaymentMethods} />
+              <Route path="/orders" component={Orders} />
+              <Route path="/settings" component={Settings} />
+              <Route path="/settings/users" component={SettingsUsers} />
+              <Route component={NotFound} />
+            </Switch>
+          </Layout>
+        )}
+      </Route>
+    </Switch>
   );
 }
 
