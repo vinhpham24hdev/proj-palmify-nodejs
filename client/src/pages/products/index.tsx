@@ -165,6 +165,36 @@ export default function Products() {
     }
   };
 
+  // Handle drag and drop reordering
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    e.dataTransfer.setData('text/plain', index.toString());
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault();
+    const dragIndex = parseInt(e.dataTransfer.getData('text/plain'));
+    
+    if (dragIndex === dropIndex) return;
+    
+    const newImages = [...uploadedImages];
+    const draggedImage = newImages[dragIndex];
+    
+    // Remove the dragged image
+    newImages.splice(dragIndex, 1);
+    
+    // Insert at new position
+    newImages.splice(dropIndex, 0, draggedImage);
+    
+    setUploadedImages(newImages);
+    form.setValue('imageGallery', newImages);
+  };
+
   // Set variant image
   const setVariantImage = (variantIndex: number, imageUrl: string | null) => {
     const updatedVariants = [...generatedVariants];
@@ -580,24 +610,55 @@ export default function Products() {
                     </div>
                     
                     {uploadedImages.length > 0 && (
-                      <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                        {uploadedImages.map((image, index) => (
-                          <div key={index} className="relative aspect-square rounded-md overflow-hidden border group">
-                            <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
-                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <button
-                                type="button"
-                                onClick={() => removeImage(index)}
-                                className="bg-white rounded-full p-1.5"
-                                title="Remove image"
-                              >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                              </button>
+                      <div className="mt-4">
+                        <p className="text-sm text-muted-foreground mb-2">
+                          Drag images to reorder them. The first image will be the main product image.
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                          {uploadedImages.map((image, index) => (
+                            <div 
+                              key={index} 
+                              className="relative aspect-square rounded-md overflow-hidden border group cursor-move hover:border-primary transition-colors"
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, index)}
+                              onDragOver={handleDragOver}
+                              onDrop={(e) => handleDrop(e, index)}
+                            >
+                              <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
+                              <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">
+                                {index + 1}
+                              </div>
+                              {index === 0 && (
+                                <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded">
+                                  Main
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeImage(index)}
+                                    className="bg-white rounded-full p-1.5 hover:bg-red-50"
+                                    title="Remove image"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="bg-white rounded-full p-1.5 hover:bg-gray-50"
+                                    title="Drag to reorder"
+                                  >
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
+                                    </svg>
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
