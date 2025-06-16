@@ -281,7 +281,11 @@ export default function Shop() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredProducts.map((product) => (
-              <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200">
+              <Card 
+                key={product.id} 
+                className="group hover:shadow-lg transition-shadow duration-200 cursor-pointer"
+                onClick={() => window.location.href = `/shop/product/${product.id}`}
+              >
                 <div className="relative overflow-hidden rounded-t-lg">
                   {product.imageUrl ? (
                     <img
@@ -333,7 +337,10 @@ export default function Shop() {
                 <CardFooter className="pt-2">
                   <Button
                     className="w-full"
-                    onClick={() => handleAddToCart(product.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleAddToCart(product.id);
+                    }}
                     disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !customer}
                   >
                     {addToCartMutation.isPending ? (
