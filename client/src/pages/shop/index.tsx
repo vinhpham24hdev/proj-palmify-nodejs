@@ -370,15 +370,17 @@ export default function Shop() {
                 <CardFooter className="pt-2">
                   <Button
                     className="w-full"
-                    onClick={() => handleAddToCart(product.id)}
-                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !user}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleAddToCart(product.id);
+                    }}
+                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
                   >
                     {addToCartMutation.isPending ? (
                       "Adding..."
                     ) : product.stockQuantity === 0 ? (
                       "Out of Stock"
-                    ) : !user ? (
-                      "Login to Purchase"
                     ) : (
                       <>
                         <ShoppingCart className="h-4 w-4 mr-2" />
