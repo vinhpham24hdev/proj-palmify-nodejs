@@ -103,7 +103,7 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
   };
 
   return (
-    <div className={cn("border rounded-md", className)}>
+    <div className={cn("border rounded-md relative", className)}>
       {/* Toolbar */}
       <div className="border-b p-2 flex items-center gap-1 flex-wrap">
         <Button
