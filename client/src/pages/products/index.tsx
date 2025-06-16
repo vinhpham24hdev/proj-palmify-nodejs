@@ -317,7 +317,7 @@ export default function Products() {
   
   // Product save mutation
   const addProductMutation = useMutation({
-    mutationFn: async (data: ProductFormValues) => {
+    mutationFn: async (data: any) => {
       return apiRequest("POST", "/api/products", data);
     },
     onSuccess: () => {
@@ -355,7 +355,7 @@ export default function Products() {
       isActive: data.status === "active"
     };
     
-    addProductMutation.mutate(productData);
+    addProductMutation.mutate(productData as any);
   }
   
   return (
