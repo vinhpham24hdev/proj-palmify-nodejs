@@ -71,6 +71,7 @@ export default function Products() {
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   
   // State for variant management
   const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
@@ -124,29 +125,61 @@ export default function Products() {
     }
   });
   
+  // Compress image function
+  const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
+    return new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      
+      img.onload = () => {
+        // Calculate new dimensions
+        let { width, height } = img;
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        // Draw and compress
+        ctx?.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressedDataUrl);
+      };
+      
+      img.src = URL.createObjectURL(file);
+    });
+  };
+
   // Handle file uploads for product images
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     
     setIsUploading(true);
+    setUploadProgress(0);
     const files = Array.from(e.target.files);
     const newImages: string[] = [];
     
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          newImages.push(event.target.result.toString());
-          
-          if (newImages.length === files.length) {
-            setUploadedImages(prev => [...prev, ...newImages]);
-            form.setValue('imageGallery', [...uploadedImages, ...newImages]);
-            setIsUploading(false);
-          }
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const compressedImage = await compressImage(file);
+        newImages.push(compressedImage);
+        
+        // Update progress
+        setUploadProgress(((i + 1) / files.length) * 100);
+      }
+      
+      setUploadedImages(prev => [...prev, ...newImages]);
+      form.setValue('imageGallery', [...uploadedImages, ...newImages]);
+    } catch (error) {
+      console.error('Error processing images:', error);
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
     
     // Clear the input so the same file can be selected again
     e.target.value = '';
@@ -418,9 +451,22 @@ export default function Products() {
           </Button>
           <Button 
             onClick={form.handleSubmit(onSubmit)}
-            disabled={addProductMutation.isPending}
+            disabled={addProductMutation.isPending || isUploading}
+            className="min-w-[120px]"
           >
-            {addProductMutation.isPending ? "Saving..." : "Save"}
+            {addProductMutation.isPending ? (
+              <div className="flex items-center gap-2">
+                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
+                <span>Saving...</span>
+              </div>
+            ) : isUploading ? (
+              <div className="flex items-center gap-2">
+                <div className="animate-pulse w-4 h-4 bg-current rounded-full"></div>
+                <span>Processing...</span>
+              </div>
+            ) : (
+              "Save"
+            )}
           </Button>
         </div>
       </div>
@@ -607,6 +653,19 @@ export default function Products() {
                       <p className="text-sm text-muted-foreground">
                         Accepts images, videos, or 3D models
                       </p>
+                      {isUploading && (
+                        <div className="mt-3">
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-primary h-2 rounded-full transition-all duration-300" 
+                              style={{ width: `${uploadProgress}%` }}
+                            />
+                          </div>
+                          <p className="text-xs text-center text-muted-foreground mt-1">
+                            Processing images... {Math.round(uploadProgress)}%
+                          </p>
+                        </div>
+                      )}
                     </div>
                     
                     {uploadedImages.length > 0 && (
