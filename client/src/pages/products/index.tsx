@@ -94,10 +94,15 @@ export default function Products() {
   const [showVendorSuggestions, setShowVendorSuggestions] = useState(false);
 
   // Fetch existing product data when editing
-  const { data: existingProduct, isLoading: isLoadingProduct } = useQuery({
-    queryKey: ['/api/products', productId],
+  const { data: existingProduct, isLoading: isLoadingProduct, error } = useQuery({
+    queryKey: [`/api/products/${productId}`],
     enabled: isEditing,
   });
+
+  // Debug logging
+  useEffect(() => {
+    console.log('Edit mode debug:', { isEditing, productId, existingProduct, isLoadingProduct, error });
+  }, [isEditing, productId, existingProduct, isLoadingProduct, error]);
   
   // Generate unique SKU
   const generateSKU = () => {
@@ -137,6 +142,7 @@ export default function Products() {
   // Effect to populate form when editing existing product
   useEffect(() => {
     if (existingProduct && isEditing) {
+      console.log('Populating form with product data:', existingProduct);
       const product = existingProduct as any;
       form.reset({
         name: product.name || "",
