@@ -215,7 +215,7 @@ export default function ProductDetail() {
                 ) : (
                   <div className="flex items-center">
                     <Tag className="h-4 w-4 mr-2 text-gray-500" />
-                    <span>{category?.name || "Uncategorized"}</span>
+                    <span>{product.category || "Uncategorized"}</span>
                   </div>
                 )}
               </div>
