@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, ShoppingCart, Star, Heart } from "lucide-react";
-import { Product, Category } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { productService, cartService } from "@/lib/firebaseStorage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function Shop() {
@@ -17,26 +17,30 @@ export default function Shop() {
   const [sortBy, setSortBy] = useState<string>("name");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user, logout } = useFirebaseAuth();
 
-  // Get customer from localStorage
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
-
-  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
-    queryKey: ["/api/shop/products"],
+  const { data: products = [], isLoading: productsLoading } = useQuery({
+    queryKey: ["products"],
+    queryFn: () => productService.getAll(),
   });
 
-  const { data: categories = [] } = useQuery<Category[]>({
-    queryKey: ["/api/shop/categories"],
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const allProducts = await productService.getAll();
+      const uniqueCategories = [...new Set(allProducts.map(p => p.category).filter(Boolean))];
+      return uniqueCategories.map(cat => ({ name: cat }));
+    },
   });
 
   const addToCartMutation = useMutation({
-    mutationFn: async (productId: number) => {
-      if (!customer) {
+    mutationFn: async (productId: string) => {
+      if (!user) {
         throw new Error("Please log in to add items to cart");
       }
       
-      return await apiRequest("POST", "/api/shop/cart", {
-        customerId: customer.id,
+      return await cartService.addItem({
+        customerId: user.uid,
         productId,
         quantity: 1,
       });
@@ -46,7 +50,7 @@ export default function Shop() {
         title: "Added to Cart",
         description: "Item has been added to your cart successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+      queryClient.invalidateQueries({ queryKey: ["cart", user?.uid] });
     },
     onError: (error: Error) => {
       toast({
