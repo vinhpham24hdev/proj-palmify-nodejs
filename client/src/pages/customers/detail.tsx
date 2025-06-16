@@ -26,44 +26,41 @@ export default function CustomerDetail() {
     queryKey: ["/api/customers", customerId],
   });
 
-  // Get customer order data (would be replaced with real API call in production)
+  // Get real customer order data from the API
+  const { data: orders = [] } = useQuery({
+    queryKey: ["/api/orders"],
+  });
+
   const getCustomerOrderData = (customerId: number) => {
-    // Use a valid number for seed or provide a default
-    const seed = isNaN(customerId) ? 1 : customerId;
-    const random = (min: number, max: number) => {
-      const x = Math.sin(seed) * 10000;
-      const rand = x - Math.floor(x);
-      return Math.floor(rand * (max - min + 1)) + min;
-    };
+    // Filter orders for this specific customer
+    const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     
-    const orderCount = random(0, 10);
-    const totalSpent = random(0, 1000) + random(0, 99) / 100;
+    const orderCount = customerOrders.length;
+    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
     
-    // Generate first and last order dates
+    // Get actual first and last order dates
+    const orderDates = customerOrders
+      .map((order: any) => new Date(order.createdAt))
+      .sort((a: Date, b: Date) => a.getTime() - b.getTime());
+    
+    const firstOrderDate = orderDates.length > 0 ? orderDates[0] : null;
+    const lastOrderDate = orderDates.length > 0 ? orderDates[orderDates.length - 1] : null;
+    
+    // Calculate minutes since customer creation
+    const customerCreatedAt = customer?.createdAt ? new Date(customer.createdAt) : new Date();
     const now = new Date();
-    const lastOrderDaysAgo = random(1, 60);
-    const firstOrderDaysAgo = random(60, 365);
-    const customerSinceDaysAgo = random(90, 500);
-    
-    const lastOrderDate = new Date(now);
-    lastOrderDate.setDate(now.getDate() - lastOrderDaysAgo);
-    
-    const firstOrderDate = new Date(now);
-    firstOrderDate.setDate(now.getDate() - firstOrderDaysAgo);
-    
-    const customerSinceDate = new Date(now);
-    customerSinceDate.setDate(now.getDate() - customerSinceDaysAgo);
+    const minutesSince = Math.floor((now.getTime() - customerCreatedAt.getTime()) / (1000 * 60));
     
     return {
       orderCount,
       totalSpent,
       lastOrderDate,
       firstOrderDate,
-      customerSinceDate,
-      minutesSince: random(5, 60),
-      isSubscribed: random(0, 100) > 50,
-      emailSubscribed: random(0, 100) > 30,
-      smsSubscribed: random(0, 100) > 70
+      customerSinceDate: customerCreatedAt,
+      minutesSince,
+      isSubscribed: false, // Would need marketing consent data
+      emailSubscribed: false, // Would need marketing consent data
+      smsSubscribed: false // Would need marketing consent data
     };
   };
 
@@ -172,7 +169,7 @@ export default function CustomerDetail() {
                     <p className="text-lg font-medium">Last order placed</p>
                     {orderData.orderCount > 0 ? (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Order #{10000 + (customer?.id || 0)} • {orderData.lastOrderDate.toLocaleDateString()}
+                        Order #{10000 + (customer?.id || 0)} • {orderData.lastOrderDate?.toLocaleDateString() || 'No date'}
                       </p>
                     ) : (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
