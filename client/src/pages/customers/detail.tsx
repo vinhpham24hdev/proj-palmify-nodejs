@@ -23,7 +23,7 @@ export default function CustomerDetail() {
 
   // Get customer data
   const { data: customer, isLoading } = useQuery<Customer>({
-    queryKey: ["/api/customers", customerId],
+    queryKey: [`/api/customers/${customerId}`],
   });
 
   // Get real customer order data from the API
