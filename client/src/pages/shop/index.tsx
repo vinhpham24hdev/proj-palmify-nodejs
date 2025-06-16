@@ -227,7 +227,7 @@ export default function Shop() {
                   }
                 }}
               >
-                {customer ? "Explore Deals" : "Join Now"}
+                {user ? "Explore Deals" : "Join Now"}
               </Button>
             </div>
           </div>
@@ -364,13 +364,13 @@ export default function Shop() {
                   <Button
                     className="w-full"
                     onClick={() => handleAddToCart(product.id)}
-                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !customer}
+                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !user}
                   >
                     {addToCartMutation.isPending ? (
                       "Adding..."
                     ) : product.stockQuantity === 0 ? (
                       "Out of Stock"
-                    ) : !customer ? (
+                    ) : !user ? (
                       "Login to Purchase"
                     ) : (
                       <>
