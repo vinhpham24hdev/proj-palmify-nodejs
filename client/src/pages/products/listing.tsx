@@ -112,32 +112,100 @@ export default function ProductsListing() {
 
   return (
     <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-semibold">
-          Products
-        </h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="bg-white dark:bg-gray-800">
-            Export
-          </Button>
-          <Button variant="outline" className="bg-white dark:bg-gray-800">
-            Import
-          </Button>
-          <div className="relative">
-            <Button variant="outline" className="bg-white dark:bg-gray-800">
-              More actions
-              <svg className="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      {/* Selection Header */}
+      {selectedProducts.length > 0 ? (
+        <div className="flex items-center justify-between gap-4 mb-6 p-4 bg-white dark:bg-gray-800 rounded-lg border shadow-sm">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Checkbox 
+                id="bulkSelect" 
+                checked={true}
+                onCheckedChange={() => setSelectedProducts([])}
+              />
+              <span className="text-sm font-medium">
+                {selectedProducts.length} selected
+              </span>
+              <svg className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
-            </Button>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                Bulk edit
+              </Button>
+              <Button variant="outline" size="sm">
+                Set as draft
+              </Button>
+              
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zM12 13a1 1 0 110-2 1 1 0 010 2zM12 20a1 1 0 110-2 1 1 0 010 2z" />
+                    </svg>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-64 p-2" align="start">
+                  <div className="space-y-1">
+                    <Button variant="ghost" className="w-full justify-start text-sm">
+                      <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+                      </svg>
+                      Archive products
+                    </Button>
+                    <Button variant="ghost" className="w-full justify-start text-sm text-red-600">
+                      <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      Delete products
+                    </Button>
+                    <div className="border-t my-1"></div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Include in sales channels</div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Exclude from sales channels</div>
+                    <div className="border-t my-1"></div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Include in catalogs</div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Exclude from catalogs</div>
+                    <div className="border-t my-1"></div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Add tags</div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Remove tags</div>
+                    <div className="border-t my-1"></div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Add to collection(s)</div>
+                    <div className="text-xs font-medium text-gray-500 px-2 py-1">Remove from collection(s)</div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
-          <Link href="/products/add">
-            <Button className="bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700">
-              Add product
-            </Button>
-          </Link>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <h1 className="text-2xl font-semibold">
+            Products
+          </h1>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" className="bg-white dark:bg-gray-800">
+              Export
+            </Button>
+            <Button variant="outline" className="bg-white dark:bg-gray-800">
+              Import
+            </Button>
+            <div className="relative">
+              <Button variant="outline" className="bg-white dark:bg-gray-800">
+                More actions
+                <svg className="ml-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </Button>
+            </div>
+            <Link href="/products/add">
+              <Button className="bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700">
+                Add product
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
       
       <Card className="shadow-sm border-gray-200 dark:border-gray-700">
         <CardHeader className="px-6 py-0 border-b">
