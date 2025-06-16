@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,23 +6,26 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
+import { cartService, productService } from "@/lib/firebaseStorage";
 
-interface CartItemWithProduct {
-  id: number;
-  customerId: number;
-  productId: number;
+interface CartItem {
+  id: string;
+  productId: string;
   quantity: number;
-  createdAt: string;
+  addedAt: Date;
+}
+
+interface CartItemWithProduct extends CartItem {
   product: {
-    id: number;
+    id: string;
     name: string;
     description: string;
     price: number;
     stockQuantity: number;
-    imageUrl: string;
+    imageUrl?: string;
     category: string;
   };
 }
@@ -30,70 +33,141 @@ interface CartItemWithProduct {
 export default function ShopCart() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
-  // Get customer from localStorage
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
+  const { user } = useFirebaseAuth();
+  const [cartItems, setCartItems] = useState<CartItemWithProduct[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: cartItems = [], isLoading } = useQuery<CartItemWithProduct[]>({
-    queryKey: ["/api/shop/cart", customer?.id],
-    enabled: !!customer?.id,
-  });
+  // Load cart items with product data
+  useEffect(() => {
+    const loadCartItems = async () => {
+      setIsLoading(true);
+      try {
+        let cartData: CartItem[] = [];
+        
+        if (user) {
+          // Load from Firebase for authenticated users
+          cartData = await cartService.getCartItems(user.uid);
+        } else {
+          // Load from localStorage for anonymous users
+          const localCart = localStorage.getItem("cart");
+          cartData = localCart ? JSON.parse(localCart) : [];
+        }
 
-  const updateQuantityMutation = useMutation({
-    mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
-      return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
-    },
-    onError: () => {
+        // Fetch product details for each cart item
+        const cartWithProducts: CartItemWithProduct[] = [];
+        for (const item of cartData) {
+          try {
+            const product = await productService.getProduct(item.productId);
+            if (product) {
+              cartWithProducts.push({ ...item, product });
+            }
+          } catch (error) {
+            console.error(`Failed to load product ${item.productId}:`, error);
+          }
+        }
+
+        setCartItems(cartWithProducts);
+      } catch (error) {
+        console.error("Failed to load cart:", error);
+        toast({
+          title: "Error",
+          description: "Failed to load cart items",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadCartItems();
+  }, [user, toast]);
+
+  const updateQuantity = async (itemId: string, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    
+    try {
+      if (user) {
+        // Update in Firebase for authenticated users
+        await cartService.updateCartItem(user.uid, itemId, newQuantity);
+      } else {
+        // Update in localStorage for anonymous users
+        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
+        const updatedCart = localCart.map((item: CartItem) =>
+          item.id === itemId ? { ...item, quantity: newQuantity } : item
+        );
+        localStorage.setItem("cart", JSON.stringify(updatedCart));
+      }
+      
+      // Update local state
+      setCartItems(prev =>
+        prev.map(item =>
+          item.id === itemId ? { ...item, quantity: newQuantity } : item
+        )
+      );
+    } catch (error) {
       toast({
         title: "Error",
         description: "Failed to update item quantity",
         variant: "destructive",
       });
-    },
-  });
+    }
+  };
 
-  const removeItemMutation = useMutation({
-    mutationFn: async (itemId: number) => {
-      return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+  const removeItem = async (itemId: string) => {
+    try {
+      if (user) {
+        // Remove from Firebase for authenticated users
+        await cartService.removeFromCart(user.uid, itemId);
+      } else {
+        // Remove from localStorage for anonymous users
+        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
+        const updatedCart = localCart.filter((item: CartItem) => item.id !== itemId);
+        localStorage.setItem("cart", JSON.stringify(updatedCart));
+      }
+      
+      // Update local state
+      setCartItems(prev => prev.filter(item => item.id !== itemId));
+      
       toast({
         title: "Item Removed",
         description: "Item has been removed from your cart",
       });
-    },
-    onError: () => {
+    } catch (error) {
       toast({
         title: "Error",
         description: "Failed to remove item from cart",
         variant: "destructive",
       });
-    },
-  });
+    }
+  };
 
-  const clearCartMutation = useMutation({
-    mutationFn: async () => {
-      return await apiRequest("DELETE", `/api/shop/cart/clear/${customer?.id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+  const clearCart = async () => {
+    if (!window.confirm("Are you sure you want to clear your cart?")) return;
+    
+    try {
+      if (user) {
+        // Clear Firebase cart for authenticated users
+        await cartService.clearCart(user.uid);
+      } else {
+        // Clear localStorage for anonymous users
+        localStorage.removeItem("cart");
+      }
+      
+      // Update local state
+      setCartItems([]);
+      
       toast({
         title: "Cart Cleared",
         description: "All items have been removed from your cart",
       });
-    },
-    onError: () => {
+    } catch (error) {
       toast({
         title: "Error",
         description: "Failed to clear cart",
         variant: "destructive",
       });
-    },
-  });
+    }
+  };
 
   const handleQuantityChange = (itemId: number, newQuantity: number) => {
     if (newQuantity < 1) return;

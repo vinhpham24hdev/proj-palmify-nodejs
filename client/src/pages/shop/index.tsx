@@ -155,19 +155,22 @@ export default function Shop() {
             </div>
             
             <div className="flex items-center space-x-4">
+              {/* Cart button - always visible */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = "/shop/cart"}
+                className="relative"
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                Cart
+              </Button>
+              
               {user ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-600 dark:text-gray-300">
                     Welcome, {user.displayName || user.email}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.location.href = "/shop/cart"}
-                  >
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    Cart
-                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

@@ -28,6 +28,12 @@ export const productService = {
     return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null;
   },
 
+  async getProduct(id: string) {
+    const docRef = doc(db, 'products', id);
+    const docSnap = await getDoc(docRef);
+    return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null;
+  },
+
   async create(productData: any) {
     const docRef = await addDoc(collection(db, 'products'), {
       ...productData,
@@ -131,6 +137,12 @@ export const cartService = {
     return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
   },
 
+  async getCartItems(userId: string) {
+    const q = query(collection(db, 'cart'), where('userId', '==', userId));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  },
+
   async addItem(cartData: any) {
     // Check if item already exists in cart
     const q = query(
@@ -153,10 +165,21 @@ export const cartService = {
     }
   },
 
+  async updateCartItem(userId: string, itemId: string, quantity: number) {
+    const docRef = doc(db, 'cart', itemId);
+    await updateDoc(docRef, { quantity });
+    return true;
+  },
+
   async updateItem(id: string, updates: any) {
     const docRef = doc(db, 'cart', id);
     await updateDoc(docRef, updates);
     return { id, ...updates };
+  },
+
+  async removeFromCart(userId: string, itemId: string) {
+    await deleteDoc(doc(db, 'cart', itemId));
+    return true;
   },
 
   async removeItem(id: string) {
@@ -164,8 +187,8 @@ export const cartService = {
     return true;
   },
 
-  async clearCart(customerId: string) {
-    const q = query(collection(db, 'cart'), where('customerId', '==', customerId));
+  async clearCart(userId: string) {
+    const q = query(collection(db, 'cart'), where('userId', '==', userId));
     const snapshot = await getDocs(q);
     
     const batch = writeBatch(db);
