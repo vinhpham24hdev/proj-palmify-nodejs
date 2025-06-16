@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { cartService, productService } from "@/lib/firebaseStorage";
+import { productService } from "@/lib/firebaseStorage";
 
 interface CartItem {
   id: string;
@@ -32,7 +30,6 @@ interface CartItemWithProduct extends CartItem {
 
 export default function ShopCart() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { user } = useFirebaseAuth();
   const [cartItems, setCartItems] = useState<CartItemWithProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,22 +39,14 @@ export default function ShopCart() {
     const loadCartItems = async () => {
       setIsLoading(true);
       try {
-        let cartData: CartItem[] = [];
+        // Load from localStorage for now (supporting anonymous users)
+        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
         
-        if (user) {
-          // Load from Firebase for authenticated users
-          cartData = await cartService.getCartItems(user.uid);
-        } else {
-          // Load from localStorage for anonymous users
-          const localCart = localStorage.getItem("cart");
-          cartData = localCart ? JSON.parse(localCart) : [];
-        }
-
         // Fetch product details for each cart item
         const cartWithProducts: CartItemWithProduct[] = [];
-        for (const item of cartData) {
+        for (const item of localCart) {
           try {
-            const product = await productService.getProduct(item.productId);
+            const product = await productService.getById(item.productId);
             if (product) {
               cartWithProducts.push({ ...item, product });
             }
@@ -80,23 +69,18 @@ export default function ShopCart() {
     };
 
     loadCartItems();
-  }, [user, toast]);
+  }, [toast]);
 
   const updateQuantity = async (itemId: string, newQuantity: number) => {
     if (newQuantity < 1) return;
     
     try {
-      if (user) {
-        // Update in Firebase for authenticated users
-        await cartService.updateCartItem(user.uid, itemId, newQuantity);
-      } else {
-        // Update in localStorage for anonymous users
-        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
-        const updatedCart = localCart.map((item: CartItem) =>
-          item.id === itemId ? { ...item, quantity: newQuantity } : item
-        );
-        localStorage.setItem("cart", JSON.stringify(updatedCart));
-      }
+      // Update in localStorage
+      const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
+      const updatedCart = localCart.map((item: CartItem) =>
+        item.id === itemId ? { ...item, quantity: newQuantity } : item
+      );
+      localStorage.setItem("cart", JSON.stringify(updatedCart));
       
       // Update local state
       setCartItems(prev =>
@@ -115,15 +99,10 @@ export default function ShopCart() {
 
   const removeItem = async (itemId: string) => {
     try {
-      if (user) {
-        // Remove from Firebase for authenticated users
-        await cartService.removeFromCart(user.uid, itemId);
-      } else {
-        // Remove from localStorage for anonymous users
-        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
-        const updatedCart = localCart.filter((item: CartItem) => item.id !== itemId);
-        localStorage.setItem("cart", JSON.stringify(updatedCart));
-      }
+      // Remove from localStorage
+      const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
+      const updatedCart = localCart.filter((item: CartItem) => item.id !== itemId);
+      localStorage.setItem("cart", JSON.stringify(updatedCart));
       
       // Update local state
       setCartItems(prev => prev.filter(item => item.id !== itemId));
@@ -145,13 +124,8 @@ export default function ShopCart() {
     if (!window.confirm("Are you sure you want to clear your cart?")) return;
     
     try {
-      if (user) {
-        // Clear Firebase cart for authenticated users
-        await cartService.clearCart(user.uid);
-      } else {
-        // Clear localStorage for anonymous users
-        localStorage.removeItem("cart");
-      }
+      // Clear localStorage
+      localStorage.removeItem("cart");
       
       // Update local state
       setCartItems([]);
@@ -169,21 +143,6 @@ export default function ShopCart() {
     }
   };
 
-  const handleQuantityChange = (itemId: number, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    updateQuantityMutation.mutate({ itemId, quantity: newQuantity });
-  };
-
-  const handleRemoveItem = (itemId: number) => {
-    removeItemMutation.mutate(itemId);
-  };
-
-  const handleClearCart = () => {
-    if (window.confirm("Are you sure you want to clear your cart?")) {
-      clearCartMutation.mutate();
-    }
-  };
-
   const calculateTotal = () => {
     return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
   };
@@ -191,31 +150,6 @@ export default function ShopCart() {
   const calculateTotalItems = () => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
   };
-
-  if (!customer) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle>Please Log In</CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-gray-600 dark:text-gray-400">
-              You need to be logged in to view your cart.
-            </p>
-            <div className="flex gap-2 justify-center">
-              <Link href="/shop/login">
-                <Button>Log In</Button>
-              </Link>
-              <Link href="/shop">
-                <Button variant="outline">Continue Shopping</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -258,9 +192,11 @@ export default function ShopCart() {
             </div>
             
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600 dark:text-gray-300">
-                Welcome, {customer.name}
-              </span>
+              {user && (
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                  Welcome, {user.displayName || user.email}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -293,8 +229,7 @@ export default function ShopCart() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleClearCart}
-                  disabled={clearCartMutation.isPending}
+                  onClick={clearCart}
                 >
                   Clear Cart
                 </Button>
@@ -348,8 +283,8 @@ export default function ShopCart() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                            disabled={item.quantity <= 1 || updateQuantityMutation.isPending}
+                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                            disabled={item.quantity <= 1}
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
@@ -357,8 +292,8 @@ export default function ShopCart() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.product.stockQuantity || updateQuantityMutation.isPending}
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            disabled={item.quantity >= item.product.stockQuantity}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
@@ -367,8 +302,7 @@ export default function ShopCart() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleRemoveItem(item.id)}
-                          disabled={removeItemMutation.isPending}
+                          onClick={() => removeItem(item.id)}
                           className="text-red-600 hover:text-red-700"
                         >
                           <Trash2 className="h-3 w-3" />
