@@ -4,7 +4,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link } from "wouter";
 import { z } from "zod";
-import { Editor } from '@tinymce/tinymce-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
@@ -495,28 +495,12 @@ export default function Products() {
                   <div>
                     <Label htmlFor="description">Description</Label>
                     <div className="mt-1">
-                      <Editor
-                        apiKey="no-api-key"
-                        init={{
-                          height: 300,
-                          menubar: false,
-                          plugins: [
-                            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
-                            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
-                            'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
-                          ],
-                          toolbar: 'undo redo | blocks | ' +
-                            'bold italic forecolor | alignleft aligncenter ' +
-                            'alignright alignjustify | bullist numlist outdent indent | ' +
-                            'removeformat | help',
-                          content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
-                          skin: 'oxide',
-                          content_css: 'default'
-                        }}
+                      <RichTextEditor
                         value={form.watch("description") || ""}
-                        onEditorChange={(content) => {
+                        onChange={(content) => {
                           form.setValue("description", content);
                         }}
+                        placeholder="Enter product description..."
                       />
                     </div>
                   </div>
