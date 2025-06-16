@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { Link, useLocation } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { Link } from "wouter";
 import { ArrowLeft, UserPlus } from "lucide-react";
 
 export default function ShopRegister() {
@@ -23,15 +23,6 @@ export default function ShopRegister() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const { signUp, signInWithGoogle, user, isAuthenticated } = useFirebaseAuth();
-  const [, setLocation] = useLocation();
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    if (isAuthenticated && user?.role === 'customer') {
-      setLocation('/shop');
-    }
-  }, [isAuthenticated, user, setLocation]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -52,44 +43,23 @@ export default function ShopRegister() {
     setIsLoading(true);
 
     try {
-      await signUp(formData.email, formData.password, formData.name);
+      const { confirmPassword, ...registrationData } = formData;
       
-      toast({
-        title: "Registration Successful",
-        description: `Welcome to our shop, ${formData.name}!`,
-      });
-
-      setTimeout(() => {
-        setLocation('/shop');
-      }, 1000);
-    } catch (error: any) {
+      const response = await apiRequest("POST", "/api/shop/register", registrationData);
+      const data = await response.json();
+      
+      if (data.customer) {
+        localStorage.setItem("customer", JSON.stringify(data.customer));
+        toast({
+          title: "Registration Successful",
+          description: `Welcome to our shop, ${data.customer.name}!`,
+        });
+        window.location.href = "/shop";
+      }
+    } catch (error) {
       toast({
         title: "Registration Failed",
-        description: error.message || "Please check your information and try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleSignUp = async () => {
-    setIsLoading(true);
-    try {
-      await signInWithGoogle();
-      
-      toast({
-        title: "Registration Successful",
-        description: "Welcome! Redirecting to shop...",
-      });
-
-      setTimeout(() => {
-        setLocation('/shop');
-      }, 1000);
-    } catch (error: any) {
-      toast({
-        title: "Registration Failed",
-        description: error.message || "Google sign-up failed. Please try again.",
+        description: "Please check your information and try again.",
         variant: "destructive",
       });
     } finally {

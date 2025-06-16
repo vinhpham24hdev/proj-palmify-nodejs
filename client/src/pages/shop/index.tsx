@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,11 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, ShoppingCart, Star, Heart } from "lucide-react";
+import { Product, Category } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
-import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { productService, cartService } from "@/lib/firebaseStorage";
+import { apiRequest } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "wouter";
 
 export default function Shop() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -18,77 +17,36 @@ export default function Shop() {
   const [sortBy, setSortBy] = useState<string>("name");
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user, logout } = useFirebaseAuth();
 
-  // Use simple product data structure for now
-  const sampleProducts = [
-    {
-      id: "1",
-      name: "Wireless Headphones",
-      description: "High-quality wireless headphones with noise cancellation",
-      price: 199.99,
-      stockQuantity: 25,
-      category: "Electronics",
-      imageUrl: null,
-      isActive: true
-    },
-    {
-      id: "2", 
-      name: "Premium T-Shirt",
-      description: "100% cotton premium t-shirt with comfortable fit",
-      price: 29.99,
-      stockQuantity: 50,
-      category: "Clothing",
-      imageUrl: null,
-      isActive: true
-    },
-    {
-      id: "3",
-      name: "Smartphone Case", 
-      description: "Protective case for smartphones with premium materials",
-      price: 24.99,
-      stockQuantity: 100,
-      category: "Electronics",
-      imageUrl: null,
-      isActive: true
-    }
-  ];
+  // Get customer from localStorage
+  const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
-  const sampleCategories = [
-    { id: "electronics", name: "Electronics" },
-    { id: "clothing", name: "Clothing" }
-  ];
+  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+    queryKey: ["/api/shop/products"],
+  });
 
-  const products = sampleProducts;
-  const categories = sampleCategories;
-  const productsLoading = false;
+  const { data: categories = [] } = useQuery<Category[]>({
+    queryKey: ["/api/shop/categories"],
+  });
 
   const addToCartMutation = useMutation({
-    mutationFn: async (productId: string) => {
-      // Use standard "cart" key for localStorage
-      const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
-      
-      const existingItem = existingCart.find((item: any) => item.productId === productId);
-      if (existingItem) {
-        existingItem.quantity += 1;
-      } else {
-        existingCart.push({ 
-          id: Date.now().toString(), 
-          productId, 
-          quantity: 1, 
-          addedAt: new Date() 
-        });
+    mutationFn: async (productId: number) => {
+      if (!customer) {
+        throw new Error("Please log in to add items to cart");
       }
       
-      localStorage.setItem('cart', JSON.stringify(existingCart));
-      return existingCart;
+      return await apiRequest("POST", "/api/shop/cart", {
+        customerId: customer.id,
+        productId,
+        quantity: 1,
+      });
     },
     onSuccess: () => {
       toast({
         title: "Added to Cart",
         description: "Item has been added to your cart successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
     },
     onError: (error: Error) => {
       toast({
@@ -119,7 +77,7 @@ export default function Shop() {
       }
     });
 
-  const handleAddToCart = (productId: string) => {
+  const handleAddToCart = (productId: number) => {
     addToCartMutation.mutate(productId);
   };
 
@@ -159,26 +117,26 @@ export default function Shop() {
             </div>
             
             <div className="flex items-center space-x-4">
-              {/* Cart button - always visible */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => window.location.href = "/shop/cart"}
-                className="relative"
-              >
-                <ShoppingCart className="h-4 w-4 mr-2" />
-                Cart
-              </Button>
-              
-              {user ? (
+              {customer ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-600 dark:text-gray-300">
-                    Welcome, {user.displayName || user.email}
+                    Welcome, {customer.name}
                   </span>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={logout}
+                    onClick={() => window.location.href = "/shop/cart"}
+                  >
+                    <ShoppingCart className="h-4 w-4 mr-2" />
+                    Cart
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      localStorage.removeItem("customer");
+                      window.location.reload();
+                    }}
                   >
                     Logout
                   </Button>
@@ -234,12 +192,12 @@ export default function Shop() {
                 variant="outline" 
                 className="border-2 border-white text-white hover:bg-white hover:text-blue-600 font-semibold px-8 py-3"
                 onClick={() => {
-                  if (!user) {
+                  if (!customer) {
                     window.location.href = "/shop/register";
                   }
                 }}
               >
-                {user ? "Explore Deals" : "Join Now"}
+                {customer ? "Explore Deals" : "Join Now"}
               </Button>
             </div>
           </div>
@@ -323,9 +281,8 @@ export default function Shop() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredProducts.map((product) => (
-              <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200 cursor-pointer">
-                <Link href={`/shop/product/${product.id}`} className="block">
-                  <div className="relative overflow-hidden rounded-t-lg">
+              <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200">
+                <div className="relative overflow-hidden rounded-t-lg">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -372,22 +329,19 @@ export default function Shop() {
                     <span>Stock: {product.stockQuantity}</span>
                   </div>
                 </CardContent>
-                </Link>
                 
                 <CardFooter className="pt-2">
                   <Button
                     className="w-full"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleAddToCart(String(product.id));
-                    }}
-                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
+                    onClick={() => handleAddToCart(product.id)}
+                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !customer}
                   >
                     {addToCartMutation.isPending ? (
                       "Adding..."
                     ) : product.stockQuantity === 0 ? (
                       "Out of Stock"
+                    ) : !customer ? (
+                      "Login to Purchase"
                     ) : (
                       <>
                         <ShoppingCart className="h-4 w-4 mr-2" />

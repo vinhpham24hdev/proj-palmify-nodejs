@@ -1,145 +1,112 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
-import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
-import { productService } from "@/lib/firebaseStorage";
 
-interface CartItem {
-  id: string;
-  productId: string;
+interface CartItemWithProduct {
+  id: number;
+  customerId: number;
+  productId: number;
   quantity: number;
-  addedAt: Date;
-}
-
-interface CartItemWithProduct extends CartItem {
+  createdAt: string;
   product: {
-    id: string;
+    id: number;
     name: string;
     description: string;
     price: number;
     stockQuantity: number;
-    imageUrl?: string;
+    imageUrl: string;
     category: string;
   };
 }
 
 export default function ShopCart() {
   const { toast } = useToast();
-  const { user } = useFirebaseAuth();
-  const [cartItems, setCartItems] = useState<CartItemWithProduct[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const queryClient = useQueryClient();
+  
+  // Get customer from localStorage
+  const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
-  // Load cart items with product data
-  useEffect(() => {
-    const loadCartItems = async () => {
-      setIsLoading(true);
-      try {
-        // Load from localStorage for now (supporting anonymous users)
-        const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
-        
-        // Fetch product details for each cart item
-        const cartWithProducts: CartItemWithProduct[] = [];
-        for (const item of localCart) {
-          try {
-            const product = await productService.getById(item.productId);
-            if (product) {
-              cartWithProducts.push({ ...item, product });
-            }
-          } catch (error) {
-            console.error(`Failed to load product ${item.productId}:`, error);
-          }
-        }
+  const { data: cartItems = [], isLoading } = useQuery<CartItemWithProduct[]>({
+    queryKey: ["/api/shop/cart", customer?.id],
+    enabled: !!customer?.id,
+  });
 
-        setCartItems(cartWithProducts);
-      } catch (error) {
-        console.error("Failed to load cart:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load cart items",
-          variant: "destructive",
-        });
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadCartItems();
-  }, [toast]);
-
-  const updateQuantity = async (itemId: string, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    
-    try {
-      // Update in localStorage
-      const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
-      const updatedCart = localCart.map((item: CartItem) =>
-        item.id === itemId ? { ...item, quantity: newQuantity } : item
-      );
-      localStorage.setItem("cart", JSON.stringify(updatedCart));
-      
-      // Update local state
-      setCartItems(prev =>
-        prev.map(item =>
-          item.id === itemId ? { ...item, quantity: newQuantity } : item
-        )
-      );
-    } catch (error) {
+  const updateQuantityMutation = useMutation({
+    mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
+      return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+    },
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to update item quantity",
         variant: "destructive",
       });
-    }
-  };
+    },
+  });
 
-  const removeItem = async (itemId: string) => {
-    try {
-      // Remove from localStorage
-      const localCart = JSON.parse(localStorage.getItem("cart") || "[]");
-      const updatedCart = localCart.filter((item: CartItem) => item.id !== itemId);
-      localStorage.setItem("cart", JSON.stringify(updatedCart));
-      
-      // Update local state
-      setCartItems(prev => prev.filter(item => item.id !== itemId));
-      
+  const removeItemMutation = useMutation({
+    mutationFn: async (itemId: number) => {
+      return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
       toast({
         title: "Item Removed",
         description: "Item has been removed from your cart",
       });
-    } catch (error) {
+    },
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to remove item from cart",
         variant: "destructive",
       });
-    }
-  };
+    },
+  });
 
-  const clearCart = async () => {
-    if (!window.confirm("Are you sure you want to clear your cart?")) return;
-    
-    try {
-      // Clear localStorage
-      localStorage.removeItem("cart");
-      
-      // Update local state
-      setCartItems([]);
-      
+  const clearCartMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("DELETE", `/api/shop/cart/clear/${customer?.id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
       toast({
         title: "Cart Cleared",
         description: "All items have been removed from your cart",
       });
-    } catch (error) {
+    },
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to clear cart",
         variant: "destructive",
       });
+    },
+  });
+
+  const handleQuantityChange = (itemId: number, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    updateQuantityMutation.mutate({ itemId, quantity: newQuantity });
+  };
+
+  const handleRemoveItem = (itemId: number) => {
+    removeItemMutation.mutate(itemId);
+  };
+
+  const handleClearCart = () => {
+    if (window.confirm("Are you sure you want to clear your cart?")) {
+      clearCartMutation.mutate();
     }
   };
 
@@ -150,6 +117,31 @@ export default function ShopCart() {
   const calculateTotalItems = () => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
   };
+
+  if (!customer) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle>Please Log In</CardTitle>
+          </CardHeader>
+          <CardContent className="text-center space-y-4">
+            <p className="text-gray-600 dark:text-gray-400">
+              You need to be logged in to view your cart.
+            </p>
+            <div className="flex gap-2 justify-center">
+              <Link href="/shop/login">
+                <Button>Log In</Button>
+              </Link>
+              <Link href="/shop">
+                <Button variant="outline">Continue Shopping</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -192,11 +184,9 @@ export default function ShopCart() {
             </div>
             
             <div className="flex items-center space-x-4">
-              {user && (
-                <span className="text-sm text-gray-600 dark:text-gray-300">
-                  Welcome, {user.displayName || user.email}
-                </span>
-              )}
+              <span className="text-sm text-gray-600 dark:text-gray-300">
+                Welcome, {customer.name}
+              </span>
             </div>
           </div>
         </div>
@@ -229,7 +219,8 @@ export default function ShopCart() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={clearCart}
+                  onClick={handleClearCart}
+                  disabled={clearCartMutation.isPending}
                 >
                   Clear Cart
                 </Button>
@@ -283,8 +274,8 @@ export default function ShopCart() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            disabled={item.quantity <= 1}
+                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                            disabled={item.quantity <= 1 || updateQuantityMutation.isPending}
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
@@ -292,8 +283,8 @@ export default function ShopCart() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.product.stockQuantity}
+                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                            disabled={item.quantity >= item.product.stockQuantity || updateQuantityMutation.isPending}
                           >
                             <Plus className="h-3 w-3" />
                           </Button>
@@ -302,7 +293,8 @@ export default function ShopCart() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => removeItem(item.id)}
+                          onClick={() => handleRemoveItem(item.id)}
+                          disabled={removeItemMutation.isPending}
                           className="text-red-600 hover:text-red-700"
                         >
                           <Trash2 className="h-3 w-3" />
