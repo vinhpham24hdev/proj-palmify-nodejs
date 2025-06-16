@@ -19,19 +19,48 @@ export default function Shop() {
   const queryClient = useQueryClient();
   const { user, logout } = useFirebaseAuth();
 
-  const { data: products = [], isLoading: productsLoading } = useQuery({
-    queryKey: ["products"],
-    queryFn: () => productService.getAll(),
-  });
-
-  const { data: categories = [] } = useQuery({
-    queryKey: ["categories"],
-    queryFn: async () => {
-      const allProducts = await productService.getAll();
-      const uniqueCategories = [...new Set(allProducts.map(p => p.category).filter(Boolean))];
-      return uniqueCategories.map(cat => ({ name: cat }));
+  // Use simple product data structure for now
+  const sampleProducts = [
+    {
+      id: "1",
+      name: "Wireless Headphones",
+      description: "High-quality wireless headphones with noise cancellation",
+      price: 199.99,
+      stockQuantity: 25,
+      category: "Electronics",
+      imageUrl: null,
+      isActive: true
     },
-  });
+    {
+      id: "2", 
+      name: "Premium T-Shirt",
+      description: "100% cotton premium t-shirt with comfortable fit",
+      price: 29.99,
+      stockQuantity: 50,
+      category: "Clothing",
+      imageUrl: null,
+      isActive: true
+    },
+    {
+      id: "3",
+      name: "Smartphone Case", 
+      description: "Protective case for smartphones with premium materials",
+      price: 24.99,
+      stockQuantity: 100,
+      category: "Electronics",
+      imageUrl: null,
+      isActive: true
+    }
+  ];
+
+  const sampleCategories = [
+    { id: "electronics", name: "Electronics" },
+    { id: "clothing", name: "Clothing" }
+  ];
+
+  const products = sampleProducts;
+  const categories = sampleCategories;
+  const productsLoading = false;
 
   const addToCartMutation = useMutation({
     mutationFn: async (productId: string) => {
@@ -121,10 +150,10 @@ export default function Shop() {
             </div>
             
             <div className="flex items-center space-x-4">
-              {customer ? (
+              {user ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-600 dark:text-gray-300">
-                    Welcome, {customer.name}
+                    Welcome, {user.displayName || user.email}
                   </span>
                   <Button
                     variant="outline"
@@ -137,10 +166,7 @@ export default function Shop() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      localStorage.removeItem("customer");
-                      window.location.reload();
-                    }}
+                    onClick={logout}
                   >
                     Logout
                   </Button>
@@ -196,7 +222,7 @@ export default function Shop() {
                 variant="outline" 
                 className="border-2 border-white text-white hover:bg-white hover:text-blue-600 font-semibold px-8 py-3"
                 onClick={() => {
-                  if (!customer) {
+                  if (!user) {
                     window.location.href = "/shop/register";
                   }
                 }}
