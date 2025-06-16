@@ -137,7 +137,7 @@ export default function Products() {
   // Effect to populate form when editing existing product
   useEffect(() => {
     if (existingProduct && isEditing) {
-      const product = existingProduct;
+      const product = existingProduct as any;
       form.reset({
         name: product.name || "",
         sku: product.sku || "",
@@ -427,26 +427,37 @@ export default function Products() {
   };
   
   // Product save mutation
-  const addProductMutation = useMutation({
+  const saveProductMutation = useMutation({
     mutationFn: async (data: any) => {
-      return apiRequest("POST", "/api/products", data);
+      if (isEditing) {
+        return apiRequest("PATCH", `/api/products/${productId}`, data);
+      } else {
+        return apiRequest("POST", "/api/products", data);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       
       toast({
-        title: "Product added",
-        description: "The product has been added successfully",
+        title: isEditing ? "Product updated" : "Product added",
+        description: isEditing 
+          ? "The product has been updated successfully" 
+          : "The product has been added successfully",
       });
       
-      // Reset form and related states
-      form.reset();
-      setUploadedImages([]);
+      if (!isEditing) {
+        // Reset form and related states only when adding new product
+        form.reset();
+        setUploadedImages([]);
+      } else {
+        // Navigate back to product listing when editing
+        window.location.href = "/products";
+      }
     },
     onError: (error) => {
       toast({
         title: "Error",
-        description: `Failed to add product: ${error.message}`,
+        description: `Failed to ${isEditing ? 'update' : 'add'} product: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -478,7 +489,19 @@ export default function Products() {
     };
     
     console.log('Submitting product with', uploadedImages.length, 'compressed images');
-    addProductMutation.mutate(productData as any);
+    saveProductMutation.mutate(productData as any);
+  }
+
+  // Show loading state when fetching existing product
+  if (isEditing && isLoadingProduct) {
+    return (
+      <div className="p-6 flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Loading product...</p>
+        </div>
+      </div>
+    );
   }
   
   return (
@@ -491,7 +514,7 @@ export default function Products() {
           <svg className="h-4 w-4 mx-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-          <span>Add product</span>
+          <span>{isEditing ? 'Edit product' : 'Add product'}</span>
         </div>
       </div>
       
@@ -500,7 +523,7 @@ export default function Products() {
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M19 12H5M12 19V5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <h1 className="text-lg font-medium">Add product</h1>
+          <h1 className="text-lg font-medium">{isEditing ? 'Edit product' : 'Add product'}</h1>
         </div>
         <div className="flex items-center gap-4">
           <Button 
@@ -511,10 +534,10 @@ export default function Products() {
           </Button>
           <Button 
             onClick={form.handleSubmit(onSubmit)}
-            disabled={addProductMutation.isPending || isUploading}
+            disabled={saveProductMutation.isPending || isUploading}
             className="min-w-[120px]"
           >
-            {addProductMutation.isPending ? (
+            {saveProductMutation.isPending ? (
               <div className="flex items-center gap-2">
                 <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
                 <span>Saving...</span>
