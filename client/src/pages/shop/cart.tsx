@@ -60,7 +60,7 @@ export default function ShopCart() {
       return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
       toast({
         title: "Item Removed",
         description: "Item has been removed from your cart",
@@ -80,7 +80,7 @@ export default function ShopCart() {
       return await apiRequest("DELETE", `/api/shop/cart/clear/${customer?.id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
       toast({
         title: "Cart Cleared",
         description: "All items have been removed from your cart",
