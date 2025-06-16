@@ -51,37 +51,32 @@ export default function Customers() {
     customer.email.toLowerCase().includes(search.toLowerCase())
   );
   
-  // Helper function to get random order data for each customer
-  // This would be replaced with real data in a production environment
+  // Get real customer order data from the API
+  const { data: orders = [] } = useQuery({
+    queryKey: ["/api/orders"],
+  });
+
   const getCustomerOrderData = (customerId: number) => {
-    // Use customerId as seed for deterministic random data
-    const seed = customerId;
-    const random = (min: number, max: number) => {
-      const x = Math.sin(seed) * 10000;
-      const rand = x - Math.floor(x);
-      return Math.floor(rand * (max - min + 1)) + min;
-    };
+    // Filter orders for this specific customer
+    const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     
-    const orderCount = random(0, 10);
-    const totalSpent = random(0, 1000) + random(0, 99) / 100;
+    const orderCount = customerOrders.length;
+    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
     
-    // Generate first and last order dates
-    const now = new Date();
-    const lastOrderDaysAgo = random(1, 60);
-    const firstOrderDaysAgo = random(60, 365);
+    // Get actual first and last order dates
+    const orderDates = customerOrders
+      .map((order: any) => new Date(order.createdAt))
+      .sort((a: Date, b: Date) => a.getTime() - b.getTime());
     
-    const lastOrderDate = new Date(now);
-    lastOrderDate.setDate(now.getDate() - lastOrderDaysAgo);
-    
-    const firstOrderDate = new Date(now);
-    firstOrderDate.setDate(now.getDate() - firstOrderDaysAgo);
+    const firstOrderDate = orderDates.length > 0 ? orderDates[0] : null;
+    const lastOrderDate = orderDates.length > 0 ? orderDates[orderDates.length - 1] : null;
     
     return {
       orderCount,
       totalSpent,
       lastOrderDate,
       firstOrderDate,
-      isSubscribed: random(0, 100) > 50
+      isSubscribed: false // Default to false, would need marketing consent data
     };
   };
   
