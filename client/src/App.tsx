@@ -11,7 +11,6 @@ import CustomerDetail from "@/pages/customers/detail";
 import EditCustomer from "@/pages/customers/edit";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products";
-import AdminProductDetail from "@/pages/products/detail";
 import Categories from "./pages/products/categories";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
@@ -51,7 +50,6 @@ function Router() {
               </Route>
               <Route path="/products" component={ProductListing} />
               <Route path="/products/add" component={AddProduct} />
-              <Route path="/products/:id" component={AdminProductDetail} />
               <Route path="/products/categories" component={Categories} />
               <Route path="/shipping" component={ShippingMethods} />
               <Route path="/payment" component={PaymentMethods} />
