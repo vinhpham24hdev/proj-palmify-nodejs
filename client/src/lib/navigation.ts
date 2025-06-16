@@ -35,6 +35,11 @@ export const navigationConfig: NavSection[] = [
             icon: "shopping-bag-line"
           },
           {
+            title: "Collections",
+            href: "/products/collections",
+            icon: "stack-line"
+          },
+          {
             title: "Categories",
             href: "/products/categories",
             icon: "folder-line"

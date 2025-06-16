@@ -12,6 +12,7 @@ import EditCustomer from "@/pages/customers/edit";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products";
 import Categories from "./pages/products/categories";
+import Collections from "./pages/products/collections";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
@@ -51,6 +52,7 @@ function Router() {
               <Route path="/products" component={ProductListing} />
               <Route path="/products/add" component={AddProduct} />
               <Route path="/products/:id/edit" component={AddProduct} />
+              <Route path="/products/collections" component={Collections} />
               <Route path="/products/categories" component={Categories} />
               <Route path="/shipping" component={ShippingMethods} />
               <Route path="/payment" component={PaymentMethods} />

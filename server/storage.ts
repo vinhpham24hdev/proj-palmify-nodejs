@@ -3,6 +3,7 @@ import {
   customers, Customer, InsertCustomer,
   products, Product, InsertProduct,
   categories, Category, InsertCategory,
+  collections, Collection, InsertCollection,
   shippingMethods, ShippingMethod, InsertShippingMethod,
   paymentMethods, PaymentMethod, InsertPaymentMethod,
   orders, Order, InsertOrder,
