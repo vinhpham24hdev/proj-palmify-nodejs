@@ -38,7 +38,7 @@ const variantSchema = z.object({
 // Create a product form schema
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters" }),
-  sku: z.string().min(3, { message: "SKU must be at least 3 characters" }).optional(),
+  sku: z.string().min(3, { message: "SKU must be at least 3 characters" }),
   description: z.string().nullable().optional(),
   price: z.coerce.number().min(0.01, { message: "Price must be greater than 0" }),
   comparePrice: z.coerce.number().min(0).nullable().optional(),
@@ -89,12 +89,17 @@ export default function Products() {
   const [availableVendors, setAvailableVendors] = useState<string[]>(['Nike', 'Apple', 'Samsung', 'Adidas', 'Sony', 'LG']);
   const [showVendorSuggestions, setShowVendorSuggestions] = useState(false);
   
+  // Generate unique SKU
+  const generateSKU = () => {
+    return `SKU-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
+  };
+
   // Set up form with validation
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: "",
-      sku: "",
+      sku: generateSKU(),
       description: "",
       price: 0,
       comparePrice: null,
@@ -338,7 +343,19 @@ export default function Products() {
   
   // Handle form submission
   function onSubmit(data: ProductFormValues) {
-    addProductMutation.mutate(data);
+    // Map form data to API format
+    const productData = {
+      name: data.name,
+      sku: data.sku,
+      description: data.description || null,
+      price: data.price,
+      stockQuantity: data.stockQuantity || 0,
+      category: data.category || null,
+      imageUrl: data.imageUrl || null,
+      isActive: data.status === "active"
+    };
+    
+    addProductMutation.mutate(productData);
   }
   
   return (
@@ -490,6 +507,28 @@ export default function Products() {
                       {...form.register("name")}
                       className="mt-1"
                     />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="sku">SKU (Stock Keeping Unit)</Label>
+                    <div className="flex gap-2 mt-1">
+                      <Input 
+                        id="sku"
+                        placeholder="SKU-12345" 
+                        {...form.register("sku")}
+                        className="flex-1"
+                      />
+                      <Button 
+                        type="button" 
+                        variant="outline"
+                        onClick={() => form.setValue("sku", generateSKU())}
+                      >
+                        Generate
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Unique identifier for inventory tracking
+                    </p>
                   </div>
                   
                   <div>
