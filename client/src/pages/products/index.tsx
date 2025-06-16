@@ -406,18 +406,30 @@ export default function Products() {
   
   // Handle form submission
   function onSubmit(data: ProductFormValues) {
-    // Map form data to API format
+    // Map form data to API format including compressed images
     const productData = {
       name: data.name,
       sku: data.sku,
       description: data.description || null,
       price: data.price,
+      comparePrice: data.comparePrice || null,
+      costPerItem: data.costPerItem || null,
       stockQuantity: data.stockQuantity || 0,
+      trackQuantity: data.trackQuantity || false,
+      chargeTax: data.chargeTax || false,
+      continueSelling: data.continueSelling || false,
       category: data.category || null,
-      imageUrl: data.imageUrl || null,
+      type: data.type || null,
+      vendor: data.vendor || null,
+      collections: data.collections || null,
+      tags: data.tags || null,
+      imageUrl: uploadedImages.length > 0 ? uploadedImages[0] : null,
+      imageGallery: uploadedImages,
+      variants: generatedVariants,
       isActive: data.status === "active"
     };
     
+    console.log('Submitting product with', uploadedImages.length, 'compressed images');
     addProductMutation.mutate(productData as any);
   }
   
