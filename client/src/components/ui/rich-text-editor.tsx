@@ -24,8 +24,9 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
   const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
-      editorRef.current.innerHTML = value || "";
+    // Only set content if editor is empty and we have initial value
+    if (editorRef.current && !editorRef.current.innerHTML && value) {
+      editorRef.current.innerHTML = value;
     }
   }, [value]);
 
@@ -280,7 +281,6 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         onKeyDown={handleKeyDown}
-        dangerouslySetInnerHTML={{ __html: value || "" }}
         suppressContentEditableWarning
         style={{ 
           minHeight: '200px',
