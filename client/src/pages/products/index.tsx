@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link } from "wouter";
 import { z } from "zod";
+import { Editor } from '@tinymce/tinymce-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -493,62 +494,29 @@ export default function Products() {
                   
                   <div>
                     <Label htmlFor="description">Description</Label>
-                    <div className="min-h-[200px] w-full border rounded-md mt-1">
-                      <div className="border-b p-2 flex items-center gap-2">
-                        <button type="button" className="p-1 hover:bg-gray-100 rounded">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
-                          </svg>
-                        </button>
-                        
-                        <div className="border-r h-6"></div>
-                        
-                        <button type="button" className="p-1 hover:bg-gray-100 rounded">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                          </svg>
-                        </button>
-                        
-                        <div className="border-r h-6"></div>
-                        
-                        <button type="button" className="p-1 font-bold hover:bg-gray-100 rounded">
-                          B
-                        </button>
-                        
-                        <button type="button" className="p-1 italic hover:bg-gray-100 rounded">
-                          I
-                        </button>
-                        
-                        <button type="button" className="p-1 underline hover:bg-gray-100 rounded">
-                          U
-                        </button>
-                        
-                        <div className="border-r h-6"></div>
-                        
-                        <button type="button" className="p-1 hover:bg-gray-100 rounded">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" />
-                          </svg>
-                        </button>
-                        
-                        <button type="button" className="p-1 hover:bg-gray-100 rounded">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                        </button>
-                        
-                        <button type="button" className="p-1 hover:bg-gray-100 rounded">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                          </svg>
-                        </button>
-                      </div>
-                      
-                      <Textarea 
-                        id="description"
-                        className="min-h-[160px] border-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                        placeholder="Product description"
-                        {...form.register("description")}
+                    <div className="mt-1">
+                      <Editor
+                        apiKey="no-api-key"
+                        init={{
+                          height: 300,
+                          menubar: false,
+                          plugins: [
+                            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+                            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+                            'insertdatetime', 'media', 'table', 'code', 'help', 'wordcount'
+                          ],
+                          toolbar: 'undo redo | blocks | ' +
+                            'bold italic forecolor | alignleft aligncenter ' +
+                            'alignright alignjustify | bullist numlist outdent indent | ' +
+                            'removeformat | help',
+                          content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
+                          skin: 'oxide',
+                          content_css: 'default'
+                        }}
+                        value={form.watch("description") || ""}
+                        onEditorChange={(content) => {
+                          form.setValue("description", content);
+                        }}
                       />
                     </div>
                   </div>
