@@ -163,6 +163,76 @@ export default function Shop() {
         </div>
       </header>
 
+      {/* Banner Section */}
+      <section className="relative bg-gradient-to-r from-blue-600 to-purple-700 text-white">
+        <div className="absolute inset-0 bg-black opacity-20"></div>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+          <div className="text-center">
+            <h2 className="text-4xl md:text-6xl font-bold mb-4">
+              Welcome to E-Shop
+            </h2>
+            <p className="text-xl md:text-2xl mb-8 text-blue-100">
+              Discover amazing products at unbeatable prices
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button 
+                size="lg" 
+                className="bg-white text-blue-600 hover:bg-gray-100 font-semibold px-8 py-3"
+                onClick={() => {
+                  const productsSection = document.getElementById('products-section');
+                  if (productsSection) {
+                    productsSection.scrollIntoView({ behavior: 'smooth' });
+                  }
+                }}
+              >
+                Shop Now
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline" 
+                className="border-2 border-white text-white hover:bg-white hover:text-blue-600 font-semibold px-8 py-3"
+                onClick={() => {
+                  if (!customer) {
+                    window.location.href = "/shop/register";
+                  }
+                }}
+              >
+                {customer ? "Explore Deals" : "Join Now"}
+              </Button>
+            </div>
+          </div>
+        </div>
+        
+        {/* Features highlight */}
+        <div className="relative bg-white/10 backdrop-blur-sm border-t border-white/20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
+                  <ShoppingCart className="h-6 w-6" />
+                </div>
+                <h3 className="font-semibold mb-2">Easy Shopping</h3>
+                <p className="text-sm text-blue-100">Simple and secure checkout process</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
+                  <Star className="h-6 w-6" />
+                </div>
+                <h3 className="font-semibold mb-2">Quality Products</h3>
+                <p className="text-sm text-blue-100">Carefully curated items for you</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
+                  <Heart className="h-6 w-6" />
+                </div>
+                <h3 className="font-semibold mb-2">Customer First</h3>
+                <p className="text-sm text-blue-100">Dedicated support and service</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Search and Filters */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col md:flex-row gap-4 mb-8">
@@ -203,13 +273,14 @@ export default function Shop() {
         </div>
 
         {/* Products Grid */}
-        {filteredProducts.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No products found matching your criteria.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredProducts.map((product) => (
+        <div id="products-section">
+          {filteredProducts.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-gray-500 text-lg">No products found matching your criteria.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filteredProducts.map((product) => (
               <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200">
                 <div className="relative overflow-hidden rounded-t-lg">
                   {product.imageUrl ? (
@@ -280,9 +351,10 @@ export default function Shop() {
                   </Button>
                 </CardFooter>
               </Card>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
