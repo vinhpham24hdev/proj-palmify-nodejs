@@ -256,7 +256,12 @@ export default function CollectionForm() {
                     className="pl-10"
                   />
                 </div>
-                <Button variant="outline">Browse</Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setSearchTerm(searchTerm || " ")} // Trigger search display
+                >
+                  Browse
+                </Button>
                 <Select defaultValue="best-selling">
                   <SelectTrigger className="w-32">
                     <SelectValue />
@@ -270,7 +275,55 @@ export default function CollectionForm() {
                 </Select>
               </div>
 
-              {filteredProducts.length === 0 ? (
+              {/* Search Results */}
+              {searchTerm && (
+                <div className="mb-4 p-4 border rounded-lg bg-muted/30">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-medium">Search Results</h4>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => setSearchTerm("")}
+                    >
+                      Close
+                    </Button>
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {filteredProducts.length === 0 ? (
+                      <p className="text-muted-foreground text-sm">No products found</p>
+                    ) : (
+                      filteredProducts.map((product) => (
+                        <div key={product.id} className="flex items-center gap-3 p-2 border rounded bg-background">
+                          <Checkbox
+                            checked={selectedProducts.includes(product.id)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedProducts([...selectedProducts, product.id]);
+                              } else {
+                                setSelectedProducts(selectedProducts.filter(id => id !== product.id));
+                              }
+                            }}
+                          />
+                          {product.imageUrl && (
+                            <img 
+                              src={product.imageUrl} 
+                              alt={product.name}
+                              className="w-8 h-8 object-cover rounded"
+                            />
+                          )}
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">{product.name}</p>
+                            <p className="text-xs text-muted-foreground">{product.sku}</p>
+                          </div>
+                          <p className="text-sm font-medium">${product.price.toFixed(2)}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {selectedProducts.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed rounded-lg">
                   <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
                     <Search className="w-8 h-8 text-muted-foreground" />
@@ -280,16 +333,12 @@ export default function CollectionForm() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {filteredProducts.slice(0, 5).map((product) => (
+                  {products.filter(product => selectedProducts.includes(product.id)).map((product) => (
                     <div key={product.id} className="flex items-center gap-3 p-3 border rounded-lg">
                       <Checkbox
-                        checked={selectedProducts.includes(product.id)}
-                        onCheckedChange={(checked) => {
-                          if (checked) {
-                            setSelectedProducts([...selectedProducts, product.id]);
-                          } else {
-                            setSelectedProducts(selectedProducts.filter(id => id !== product.id));
-                          }
+                        checked={true}
+                        onCheckedChange={() => {
+                          setSelectedProducts(selectedProducts.filter(id => id !== product.id));
                         }}
                       />
                       {product.imageUrl && (
