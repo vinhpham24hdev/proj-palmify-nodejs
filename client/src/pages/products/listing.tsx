@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { Product } from "@/types";
 
 type SortField = "title" | "created" | "updated" | "inventory" | "type" | "error" | "vendor";
@@ -26,6 +38,10 @@ export default function ProductsListing() {
   const [sortField, setSortField] = useState<SortField>("created");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [showSortPopover, setShowSortPopover] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   
   // Fetch products
   const { data: products, isLoading } = useQuery<Product[]>({
@@ -105,6 +121,39 @@ export default function ProductsListing() {
     }
   };
   
+  // Delete products mutation
+  const deleteProductsMutation = useMutation({
+    mutationFn: async (productIds: number[]) => {
+      // Delete products one by one
+      const deletePromises = productIds.map(id => 
+        apiRequest("DELETE", `/api/products/${id}`)
+      );
+      await Promise.all(deletePromises);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+      setSelectedProducts([]);
+      setShowDeleteDialog(false);
+      
+      toast({
+        title: "Products deleted",
+        description: `${selectedProducts.length} product(s) have been deleted successfully`,
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to delete products: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Handle delete confirmation
+  const handleDeleteProducts = () => {
+    deleteProductsMutation.mutate(selectedProducts);
+  };
+
   // Format price for display
   const formatPrice = (price: number) => {
     return `HK$ ${price.toFixed(2)}`;
@@ -154,7 +203,11 @@ export default function ProductsListing() {
                       </svg>
                       Archive products
                     </Button>
-                    <Button variant="ghost" className="w-full justify-start text-sm text-red-600">
+                    <Button 
+                      variant="ghost" 
+                      className="w-full justify-start text-sm text-red-600"
+                      onClick={() => setShowDeleteDialog(true)}
+                    >
                       <svg className="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
@@ -480,6 +533,29 @@ export default function ProductsListing() {
           </div>
         )}
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete products</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {selectedProducts.length} product{selectedProducts.length > 1 ? 's' : ''}? 
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteProducts}
+              disabled={deleteProductsMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {deleteProductsMutation.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
