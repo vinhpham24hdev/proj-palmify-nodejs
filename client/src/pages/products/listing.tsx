@@ -469,7 +469,7 @@ export default function ProductsListing() {
                           )}
                         </div>
                         <div>
-                          <Link href={`/products/${product.id}`}>
+                          <Link href={`/products/${product.id}/edit`}>
                             <span className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
                               {product.name}
                             </span>

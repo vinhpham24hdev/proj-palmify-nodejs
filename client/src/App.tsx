@@ -50,6 +50,7 @@ function Router() {
               </Route>
               <Route path="/products" component={ProductListing} />
               <Route path="/products/add" component={AddProduct} />
+              <Route path="/products/:id/edit" component={AddProduct} />
               <Route path="/products/categories" component={Categories} />
               <Route path="/shipping" component={ShippingMethods} />
               <Route path="/payment" component={PaymentMethods} />

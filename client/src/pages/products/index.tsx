@@ -1,8 +1,8 @@
-import { useState, useRef, ChangeEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useState, useRef, ChangeEvent, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link } from "wouter";
+import { Link, useParams } from "wouter";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,6 +67,9 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 export default function Products() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const params = useParams();
+  const productId = params.id;
+  const isEditing = Boolean(productId);
   
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
@@ -89,6 +92,12 @@ export default function Products() {
   const [vendorInput, setVendorInput] = useState("");
   const [availableVendors, setAvailableVendors] = useState<string[]>(['Nike', 'Apple', 'Samsung', 'Adidas', 'Sony', 'LG']);
   const [showVendorSuggestions, setShowVendorSuggestions] = useState(false);
+
+  // Fetch existing product data when editing
+  const { data: existingProduct, isLoading: isLoadingProduct } = useQuery({
+    queryKey: ['/api/products', productId],
+    enabled: isEditing,
+  });
   
   // Generate unique SKU
   const generateSKU = () => {
@@ -124,6 +133,45 @@ export default function Products() {
       variants: [],
     }
   });
+
+  // Effect to populate form when editing existing product
+  useEffect(() => {
+    if (existingProduct && isEditing) {
+      const product = existingProduct;
+      form.reset({
+        name: product.name || "",
+        sku: product.sku || "",
+        description: product.description || "",
+        price: product.price || 0,
+        comparePrice: product.comparePrice || null,
+        costPerItem: product.costPerItem || null,
+        trackQuantity: product.trackQuantity ?? true,
+        chargeTax: product.chargeTax ?? true,
+        stockQuantity: product.stockQuantity || 0,
+        continueSelling: product.continueSelling ?? false,
+        hasSku: Boolean(product.sku),
+        category: product.category || "",
+        type: product.type || "",
+        vendor: product.vendor || "",
+        collections: product.collections || "",
+        tags: product.tags || "",
+        themeTemplate: product.themeTemplate || "Default product",
+        imageUrl: product.imageUrl || "",
+        imageGallery: product.imageGallery || [],
+        status: product.status || "active",
+        hasVariants: product.hasVariants ?? false,
+        variantOptions: product.variantOptions || [],
+        variants: product.variants || [],
+      });
+      
+      // Set uploaded images if they exist
+      if (product.imageGallery && product.imageGallery.length > 0) {
+        setUploadedImages(product.imageGallery);
+      } else if (product.imageUrl) {
+        setUploadedImages([product.imageUrl]);
+      }
+    }
+  }, [existingProduct, isEditing, form]);
   
   // Compress image function
   const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
