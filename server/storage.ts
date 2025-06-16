@@ -55,6 +55,13 @@ export interface IStorage {
   updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined>;
   deleteCategory(id: number): Promise<boolean>;
 
+  // Collections
+  getCollections(): Promise<Collection[]>;
+  getCollection(id: number): Promise<Collection | undefined>;
+  createCollection(collection: InsertCollection): Promise<Collection>;
+  updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined>;
+  deleteCollection(id: number): Promise<boolean>;
+
   // Shipping Methods
   getShippingMethods(): Promise<ShippingMethod[]>;
   getShippingMethod(id: number): Promise<ShippingMethod | undefined>;
@@ -939,6 +946,35 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCategory(id: number): Promise<boolean> {
     const result = await db.delete(categories).where(eq(categories.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Collections
+  async getCollections(): Promise<Collection[]> {
+    return await db.select().from(collections);
+  }
+
+  async getCollection(id: number): Promise<Collection | undefined> {
+    const [collection] = await db.select().from(collections).where(eq(collections.id, id));
+    return collection || undefined;
+  }
+
+  async createCollection(collectionData: InsertCollection): Promise<Collection> {
+    const [collection] = await db.insert(collections).values(collectionData).returning();
+    return collection;
+  }
+
+  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined> {
+    const [collection] = await db
+      .update(collections)
+      .set({ ...collectionData, updatedAt: new Date() })
+      .where(eq(collections.id, id))
+      .returning();
+    return collection || undefined;
+  }
+
+  async deleteCollection(id: number): Promise<boolean> {
+    const result = await db.delete(collections).where(eq(collections.id, id));
     return result.rowCount > 0;
   }
 

@@ -6,6 +6,7 @@ import {
   insertCustomerSchema, 
   insertProductSchema, 
   insertCategorySchema,
+  insertCollectionSchema,
   insertShippingMethodSchema, 
   insertPaymentMethodSchema, 
   insertOrderSchema,
@@ -362,6 +363,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).end();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  // Collections routes
+  app.get("/api/collections", async (req: Request, res: Response) => {
+    try {
+      const collectionsData = await storage.getCollections();
+      // Add product count for each collection
+      const collections = collectionsData.map(collection => ({
+        ...collection,
+        productCount: 0 // In a real implementation, count products in this collection
+      }));
+      res.json(collections);
+    } catch (error) {
+      console.error("Error fetching collections:", error);
+      res.status(500).json({ message: "Failed to fetch collections" });
+    }
+  });
+
+  app.get("/api/collections/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const collection = await storage.getCollection(id);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      res.json(collection);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get collection" });
+    }
+  });
+
+  app.post("/api/collections", async (req: Request, res: Response) => {
+    try {
+      const result = insertCollectionSchema.safeParse(req.body);
+      if (!result.success) {
+        return handleZodError(result.error, res);
+      }
+      const collection = await storage.createCollection(result.data);
+      res.status(201).json(collection);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create collection" });
+    }
+  });
+
+  app.patch("/api/collections/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const result = insertCollectionSchema.partial().safeParse(req.body);
+      if (!result.success) {
+        return handleZodError(result.error, res);
+      }
+      const collection = await storage.updateCollection(id, result.data);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      res.json(collection);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update collection" });
+    }
+  });
+
+  app.delete("/api/collections/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteCollection(id);
+      if (!success) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete collection" });
     }
   });
 
