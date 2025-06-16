@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Plus, Search, Trash2, Edit3, Package } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 interface Collection {
   id: number;
@@ -94,12 +95,7 @@ export default function Collections() {
   };
 
   const handleEdit = (collection: Collection) => {
-    setEditingCollection(collection);
-    setFormData({
-      name: collection.name,
-      description: collection.description
-    });
-    setShowAddForm(true);
+    setLocation(`/products/collections/edit/${collection.id}`);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -159,10 +155,12 @@ export default function Collections() {
           <h1 className="text-2xl font-bold">Collections</h1>
           <p className="text-muted-foreground">Organize your products into collections</p>
         </div>
-        <Button onClick={() => setShowAddForm(true)} className="flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          Add Collection
-        </Button>
+        <Link href="/products/collections/add">
+          <Button className="flex items-center gap-2">
+            <Plus className="w-4 h-4" />
+            Add Collection
+          </Button>
+        </Link>
       </div>
 
       {/* Search and Actions */}

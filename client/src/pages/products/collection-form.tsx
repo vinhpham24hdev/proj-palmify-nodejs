@@ -1,0 +1,447 @@
+import { useState, useRef, useEffect } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { useParams, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { ArrowLeft, Search, Upload } from "lucide-react";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+
+interface CollectionFormData {
+  name: string;
+  description: string;
+  collectionType: "manual" | "smart";
+  onlineStore: boolean;
+  pointOfSale: boolean;
+  themeTemplate: string;
+  imageUrl?: string;
+}
+
+interface Product {
+  id: number;
+  name: string;
+  sku: string;
+  price: number;
+  imageUrl?: string;
+}
+
+export default function CollectionForm() {
+  const { toast } = useToast();
+  const params = useParams();
+  const [, setLocation] = useLocation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const collectionId = params.id;
+  const isEditing = Boolean(collectionId);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
+  const [uploadedImage, setUploadedImage] = useState<string>("");
+
+  const form = useForm<CollectionFormData>({
+    defaultValues: {
+      name: "",
+      description: "",
+      collectionType: "manual",
+      onlineStore: true,
+      pointOfSale: true,
+      themeTemplate: "default",
+      imageUrl: ""
+    }
+  });
+
+  // Fetch collection data when editing
+  const { data: existingCollection, isLoading: isLoadingCollection } = useQuery({
+    queryKey: [`/api/collections/${collectionId}`],
+    enabled: isEditing,
+  });
+
+  // Fetch products for selection
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
+    select: (data: Product[]) => data || []
+  });
+
+  // Populate form when editing
+  useEffect(() => {
+    if (existingCollection && isEditing) {
+      const collection = existingCollection as any;
+      form.reset({
+        name: collection.name || "",
+        description: collection.description || "",
+        collectionType: "manual",
+        onlineStore: true,
+        pointOfSale: true,
+        themeTemplate: "default",
+        imageUrl: collection.imageUrl || ""
+      });
+      setUploadedImage(collection.imageUrl || "");
+    }
+  }, [existingCollection, isEditing, form]);
+
+  // Save collection mutation
+  const saveCollectionMutation = useMutation({
+    mutationFn: async (data: CollectionFormData) => {
+      const payload = {
+        name: data.name,
+        description: data.description,
+        imageUrl: uploadedImage
+      };
+
+      if (isEditing) {
+        return await apiRequest("PATCH", `/api/collections/${collectionId}`, payload);
+      } else {
+        return await apiRequest("POST", "/api/collections", payload);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
+      toast({
+        title: "Success",
+        description: isEditing ? "Collection updated successfully" : "Collection created successfully"
+      });
+      setLocation("/products/collections");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  });
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setUploadedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSubmit = (data: CollectionFormData) => {
+    if (!data.name.trim()) {
+      toast({
+        title: "Error",
+        description: "Collection name is required",
+        variant: "destructive"
+      });
+      return;
+    }
+    saveCollectionMutation.mutate(data);
+  };
+
+  const filteredProducts = products.filter(product =>
+    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    product.sku.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (isLoadingCollection) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
+        <Button 
+          variant="ghost" 
+          size="sm"
+          onClick={() => setLocation("/products/collections")}
+          className="flex items-center gap-2"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Button>
+        <h1 className="text-2xl font-bold">
+          {isEditing ? "Edit collection" : "Create collection"}
+        </h1>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* Title */}
+          <Card>
+            <CardContent className="pt-6">
+              <div>
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  placeholder="e.g. Summer collection, Under $100, Staff picks"
+                  {...form.register("name")}
+                  className="mt-2"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Description */}
+          <Card>
+            <CardContent className="pt-6">
+              <div>
+                <Label>Description</Label>
+                <div className="mt-2">
+                  <RichTextEditor
+                    value={form.watch("description") || ""}
+                    onChange={(content) => form.setValue("description", content)}
+                    placeholder="Enter collection description..."
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Collection Type */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Collection type</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RadioGroup 
+                value={form.watch("collectionType")} 
+                onValueChange={(value) => form.setValue("collectionType", value as "manual" | "smart")}
+                className="space-y-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="manual" id="manual" />
+                    <Label htmlFor="manual" className="font-medium">Manual</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground ml-6">
+                    Add products to this collection one by one. 
+                    <a href="#" className="text-primary ml-1">Learn more about manual collections</a>.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="smart" id="smart" />
+                    <Label htmlFor="smart" className="font-medium">Smart</Label>
+                  </div>
+                  <p className="text-sm text-muted-foreground ml-6">
+                    Existing and future products that match the conditions you set will automatically be added to this collection. 
+                    <a href="#" className="text-primary ml-1">Learn more about smart collections</a>.
+                  </p>
+                </div>
+              </RadioGroup>
+            </CardContent>
+          </Card>
+
+          {/* Products */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Products</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex gap-2 mb-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
+                    placeholder="Search products"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <Button variant="outline">Browse</Button>
+                <Select defaultValue="best-selling">
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="best-selling">Best selling</SelectItem>
+                    <SelectItem value="newest">Newest</SelectItem>
+                    <SelectItem value="price-low">Price: Low to High</SelectItem>
+                    <SelectItem value="price-high">Price: High to Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {filteredProducts.length === 0 ? (
+                <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                  <div className="w-16 h-16 mx-auto mb-4 bg-muted rounded-full flex items-center justify-center">
+                    <Search className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                  <p className="text-muted-foreground mb-2">There are no products in this collection.</p>
+                  <p className="text-muted-foreground">Search or browse to add products.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {filteredProducts.slice(0, 5).map((product) => (
+                    <div key={product.id} className="flex items-center gap-3 p-3 border rounded-lg">
+                      <Checkbox
+                        checked={selectedProducts.includes(product.id)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setSelectedProducts([...selectedProducts, product.id]);
+                          } else {
+                            setSelectedProducts(selectedProducts.filter(id => id !== product.id));
+                          }
+                        }}
+                      />
+                      {product.imageUrl && (
+                        <img 
+                          src={product.imageUrl} 
+                          alt={product.name}
+                          className="w-10 h-10 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <p className="font-medium">{product.name}</p>
+                        <p className="text-sm text-muted-foreground">{product.sku}</p>
+                      </div>
+                      <p className="font-medium">${product.price.toFixed(2)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Publishing */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle>Publishing</CardTitle>
+                <Button variant="link" size="sm" className="p-0 h-auto">
+                  Manage
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label className="text-sm font-medium">Sales channels</Label>
+                <div className="mt-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="online-store"
+                        checked={form.watch("onlineStore")}
+                        onCheckedChange={(checked) => form.setValue("onlineStore", checked as boolean)}
+                      />
+                      <Label htmlFor="online-store">Online Store</Label>
+                    </div>
+                    <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </Button>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="point-of-sale"
+                      checked={form.watch("pointOfSale")}
+                      onCheckedChange={(checked) => form.setValue("pointOfSale", checked as boolean)}
+                    />
+                    <Label htmlFor="point-of-sale">Point of Sale and Shop</Label>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Image */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Image</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {uploadedImage ? (
+                  <div className="relative">
+                    <img 
+                      src={uploadedImage} 
+                      alt="Collection" 
+                      className="w-full h-32 object-cover rounded-lg"
+                    />
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => setUploadedImage("")}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                    <Button
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="mb-2"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      Add image
+                    </Button>
+                    <p className="text-sm text-muted-foreground">or drop an image to upload</p>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageUpload}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Theme Template */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Theme template</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Select 
+                value={form.watch("themeTemplate")}
+                onValueChange={(value) => form.setValue("themeTemplate", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">Default collection</SelectItem>
+                  <SelectItem value="featured">Featured collection</SelectItem>
+                  <SelectItem value="minimal">Minimal collection</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          {/* Save Button */}
+          <Button 
+            onClick={form.handleSubmit(handleSubmit)}
+            disabled={saveCollectionMutation.isPending}
+            className="w-full"
+          >
+            {saveCollectionMutation.isPending ? (
+              <div className="flex items-center gap-2">
+                <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                <span>Saving...</span>
+              </div>
+            ) : (
+              "Save collection"
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
