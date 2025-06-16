@@ -20,6 +20,7 @@ interface Collection {
 
 export default function Collections() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCollections, setSelectedCollections] = useState<number[]>([]);
   const [showAddForm, setShowAddForm] = useState(false);
