@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
@@ -21,6 +22,8 @@ export default function ShopRegister() {
     country: "",
     zipCode: "",
   });
+  const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -35,6 +38,15 @@ export default function ShopRegister() {
       toast({
         title: "Error",
         description: "Passwords do not match",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!agreeToTerms) {
+      toast({
+        title: "Error",
+        description: "You must agree to the Terms and Conditions to register",
         variant: "destructive",
       });
       return;
@@ -202,10 +214,60 @@ export default function ShopRegister() {
                 />
               </div>
 
+              {/* Terms and Marketing Checkboxes */}
+              <div className="space-y-4 pt-4 border-t">
+                <div className="flex items-start space-x-2">
+                  <Checkbox
+                    id="terms"
+                    checked={agreeToTerms}
+                    onCheckedChange={(checked) => setAgreeToTerms(checked as boolean)}
+                    className="mt-0.5"
+                  />
+                  <div className="grid gap-1.5 leading-none">
+                    <label
+                      htmlFor="terms"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      I agree to the{" "}
+                      <a href="#" className="text-blue-600 hover:underline">
+                        Terms and Conditions
+                      </a>{" "}
+                      and{" "}
+                      <a href="#" className="text-blue-600 hover:underline">
+                        Privacy Policy
+                      </a>
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      You must agree to our terms to create an account.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-2">
+                  <Checkbox
+                    id="marketing"
+                    checked={marketingConsent}
+                    onCheckedChange={(checked) => setMarketingConsent(checked as boolean)}
+                    className="mt-0.5"
+                  />
+                  <div className="grid gap-1.5 leading-none">
+                    <label
+                      htmlFor="marketing"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Marketing communications
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      I would like to receive notifications about offers, new products, and marketing updates via email.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <Button 
                 type="submit" 
                 className="w-full" 
-                disabled={isLoading}
+                disabled={isLoading || !agreeToTerms}
               >
                 {isLoading ? (
                   "Creating Account..."
