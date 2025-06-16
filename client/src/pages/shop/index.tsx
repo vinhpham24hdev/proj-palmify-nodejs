@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useFirebaseAuth } from "@/hooks/useFirebaseAuth";
 import { productService, cartService } from "@/lib/firebaseStorage";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 
 export default function Shop() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -64,22 +65,26 @@ export default function Shop() {
 
   const addToCartMutation = useMutation({
     mutationFn: async (productId: string) => {
-      if (!user) {
-        throw new Error("Please log in to add items to cart");
+      // Use session storage for anonymous cart if user is not logged in
+      const cartKey = user ? `cart_${user.uid}` : 'anonymous_cart';
+      const existingCart = JSON.parse(localStorage.getItem(cartKey) || '[]');
+      
+      const existingItem = existingCart.find((item: any) => item.productId === productId);
+      if (existingItem) {
+        existingItem.quantity += 1;
+      } else {
+        existingCart.push({ productId, quantity: 1 });
       }
       
-      return await cartService.addItem({
-        customerId: user.uid,
-        productId,
-        quantity: 1,
-      });
+      localStorage.setItem(cartKey, JSON.stringify(existingCart));
+      return existingCart;
     },
     onSuccess: () => {
       toast({
         title: "Added to Cart",
         description: "Item has been added to your cart successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["cart", user?.uid] });
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
     onError: (error: Error) => {
       toast({
@@ -311,8 +316,9 @@ export default function Shop() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredProducts.map((product) => (
-              <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200">
-                <div className="relative overflow-hidden rounded-t-lg">
+              <Card key={product.id} className="group hover:shadow-lg transition-shadow duration-200 cursor-pointer">
+                <Link href={`/shop/product/${product.id}`} className="block">
+                  <div className="relative overflow-hidden rounded-t-lg">
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
@@ -359,6 +365,7 @@ export default function Shop() {
                     <span>Stock: {product.stockQuantity}</span>
                   </div>
                 </CardContent>
+                </Link>
                 
                 <CardFooter className="pt-2">
                   <Button
