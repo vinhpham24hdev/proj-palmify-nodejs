@@ -2,7 +2,7 @@ import { useState, useRef, ChangeEvent, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Link, useParams } from "wouter";
+import { Link, useParams, useLocation } from "wouter";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +68,7 @@ export default function Products() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const params = useParams();
+  const [, setLocation] = useLocation();
   const productId = params.id;
   const isEditing = Boolean(productId);
   
@@ -99,10 +100,7 @@ export default function Products() {
     enabled: isEditing,
   });
 
-  // Debug logging
-  useEffect(() => {
-    console.log('Edit mode debug:', { isEditing, productId, existingProduct, isLoadingProduct, error });
-  }, [isEditing, productId, existingProduct, isLoadingProduct, error]);
+
   
   // Generate unique SKU
   const generateSKU = () => {
@@ -142,7 +140,6 @@ export default function Products() {
   // Effect to populate form when editing existing product
   useEffect(() => {
     if (existingProduct && isEditing) {
-      console.log('Populating form with product data:', existingProduct);
       const product = existingProduct as any;
       form.reset({
         name: product.name || "",
@@ -534,7 +531,7 @@ export default function Products() {
         <div className="flex items-center gap-4">
           <Button 
             variant="outline"
-            onClick={() => window.history.back()}
+            onClick={() => setLocation('/products')}
           >
             Cancel
           </Button>
