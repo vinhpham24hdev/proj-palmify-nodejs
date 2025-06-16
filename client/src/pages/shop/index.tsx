@@ -315,7 +315,10 @@ export default function Shop() {
                 <CardHeader className="pb-2">
                   <CardTitle className="text-lg line-clamp-1">{product.name}</CardTitle>
                   <CardDescription className="line-clamp-2">
-                    {product.description || "No description available"}
+                    {product.description ? 
+                      product.description.replace(/<[^>]*>/g, '') || "No description available" 
+                      : "No description available"
+                    }
                   </CardDescription>
                 </CardHeader>
                 

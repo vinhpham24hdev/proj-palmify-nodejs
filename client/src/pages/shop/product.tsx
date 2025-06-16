@@ -241,7 +241,10 @@ export default function ProductDetail() {
                 Description
               </h3>
               <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-                {product.description || "No description available for this product."}
+                {product.description ? 
+                  product.description.replace(/<[^>]*>/g, '') || "No description available for this product."
+                  : "No description available for this product."
+                }
               </p>
             </div>
 
