@@ -9,8 +9,18 @@ interface RichTextEditorProps {
   className?: string;
 }
 
+const convertFileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
 export function RichTextEditor({ value, onChange, placeholder, className }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isFocused, setIsFocused] = useState(false);
 
   useEffect(() => {
@@ -54,6 +64,41 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
 
   const isCommandActive = (command: string): boolean => {
     return document.queryCommandState(command);
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      try {
+        const base64 = await convertFileToBase64(file);
+        const img = `<img src="${base64}" alt="Uploaded image" style="max-width: 100%; height: auto; margin: 10px 0;" />`;
+        
+        // Insert the image at the current cursor position
+        if (editorRef.current) {
+          editorRef.current.focus();
+          document.execCommand('insertHTML', false, img);
+          handleContentChange();
+        }
+      } catch (error) {
+        console.error('Error uploading image:', error);
+      }
+    }
+    // Reset the input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const insertImageFromUrl = () => {
+    const url = prompt('Enter image URL:');
+    if (url) {
+      const img = `<img src="${url}" alt="Image" style="max-width: 100%; height: auto; margin: 10px 0;" />`;
+      if (editorRef.current) {
+        editorRef.current.focus();
+        document.execCommand('insertHTML', false, img);
+        handleContentChange();
+      }
+    }
   };
 
   return (
@@ -177,6 +222,36 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
           </svg>
         </Button>
         
+        <div className="w-px h-6 bg-border mx-1" />
+        
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={() => fileInputRef.current?.click()}
+          title="Upload Image"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </Button>
+        
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          onClick={insertImageFromUrl}
+          title="Insert Image from URL"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m4-2a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </Button>
+        
+        <div className="w-px h-6 bg-border mx-1" />
+        
         <Button
           type="button"
           variant="ghost"
@@ -218,6 +293,15 @@ export function RichTextEditor({ value, onChange, placeholder, className }: Rich
           {placeholder}
         </div>
       )}
+      
+      {/* Hidden file input for image uploads */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleImageUpload}
+        className="hidden"
+      />
     </div>
   );
 }
