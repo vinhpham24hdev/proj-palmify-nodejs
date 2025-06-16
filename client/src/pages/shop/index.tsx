@@ -46,7 +46,7 @@ export default function Shop() {
         title: "Added to Cart",
         description: "Item has been added to your cart successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
     },
     onError: (error: Error) => {
       toast({

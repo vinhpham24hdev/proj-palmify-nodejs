@@ -35,7 +35,7 @@ export default function ShopCart() {
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
   const { data: cartItems = [], isLoading } = useQuery<CartItemWithProduct[]>({
-    queryKey: ["/api/shop/cart", customer?.id],
+    queryKey: [`/api/shop/cart/${customer?.id}`],
     enabled: !!customer?.id,
   });
 
@@ -44,7 +44,7 @@ export default function ShopCart() {
       return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shop/cart", customer?.id] });
+      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
     },
     onError: () => {
       toast({
