@@ -65,18 +65,22 @@ export default function Shop() {
 
   const addToCartMutation = useMutation({
     mutationFn: async (productId: string) => {
-      // Use session storage for anonymous cart if user is not logged in
-      const cartKey = user ? `cart_${user.uid}` : 'anonymous_cart';
-      const existingCart = JSON.parse(localStorage.getItem(cartKey) || '[]');
+      // Use standard "cart" key for localStorage
+      const existingCart = JSON.parse(localStorage.getItem('cart') || '[]');
       
       const existingItem = existingCart.find((item: any) => item.productId === productId);
       if (existingItem) {
         existingItem.quantity += 1;
       } else {
-        existingCart.push({ productId, quantity: 1 });
+        existingCart.push({ 
+          id: Date.now().toString(), 
+          productId, 
+          quantity: 1, 
+          addedAt: new Date() 
+        });
       }
       
-      localStorage.setItem(cartKey, JSON.stringify(existingCart));
+      localStorage.setItem('cart', JSON.stringify(existingCart));
       return existingCart;
     },
     onSuccess: () => {
@@ -115,7 +119,7 @@ export default function Shop() {
       }
     });
 
-  const handleAddToCart = (productId: number) => {
+  const handleAddToCart = (productId: string) => {
     addToCartMutation.mutate(productId);
   };
 
@@ -376,7 +380,7 @@ export default function Shop() {
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      handleAddToCart(product.id);
+                      handleAddToCart(String(product.id));
                     }}
                     disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
                   >
