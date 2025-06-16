@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ interface OrderWithCustomer extends Order {
 }
 
 export default function Orders() {
+  const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   
@@ -166,13 +168,27 @@ export default function Orders() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex space-x-2">
-                            <Button variant="ghost" size="icon">
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => setLocation(`/orders/${order.id}`)}
+                              title="View Order"
+                            >
                               <i className="ri-eye-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
-                            <Button variant="ghost" size="icon">
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => setLocation(`/orders/${order.id}`)}
+                              title="Edit Order"
+                            >
                               <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
-                            <Button variant="ghost" size="icon">
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              title="Print Receipt"
+                            >
                               <i className="ri-printer-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
                           </div>

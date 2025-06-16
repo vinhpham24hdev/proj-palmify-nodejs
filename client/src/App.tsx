@@ -15,6 +15,7 @@ import Categories from "./pages/products/categories";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
+import OrderDetail from "@/pages/orders/detail";
 import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
 import Shop from "@/pages/shop";
@@ -53,6 +54,7 @@ function Router() {
               <Route path="/shipping" component={ShippingMethods} />
               <Route path="/payment" component={PaymentMethods} />
               <Route path="/orders" component={Orders} />
+              <Route path="/orders/:id" component={OrderDetail} />
               <Route path="/settings" component={Settings} />
               <Route path="/settings/users" component={SettingsUsers} />
               <Route component={NotFound} />
