@@ -26,24 +26,47 @@ export default function ProductDetail() {
     enabled: !!productId,
   });
 
+  // Guest cart functionality
+  const getGuestCart = () => {
+    return JSON.parse(localStorage.getItem("guestCart") || "[]");
+  };
+
+  const setGuestCart = (cart: any[]) => {
+    localStorage.setItem("guestCart", JSON.stringify(cart));
+  };
+
   const addToCartMutation = useMutation({
     mutationFn: async () => {
-      if (!customer) {
-        throw new Error("Please log in to add items to cart");
+      if (customer) {
+        // Authenticated user - use database
+        return await apiRequest("POST", "/api/shop/cart", {
+          customerId: customer.id,
+          productId: productId,
+          quantity: quantity,
+        });
+      } else {
+        // Guest user - use localStorage
+        const guestCart = getGuestCart();
+        const existingItem = guestCart.find((item: any) => item.productId === productId);
+        
+        if (existingItem) {
+          existingItem.quantity += quantity;
+        } else {
+          guestCart.push({ productId, quantity, id: Date.now() });
+        }
+        
+        setGuestCart(guestCart);
+        return { success: true };
       }
-      
-      return await apiRequest("POST", "/api/shop/cart", {
-        customerId: customer.id,
-        productId: productId,
-        quantity: quantity,
-      });
     },
     onSuccess: () => {
       toast({
         title: "Added to Cart",
         description: `${quantity} item(s) added to your cart successfully.`,
       });
-      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
+      if (customer) {
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -132,6 +155,15 @@ export default function ProductDetail() {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white">E-Shop</h1>
             
             <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = "/shop/cart"}
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                Cart
+              </Button>
+              
               {customer ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-600 dark:text-gray-300">
@@ -140,10 +172,12 @@ export default function ProductDetail() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => window.location.href = "/shop/cart"}
+                    onClick={() => {
+                      localStorage.removeItem("customer");
+                      window.location.reload();
+                    }}
                   >
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    Cart
+                    Logout
                   </Button>
                 </div>
               ) : (
@@ -284,7 +318,6 @@ export default function ProductDetail() {
                   onClick={handleAddToCart}
                   disabled={
                     product.stockQuantity === 0 || 
-                    !customer || 
                     addToCartMutation.isPending
                   }
                 >
@@ -292,8 +325,6 @@ export default function ProductDetail() {
                     "Adding..."
                   ) : product.stockQuantity === 0 ? (
                     "Out of Stock"
-                  ) : !customer ? (
-                    "Login to Purchase"
                   ) : (
                     <>
                       <ShoppingCart className="h-4 w-4 mr-2" />
