@@ -153,7 +153,7 @@ export default function Checkout() {
         };
 
         // Create the order first
-        const order = await apiRequest("POST", "/api/orders", {
+        const orderResponse = await apiRequest("POST", "/api/orders", {
           customerId: customer.id,
           orderNumber: orderNumber,
           status: "pending",
@@ -163,6 +163,7 @@ export default function Checkout() {
           shippingAddress: shippingAddress,
           billingAddress: shippingAddress // Use same address for billing
         });
+        const order = await orderResponse.json();
 
         // Create order items for each cart item
         for (const cartItem of cartItemsWithProducts) {
