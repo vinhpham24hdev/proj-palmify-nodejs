@@ -28,6 +28,8 @@ interface InventoryItem {
 export default function Inventory() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [originalQuantities, setOriginalQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
 
   // Fetch products
   const { data: products = [], isLoading } = useQuery({
@@ -36,14 +38,29 @@ export default function Inventory() {
   });
 
   // Transform products into inventory items
-  const inventoryItems: InventoryItem[] = products.map(product => ({
-    id: product.id,
-    product,
-    unavailable: 0, // This would come from orders/reservations
-    committed: 0,   // This would come from pending orders
-    available: product.stockQuantity,
-    onHand: product.stockQuantity
-  }));
+  const inventoryItems: InventoryItem[] = products.map(product => {
+    const item = {
+      id: product.id,
+      product,
+      unavailable: 0, // This would come from orders/reservations
+      committed: 0,   // This would come from pending orders
+      available: originalQuantities[product.id]?.available ?? product.stockQuantity,
+      onHand: originalQuantities[product.id]?.onHand ?? product.stockQuantity
+    };
+    
+    // Initialize original quantities if not set
+    if (!originalQuantities[product.id]) {
+      setOriginalQuantities(prev => ({
+        ...prev,
+        [product.id]: {
+          available: product.stockQuantity,
+          onHand: product.stockQuantity
+        }
+      }));
+    }
+    
+    return item;
+  });
 
   // Filter inventory items
   const filteredItems = inventoryItems.filter(item =>
@@ -67,9 +84,37 @@ export default function Inventory() {
     }
   };
 
-  const updateQuantity = async (itemId: number, field: 'available' | 'onHand', value: number) => {
-    // This would make an API call to update inventory
-    console.log(`Updating ${field} for item ${itemId} to ${value}`);
+  const updateQuantity = (itemId: number, field: 'available' | 'onHand', value: number) => {
+    setOriginalQuantities(prev => {
+      const updatedQuantities = {
+        ...prev,
+        [itemId]: {
+          ...prev[itemId],
+          [field]: value
+        }
+      };
+      
+      // Check if there are any changes from original product values
+      const hasChanges = products.some(product => {
+        const quantities = updatedQuantities[product.id];
+        if (!quantities) return false;
+        return quantities.available !== product.stockQuantity || quantities.onHand !== product.stockQuantity;
+      });
+      
+      setHasUnsavedChanges(hasChanges);
+      return updatedQuantities;
+    });
+  };
+
+  const saveChanges = async () => {
+    // This would make API calls to update inventory
+    console.log('Saving changes:', originalQuantities);
+    setHasUnsavedChanges(false);
+  };
+
+  const discardChanges = () => {
+    setOriginalQuantities({});
+    setHasUnsavedChanges(false);
   };
 
   if (isLoading) {
@@ -81,7 +126,36 @@ export default function Inventory() {
   }
 
   return (
-    <div className="space-y-6">
+    <>
+      {/* Unsaved Changes Bar */}
+      {hasUnsavedChanges && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-gray-800 text-white px-6 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+            <span className="font-medium">Unsaved changes</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={discardChanges}
+              className="text-white hover:bg-gray-700"
+            >
+              Discard
+            </Button>
+            <Button
+              size="sm"
+              onClick={saveChanges}
+              className="bg-white text-gray-800 hover:bg-gray-100"
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className={`space-y-6 ${hasUnsavedChanges ? 'pt-16' : ''}`}>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -246,6 +320,7 @@ export default function Inventory() {
           </a>
         </p>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
