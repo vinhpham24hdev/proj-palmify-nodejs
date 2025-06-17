@@ -25,6 +25,7 @@ import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
 import ShopRegister from "@/pages/shop/register";
 import ShopCart from "@/pages/shop/cart";
+import ShopCheckout from "@/pages/shop/checkout";
 import ProductDetail from "@/pages/shop/product";
 import NotFound from "@/pages/not-found";
 
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/shop/login" component={ShopLogin} />
       <Route path="/shop/register" component={ShopRegister} />
       <Route path="/shop/cart" component={ShopCart} />
+      <Route path="/shop/checkout" component={ShopCheckout} />
       <Route path="/shop/product/:id" component={ProductDetail} />
       
       {/* Admin routes (with layout) */}

@@ -401,15 +401,7 @@ export default function ShopCart() {
                     className="w-full" 
                     size="lg"
                     onClick={() => {
-                      if (!customer) {
-                        window.location.href = "/shop/login";
-                        return;
-                      }
-                      // TODO: Navigate to checkout page
-                      toast({
-                        title: "Checkout",
-                        description: "Checkout functionality coming soon!",
-                      });
+                      window.location.href = "/shop/checkout";
                     }}
                   >
                     Proceed to Checkout
