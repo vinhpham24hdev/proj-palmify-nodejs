@@ -27,14 +27,14 @@ export default function AdminLogin() {
 
     try {
       const response = await apiRequest("POST", "/api/auth/login", formData);
-      const user = await response.json();
+      const result = await response.json();
 
       // Store user data in sessionStorage for simple auth state
-      sessionStorage.setItem("adminUser", JSON.stringify(user));
+      sessionStorage.setItem("adminUser", JSON.stringify(result.user));
       
       toast({
         title: "Login successful",
-        description: `Welcome back, ${user.name || user.username}!`,
+        description: `Welcome back, ${result.user.name || result.user.username}!`,
       });
 
       // Redirect to dashboard

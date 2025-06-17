@@ -29,18 +29,40 @@ function CustomNavLink({ href, icon, title }: { href: string; icon: string; titl
 // Logout button component
 function LogoutButton() {
   const { logout, user } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      // Call server logout API
+      await fetch('/api/auth/logout', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      
+      // Clear client-side auth state
+      logout();
+      
+      // Redirect to login page
+      window.location.href = '/login';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Still clear client state even if server call fails
+      logout();
+      window.location.href = '/login';
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
     <button
       onClick={handleLogout}
-      className="w-full flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+      disabled={isLoggingOut}
+      className="w-full flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 disabled:opacity-50"
     >
       <LogOut className="mr-3 h-5 w-5" />
-      <span>Sign Out</span>
+      <span>{isLoggingOut ? 'Signing Out...' : 'Sign Out'}</span>
     </button>
   );
 }

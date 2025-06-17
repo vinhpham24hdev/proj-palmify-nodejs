@@ -15,12 +15,12 @@ import {
   insertCartItemSchema,
   insertTagSchema
 } from "@shared/schema";
-// Simple admin authentication middleware
+// Admin authentication middleware with role-based access
 const adminAuth = (req: any, res: Response, next: any) => {
-  if (req.session?.isAuthenticated) {
-    return next();
+  if (!req.session?.isAuthenticated || req.session?.user?.role !== 'admin') {
+    return res.status(401).json({ message: "Unauthorized - Admin access required" });
   }
-  return res.status(401).json({ message: "Unauthorized" });
+  next();
 };
 import { ZodError } from "zod";
 
@@ -80,12 +80,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/auth/logout", (req: any, res: Response) => {
-    req.session.destroy((err: any) => {
-      if (err) {
-        return res.status(500).json({ message: "Logout failed" });
-      }
-      res.json({ success: true });
-    });
+    if (req.session?.id) {
+      sessions.delete(req.session.id);
+    }
+    req.session = { id: Date.now().toString() };
+    res.json({ success: true });
   });
 
   app.get("/api/auth/user", (req: any, res: Response) => {
