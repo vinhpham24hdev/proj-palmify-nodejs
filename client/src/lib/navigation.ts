@@ -82,5 +82,15 @@ export const navigationConfig: NavSection[] = [
         icon: "stack-line"
       }
     ]
+  },
+  {
+    title: "Developer",
+    items: [
+      {
+        title: "API Documentation",
+        href: "/settings/api-docs",
+        icon: "code-line"
+      }
+    ]
   }
 ];
