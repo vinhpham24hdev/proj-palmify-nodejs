@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useParams, useLocation, Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { Customer } from "@shared/schema";
-import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin } from "lucide-react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Customer, Tag } from "@shared/schema";
+import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function CustomerDetail() {
   const [location, setLocation] = useLocation();
@@ -20,6 +25,11 @@ export default function CustomerDetail() {
   const customerId = parseInt(id);
   const [activeTab, setActiveTab] = useState("overview");
   const [commentText, setCommentText] = useState("");
+  const [tagSearchQuery, setTagSearchQuery] = useState("");
+  const [isTagDropdownOpen, setIsTagDropdownOpen] = useState(false);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   // Get customer data
   const { data: customer, isLoading } = useQuery<Customer>({
@@ -29,6 +39,80 @@ export default function CustomerDetail() {
   // Get real customer order data from the API
   const { data: orders = [] } = useQuery({
     queryKey: ["/api/orders"],
+  });
+
+  // Get customer tags
+  const { data: customerTags = [] } = useQuery<Tag[]>({
+    queryKey: [`/api/customers/${customerId}/tags`],
+  });
+
+  // Get tag search results
+  const { data: searchedTags = [] } = useQuery<Tag[]>({
+    queryKey: [`/api/tags/search`, tagSearchQuery],
+    enabled: tagSearchQuery.length > 0,
+  });
+
+  // Add tag mutation
+  const addTagMutation = useMutation({
+    mutationFn: async (tagId: number) => {
+      await apiRequest("POST", `/api/customers/${customerId}/tags`, { tagId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/customers/${customerId}/tags`] });
+      setTagSearchQuery("");
+      setIsTagDropdownOpen(false);
+      toast({
+        title: "Tag added",
+        description: "Tag has been added to the customer.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add tag to customer.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Remove tag mutation
+  const removeTagMutation = useMutation({
+    mutationFn: async (tagId: number) => {
+      await apiRequest("DELETE", `/api/customers/${customerId}/tags/${tagId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/customers/${customerId}/tags`] });
+      toast({
+        title: "Tag removed",
+        description: "Tag has been removed from the customer.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to remove tag from customer.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Create new tag mutation
+  const createTagMutation = useMutation({
+    mutationFn: async (name: string) => {
+      const response = await apiRequest("POST", "/api/tags", { name });
+      return response.json();
+    },
+    onSuccess: (newTag: Tag) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tags"] });
+      addTagMutation.mutate(newTag.id);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create new tag.",
+        variant: "destructive",
+      });
+    },
   });
 
   const getCustomerOrderData = (customerId: number) => {
@@ -327,13 +411,88 @@ export default function CustomerDetail() {
 
           <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Tags</CardTitle>
-              <Button variant="ghost" size="icon">
-                <Edit2 className="h-4 w-4" />
-              </Button>
+              <CardTitle className="flex items-center gap-2">
+                <TagIcon className="h-4 w-4" />
+                Tags
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <Input placeholder="Search or create tags" />
+            <CardContent className="space-y-3">
+              {/* Display existing tags */}
+              {customerTags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {customerTags.map((tag) => (
+                    <Badge 
+                      key={tag.id} 
+                      variant="secondary" 
+                      className="flex items-center gap-1"
+                      style={{ backgroundColor: tag.color || "#3B82F6", color: "white" }}
+                    >
+                      {tag.name}
+                      <X 
+                        className="h-3 w-3 cursor-pointer hover:text-red-200" 
+                        onClick={() => removeTagMutation.mutate(tag.id)}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              
+              {/* Tag search and create */}
+              <Popover open={isTagDropdownOpen} onOpenChange={setIsTagDropdownOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Search or create tags
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-0">
+                  <Command>
+                    <CommandInput 
+                      placeholder="Search or create tags..." 
+                      value={tagSearchQuery}
+                      onValueChange={setTagSearchQuery}
+                    />
+                    <CommandList>
+                      {tagSearchQuery.length > 0 && (
+                        <CommandEmpty>
+                          <Button 
+                            variant="ghost" 
+                            className="w-full justify-start"
+                            onClick={() => createTagMutation.mutate(tagSearchQuery)}
+                            disabled={createTagMutation.isPending}
+                          >
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create "{tagSearchQuery}"
+                          </Button>
+                        </CommandEmpty>
+                      )}
+                      <CommandGroup>
+                        {searchedTags
+                          .filter(tag => !customerTags.some(ct => ct.id === tag.id))
+                          .map((tag) => (
+                            <CommandItem
+                              key={tag.id}
+                              onSelect={() => addTagMutation.mutate(tag.id)}
+                            >
+                              <Badge 
+                                variant="outline" 
+                                className="mr-2"
+                                style={{ borderColor: tag.color || "#3B82F6", color: tag.color || "#3B82F6" }}
+                              >
+                                {tag.name}
+                              </Badge>
+                              Add to customer
+                            </CommandItem>
+                          ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              
+              {customerTags.length === 0 && (
+                <p className="text-sm text-gray-500 dark:text-gray-400">No tags assigned</p>
+              )}
             </CardContent>
           </Card>
 
