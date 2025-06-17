@@ -168,12 +168,26 @@ export default function Checkout() {
         // Create order items for each cart item
         for (const cartItem of cartItemsWithProducts) {
           if (cartItem.product) {
+            const unitPrice = cartItem.product.price;
+            const totalPrice = unitPrice * cartItem.quantity;
             await apiRequest("POST", `/api/orders/${order.id}/items`, {
               productId: cartItem.product.id,
               quantity: cartItem.quantity,
-              price: cartItem.product.price
+              unitPrice: unitPrice,
+              totalPrice: totalPrice
             });
           }
+        }
+
+        // Save address as default if checkbox is checked
+        if (formData.saveAsDefault) {
+          await apiRequest("PATCH", `/api/customers/${customer.id}`, {
+            address: formData.address,
+            city: formData.city,
+            state: formData.state,
+            zipCode: formData.zipCode,
+            phone: formData.phone
+          });
         }
 
         // Clear the cart after successful order creation
