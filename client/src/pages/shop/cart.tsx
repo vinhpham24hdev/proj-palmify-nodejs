@@ -310,7 +310,10 @@ export default function ShopCart() {
                           {item.product.name}
                         </h3>
                         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                          {item.product.description}
+                          {item.product.description ? 
+                            item.product.description.replace(/<[^>]*>/g, '') 
+                            : "No description available"
+                          }
                         </p>
                         {item.product.category && (
                           <Badge variant="outline" className="mt-2">
