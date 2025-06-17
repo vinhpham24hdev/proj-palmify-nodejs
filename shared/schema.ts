@@ -48,6 +48,10 @@ export const customers = pgTable("customers", {
   state: text("state"),
   country: text("country"),
   zipCode: text("zip_code"),
+  birthMonth: text("birth_month"),
+  birthDay: text("birth_day"),
+  gender: text("gender"),
+  referrer: text("referrer"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });

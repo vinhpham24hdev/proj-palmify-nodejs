@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
@@ -17,6 +18,10 @@ export default function ShopRegister() {
     password: "",
     confirmPassword: "",
     phone: "",
+    birthMonth: "",
+    birthDay: "",
+    gender: "",
+    referrer: "",
   });
   const [agreeToTerms, setAgreeToTerms] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
@@ -172,6 +177,74 @@ export default function ShopRegister() {
                   placeholder="Enter your phone number"
                   value={formData.phone}
                   onChange={(e) => handleInputChange("phone", e.target.value)}
+                />
+              </div>
+
+              {/* Date of Birth */}
+              <div className="space-y-2">
+                <Label>Date of Birth</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <Select value={formData.birthMonth} onValueChange={(value) => handleInputChange("birthMonth", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="01">January</SelectItem>
+                      <SelectItem value="02">February</SelectItem>
+                      <SelectItem value="03">March</SelectItem>
+                      <SelectItem value="04">April</SelectItem>
+                      <SelectItem value="05">May</SelectItem>
+                      <SelectItem value="06">June</SelectItem>
+                      <SelectItem value="07">July</SelectItem>
+                      <SelectItem value="08">August</SelectItem>
+                      <SelectItem value="09">September</SelectItem>
+                      <SelectItem value="10">October</SelectItem>
+                      <SelectItem value="11">November</SelectItem>
+                      <SelectItem value="12">December</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  <Select value={formData.birthDay} onValueChange={(value) => handleInputChange("birthDay", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Day" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
+                        <SelectItem key={day} value={day.toString().padStart(2, '0')}>
+                          {day}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <p className="text-xs text-muted-foreground">Get your birthday coupon every year.</p>
+              </div>
+
+              {/* Gender */}
+              <div className="space-y-2">
+                <Label htmlFor="gender">Gender</Label>
+                <Select value={formData.gender} onValueChange={(value) => handleInputChange("gender", value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                    <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Referrer */}
+              <div className="space-y-2">
+                <Label htmlFor="referrer">Referrer</Label>
+                <Input
+                  id="referrer"
+                  type="email"
+                  placeholder="Email Address"
+                  value={formData.referrer}
+                  onChange={(e) => handleInputChange("referrer", e.target.value)}
                 />
               </div>
 
