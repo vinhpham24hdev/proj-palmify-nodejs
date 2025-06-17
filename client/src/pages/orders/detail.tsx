@@ -45,8 +45,9 @@ interface OrderItem {
   orderId: number;
   productId: number;
   quantity: number;
-  price: number;
-  product: {
+  unitPrice: number;
+  totalPrice: number;
+  product?: {
     id: number;
     name: string;
     sku: string;
@@ -289,10 +290,10 @@ export default function OrderDetail() {
                         {orderItems.map((item) => (
                           <div key={item.id} className="flex justify-between text-sm">
                             <span className="text-gray-600 dark:text-gray-400">
-                              {item.product.name} × {item.quantity}
+                              {item.product?.name || `Product #${item.productId}`} × {item.quantity}
                             </span>
                             <span className="font-medium">
-                              ${(item.price * item.quantity).toFixed(2)}
+                              ${((item.unitPrice || 0) * item.quantity).toFixed(2)}
                             </span>
                           </div>
                         ))}

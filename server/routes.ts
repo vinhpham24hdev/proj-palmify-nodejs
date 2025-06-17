@@ -602,9 +602,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Order not found" });
       }
       
-      // Get order items
+      // Get order items with product information
       const orderItems = await storage.getOrderItems(id);
-      res.json({ ...order, items: orderItems });
+      const orderItemsWithProducts = await Promise.all(
+        orderItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return { ...item, product };
+        })
+      );
+      res.json({ ...order, items: orderItemsWithProducts });
     } catch (error) {
       res.status(500).json({ message: "Failed to get order" });
     }
@@ -658,7 +664,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const orderId = parseInt(req.params.orderId);
       const orderItems = await storage.getOrderItems(orderId);
-      res.json(orderItems);
+      // Enrich order items with product information
+      const orderItemsWithProducts = await Promise.all(
+        orderItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return { ...item, product };
+        })
+      );
+      res.json(orderItemsWithProducts);
     } catch (error) {
       res.status(500).json({ message: "Failed to get order items" });
     }
