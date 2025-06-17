@@ -84,8 +84,12 @@ export function RecentOrders() {
               ) : orders && orders.length > 0 ? (
                 orders.map((order) => (
                   <tr key={order.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600 dark:text-primary-400">
-                      #{order.orderNumber}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <WouterLink href={`/orders/${order.id}`}>
+                        <span className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 cursor-pointer hover:underline">
+                          #{order.orderNumber}
+                        </span>
+                      </WouterLink>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
