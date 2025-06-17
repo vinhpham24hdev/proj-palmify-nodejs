@@ -266,9 +266,8 @@ export default function CustomerDetail() {
                     <p className="text-sm">No email provided</p>
                   )}
                   {customer?.phone ? (
-                    <a href={`tel:${customer.phone}`} className="text-primary flex items-center hover:underline mt-2">
+                    <a href={`tel:${customer.phone}`} className="text-primary hover:underline mt-2 block">
                       {customer.phone}
-                      <Phone className="h-4 w-4 ml-1" />
                     </a>
                   ) : (
                     <p className="text-sm mt-2">No phone number provided</p>
