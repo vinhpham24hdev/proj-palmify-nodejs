@@ -3,6 +3,7 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/components/AuthProvider";
 import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
@@ -22,6 +23,7 @@ import OrderDetail from "@/pages/orders/detail";
 import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
 import ApiDocs from "@/pages/settings/api-docs";
+import AdminLogin from "@/pages/admin/login";
 import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
 import ShopRegister from "@/pages/shop/register";
@@ -30,6 +32,53 @@ import ShopCheckout from "@/pages/shop/checkout";
 import ShopAccount from "@/pages/shop/account";
 import ProductDetail from "@/pages/shop/product";
 import NotFound from "@/pages/not-found";
+
+function ProtectedAdminRoutes() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <AdminLogin />;
+  }
+
+  return (
+    <Layout>
+      <Switch>
+        <Route path="/" component={Dashboard} />
+        <Route path="/customers" component={Customers} />
+        <Route path="/customers/add" component={AddCustomer} />
+        <Route path="/customers/:id" component={CustomerDetail} />
+        <Route path="/customers/:id/edit" component={EditCustomer} />
+        <Route path="/users">
+          {() => <Redirect to="/settings/users" />}
+        </Route>
+        <Route path="/products" component={ProductListing} />
+        <Route path="/products/add" component={AddProduct} />
+        <Route path="/products/:id/edit" component={AddProduct} />
+        <Route path="/products/collections" component={Collections} />
+        <Route path="/products/collections/add" component={CollectionForm} />
+        <Route path="/products/collections/edit/:id" component={CollectionForm} />
+        <Route path="/products/categories" component={Categories} />
+        <Route path="/products/inventory" component={Inventory} />
+        <Route path="/shipping" component={ShippingMethods} />
+        <Route path="/payment" component={PaymentMethods} />
+        <Route path="/orders" component={Orders} />
+        <Route path="/orders/:id" component={OrderDetail} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/settings/users" component={SettingsUsers} />
+        <Route path="/settings/api-docs" component={ApiDocs} />
+        <Route component={NotFound} />
+      </Switch>
+    </Layout>
+  );
+}
 
 function Router() {
   return (
@@ -43,39 +92,11 @@ function Router() {
       <Route path="/shop/account" component={ShopAccount} />
       <Route path="/shop/product/:id" component={ProductDetail} />
       
-      {/* Admin routes (with layout) */}
-      <Route>
-        {() => (
-          <Layout>
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/customers" component={Customers} />
-              <Route path="/customers/add" component={AddCustomer} />
-              <Route path="/customers/:id" component={CustomerDetail} />
-              <Route path="/customers/:id/edit" component={EditCustomer} />
-              <Route path="/users">
-                {() => <Redirect to="/settings/users" />}
-              </Route>
-              <Route path="/products" component={ProductListing} />
-              <Route path="/products/add" component={AddProduct} />
-              <Route path="/products/:id/edit" component={AddProduct} />
-              <Route path="/products/collections" component={Collections} />
-              <Route path="/products/collections/add" component={CollectionForm} />
-              <Route path="/products/collections/edit/:id" component={CollectionForm} />
-              <Route path="/products/categories" component={Categories} />
-              <Route path="/products/inventory" component={Inventory} />
-              <Route path="/shipping" component={ShippingMethods} />
-              <Route path="/payment" component={PaymentMethods} />
-              <Route path="/orders" component={Orders} />
-              <Route path="/orders/:id" component={OrderDetail} />
-              <Route path="/settings" component={Settings} />
-              <Route path="/settings/users" component={SettingsUsers} />
-              <Route path="/settings/api-docs" component={ApiDocs} />
-              <Route component={NotFound} />
-            </Switch>
-          </Layout>
-        )}
-      </Route>
+      {/* Admin login route */}
+      <Route path="/admin/login" component={AdminLogin} />
+      
+      {/* Protected admin routes */}
+      <Route component={ProtectedAdminRoutes} />
     </Switch>
   );
 }
@@ -83,10 +104,12 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

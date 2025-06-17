@@ -2,7 +2,8 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import type { NavSection, SidebarNavItem } from "@/types";
 import { useTheme } from "@/lib/theme-provider";
-import { Moon, Sun } from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
+import { Moon, Sun, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 

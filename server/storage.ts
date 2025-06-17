@@ -134,7 +134,7 @@ export interface TopProduct extends Product {
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<number, User> = new Map();
+  private users: Map<string, User> = new Map();
   private customers: Map<number, Customer> = new Map();
   private products: Map<number, Product> = new Map();
   private categories: Map<number, Category> = new Map();
@@ -330,7 +330,7 @@ export class MemStorage implements IStorage {
     return Array.from(this.users.values());
   }
 
-  async getUser(id: number): Promise<User | undefined> {
+  async getUser(id: string): Promise<User | undefined> {
     return this.users.get(id);
   }
 
@@ -341,14 +341,14 @@ export class MemStorage implements IStorage {
   }
 
   async createUser(userData: InsertUser): Promise<User> {
-    const id = this.userCurrentId++;
+    const id = userData.id || String(this.userCurrentId++);
     const now = new Date();
-    const user: User = { ...userData, id, createdAt: now };
+    const user: User = { ...userData, id, createdAt: now, updatedAt: now };
     this.users.set(id, user);
     return user;
   }
 
-  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
+  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
     const user = this.users.get(id);
     if (!user) return undefined;
 
@@ -357,7 +357,7 @@ export class MemStorage implements IStorage {
     return updatedUser;
   }
 
-  async deleteUser(id: number): Promise<boolean> {
+  async deleteUser(id: string): Promise<boolean> {
     return this.users.delete(id);
   }
 
