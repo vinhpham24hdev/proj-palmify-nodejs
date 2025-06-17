@@ -29,24 +29,47 @@ export default function Shop() {
     queryKey: ["/api/shop/categories"],
   });
 
+  // Guest cart functionality
+  const getGuestCart = () => {
+    return JSON.parse(localStorage.getItem("guestCart") || "[]");
+  };
+
+  const setGuestCart = (cart: any[]) => {
+    localStorage.setItem("guestCart", JSON.stringify(cart));
+  };
+
   const addToCartMutation = useMutation({
     mutationFn: async (productId: number) => {
-      if (!customer) {
-        throw new Error("Please log in to add items to cart");
+      if (customer) {
+        // Authenticated user - use database
+        return await apiRequest("POST", "/api/shop/cart", {
+          customerId: customer.id,
+          productId,
+          quantity: 1,
+        });
+      } else {
+        // Guest user - use localStorage
+        const guestCart = getGuestCart();
+        const existingItem = guestCart.find((item: any) => item.productId === productId);
+        
+        if (existingItem) {
+          existingItem.quantity += 1;
+        } else {
+          guestCart.push({ productId, quantity: 1, id: Date.now() });
+        }
+        
+        setGuestCart(guestCart);
+        return { success: true };
       }
-      
-      return await apiRequest("POST", "/api/shop/cart", {
-        customerId: customer.id,
-        productId,
-        quantity: 1,
-      });
     },
     onSuccess: () => {
       toast({
         title: "Added to Cart",
         description: "Item has been added to your cart successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
+      if (customer) {
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -117,19 +140,20 @@ export default function Shop() {
             </div>
             
             <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = "/shop/cart"}
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                Cart
+              </Button>
+              
               {customer ? (
                 <div className="flex items-center space-x-4">
                   <span className="text-sm text-gray-600 dark:text-gray-300">
                     Welcome, {customer.name}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.location.href = "/shop/cart"}
-                  >
-                    <ShoppingCart className="h-4 w-4 mr-2" />
-                    Cart
-                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

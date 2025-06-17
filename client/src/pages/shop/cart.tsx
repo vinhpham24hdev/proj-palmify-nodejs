@@ -1,50 +1,103 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { Product } from "@shared/schema";
 
-interface CartItemWithProduct {
+interface CartItem {
   id: number;
-  customerId: number;
   productId: number;
   quantity: number;
-  createdAt: string;
-  product: {
-    id: number;
-    name: string;
-    description: string;
-    price: number;
-    stockQuantity: number;
-    imageUrl: string;
-    category: string;
-  };
+  product?: Product;
+}
+
+interface CartItemWithProduct extends CartItem {
+  product: Product;
 }
 
 export default function ShopCart() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [guestCartItems, setGuestCartItems] = useState<CartItemWithProduct[]>([]);
+  const [isLoadingGuest, setIsLoadingGuest] = useState(false);
   
   // Get customer from localStorage
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
-  const { data: cartItems = [], isLoading } = useQuery<CartItemWithProduct[]>({
+  // Guest cart functions
+  const getGuestCart = () => {
+    return JSON.parse(localStorage.getItem("guestCart") || "[]");
+  };
+
+  const setGuestCart = (cart: any[]) => {
+    localStorage.setItem("guestCart", JSON.stringify(cart));
+  };
+
+  // Fetch products for guest cart
+  const { data: allProducts = [] } = useQuery<Product[]>({
+    queryKey: ["/api/shop/products"],
+    enabled: !customer, // Only fetch if not authenticated
+  });
+
+  // Load guest cart items with product details
+  useEffect(() => {
+    if (!customer && allProducts.length > 0) {
+      setIsLoadingGuest(true);
+      const guestCart = getGuestCart();
+      const cartWithProducts = guestCart
+        .map((item: any) => {
+          const product = allProducts.find(p => p.id === item.productId);
+          return product ? { ...item, product } : null;
+        })
+        .filter(Boolean);
+      
+      setGuestCartItems(cartWithProducts);
+      setIsLoadingGuest(false);
+    }
+  }, [customer, allProducts]);
+
+  // Authenticated user cart query
+  const { data: authCartItems = [], isLoading: isLoadingAuth } = useQuery<CartItemWithProduct[]>({
     queryKey: [`/api/shop/cart/${customer?.id}`],
     enabled: !!customer?.id,
   });
 
+  // Determine which cart items to use
+  const cartItems = customer ? authCartItems : guestCartItems;
+  const isLoading = customer ? isLoadingAuth : isLoadingGuest;
+
+  // Update quantity for authenticated users
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
-      return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
+      if (customer) {
+        return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
+      } else {
+        // Handle guest cart
+        const guestCart = getGuestCart();
+        const itemIndex = guestCart.findIndex((item: any) => item.id === itemId);
+        if (itemIndex !== -1) {
+          guestCart[itemIndex].quantity = quantity;
+          setGuestCart(guestCart);
+          
+          // Update local state
+          const updatedItems = guestCartItems.map(item => 
+            item.id === itemId ? { ...item, quantity } : item
+          );
+          setGuestCartItems(updatedItems);
+        }
+        return { success: true };
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
+      if (customer) {
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
     },
     onError: () => {
       toast({
@@ -55,12 +108,27 @@ export default function ShopCart() {
     },
   });
 
+  // Remove item
   const removeItemMutation = useMutation({
     mutationFn: async (itemId: number) => {
-      return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
+      if (customer) {
+        return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
+      } else {
+        // Handle guest cart
+        const guestCart = getGuestCart();
+        const filteredCart = guestCart.filter((item: any) => item.id !== itemId);
+        setGuestCart(filteredCart);
+        
+        // Update local state
+        const updatedItems = guestCartItems.filter(item => item.id !== itemId);
+        setGuestCartItems(updatedItems);
+        return { success: true };
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
+      if (customer) {
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
       toast({
         title: "Item Removed",
         description: "Item has been removed from your cart",
@@ -75,12 +143,22 @@ export default function ShopCart() {
     },
   });
 
+  // Clear cart
   const clearCartMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("DELETE", `/api/shop/cart/clear/${customer?.id}`);
+      if (customer) {
+        return await apiRequest("DELETE", `/api/shop/cart/clear/${customer.id}`);
+      } else {
+        // Handle guest cart
+        setGuestCart([]);
+        setGuestCartItems([]);
+        return { success: true };
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer?.id}`] });
+      if (customer) {
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
       toast({
         title: "Cart Cleared",
         description: "All items have been removed from your cart",
@@ -117,31 +195,6 @@ export default function ShopCart() {
   const calculateTotalItems = () => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
   };
-
-  if (!customer) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <CardTitle>Please Log In</CardTitle>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-gray-600 dark:text-gray-400">
-              You need to be logged in to view your cart.
-            </p>
-            <div className="flex gap-2 justify-center">
-              <Link href="/shop/login">
-                <Button>Log In</Button>
-              </Link>
-              <Link href="/shop">
-                <Button variant="outline">Continue Shopping</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -184,9 +237,15 @@ export default function ShopCart() {
             </div>
             
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600 dark:text-gray-300">
-                Welcome, {customer.name}
-              </span>
+              {customer ? (
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                  Welcome, {customer.name}
+                </span>
+              ) : (
+                <span className="text-sm text-gray-600 dark:text-gray-300">
+                  Guest Cart
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -338,6 +397,24 @@ export default function ShopCart() {
                   <Button className="w-full" size="lg">
                     Proceed to Checkout
                   </Button>
+                  
+                  {!customer && (
+                    <div className="text-center">
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                        Want to save your cart?
+                      </p>
+                      <Link href="/shop/login">
+                        <Button variant="outline" size="sm" className="mr-2">
+                          Login
+                        </Button>
+                      </Link>
+                      <Link href="/shop/register">
+                        <Button variant="outline" size="sm">
+                          Register
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
                   
                   <Link href="/shop">
                     <Button variant="outline" className="w-full">
