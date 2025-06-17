@@ -23,17 +23,27 @@ export const users = pgTable("users", {
   username: text("username").unique(),
   password: text("password"),
   name: text("name"),
-  role: text("role").notNull().default("user"),
+  role: text("role").notNull().default("staff"),
+  phone: text("phone"),
+  isActive: boolean("is_active").default(true),
+  notes: text("notes"),
   avatar: text("avatar"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string().optional(),
+  role: z.enum(["staff", "admin", "system_admin"]),
 });
 
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 export type UpsertUser = typeof users.$inferInsert;
 
 // Customer Schema (for shop customers who register and purchase)

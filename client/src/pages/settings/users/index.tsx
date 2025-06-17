@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/layout/user-avatar";
 import type { User } from "@/types";
 
 export default function SettingsUsers() {
+  const [, navigate] = useLocation();
   const [search, setSearch] = useState("");
   
   const { data: users, isLoading } = useQuery<User[]>({
@@ -55,7 +56,7 @@ export default function SettingsUsers() {
         <CardHeader className="pb-3">
           <div className="flex justify-between items-center">
             <CardTitle>Users</CardTitle>
-            <Button>
+            <Button onClick={() => navigate("/settings/users/add")}>
               <i className="ri-user-add-line mr-2"></i>
               Add User
             </Button>
