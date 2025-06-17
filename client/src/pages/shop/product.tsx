@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRoute } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { Product } from "@shared/schema";
 
 export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
+  const [cartCount, setCartCount] = useState(0);
   const [, params] = useRoute("/shop/product/:id");
   const productId = params?.id ? parseInt(params.id) : null;
   
@@ -35,17 +36,25 @@ export default function ProductDetail() {
     localStorage.setItem("guestCart", JSON.stringify(cart));
   };
 
-  // Get cart count for badge
-  const getCartCount = () => {
-    if (customer) {
-      // For authenticated users, we'd need to fetch from API
-      return 0;
-    } else {
-      // For guest users, count items in localStorage
-      const guestCart = getGuestCart();
-      return guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
-    }
-  };
+  // Update cart count on component mount and when localStorage changes
+  useEffect(() => {
+    const updateCartCount = () => {
+      if (!customer) {
+        const guestCart = getGuestCart();
+        const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+        setCartCount(count);
+      }
+    };
+    
+    updateCartCount();
+    
+    // Listen for localStorage changes
+    window.addEventListener('storage', updateCartCount);
+    
+    return () => {
+      window.removeEventListener('storage', updateCartCount);
+    };
+  }, [customer]);
 
   const addToCartMutation = useMutation({
     mutationFn: async () => {
@@ -78,6 +87,11 @@ export default function ProductDetail() {
       });
       if (customer) {
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      } else {
+        // Update cart count for guest users
+        const guestCart = getGuestCart();
+        const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+        setCartCount(count);
       }
     },
     onError: (error: Error) => {
@@ -175,9 +189,9 @@ export default function ProductDetail() {
               >
                 <ShoppingCart className="h-4 w-4 mr-2" />
                 Cart
-                {getCartCount() > 0 && (
+                {cartCount > 0 && (
                   <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
-                    {getCartCount()}
+                    {cartCount}
                   </span>
                 )}
               </Button>
