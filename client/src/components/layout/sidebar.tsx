@@ -147,6 +147,11 @@ export function Sidebar({ sections }: SidebarProps) {
             System
           </div>
           <CustomNavLink 
+            href="/system-health" 
+            icon="activity-line" 
+            title="System Health" 
+          />
+          <CustomNavLink 
             href="/settings" 
             icon="settings-line" 
             title="Settings" 

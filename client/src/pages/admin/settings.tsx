@@ -1,0 +1,359 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/components/AuthProvider";
+import { useToast } from "@/hooks/use-toast";
+import { AlertTriangle, Save, Shield, Store, Users, Globe, Bell, Database } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+interface SystemSettings {
+  businessName: string;
+  businessEmail: string;
+  businessPhone: string;
+  businessAddress: string;
+  taxRate: number;
+  currency: string;
+  timezone: string;
+  enableNotifications: boolean;
+  enableInventoryAlerts: boolean;
+  lowStockThreshold: number;
+  enableGuestCheckout: boolean;
+  enableEmailReceipts: boolean;
+  maxLoginAttempts: number;
+  sessionTimeout: number;
+}
+
+export default function AdminSettings() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  
+  const [settings, setSettings] = useState<SystemSettings>({
+    businessName: "Your Business Name",
+    businessEmail: "business@example.com",
+    businessPhone: "+1 (555) 123-4567",
+    businessAddress: "123 Business St, City, State 12345",
+    taxRate: 8.5,
+    currency: "USD",
+    timezone: "America/New_York",
+    enableNotifications: true,
+    enableInventoryAlerts: true,
+    lowStockThreshold: 10,
+    enableGuestCheckout: true,
+    enableEmailReceipts: true,
+    maxLoginAttempts: 5,
+    sessionTimeout: 30,
+  });
+
+  const [isSaving, setIsSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("business");
+
+  const handleSaveSettings = async () => {
+    setIsSaving(true);
+    try {
+      // In a real implementation, this would save to the backend
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      
+      toast({
+        title: "Settings saved",
+        description: "Your system settings have been updated successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Save failed",
+        description: "Failed to save settings. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const updateSetting = (key: keyof SystemSettings, value: any) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">System Settings</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Configure your POS system settings and preferences
+          </p>
+        </div>
+        <Button onClick={handleSaveSettings} disabled={isSaving}>
+          <Save className="h-4 w-4 mr-2" />
+          {isSaving ? "Saving..." : "Save Changes"}
+        </Button>
+      </div>
+
+      <Alert>
+        <Shield className="h-4 w-4" />
+        <AlertDescription>
+          Changes to these settings will affect all users and store operations. Please review carefully before saving.
+        </AlertDescription>
+      </Alert>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-5">
+          <TabsTrigger value="business" className="flex items-center gap-2">
+            <Store className="h-4 w-4" />
+            Business
+          </TabsTrigger>
+          <TabsTrigger value="sales" className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Sales
+          </TabsTrigger>
+          <TabsTrigger value="inventory" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            Inventory
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="flex items-center gap-2">
+            <Bell className="h-4 w-4" />
+            Notifications
+          </TabsTrigger>
+          <TabsTrigger value="security" className="flex items-center gap-2">
+            <Shield className="h-4 w-4" />
+            Security
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="business" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Business Information</CardTitle>
+              <CardDescription>
+                Configure your business details that appear on receipts and invoices
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="businessName">Business Name</Label>
+                  <Input
+                    id="businessName"
+                    value={settings.businessName}
+                    onChange={(e) => updateSetting("businessName", e.target.value)}
+                    placeholder="Your Business Name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="businessEmail">Business Email</Label>
+                  <Input
+                    id="businessEmail"
+                    type="email"
+                    value={settings.businessEmail}
+                    onChange={(e) => updateSetting("businessEmail", e.target.value)}
+                    placeholder="business@example.com"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="businessPhone">Business Phone</Label>
+                  <Input
+                    id="businessPhone"
+                    value={settings.businessPhone}
+                    onChange={(e) => updateSetting("businessPhone", e.target.value)}
+                    placeholder="+1 (555) 123-4567"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="timezone">Timezone</Label>
+                  <Select value={settings.timezone} onValueChange={(value) => updateSetting("timezone", value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="America/New_York">Eastern Time (ET)</SelectItem>
+                      <SelectItem value="America/Chicago">Central Time (CT)</SelectItem>
+                      <SelectItem value="America/Denver">Mountain Time (MT)</SelectItem>
+                      <SelectItem value="America/Los_Angeles">Pacific Time (PT)</SelectItem>
+                      <SelectItem value="UTC">UTC</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="businessAddress">Business Address</Label>
+                <Textarea
+                  id="businessAddress"
+                  value={settings.businessAddress}
+                  onChange={(e) => updateSetting("businessAddress", e.target.value)}
+                  placeholder="123 Business St, City, State 12345"
+                  rows={3}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="sales" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Sales Configuration</CardTitle>
+              <CardDescription>
+                Configure tax rates, currency, and checkout options
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="taxRate">Default Tax Rate (%)</Label>
+                  <Input
+                    id="taxRate"
+                    type="number"
+                    step="0.1"
+                    value={settings.taxRate}
+                    onChange={(e) => updateSetting("taxRate", parseFloat(e.target.value) || 0)}
+                    placeholder="8.5"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="currency">Currency</Label>
+                  <Select value={settings.currency} onValueChange={(value) => updateSetting("currency", value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="USD">US Dollar (USD)</SelectItem>
+                      <SelectItem value="EUR">Euro (EUR)</SelectItem>
+                      <SelectItem value="GBP">British Pound (GBP)</SelectItem>
+                      <SelectItem value="CAD">Canadian Dollar (CAD)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Enable Guest Checkout</Label>
+                  <p className="text-sm text-gray-500">Allow customers to checkout without creating an account</p>
+                </div>
+                <Switch
+                  checked={settings.enableGuestCheckout}
+                  onCheckedChange={(checked) => updateSetting("enableGuestCheckout", checked)}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Enable Email Receipts</Label>
+                  <p className="text-sm text-gray-500">Automatically send receipts to customer email addresses</p>
+                </div>
+                <Switch
+                  checked={settings.enableEmailReceipts}
+                  onCheckedChange={(checked) => updateSetting("enableEmailReceipts", checked)}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="inventory" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Inventory Management</CardTitle>
+              <CardDescription>
+                Configure inventory tracking and alert settings
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Enable Inventory Alerts</Label>
+                  <p className="text-sm text-gray-500">Get notified when products are running low</p>
+                </div>
+                <Switch
+                  checked={settings.enableInventoryAlerts}
+                  onCheckedChange={(checked) => updateSetting("enableInventoryAlerts", checked)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lowStockThreshold">Low Stock Threshold</Label>
+                <Input
+                  id="lowStockThreshold"
+                  type="number"
+                  value={settings.lowStockThreshold}
+                  onChange={(e) => updateSetting("lowStockThreshold", parseInt(e.target.value) || 0)}
+                  placeholder="10"
+                />
+                <p className="text-sm text-gray-500">
+                  Alert when product quantity falls below this number
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="notifications" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Notification Settings</CardTitle>
+              <CardDescription>
+                Configure system notifications and alerts
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Enable System Notifications</Label>
+                  <p className="text-sm text-gray-500">Receive notifications for system events</p>
+                </div>
+                <Switch
+                  checked={settings.enableNotifications}
+                  onCheckedChange={(checked) => updateSetting("enableNotifications", checked)}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Security Settings</CardTitle>
+              <CardDescription>
+                Configure authentication and session security
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="maxLoginAttempts">Max Login Attempts</Label>
+                  <Input
+                    id="maxLoginAttempts"
+                    type="number"
+                    value={settings.maxLoginAttempts}
+                    onChange={(e) => updateSetting("maxLoginAttempts", parseInt(e.target.value) || 1)}
+                    placeholder="5"
+                  />
+                  <p className="text-sm text-gray-500">
+                    Lock account after this many failed login attempts
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sessionTimeout">Session Timeout (minutes)</Label>
+                  <Input
+                    id="sessionTimeout"
+                    type="number"
+                    value={settings.sessionTimeout}
+                    onChange={(e) => updateSetting("sessionTimeout", parseInt(e.target.value) || 1)}
+                    placeholder="30"
+                  />
+                  <p className="text-sm text-gray-500">
+                    Automatically log out inactive users
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -24,6 +24,8 @@ import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
 import ApiDocs from "@/pages/settings/api-docs";
 import AdminLogin from "@/pages/admin/login";
+import AdminSettings from "@/pages/admin/settings";
+import SystemHealth from "@/pages/admin/system-health";
 import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
 import ShopRegister from "@/pages/shop/register";
@@ -71,9 +73,10 @@ function ProtectedAdminRoutes() {
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />
         <Route path="/orders/:id" component={OrderDetail} />
-        <Route path="/settings" component={Settings} />
+        <Route path="/settings" component={AdminSettings} />
         <Route path="/settings/users" component={SettingsUsers} />
         <Route path="/settings/api-docs" component={ApiDocs} />
+        <Route path="/system-health" component={SystemHealth} />
         <Route component={NotFound} />
       </Switch>
     </Layout>
