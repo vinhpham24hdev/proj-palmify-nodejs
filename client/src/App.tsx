@@ -21,6 +21,7 @@ import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
 import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
+import ApiDocs from "@/pages/settings/api-docs";
 import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
 import ShopRegister from "@/pages/shop/register";
@@ -69,6 +70,7 @@ function Router() {
               <Route path="/orders/:id" component={OrderDetail} />
               <Route path="/settings" component={Settings} />
               <Route path="/settings/users" component={SettingsUsers} />
+              <Route path="/settings/api-docs" component={ApiDocs} />
               <Route component={NotFound} />
             </Switch>
           </Layout>
