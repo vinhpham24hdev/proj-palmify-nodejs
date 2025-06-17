@@ -402,11 +402,7 @@ export default function ShopCart() {
                     size="lg"
                     onClick={() => {
                       if (!customer) {
-                        toast({
-                          title: "Sign In Required",
-                          description: "Please sign in or register to proceed with checkout.",
-                          variant: "default",
-                        });
+                        window.location.href = "/shop/login";
                         return;
                       }
                       // TODO: Navigate to checkout page
