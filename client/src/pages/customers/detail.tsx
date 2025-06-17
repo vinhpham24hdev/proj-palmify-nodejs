@@ -376,6 +376,38 @@ export default function CustomerDetail() {
                 </div>
 
                 <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Personal Information</h3>
+                  <div className="space-y-2">
+                    {customer?.gender && (
+                      <div>
+                        <span className="text-sm font-medium">Gender: </span>
+                        <span className="text-sm capitalize">{customer.gender}</span>
+                      </div>
+                    )}
+                    {(customer?.birthMonth || customer?.birthDay) && (
+                      <div>
+                        <span className="text-sm font-medium">Date of Birth: </span>
+                        <span className="text-sm">
+                          {customer?.birthMonth && customer?.birthDay 
+                            ? `${new Date(2000, parseInt(customer.birthMonth) - 1).toLocaleString('default', { month: 'long' })} ${customer.birthDay}`
+                            : 'Partially provided'
+                          }
+                        </span>
+                      </div>
+                    )}
+                    {customer?.referrer && (
+                      <div>
+                        <span className="text-sm font-medium">Referrer: </span>
+                        <span className="text-sm">{customer.referrer}</span>
+                      </div>
+                    )}
+                    {!customer?.gender && !customer?.birthMonth && !customer?.birthDay && !customer?.referrer && (
+                      <p className="text-sm">No personal information provided</p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Marketing</h3>
                   <div className="space-y-2">
                     <div className="flex items-center">
