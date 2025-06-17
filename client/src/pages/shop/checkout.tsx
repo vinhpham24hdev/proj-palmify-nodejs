@@ -68,6 +68,29 @@ export default function Checkout() {
     enabled: cartItems.length > 0,
   });
 
+  // Get customer details for pre-filling form
+  const { data: customerDetails } = useQuery({
+    queryKey: [`/api/customers/${customer?.id}`],
+    enabled: !!customer?.id,
+  });
+
+  // Pre-populate form with customer data
+  useEffect(() => {
+    if (customerDetails) {
+      setFormData(prev => ({
+        ...prev,
+        firstName: customerDetails.name?.split(' ')[0] || '',
+        lastName: customerDetails.name?.split(' ').slice(1).join(' ') || '',
+        address: customerDetails.address || '',
+        city: customerDetails.city || '',
+        state: customerDetails.state || '',
+        zipCode: customerDetails.zipCode || '',
+        phone: customerDetails.phone || '',
+        email: customerDetails.email || prev.email,
+      }));
+    }
+  }, [customerDetails]);
+
   // Calculate order summary
   const getCartItemsWithProducts = () => {
     if (!customer) {
