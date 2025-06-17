@@ -265,6 +265,18 @@ export default function CustomerDetail() {
                   ) : (
                     <p className="text-sm">No email provided</p>
                   )}
+                  {customer?.phone ? (
+                    <a href={`tel:${customer.phone}`} className="text-primary flex items-center hover:underline mt-2">
+                      {customer.phone}
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 ml-1">
+                        <path d="M22 16.92a10 10 0 0 1-9.93-9.93" />
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M6 3h12l4 4-4 4H6l-4-4z" />
+                      </svg>
+                    </a>
+                  ) : (
+                    <p className="text-sm mt-2">No phone number provided</p>
+                  )}
                   <p className="text-sm mt-1">Will receive notifications in English</p>
                 </div>
 
