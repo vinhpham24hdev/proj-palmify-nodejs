@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, Package, User, Truck, CreditCard, MapPin, Calendar, DollarSign } from "lucide-react";
+import { ArrowLeft, Package, User, Truck, CreditCard, MapPin, Calendar, DollarSign, ShoppingCart } from "lucide-react";
 
 interface OrderDetail {
   id: number;
@@ -38,6 +38,21 @@ interface ShippingMethod {
 interface PaymentMethod {
   id: number;
   name: string;
+}
+
+interface OrderItem {
+  id: number;
+  orderId: number;
+  productId: number;
+  quantity: number;
+  price: number;
+  product: {
+    id: number;
+    name: string;
+    sku: string;
+    price: number;
+    image?: string;
+  };
 }
 
 const StatusBadge = ({ status }: { status: string }) => {
@@ -86,6 +101,11 @@ export default function OrderDetail() {
   const { data: paymentMethod } = useQuery<PaymentMethod>({
     queryKey: [`/api/payment-methods/${order?.paymentMethodId}`],
     enabled: !!order?.paymentMethodId,
+  });
+
+  const { data: orderItems = [] } = useQuery<OrderItem[]>({
+    queryKey: [`/api/orders/${orderId}/items`],
+    enabled: !!orderId,
   });
 
   const updateStatusMutation = useMutation({
@@ -259,6 +279,52 @@ export default function OrderDetail() {
                   <span>{new Date(order.createdAt).toLocaleTimeString()}</span>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Items Purchased */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <ShoppingCart className="h-5 w-5 mr-2" />
+                Items Purchased
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {orderItems.length > 0 ? (
+                <div className="space-y-4">
+                  {orderItems.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-12 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center">
+                          <Package className="h-6 w-6 text-gray-400" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{item.product.name}</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            SKU: {item.product.sku}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium">${item.price.toFixed(2)} × {item.quantity}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Total: ${(item.price * item.quantity).toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                  <Separator />
+                  <div className="flex justify-between items-center pt-2">
+                    <span className="font-medium">Items Total:</span>
+                    <span className="font-bold text-lg">
+                      ${orderItems.reduce((total, item) => total + (item.price * item.quantity), 0).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-gray-600 dark:text-gray-400">No items found for this order.</p>
+              )}
             </CardContent>
           </Card>
 
