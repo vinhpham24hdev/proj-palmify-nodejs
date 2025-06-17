@@ -30,10 +30,22 @@ export default function Shop() {
     queryKey: ["/api/shop/categories"],
   });
 
+  // Fetch cart count for authenticated users
+  const { data: cartItems = [] } = useQuery<any[]>({
+    queryKey: [`/api/shop/cart/${customer?.id}`],
+    enabled: !!customer,
+  });
+
   // Update cart count on component mount and when localStorage changes
   useEffect(() => {
     const updateCartCount = () => {
-      if (!customer) {
+      if (customer) {
+        // For authenticated users, use cart items from API
+        const items = Array.isArray(cartItems) ? cartItems : [];
+        const count = items.reduce((total: number, item: any) => total + (item.quantity || 0), 0);
+        setCartCount(count);
+      } else {
+        // For guest users, use localStorage
         const guestCart = getGuestCart();
         const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
         setCartCount(count);
@@ -42,13 +54,14 @@ export default function Shop() {
     
     updateCartCount();
     
-    // Listen for localStorage changes
-    window.addEventListener('storage', updateCartCount);
-    
-    return () => {
-      window.removeEventListener('storage', updateCartCount);
-    };
-  }, [customer]);
+    if (!customer) {
+      // Listen for localStorage changes for guest users
+      window.addEventListener('storage', updateCartCount);
+      return () => {
+        window.removeEventListener('storage', updateCartCount);
+      };
+    }
+  }, [customer, cartItems]);
 
   // Guest cart functionality
   const getGuestCart = () => {
@@ -90,12 +103,8 @@ export default function Shop() {
       });
       if (customer) {
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
-      } else {
-        // Update cart count for guest users
-        const guestCart = getGuestCart();
-        const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
-        setCartCount(count);
       }
+      // Cart count will be updated automatically through useEffect for both guest and authenticated users
     },
     onError: (error: Error) => {
       toast({
