@@ -15,6 +15,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
 export interface IStorage {
@@ -22,10 +23,12 @@ export interface IStorage {
   getUsers(): Promise<User[]>;
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined>;
   deleteUser(id: string): Promise<boolean>;
   upsertUser(user: UpsertUser): Promise<User>;
+  authenticateUser(username: string, password: string): Promise<User | undefined>;
 
   // Customers
   getCustomers(): Promise<Customer[]>;
@@ -732,8 +735,34 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async authenticateUser(username: string, password: string): Promise<User | undefined> {
+    const user = await this.getUserByUsername(username);
+    if (!user || !user.password) return undefined;
+    
+    const isValid = await bcrypt.compare(password, user.password);
+    return isValid ? user : undefined;
+  }
+
   async createUser(userData: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(userData).returning();
+    // Generate unique ID and hash password
+    const id = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const hashedPassword = await bcrypt.hash(userData.password, 10);
+    
+    // Remove confirmPassword field and prepare data
+    const { confirmPassword, ...userDataToInsert } = userData;
+    const userToCreate = {
+      ...userDataToInsert,
+      id,
+      password: hashedPassword,
+      isActive: userData.isActive ?? true,
+    };
+
+    const [user] = await db.insert(users).values(userToCreate).returning();
     return user;
   }
 

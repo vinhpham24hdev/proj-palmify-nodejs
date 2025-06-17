@@ -145,34 +145,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User routes
-  app.get("/api/users", async (req: Request, res: Response) => {
+  // User routes (with role-based authentication)
+  app.get("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
       const users = await storage.getUsers();
-      res.json(users);
+      // Remove password from response for security
+      const safeUsers = users.map(user => ({
+        ...user,
+        password: undefined
+      }));
+      res.json(safeUsers);
     } catch (error) {
       res.status(500).json({ message: "Failed to get users" });
     }
   });
 
-  app.get("/api/users/:id", async (req: Request, res: Response) => {
+  app.get("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id;
       const user = await storage.getUser(id);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user);
+      // Remove password from response for security
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Failed to get user" });
     }
   });
 
-  app.post("/api/users", async (req: Request, res: Response) => {
+  app.post("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
+      // Check if current user has permission to create users with this role
+      const currentUser = req.user as any;
+      const requestedRole = req.body.role;
+      
+      // Only system_admin can create other system_admin users
+      if (requestedRole === 'system_admin' && currentUser.role !== 'system_admin') {
+        return res.status(403).json({ message: "Insufficient permissions to create system admin users" });
+      }
+      
+      // Check for duplicate username or email
+      const existingUserByUsername = await storage.getUserByUsername(req.body.username);
+      if (existingUserByUsername) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+      
+      const existingUserByEmail = await storage.getUserByEmail(req.body.email);
+      if (existingUserByEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+
       const userData = insertUserSchema.parse(req.body);
       const user = await storage.createUser(userData);
-      res.status(201).json(user);
+      
+      // Remove password from response for security
+      const { password, ...safeUser } = user;
+      res.status(201).json(safeUser);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
@@ -181,15 +211,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/users/:id", async (req: Request, res: Response) => {
+  app.patch("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id;
+      const currentUser = req.user as any;
+      
+      // Users can only edit their own profile unless they're admin+
+      if (id !== currentUser.id && !['admin', 'system_admin'].includes(currentUser.role)) {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
       const userData = insertUserSchema.partial().parse(req.body);
       const user = await storage.updateUser(id, userData);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user);
+      
+      // Remove password from response for security
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
@@ -198,9 +238,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/users/:id", async (req: Request, res: Response) => {
+  app.delete("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id;
+      const currentUser = req.user as any;
+      
+      // Only system_admin can delete users, and cannot delete themselves
+      if (currentUser.role !== 'system_admin') {
+        return res.status(403).json({ message: "Insufficient permissions" });
+      }
+      
+      if (id === currentUser.id) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+      
       const success = await storage.deleteUser(id);
       if (!success) {
         return res.status(404).json({ message: "User not found" });
