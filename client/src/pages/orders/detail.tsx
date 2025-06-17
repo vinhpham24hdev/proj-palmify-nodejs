@@ -350,7 +350,7 @@ export default function OrderDetail() {
                   <div className="flex justify-between items-center pt-2">
                     <span className="font-medium">Items Total:</span>
                     <span className="font-bold text-lg">
-                      ${orderItems.reduce((total, item) => total + (item.price * item.quantity), 0).toFixed(2)}
+                      ${orderItems.reduce((total, item) => total + Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)), 0).toFixed(2)}
                     </span>
                   </div>
                 </div>
@@ -446,7 +446,7 @@ export default function OrderDetail() {
                 <div className="space-y-2">
                   <p className="font-medium">{shippingMethod.name}</p>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
-                    ${shippingMethod.price.toFixed(2)}
+                    ${Number(shippingMethod.price || 0).toFixed(2)}
                   </p>
                 </div>
               ) : (
