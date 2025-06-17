@@ -26,6 +26,25 @@ function CustomNavLink({ href, icon, title }: { href: string; icon: string; titl
   );
 }
 
+// Logout button component
+function LogoutButton() {
+  const { logout, user } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+  };
+
+  return (
+    <button
+      onClick={handleLogout}
+      className="w-full flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+    >
+      <LogOut className="mr-3 h-5 w-5" />
+      <span>Sign Out</span>
+    </button>
+  );
+}
+
 // Component for a navigation item with children
 function NavItemWithChildren({ item }: { item: SidebarNavItem }) {
   const [location] = useLocation();
@@ -110,6 +129,7 @@ export function Sidebar({ sections }: SidebarProps) {
             icon="settings-line" 
             title="Settings" 
           />
+          <LogoutButton />
         </div>
       </nav>
     </div>
