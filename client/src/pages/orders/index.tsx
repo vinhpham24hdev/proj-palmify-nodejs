@@ -146,7 +146,12 @@ export default function Orders() {
                     filteredOrders.map((order) => (
                       <tr key={order.id}>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600 dark:text-primary-400">
-                          #{order.orderNumber}
+                          <button 
+                            onClick={() => setLocation(`/orders/${order.id}`)}
+                            className="hover:underline cursor-pointer"
+                          >
+                            #{order.orderNumber}
+                          </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
