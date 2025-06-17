@@ -15,11 +15,27 @@ import {
   insertCartItemSchema,
   insertTagSchema
 } from "@shared/schema";
+// Authentication middleware
+const requireAuth = (req: any, res: Response, next: any) => {
+  if (!req.session?.isAuthenticated || !req.session?.user) {
+    return res.status(401).json({ message: "Unauthorized - Login required" });
+  }
+  req.user = req.session.user;
+  next();
+};
+
 // Admin authentication middleware with role-based access
 const adminAuth = (req: any, res: Response, next: any) => {
-  if (!req.session?.isAuthenticated || req.session?.user?.role !== 'admin') {
-    return res.status(401).json({ message: "Unauthorized - Admin access required" });
+  if (!req.session?.isAuthenticated || !req.session?.user) {
+    return res.status(401).json({ message: "Unauthorized - Login required" });
   }
+  
+  const userRole = req.session.user.role;
+  if (!['admin', 'system_admin'].includes(userRole)) {
+    return res.status(403).json({ message: "Unauthorized - Admin access required" });
+  }
+  
+  req.user = req.session.user;
   next();
 };
 import { ZodError } from "zod";
@@ -29,13 +45,14 @@ const sessions = new Map<string, any>();
 
 // Session middleware
 const sessionMiddleware = (req: any, res: any, next: any) => {
-  const sessionId = req.headers.authorization || req.query.sessionId;
+  const sessionId = req.headers.authorization || req.query.sessionId || req.headers['x-session-id'];
   if (sessionId && sessions.has(sessionId)) {
     req.session = sessions.get(sessionId);
   } else {
-    const newSessionId = Date.now().toString();
+    const newSessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     req.session = { id: newSessionId };
     sessions.set(newSessionId, req.session);
+    res.setHeader('x-session-id', newSessionId);
   }
   next();
 };
@@ -52,31 +69,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   };
 
-  // Admin authentication routes
-  app.post("/api/auth/login", async (req: any, res: Response) => {
+  // Authentication routes
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
       const { username, password } = req.body;
       
-      // Simple admin credentials check
-      if (username === "admin" && password === "admin123") {
-        req.session.isAuthenticated = true;
-        req.session.user = {
-          id: "admin",
-          username: "admin",
-          name: "Administrator",
-          email: "admin@example.com",
-          role: "admin"
-        };
-        res.json({ 
-          success: true, 
-          user: req.session.user 
-        });
-      } else {
-        res.status(401).json({ message: "Invalid credentials" });
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password are required" });
       }
+
+      const user = await storage.authenticateUser(username, password);
+      if (!user) {
+        return res.status(401).json({ message: "Invalid username or password" });
+      }
+
+      if (!user.isActive) {
+        return res.status(401).json({ message: "Account is disabled" });
+      }
+
+      // Store user in session
+      (req as any).session.isAuthenticated = true;
+      (req as any).session.user = {
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar: user.avatar
+      };
+
+      // Return session info and user data (without password)
+      const { password: _, ...safeUser } = user;
+      res.json({ 
+        message: "Login successful",
+        user: safeUser,
+        sessionId: (req as any).session.id
+      });
     } catch (error) {
-      res.status(500).json({ message: "Login failed" });
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Internal server error" });
     }
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    const sessionId = (req as any).session?.id;
+    if (sessionId && sessions.has(sessionId)) {
+      sessions.delete(sessionId);
+    }
+    res.json({ message: "Logout successful" });
+  });
+
+  app.get("/api/auth/me", requireAuth, (req: Request, res: Response) => {
+    res.json((req as any).user);
   });
 
   app.post("/api/auth/logout", (req: any, res: Response) => {

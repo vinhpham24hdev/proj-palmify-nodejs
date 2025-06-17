@@ -27,6 +27,7 @@ import ApiDocs from "@/pages/settings/api-docs";
 import AdminLogin from "@/pages/admin/login";
 import AdminSettings from "@/pages/admin/settings";
 import SystemHealth from "@/pages/admin/system-health";
+import Login from "@/pages/login";
 import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
 import ShopRegister from "@/pages/shop/register";
