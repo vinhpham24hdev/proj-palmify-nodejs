@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, CreditCard, Truck, MapPin } from "lucide-react";
@@ -21,7 +20,6 @@ interface CheckoutFormData {
   city: string;
   state: string;
   zipCode: string;
-  phoneCountryCode: string;
   phone: string;
   email: string;
   saveAsDefault: boolean;
@@ -42,7 +40,6 @@ export default function Checkout() {
     city: "",
     state: "",
     zipCode: "",
-    phoneCountryCode: "+1",
     phone: "",
     email: customer?.email || "",
     saveAsDefault: false,
@@ -129,7 +126,7 @@ export default function Checkout() {
             city: formData.city,
             state: formData.state,
             zipCode: formData.zipCode,
-            phone: `${formData.phoneCountryCode} ${formData.phone}`,
+            phone: formData.phone,
             email: formData.email
           },
           paymentMethod: formData.paymentMethod,
@@ -351,43 +348,13 @@ export default function Checkout() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="phone">Mobile Number *</Label>
-                      <div className="flex gap-2">
-                        <Select
-                          value={formData.phoneCountryCode}
-                          onValueChange={(value) => handleInputChange("phoneCountryCode", value)}
-                        >
-                          <SelectTrigger className="w-24">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="+1">🇺🇸 +1</SelectItem>
-                            <SelectItem value="+44">🇬🇧 +44</SelectItem>
-                            <SelectItem value="+86">🇨🇳 +86</SelectItem>
-                            <SelectItem value="+81">🇯🇵 +81</SelectItem>
-                            <SelectItem value="+82">🇰🇷 +82</SelectItem>
-                            <SelectItem value="+91">🇮🇳 +91</SelectItem>
-                            <SelectItem value="+61">🇦🇺 +61</SelectItem>
-                            <SelectItem value="+49">🇩🇪 +49</SelectItem>
-                            <SelectItem value="+33">🇫🇷 +33</SelectItem>
-                            <SelectItem value="+39">🇮🇹 +39</SelectItem>
-                            <SelectItem value="+34">🇪🇸 +34</SelectItem>
-                            <SelectItem value="+55">🇧🇷 +55</SelectItem>
-                            <SelectItem value="+52">🇲🇽 +52</SelectItem>
-                            <SelectItem value="+7">🇷🇺 +7</SelectItem>
-                            <SelectItem value="+65">🇸🇬 +65</SelectItem>
-                            <SelectItem value="+852">🇭🇰 +852</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Input
-                          id="phone"
-                          type="tel"
-                          placeholder="123-456-7890"
-                          value={formData.phone}
-                          onChange={(e) => handleInputChange("phone", e.target.value)}
-                          className="flex-1"
-                          required
-                        />
-                      </div>
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => handleInputChange("phone", e.target.value)}
+                        required
+                      />
                     </div>
                     <div>
                       <Label htmlFor="email">Email *</Label>
