@@ -400,14 +400,12 @@ export default function Shop() {
                       e.stopPropagation();
                       handleAddToCart(product.id);
                     }}
-                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending || !customer}
+                    disabled={product.stockQuantity === 0 || addToCartMutation.isPending}
                   >
                     {addToCartMutation.isPending ? (
                       "Adding..."
                     ) : product.stockQuantity === 0 ? (
                       "Out of Stock"
-                    ) : !customer ? (
-                      "Login to Purchase"
                     ) : (
                       <>
                         <ShoppingCart className="h-4 w-4 mr-2" />
