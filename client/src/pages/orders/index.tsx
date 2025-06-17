@@ -21,7 +21,7 @@ export default function Orders() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   
   const { data: orders, isLoading } = useQuery<OrderWithCustomer[]>({
-    queryKey: ["/api/dashboard/recent-orders"],
+    queryKey: ["/api/orders"],
   });
 
   const filteredOrders = orders?.filter(order => {

@@ -581,7 +581,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/orders", async (req: Request, res: Response) => {
     try {
       const orders = await storage.getOrders();
-      res.json(orders);
+      // Enrich orders with customer data
+      const ordersWithCustomers = await Promise.all(
+        orders.map(async (order) => {
+          const customer = await storage.getCustomer(order.customerId);
+          return { ...order, customer };
+        })
+      );
+      res.json(ordersWithCustomers);
     } catch (error) {
       res.status(500).json({ message: "Failed to get orders" });
     }
