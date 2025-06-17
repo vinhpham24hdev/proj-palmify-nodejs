@@ -116,21 +116,28 @@ export default function Checkout() {
 
       // For authenticated users, create order through API
       if (customer) {
+        const orderNumber = `ORD-${Date.now()}`;
+        const shippingAddress = {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          address: formData.address,
+          apartment: formData.apartment,
+          city: formData.city,
+          state: formData.state,
+          zipCode: formData.zipCode,
+          phone: formData.phone,
+          email: formData.email
+        };
+
         return await apiRequest("POST", "/api/orders", {
           customerId: customer.id,
-          shippingAddress: {
-            firstName: formData.firstName,
-            lastName: formData.lastName,
-            address: formData.address,
-            apartment: formData.apartment,
-            city: formData.city,
-            state: formData.state,
-            zipCode: formData.zipCode,
-            phone: formData.phone,
-            email: formData.email
-          },
-          paymentMethod: formData.paymentMethod,
-          total: total
+          orderNumber: orderNumber,
+          status: "pending",
+          totalAmount: total,
+          shippingMethodId: 1, // Default shipping method
+          paymentMethodId: 1, // Default payment method
+          shippingAddress: shippingAddress,
+          billingAddress: shippingAddress // Use same address for billing
         });
       } else {
         // For guest users, simulate order creation
