@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, Package, User, Truck, CreditCard, MapPin, Calendar, DollarSign, ShoppingCart } from "lucide-react";
+import type { OrderItem as BaseOrderItem, Product } from "@shared/schema";
 
 interface OrderDetail {
   id: number;
@@ -40,20 +41,8 @@ interface PaymentMethod {
   name: string;
 }
 
-interface OrderItem {
-  id: number;
-  orderId: number;
-  productId: number;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-  product?: {
-    id: number;
-    name: string;
-    sku: string;
-    price: number;
-    image?: string;
-  };
+interface OrderItemWithProduct extends BaseOrderItem {
+  product?: Product;
 }
 
 const StatusBadge = ({ status }: { status: string }) => {
@@ -107,6 +96,9 @@ export default function OrderDetail() {
   const { data: orderItems = [] } = useQuery<OrderItem[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
+    onSuccess: (data) => {
+      console.log('Order items data:', data);
+    },
   });
 
   const updateStatusMutation = useMutation({
