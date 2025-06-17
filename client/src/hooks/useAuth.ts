@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext } from "react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface User {
   id: string;
@@ -32,28 +33,40 @@ export function useAuthState() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is logged in on app start
-    const savedUser = sessionStorage.getItem("adminUser");
-    if (savedUser) {
+    const checkAuthStatus = async () => {
       try {
-        const userData = JSON.parse(savedUser);
-        setUser(userData);
+        const sessionId = localStorage.getItem("sessionId");
+        if (sessionId) {
+          // Validate session with backend
+          const userData = await apiRequest("GET", "/api/auth/me");
+          setUser(userData);
+        }
       } catch (error) {
-        console.error("Error parsing saved user data:", error);
-        sessionStorage.removeItem("adminUser");
+        // Session is invalid, clear it
+        localStorage.removeItem("sessionId");
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
+    };
+
+    checkAuthStatus();
   }, []);
 
   const login = (userData: User) => {
     setUser(userData);
-    sessionStorage.setItem("adminUser", JSON.stringify(userData));
   };
 
-  const logout = () => {
-    setUser(null);
-    sessionStorage.removeItem("adminUser");
+  const logout = async () => {
+    try {
+      await apiRequest("POST", "/api/auth/logout");
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setUser(null);
+      localStorage.removeItem("sessionId");
+      window.location.href = "/";
+    }
   };
 
   return {
