@@ -49,7 +49,7 @@ function ProtectedAdminRoutes() {
   }
 
   if (!isAuthenticated) {
-    return <AdminLogin />;
+    return <Login />;
   }
 
   return (

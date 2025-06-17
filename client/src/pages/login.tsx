@@ -43,17 +43,15 @@ export default function LoginPage() {
       const sessionId = data.sessionId;
       if (sessionId) {
         localStorage.setItem('sessionId', sessionId);
-        // Set header for future requests
-        document.cookie = `sessionId=${sessionId}; path=/`;
       }
       
       toast({
         title: "Login successful",
-        description: `Welcome back, ${data.user?.name || data.user?.username}!`,
+        description: `Welcome back, ${data.user?.name || data.user?.username || 'Admin'}!`,
       });
       
-      // Redirect to dashboard
-      setLocation("/");
+      // Force refresh the page to trigger auth state update
+      window.location.href = "/";
     },
     onError: (error: any) => {
       toast({
