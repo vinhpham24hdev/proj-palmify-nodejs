@@ -397,7 +397,25 @@ export default function ShopCart() {
                     <span>${(calculateTotal() * 1.1).toFixed(2)}</span>
                   </div>
                   
-                  <Button className="w-full" size="lg">
+                  <Button 
+                    className="w-full" 
+                    size="lg"
+                    onClick={() => {
+                      if (!customer) {
+                        toast({
+                          title: "Sign In Required",
+                          description: "Please sign in or register to proceed with checkout.",
+                          variant: "default",
+                        });
+                        return;
+                      }
+                      // TODO: Navigate to checkout page
+                      toast({
+                        title: "Checkout",
+                        description: "Checkout functionality coming soon!",
+                      });
+                    }}
+                  >
                     Proceed to Checkout
                   </Button>
                   
