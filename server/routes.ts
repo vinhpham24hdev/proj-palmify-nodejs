@@ -15,10 +15,35 @@ import {
   insertCartItemSchema,
   insertTagSchema
 } from "@shared/schema";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+// Simple admin authentication middleware
+const adminAuth = (req: any, res: Response, next: any) => {
+  if (req.session?.isAuthenticated) {
+    return next();
+  }
+  return res.status(401).json({ message: "Unauthorized" });
+};
 import { ZodError } from "zod";
 
+// Simple in-memory session store
+const sessions = new Map<string, any>();
+
+// Session middleware
+const sessionMiddleware = (req: any, res: any, next: any) => {
+  const sessionId = req.headers.authorization || req.query.sessionId;
+  if (sessionId && sessions.has(sessionId)) {
+    req.session = sessions.get(sessionId);
+  } else {
+    const newSessionId = Date.now().toString();
+    req.session = { id: newSessionId };
+    sessions.set(newSessionId, req.session);
+  }
+  next();
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Add simple session middleware
+  app.use(sessionMiddleware);
+
   // Error handler for validation errors
   const handleZodError = (err: ZodError, res: Response) => {
     return res.status(400).json({ 
@@ -26,6 +51,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
       errors: err.errors 
     });
   };
+
+  // Admin authentication routes
+  app.post("/api/auth/login", async (req: any, res: Response) => {
+    try {
+      const { username, password } = req.body;
+      
+      // Simple admin credentials check
+      if (username === "admin" && password === "admin123") {
+        req.session.isAuthenticated = true;
+        req.session.user = {
+          id: "admin",
+          username: "admin",
+          name: "Administrator",
+          email: "admin@example.com",
+          role: "admin"
+        };
+        res.json({ 
+          success: true, 
+          user: req.session.user 
+        });
+      } else {
+        res.status(401).json({ message: "Invalid credentials" });
+      }
+    } catch (error) {
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", (req: any, res: Response) => {
+    req.session.destroy((err: any) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  app.get("/api/auth/user", (req: any, res: Response) => {
+    if (req.session?.isAuthenticated) {
+      res.json(req.session.user);
+    } else {
+      res.status(401).json({ message: "Not authenticated" });
+    }
+  });
 
   // Dashboard routes
   app.get("/api/dashboard/stats", async (req: Request, res: Response) => {
