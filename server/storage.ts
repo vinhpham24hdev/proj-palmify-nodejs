@@ -166,8 +166,9 @@ export class MemStorage implements IStorage {
   private initSampleData() {
     // Add admin user
     this.createUser({
+      id: "1",
       username: "admin",
-      password: "admin",
+      password: "admin123",
       name: "Admin User",
       email: "admin@example.com",
       role: "admin",
