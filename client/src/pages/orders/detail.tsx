@@ -93,11 +93,15 @@ export default function OrderDetail() {
     enabled: !!order?.paymentMethodId,
   });
 
-  const { data: orderItems = [] } = useQuery<OrderItem[]>({
+  const { data: orderItems = [] } = useQuery<OrderItemWithProduct[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
     onSuccess: (data) => {
       console.log('Order items data:', data);
+      if (data && data.length > 0) {
+        console.log('First item structure:', Object.keys(data[0]));
+        console.log('First item data:', data[0]);
+      }
     },
   });
 
@@ -285,7 +289,10 @@ export default function OrderDetail() {
                               {item.product?.name || `Product #${item.productId}`} × {item.quantity}
                             </span>
                             <span className="font-medium">
-                              ${((item.unitPrice || 0) * item.quantity).toFixed(2)}
+                              ${(() => {
+                                const total = item.totalPrice ?? ((item.unitPrice ?? 0) * (item.quantity ?? 0));
+                                return Number(total || 0).toFixed(2);
+                              })()}
                             </span>
                           </div>
                         ))}
