@@ -204,6 +204,13 @@ export default function ProductDetail() {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => window.location.href = "/shop/account"}
+                  >
+                    My Account
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       localStorage.removeItem("customer");
                       window.location.reload();

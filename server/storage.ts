@@ -293,72 +293,15 @@ export class MemStorage implements IStorage {
       isActive: true
     });
 
-    // Add sample orders
-    const order1 = this.createOrder({
-      customerId: 1,
-      orderNumber: "ORD-5521",
-      status: "completed",
-      totalAmount: 125.00,
-      shippingMethodId: 1,
-      paymentMethodId: 1,
-      shippingAddress: {
-        name: "Emma Smith",
-        address: "123 Main St",
-        city: "New York",
-        state: "NY",
-        country: "USA",
-        zipCode: "10001"
-      },
-      billingAddress: {
-        name: "Emma Smith",
-        address: "123 Main St",
-        city: "New York",
-        state: "NY",
-        country: "USA",
-        zipCode: "10001"
-      }
-    });
-
-    const order2 = this.createOrder({
-      customerId: 2,
-      orderNumber: "ORD-5520",
-      status: "processing",
-      totalAmount: 350.00,
-      shippingMethodId: 2,
-      paymentMethodId: 2,
-      shippingAddress: {
-        name: "James Dolan",
-        address: "456 Oak Ave",
-        city: "Los Angeles",
-        state: "CA",
-        country: "USA",
-        zipCode: "90001"
-      },
-      billingAddress: {
-        name: "James Dolan",
-        address: "456 Oak Ave",
-        city: "Los Angeles",
-        state: "CA",
-        country: "USA",
-        zipCode: "90001"
-      }
-    });
+    // Note: No demo orders - only real orders placed through checkout will appear
 
     // Add sample activities
     this.createActivity({
-      type: "order_created",
-      description: "New order #ORD-5521",
-      entityId: 1,
-      entityType: "order",
-      metadata: { orderId: 1 }
-    });
-
-    this.createActivity({
-      type: "customer_registered",
-      description: "New customer registered",
-      entityId: 2,
-      entityType: "customer",
-      metadata: { customerId: 2 }
+      type: "product_created",
+      description: "Initial product catalog setup completed",
+      entityId: null,
+      entityType: "system",
+      metadata: { productCount: this.products.size }
     });
   }
 
