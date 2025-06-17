@@ -278,6 +278,28 @@ export default function OrderDetail() {
                   <span>Order Time:</span>
                   <span>{new Date(order.createdAt).toLocaleTimeString()}</span>
                 </div>
+                
+                {/* Products Summary */}
+                {orderItems.length > 0 && (
+                  <>
+                    <Separator />
+                    <div>
+                      <h4 className="font-medium mb-2">Products Purchased:</h4>
+                      <div className="space-y-2">
+                        {orderItems.map((item) => (
+                          <div key={item.id} className="flex justify-between text-sm">
+                            <span className="text-gray-600 dark:text-gray-400">
+                              {item.product.name} × {item.quantity}
+                            </span>
+                            <span className="font-medium">
+                              ${(item.price * item.quantity).toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
