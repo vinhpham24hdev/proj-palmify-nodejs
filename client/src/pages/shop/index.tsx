@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ export default function Shop() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
+  const [cartCount, setCartCount] = useState(0);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -28,6 +29,26 @@ export default function Shop() {
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/shop/categories"],
   });
+
+  // Update cart count on component mount and when localStorage changes
+  useEffect(() => {
+    const updateCartCount = () => {
+      if (!customer) {
+        const guestCart = getGuestCart();
+        const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+        setCartCount(count);
+      }
+    };
+    
+    updateCartCount();
+    
+    // Listen for localStorage changes
+    window.addEventListener('storage', updateCartCount);
+    
+    return () => {
+      window.removeEventListener('storage', updateCartCount);
+    };
+  }, [customer]);
 
   // Guest cart functionality
   const getGuestCart = () => {
@@ -69,6 +90,11 @@ export default function Shop() {
       });
       if (customer) {
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      } else {
+        // Update cart count for guest users
+        const guestCart = getGuestCart();
+        const count = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+        setCartCount(count);
       }
     },
     onError: (error: Error) => {
@@ -144,9 +170,15 @@ export default function Shop() {
                 variant="outline"
                 size="sm"
                 onClick={() => window.location.href = "/shop/cart"}
+                className="relative"
               >
                 <ShoppingCart className="h-4 w-4 mr-2" />
                 Cart
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
               </Button>
               
               {customer ? (

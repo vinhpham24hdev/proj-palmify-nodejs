@@ -35,6 +35,18 @@ export default function ProductDetail() {
     localStorage.setItem("guestCart", JSON.stringify(cart));
   };
 
+  // Get cart count for badge
+  const getCartCount = () => {
+    if (customer) {
+      // For authenticated users, we'd need to fetch from API
+      return 0;
+    } else {
+      // For guest users, count items in localStorage
+      const guestCart = getGuestCart();
+      return guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+    }
+  };
+
   const addToCartMutation = useMutation({
     mutationFn: async () => {
       if (customer) {
@@ -159,9 +171,15 @@ export default function ProductDetail() {
                 variant="outline"
                 size="sm"
                 onClick={() => window.location.href = "/shop/cart"}
+                className="relative"
               >
                 <ShoppingCart className="h-4 w-4 mr-2" />
                 Cart
+                {getCartCount() > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    {getCartCount()}
+                  </span>
+                )}
               </Button>
               
               {customer ? (
