@@ -12,7 +12,8 @@ import {
   insertOrderSchema,
   insertOrderItemSchema,
   insertActivitySchema,
-  insertCartItemSchema
+  insertCartItemSchema,
+  insertTagSchema
 } from "@shared/schema";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { ZodError } from "zod";
@@ -868,6 +869,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error clearing cart:", error);
       res.status(500).json({ message: "Failed to clear cart" });
+    }
+  });
+
+  // Tag routes
+  app.get("/api/tags", async (req: Request, res: Response) => {
+    try {
+      const tags = await storage.getTags();
+      res.json(tags);
+    } catch (error) {
+      console.error("Error fetching tags:", error);
+      res.status(500).json({ message: "Failed to fetch tags" });
+    }
+  });
+
+  app.post("/api/tags", async (req: Request, res: Response) => {
+    try {
+      const tagData = insertTagSchema.parse(req.body);
+      const tag = await storage.createTag(tagData);
+      res.status(201).json(tag);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error creating tag:", error);
+      res.status(500).json({ message: "Failed to create tag" });
+    }
+  });
+
+  app.get("/api/tags/search", async (req: Request, res: Response) => {
+    try {
+      const query = req.query.q as string;
+      if (!query) {
+        return res.json([]);
+      }
+      
+      const allTags = await storage.getTags();
+      const filteredTags = allTags.filter(tag => 
+        tag.name.toLowerCase().includes(query.toLowerCase())
+      );
+      
+      res.json(filteredTags);
+    } catch (error) {
+      console.error("Error searching tags:", error);
+      res.status(500).json({ message: "Failed to search tags" });
+    }
+  });
+
+  // Customer Tag routes
+  app.get("/api/customers/:id/tags", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const tags = await storage.getCustomerTags(customerId);
+      res.json(tags);
+    } catch (error) {
+      console.error("Error fetching customer tags:", error);
+      res.status(500).json({ message: "Failed to fetch customer tags" });
+    }
+  });
+
+  app.post("/api/customers/:id/tags", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const { tagId } = req.body;
+      
+      if (!tagId) {
+        return res.status(400).json({ message: "Tag ID is required" });
+      }
+      
+      const customerTag = await storage.addTagToCustomer(customerId, tagId);
+      res.status(201).json(customerTag);
+    } catch (error) {
+      console.error("Error adding tag to customer:", error);
+      res.status(500).json({ message: "Failed to add tag to customer" });
+    }
+  });
+
+  app.delete("/api/customers/:id/tags/:tagId", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const tagId = parseInt(req.params.tagId);
+      
+      const success = await storage.removeTagFromCustomer(customerId, tagId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Customer tag association not found" });
+      }
+      
+      res.json({ message: "Tag removed from customer" });
+    } catch (error) {
+      console.error("Error removing tag from customer:", error);
+      res.status(500).json({ message: "Failed to remove tag from customer" });
     }
   });
 

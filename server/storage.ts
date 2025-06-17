@@ -9,7 +9,9 @@ import {
   orders, Order, InsertOrder,
   orderItems, OrderItem, InsertOrderItem,
   activities, Activity, InsertActivity,
-  cartItems, CartItem, InsertCartItem
+  cartItems, CartItem, InsertCartItem,
+  tags, Tag, InsertTag,
+  customerTags, CustomerTag, InsertCustomerTag
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -94,6 +96,19 @@ export interface IStorage {
   getActivities(limit?: number): Promise<Activity[]>;
   createActivity(activity: InsertActivity): Promise<Activity>;
 
+  // Tags
+  getTags(): Promise<Tag[]>;
+  getTag(id: number): Promise<Tag | undefined>;
+  getTagByName(name: string): Promise<Tag | undefined>;
+  createTag(tag: InsertTag): Promise<Tag>;
+  updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined>;
+  deleteTag(id: number): Promise<boolean>;
+
+  // Customer Tags
+  getCustomerTags(customerId: number): Promise<Tag[]>;
+  addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag>;
+  removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean>;
+
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
   getRecentOrders(limit?: number): Promise<OrderWithCustomer[]>;
@@ -128,6 +143,8 @@ export class MemStorage implements IStorage {
   private orders: Map<number, Order> = new Map();
   private orderItems: Map<number, OrderItem> = new Map();
   private activities: Map<number, Activity> = new Map();
+  private tags: Map<number, Tag> = new Map();
+  private customerTags: Map<number, CustomerTag> = new Map();
 
   private userCurrentId = 1;
   private customerCurrentId = 1;
@@ -138,6 +155,8 @@ export class MemStorage implements IStorage {
   private orderCurrentId = 1;
   private orderItemCurrentId = 1;
   private activityCurrentId = 1;
+  private tagCurrentId = 1;
+  private customerTagCurrentId = 1;
 
   constructor() {
     // Initialize with some sample data for development
@@ -1100,6 +1119,99 @@ export class DatabaseStorage implements IStorage {
 
   async getLowStockProducts(limit = 5): Promise<Product[]> {
     return await db.select().from(products).where(eq(products.stockQuantity, 0)).limit(limit);
+  }
+
+  // Tags
+  async getTags(): Promise<Tag[]> {
+    return Array.from(this.tags.values());
+  }
+
+  async getTag(id: number): Promise<Tag | undefined> {
+    return this.tags.get(id);
+  }
+
+  async getTagByName(name: string): Promise<Tag | undefined> {
+    return Array.from(this.tags.values()).find(tag => tag.name.toLowerCase() === name.toLowerCase());
+  }
+
+  async createTag(tagData: InsertTag): Promise<Tag> {
+    const id = this.tagCurrentId++;
+    const now = new Date();
+    const tag: Tag = { 
+      ...tagData, 
+      id, 
+      createdAt: now,
+      color: tagData.color || "#3B82F6"
+    };
+    this.tags.set(id, tag);
+    return tag;
+  }
+
+  async updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined> {
+    const tag = this.tags.get(id);
+    if (!tag) return undefined;
+
+    const updatedTag = { ...tag, ...tagData };
+    this.tags.set(id, updatedTag);
+    return updatedTag;
+  }
+
+  async deleteTag(id: number): Promise<boolean> {
+    // Also remove all customer-tag associations
+    const customerTagsToRemove = Array.from(this.customerTags.values())
+      .filter(ct => ct.tagId === id);
+    
+    customerTagsToRemove.forEach(ct => this.customerTags.delete(ct.id!));
+    
+    return this.tags.delete(id);
+  }
+
+  // Customer Tags
+  async getCustomerTags(customerId: number): Promise<Tag[]> {
+    const customerTagAssociations = Array.from(this.customerTags.values())
+      .filter(ct => ct.customerId === customerId);
+    
+    const tags: Tag[] = [];
+    for (const association of customerTagAssociations) {
+      const tag = this.tags.get(association.tagId!);
+      if (tag) {
+        tags.push(tag);
+      }
+    }
+    return tags;
+  }
+
+  async addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag> {
+    // Check if association already exists
+    const existing = Array.from(this.customerTags.values())
+      .find(ct => ct.customerId === customerId && ct.tagId === tagId);
+    
+    if (existing) {
+      return existing;
+    }
+
+    const id = this.customerTagCurrentId++;
+    const now = new Date();
+    const customerTag: CustomerTag = {
+      id,
+      customerId,
+      tagId,
+      createdAt: now
+    };
+    
+    this.customerTags.set(id, customerTag);
+    return customerTag;
+  }
+
+  async removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean> {
+    const association = Array.from(this.customerTags.values())
+      .find(ct => ct.customerId === customerId && ct.tagId === tagId);
+    
+    if (association && association.id) {
+      return this.customerTags.delete(association.id);
+    }
+    
+    return false;
   }
 }
 
