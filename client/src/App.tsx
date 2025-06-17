@@ -14,6 +14,7 @@ import AddProduct from "@/pages/products";
 import Categories from "./pages/products/categories";
 import Collections from "./pages/products/collections";
 import CollectionForm from "./pages/products/collection-form";
+import Inventory from "./pages/products/inventory";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
@@ -57,6 +58,7 @@ function Router() {
               <Route path="/products/collections/add" component={CollectionForm} />
               <Route path="/products/collections/edit/:id" component={CollectionForm} />
               <Route path="/products/categories" component={Categories} />
+              <Route path="/products/inventory" component={Inventory} />
               <Route path="/shipping" component={ShippingMethods} />
               <Route path="/payment" component={PaymentMethods} />
               <Route path="/orders" component={Orders} />
