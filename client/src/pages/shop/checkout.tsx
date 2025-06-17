@@ -129,7 +129,8 @@ export default function Checkout() {
           email: formData.email
         };
 
-        return await apiRequest("POST", "/api/orders", {
+        // Create the order first
+        const order = await apiRequest("POST", "/api/orders", {
           customerId: customer.id,
           orderNumber: orderNumber,
           status: "pending",
@@ -139,6 +140,22 @@ export default function Checkout() {
           shippingAddress: shippingAddress,
           billingAddress: shippingAddress // Use same address for billing
         });
+
+        // Create order items for each cart item
+        for (const cartItem of cartItemsWithProducts) {
+          if (cartItem.product) {
+            await apiRequest("POST", `/api/orders/${order.id}/items`, {
+              productId: cartItem.product.id,
+              quantity: cartItem.quantity,
+              price: cartItem.product.price
+            });
+          }
+        }
+
+        // Clear the cart after successful order creation
+        await apiRequest("DELETE", `/api/shop/cart/clear/${customer.id}`);
+
+        return order;
       } else {
         // For guest users, simulate order creation
         const orderNumber = `ORD-${Date.now()}`;
