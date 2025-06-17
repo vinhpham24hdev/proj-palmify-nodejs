@@ -264,7 +264,7 @@ export default function OrderDetail() {
                 </div>
                 <div className="flex justify-between">
                   <span>Total Amount:</span>
-                  <span className="font-bold text-lg">${order.totalAmount.toFixed(2)}</span>
+                  <span className="font-bold text-lg">${Number(order.totalAmount || 0).toFixed(2)}</span>
                 </div>
                 <Separator />
                 <div className="flex justify-between">
@@ -290,8 +290,18 @@ export default function OrderDetail() {
                             </span>
                             <span className="font-medium">
                               ${(() => {
-                                const total = item.totalPrice ?? ((item.unitPrice ?? 0) * (item.quantity ?? 0));
-                                return Number(total || 0).toFixed(2);
+                                try {
+                                  // Ensure we have valid numbers
+                                  const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+                                  const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
+                                  const totalPrice = typeof item.totalPrice === 'number' ? item.totalPrice : null;
+                                  
+                                  const calculatedTotal = totalPrice ?? (unitPrice * quantity);
+                                  return calculatedTotal.toFixed(2);
+                                } catch (e) {
+                                  console.error('Price calculation error:', e, item);
+                                  return '0.00';
+                                }
                               })()}
                             </span>
                           </div>
@@ -329,9 +339,9 @@ export default function OrderDetail() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="font-medium">${item.price.toFixed(2)} × {item.quantity}</p>
+                        <p className="font-medium">${Number(item.unitPrice || 0).toFixed(2)} × {item.quantity}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Total: ${(item.price * item.quantity).toFixed(2)}
+                          Total: ${Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)).toFixed(2)}
                         </p>
                       </div>
                     </div>
