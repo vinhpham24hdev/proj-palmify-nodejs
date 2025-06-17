@@ -122,13 +122,17 @@ export default function CustomerDetail() {
     const orderCount = customerOrders.length;
     const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
     
-    // Get actual first and last order dates
-    const orderDates = customerOrders
-      .map((order: any) => new Date(order.createdAt))
-      .sort((a: Date, b: Date) => a.getTime() - b.getTime());
+    // Sort orders by creation date to get the most recent
+    const sortedOrders = customerOrders.sort((a: any, b: any) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
     
-    const firstOrderDate = orderDates.length > 0 ? orderDates[0] : null;
-    const lastOrderDate = orderDates.length > 0 ? orderDates[orderDates.length - 1] : null;
+    const latestOrder = sortedOrders.length > 0 ? sortedOrders[0] : null;
+    const earliestOrder = sortedOrders.length > 0 ? sortedOrders[sortedOrders.length - 1] : null;
+    
+    const firstOrderDate = earliestOrder ? new Date(earliestOrder.createdAt) : null;
+    const lastOrderDate = latestOrder ? new Date(latestOrder.createdAt) : null;
+    const lastOrderNumber = latestOrder?.orderNumber || null;
     
     // Calculate minutes since customer creation
     const customerCreatedAt = customer?.createdAt ? new Date(customer.createdAt) : new Date();
@@ -140,6 +144,7 @@ export default function CustomerDetail() {
       totalSpent,
       lastOrderDate,
       firstOrderDate,
+      lastOrderNumber,
       customerSinceDate: customerCreatedAt,
       minutesSince,
       isSubscribed: false, // Would need marketing consent data
@@ -253,7 +258,7 @@ export default function CustomerDetail() {
                     <p className="text-lg font-medium">Last order placed</p>
                     {orderData.orderCount > 0 ? (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Order #{10000 + (customer?.id || 0)} • {orderData.lastOrderDate?.toLocaleDateString() || 'No date'}
+                        {orderData.lastOrderNumber ? `Order #${orderData.lastOrderNumber}` : 'Order placed'} • {orderData.lastOrderDate?.toLocaleDateString() || 'No date'}
                       </p>
                     ) : (
                       <p className="text-sm text-gray-500 dark:text-gray-400">
