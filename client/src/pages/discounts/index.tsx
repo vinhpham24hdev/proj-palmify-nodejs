@@ -204,7 +204,10 @@ export default function DiscountsPage() {
                 <span className="text-blue-600 dark:text-blue-400">compare at prices</span>.
               </p>
             </div>
-            <Button className="mt-4" onClick={() => setShowTypeModal(true)}>
+            <Button className="mt-4" onClick={() => {
+              console.log("Button clicked, setting modal to true");
+              setShowTypeModal(true);
+            }}>
               Create discount
             </Button>
           </div>
@@ -386,6 +389,13 @@ export default function DiscountsPage() {
         open={showTypeModal} 
         onOpenChange={setShowTypeModal} 
       />
+      
+      {/* Debug info */}
+      {showTypeModal && (
+        <div className="fixed top-4 right-4 bg-red-500 text-white p-2 rounded z-50">
+          Modal should be open: {String(showTypeModal)}
+        </div>
+      )}
     </div>
   );
 }
