@@ -444,51 +444,57 @@ export default function AddDiscountPage() {
                         </Button>
                       </div>
                       
-                      <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
-                        {filteredProducts.length > 0 ? (
-                          filteredProducts.map((product: any) => (
-                            <div key={product.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded">
-                              <Checkbox
-                                id={`product-${product.id}`}
-                                checked={form.watch("selectedProducts").includes(product.id)}
-                                onCheckedChange={(checked) => {
-                                  const current = form.watch("selectedProducts");
-                                  if (checked) {
-                                    form.setValue("selectedProducts", [...current, product.id]);
-                                  } else {
-                                    form.setValue("selectedProducts", current.filter(id => id !== product.id));
-                                  }
-                                }}
-                                className="mt-1"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
-                                  {product.name}
-                                </label>
-                                {product.sku && (
-                                  <p className="text-xs text-gray-500 mt-1">SKU: {product.sku}</p>
-                                )}
-                                {product.description && (
-                                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
-                                    {product.description}
+                      {form.watch("selectedProducts").length > 0 && (
+                        <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+                          <p className="text-sm text-blue-700 dark:text-blue-300">
+                            {form.watch("selectedProducts").length} product(s) selected
+                          </p>
+                        </div>
+                      )}
+
+                      {productSearchTerm && (
+                        <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
+                          {filteredProducts.length > 0 ? (
+                            filteredProducts.map((product: any) => (
+                              <div key={product.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded">
+                                <Checkbox
+                                  id={`product-${product.id}`}
+                                  checked={form.watch("selectedProducts").includes(product.id)}
+                                  onCheckedChange={(checked) => {
+                                    const current = form.watch("selectedProducts");
+                                    if (checked) {
+                                      form.setValue("selectedProducts", [...current, product.id]);
+                                    } else {
+                                      form.setValue("selectedProducts", current.filter(id => id !== product.id));
+                                    }
+                                  }}
+                                  className="mt-1"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
+                                    {product.name}
+                                  </label>
+                                  {product.sku && (
+                                    <p className="text-xs text-gray-500 mt-1">SKU: {product.sku}</p>
+                                  )}
+                                  {product.description && (
+                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                                      {product.description}
+                                    </p>
+                                  )}
+                                  <p className="text-sm font-medium text-green-600 mt-1">
+                                    ${Number(product.price || 0).toFixed(2)}
                                   </p>
-                                )}
-                                <p className="text-sm font-medium text-green-600 mt-1">
-                                  ${Number(product.price || 0).toFixed(2)}
-                                </p>
+                                </div>
                               </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-8 text-gray-500">
+                              <p>No products found matching "{productSearchTerm}"</p>
                             </div>
-                          ))
-                        ) : productSearchTerm ? (
-                          <div className="text-center py-8 text-gray-500">
-                            <p>No products found matching "{productSearchTerm}"</p>
-                          </div>
-                        ) : (
-                          <div className="text-center py-8 text-gray-500">
-                            <p>No products available</p>
-                          </div>
-                        )}
-                      </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
