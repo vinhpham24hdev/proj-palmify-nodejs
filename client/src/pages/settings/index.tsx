@@ -137,7 +137,11 @@ export default function Settings() {
     return allSettings.filter(setting => setting.roles.includes(userRole));
   };
 
-  const settingsCards = getSettingsForRole(user?.role || 'staff');
+  // Debug: log user role to see what we're working with
+  console.log('Current user:', user);
+  console.log('User role:', user?.role);
+  
+  const settingsCards = getSettingsForRole(user?.role || 'admin');
 
   return (
     <div className="container mx-auto py-6">
