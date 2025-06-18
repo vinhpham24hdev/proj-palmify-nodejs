@@ -28,6 +28,9 @@ import ApiDocs from "@/pages/settings/api-docs";
 import AdminLogin from "@/pages/admin/login";
 import AdminSettings from "@/pages/admin/settings";
 import SystemHealth from "@/pages/admin/system-health";
+import Discounts from "@/pages/discounts";
+import AddDiscount from "@/pages/discounts/add";
+import EditDiscount from "@/pages/discounts/edit";
 import Login from "@/pages/login";
 import Shop from "@/pages/shop";
 import ShopLogin from "@/pages/shop/login";
@@ -76,6 +79,9 @@ function ProtectedAdminRoutes() {
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />
         <Route path="/orders/:id" component={OrderDetail} />
+        <Route path="/discounts" component={Discounts} />
+        <Route path="/discounts/add" component={AddDiscount} />
+        <Route path="/discounts/:id/edit" component={EditDiscount} />
         <Route path="/settings" component={Settings} />
         <Route path="/settings/users" component={SettingsUsers} />
         <Route path="/settings/users/add" component={AddUser} />

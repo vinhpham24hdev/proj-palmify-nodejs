@@ -11,7 +11,9 @@ import {
   activities, Activity, InsertActivity,
   cartItems, CartItem, InsertCartItem,
   tags, Tag, InsertTag,
-  customerTags, CustomerTag, InsertCustomerTag
+  customerTags, CustomerTag, InsertCustomerTag,
+  discounts, Discount, InsertDiscount,
+  discountUsage, DiscountUsage, InsertDiscountUsage
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -142,6 +144,13 @@ export interface OrderWithCustomer extends Order {
 export interface TopProduct extends Product {
   totalSold: number;
   totalRevenue: number;
+}
+
+export interface DiscountValidationResult {
+  isValid: boolean;
+  error?: string;
+  discountAmount?: number;
+  appliedDiscount?: any;
 }
 
 export class MemStorage implements IStorage {
@@ -1242,14 +1251,121 @@ export class DatabaseStorage implements IStorage {
   }
 
   async removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean> {
-    const association = Array.from(this.customerTags.values())
-      .find(ct => ct.customerId === customerId && ct.tagId === tagId);
-    
-    if (association && association.id) {
-      return this.customerTags.delete(association.id);
+    const result = await db
+      .delete(customerTags)
+      .where(and(
+        eq(customerTags.customerId, customerId),
+        eq(customerTags.tagId, tagId)
+      ));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Discounts
+  async getDiscounts(): Promise<Discount[]> {
+    return await db.select().from(discounts);
+  }
+
+  async getDiscount(id: number): Promise<Discount | undefined> {
+    const [discount] = await db.select().from(discounts).where(eq(discounts.id, id));
+    return discount || undefined;
+  }
+
+  async createDiscount(discountData: InsertDiscount): Promise<Discount> {
+    const [discount] = await db.insert(discounts).values(discountData).returning();
+    return discount;
+  }
+
+  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
+    const [discount] = await db
+      .update(discounts)
+      .set(discountData)
+      .where(eq(discounts.id, id))
+      .returning();
+    return discount || undefined;
+  }
+
+  async deleteDiscount(id: number): Promise<boolean> {
+    const result = await db.delete(discounts).where(eq(discounts.id, id));
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async validateDiscountCode(code: string, customerId?: number, cartItems?: any[], subtotal?: number): Promise<DiscountValidationResult> {
+    const [discount] = await db
+      .select()
+      .from(discounts)
+      .where(and(
+        eq(discounts.code, code),
+        eq(discounts.isActive, true)
+      ));
+
+    if (!discount) {
+      return { isValid: false, error: "Invalid discount code" };
     }
+
+    const now = new Date();
     
-    return false;
+    // Check if discount has started
+    if (discount.startsAt && new Date(discount.startsAt) > now) {
+      return { isValid: false, error: "Discount is not yet active" };
+    }
+
+    // Check if discount has expired
+    if (discount.endsAt && new Date(discount.endsAt) < now) {
+      return { isValid: false, error: "Discount has expired" };
+    }
+
+    // Check usage limit
+    if (discount.usageLimit && discount.usedCount >= discount.usageLimit) {
+      return { isValid: false, error: "Discount usage limit exceeded" };
+    }
+
+    // Check minimum order amount
+    if (discount.minimumOrderAmount && subtotal && subtotal < discount.minimumOrderAmount) {
+      return { 
+        isValid: false, 
+        error: `Minimum order amount of $${discount.minimumOrderAmount} required` 
+      };
+    }
+
+    // Check per-customer usage limit
+    if (discount.usageLimitPerCustomer && customerId) {
+      const usageCount = await db
+        .select()
+        .from(discountUsage)
+        .where(and(
+          eq(discountUsage.discountId, discount.id),
+          eq(discountUsage.customerId, customerId)
+        ));
+      
+      if (usageCount.length >= discount.usageLimitPerCustomer) {
+        return { isValid: false, error: "You have already used this discount code" };
+      }
+    }
+
+    // Calculate discount amount
+    let discountAmount = 0;
+    
+    if (discount.type === "free_shipping") {
+      discountAmount = 0; // Handled separately in shipping calculations
+    } else if (discount.type === "amount_off_order" && discount.value && subtotal) {
+      if (discount.isPercentage) {
+        discountAmount = (subtotal * discount.value) / 100;
+      } else {
+        discountAmount = discount.value;
+      }
+    } else if (discount.type === "amount_off_products" && discount.value && subtotal) {
+      if (discount.isPercentage) {
+        discountAmount = (subtotal * discount.value) / 100;
+      } else {
+        discountAmount = discount.value;
+      }
+    }
+
+    return {
+      isValid: true,
+      discountAmount,
+      appliedDiscount: discount
+    };
   }
 }
 
