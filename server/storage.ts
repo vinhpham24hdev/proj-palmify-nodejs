@@ -112,6 +112,14 @@ export interface IStorage {
   addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag>;
   removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean>;
 
+  // Discounts
+  getDiscounts(): Promise<Discount[]>;
+  getDiscount(id: number): Promise<Discount | undefined>;
+  createDiscount(discount: InsertDiscount): Promise<Discount>;
+  updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined>;
+  deleteDiscount(id: number): Promise<boolean>;
+  validateDiscountCode(code: string, customerId?: number, cartItems?: any[], subtotal?: number): Promise<DiscountValidationResult>;
+
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
   getRecentOrders(limit?: number): Promise<OrderWithCustomer[]>;
