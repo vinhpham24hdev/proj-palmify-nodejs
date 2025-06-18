@@ -204,9 +204,9 @@ export default function DiscountsPage() {
                 <span className="text-blue-600 dark:text-blue-400">compare at prices</span>.
               </p>
             </div>
-            <Link href="/discounts/add">
-              <Button className="mt-4">Create discount</Button>
-            </Link>
+            <Button className="mt-4" onClick={() => setShowTypeModal(true)}>
+              Create discount
+            </Button>
           </div>
           <div className="mt-8 text-center">
             <p className="text-sm text-gray-500 dark:text-gray-400">
