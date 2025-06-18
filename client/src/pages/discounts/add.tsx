@@ -27,7 +27,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
 import type { InsertDiscount, Collection } from "@shared/schema";
-import { ArrowLeft, Search, Edit } from "lucide-react";
+import { ArrowLeft, Search, Edit, X } from "lucide-react";
 import { z } from "zod";
 
 // Extended form schema for the UI
