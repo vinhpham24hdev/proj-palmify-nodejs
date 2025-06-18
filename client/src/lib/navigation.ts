@@ -65,6 +65,11 @@ export const navigationConfig: NavSection[] = [
         title: "Orders",
         href: "/orders",
         icon: "file-list-3-line"
+      },
+      {
+        title: "Discounts",
+        href: "/discounts",
+        icon: "coupon-line"
       }
     ]
   },
