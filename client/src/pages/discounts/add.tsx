@@ -477,11 +477,6 @@ export default function AddDiscountPage() {
                                   {product.sku && (
                                     <p className="text-xs text-gray-500 mt-1">SKU: {product.sku}</p>
                                   )}
-                                  {product.description && (
-                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
-                                      {product.description}
-                                    </p>
-                                  )}
                                   <p className="text-sm font-medium text-green-600 mt-1">
                                     ${Number(product.price || 0).toFixed(2)}
                                   </p>
