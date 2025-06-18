@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRoute } from "wouter";
-import { ArrowLeft, Tag, Percent, Gift, Truck } from "lucide-react";
+import { ArrowLeft, Tag, Percent, Gift, Truck, Search } from "lucide-react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -346,7 +347,7 @@ export default function EditDiscount() {
               <CardHeader>
                 <CardTitle>Discount Value</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 {selectedType === "buy_x_get_y" ? (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormField
@@ -411,64 +412,105 @@ export default function EditDiscount() {
                     />
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="isPercentage"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">Percentage Discount</FormLabel>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">
-                              Toggle to set discount as percentage instead of fixed amount
-                            </div>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="isPercentage"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Discount Type</FormLabel>
+                            <Select value={field.value ? "percentage" : "fixed"} onValueChange={(value) => field.onChange(value === "percentage")}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select discount type" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="percentage">Percentage</SelectItem>
+                                <SelectItem value="fixed">Fixed amount</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="value"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>
-                            Discount {isPercentage ? "Percentage" : "Amount"}
-                          </FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                              {!isPercentage && (
-                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
-                                  $
-                                </span>
-                              )}
-                              <Input
-                                type="number"
-                                min="0"
-                                max={isPercentage ? "100" : undefined}
-                                step={isPercentage ? "1" : "0.01"}
-                                placeholder={isPercentage ? "10" : "5.00"}
-                                className={!isPercentage ? "pl-8" : ""}
-                                {...field}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
-                              />
-                              {isPercentage && (
-                                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
-                                  %
-                                </span>
-                              )}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                      <FormField
+                        control={form.control}
+                        name="value"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Value</FormLabel>
+                            <FormControl>
+                              <div className="relative">
+                                {!isPercentage && (
+                                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                                    $
+                                  </span>
+                                )}
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  max={isPercentage ? "100" : undefined}
+                                  step={isPercentage ? "1" : "0.01"}
+                                  placeholder={isPercentage ? "10" : "5.00"}
+                                  className={!isPercentage ? "pl-8 pr-8" : "pr-8"}
+                                  {...field}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
+                                />
+                                {isPercentage && (
+                                  <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                                    %
+                                  </span>
+                                )}
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="space-y-4">
+                      <FormLabel className="text-base font-medium">Applies to</FormLabel>
+                      
+                      <FormField
+                        control={form.control}
+                        name="appliesToProducts"
+                        render={({ field }) => (
+                          <FormItem>
+                            <Select defaultValue="specific_collections">
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select what this discount applies to" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="all_products">All products</SelectItem>
+                                <SelectItem value="specific_products">Specific products</SelectItem>
+                                <SelectItem value="specific_collections">Specific collections</SelectItem>
+                                <SelectItem value="specific_categories">Specific categories</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="relative">
+                          <Input
+                            placeholder="Search collections"
+                            className="pl-10"
+                          />
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        </div>
+                        <Button variant="outline" type="button">
+                          Browse
+                        </Button>
+                      </div>
+                    </div>
                   </div>
                 )}
               </CardContent>
