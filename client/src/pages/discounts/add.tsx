@@ -687,23 +687,34 @@ export default function AddDiscountPage() {
                   </div>
 
                   {watchMinimumRequirement === "minimum_purchase_amount" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumPurchaseAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="number"
-                              placeholder="0.00"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="space-y-3">
+                      <FormField
+                        control={form.control}
+                        name="minimumPurchaseAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <div className="relative">
+                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                  HK$
+                                </span>
+                                <Input
+                                  {...field}
+                                  type="number"
+                                  placeholder="0.00"
+                                  className="pl-12"
+                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <p className="text-sm text-gray-500">
+                        Applies only to selected products.
+                      </p>
+                    </div>
                   )}
 
                   {watchMinimumRequirement === "minimum_quantity" && (
