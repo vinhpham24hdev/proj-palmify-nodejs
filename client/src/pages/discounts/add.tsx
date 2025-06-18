@@ -798,25 +798,7 @@ export default function AddDiscountPage() {
                     />
                   </div>
 
-                  {watchMaxUsesPerCustomer && (
-                    <FormField
-                      control={form.control}
-                      name="customerUsageLimit"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="number"
-                              placeholder="1"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
+
                 </CardContent>
               </Card>
 
