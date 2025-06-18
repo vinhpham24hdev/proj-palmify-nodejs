@@ -1375,6 +1375,8 @@ export default function AddDiscountPage() {
             </CardContent>
           </Card>
         </div>
+      ) : (
+        <div>Other discount forms</div>
       )}
     </div>
   );
