@@ -226,11 +226,328 @@ export default function AddDiscountPage() {
         </h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column - Main Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      {discountType === "buy_x_get_y" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Buy X Get Y Form */}
+          <div className="lg:col-span-2 space-y-6">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* Method Section */}
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="space-y-4">
+                      <div>
+                        <label className="text-sm font-medium mb-3 block">Method</label>
+                        <div className="flex gap-2">
+                          <Button 
+                            type="button"
+                            variant={watchMethod === "discount_code" ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => form.setValue("method", "discount_code")}
+                          >
+                            Discount code
+                          </Button>
+                          <Button 
+                            type="button"
+                            variant={watchMethod === "automatic_discount" ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => form.setValue("method", "automatic_discount")}
+                          >
+                            Automatic discount
+                          </Button>
+                        </div>
+                      </div>
+
+                      {watchMethod === "discount_code" && (
+                        <div className="space-y-4">
+                          <FormField
+                            control={form.control}
+                            name="code"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-sm font-medium">
+                                  Discount Code
+                                  <button
+                                    type="button"
+                                    onClick={generateRandomCode}
+                                    className="ml-2 text-blue-600 hover:text-blue-800 text-sm underline"
+                                  >
+                                    Generate random code
+                                  </button>
+                                </FormLabel>
+                                <FormControl>
+                                  <Input {...field} placeholder="Enter discount code" />
+                                </FormControl>
+                                <p className="text-sm text-gray-500">
+                                  Customers must enter this code at checkout.
+                                </p>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Customer buys Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Customer buys</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-4">
+                      <div>
+                        <div className="flex items-center space-x-4">
+                          <div className="flex items-center space-x-2">
+                            <input 
+                              type="radio" 
+                              id="min_quantity" 
+                              name="customer_buys" 
+                              defaultChecked
+                              className="w-4 h-4"
+                            />
+                            <label htmlFor="min_quantity" className="text-sm font-medium">
+                              Minimum quantity of items
+                            </label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <input 
+                              type="radio" 
+                              id="min_purchase" 
+                              name="customer_buys"
+                              className="w-4 h-4"
+                            />
+                            <label htmlFor="min_purchase" className="text-sm font-medium">
+                              Minimum purchase amount
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Quantity</label>
+                          <Input type="number" defaultValue="1" className="w-full" />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Any items from</label>
+                          <Select defaultValue="specific_products">
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="specific_products">Specific products</SelectItem>
+                              <SelectItem value="specific_collections">Specific collections</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <div className="flex-1 relative">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input 
+                            placeholder="Search products" 
+                            className="pl-10"
+                          />
+                        </div>
+                        <Button type="button" variant="outline">Browse</Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Customer gets Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Customer gets</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-sm text-gray-600">
+                      Customers must add the quantity of items specified below to their cart.
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">Quantity</label>
+                        <Input type="number" defaultValue="1" className="w-full" />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">Any items from</label>
+                        <Select defaultValue="specific_products">
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="specific_products">Specific products</SelectItem>
+                            <SelectItem value="specific_collections">Specific collections</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <div className="flex-1 relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input 
+                          placeholder="Search products" 
+                          className="pl-10"
+                        />
+                      </div>
+                      <Button type="button" variant="outline">Browse</Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* At a discounted value Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">At a discounted value</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-4">
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            type="radio" 
+                            id="percentage" 
+                            name="discount_value" 
+                            defaultChecked
+                            className="w-4 h-4"
+                          />
+                          <label htmlFor="percentage" className="text-sm font-medium">
+                            Percentage
+                          </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            type="radio" 
+                            id="amount_off" 
+                            name="discount_value"
+                            className="w-4 h-4"
+                          />
+                          <label htmlFor="amount_off" className="text-sm font-medium">
+                            Amount off each
+                          </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input 
+                            type="radio" 
+                            id="free" 
+                            name="discount_value"
+                            className="w-4 h-4"
+                          />
+                          <label htmlFor="free" className="text-sm font-medium">
+                            Free
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="w-32">
+                        <div className="relative">
+                          <Input 
+                            type="number" 
+                            placeholder="0"
+                            className="pr-8"
+                          />
+                          <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                            %
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <Checkbox id="max_uses" />
+                        <label htmlFor="max_uses" className="text-sm font-medium">
+                          Set a maximum number of uses per order
+                        </label>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="flex justify-end gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setLocation("/discounts")}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={createDiscountMutation.isPending}
+                  >
+                    {createDiscountMutation.isPending ? "Creating..." : "Save discount"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </div>
+
+          {/* Right Column - Summary for Buy X Get Y */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">
+                  {form.watch("code") ? "Discount code" : "No discount code yet"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {form.watch("code") && (
+                  <div>
+                    <label className="text-sm font-medium">Code</label>
+                    <p className="text-lg font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                      {form.watch("code")}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-sm font-medium">Type</label>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="secondary">Buy X get Y</Badge>
+                    <Edit className="h-4 w-4 text-gray-400" />
+                    <span className="text-sm">Product discount</span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium">Details</label>
+                  <ul className="text-sm text-gray-600 mt-1 space-y-1">
+                    <li>• For Online Store</li>
+                    <li>• All customers</li>
+                    <li>• No usage limits</li>
+                    <li>• Can't combine with other discounts</li>
+                    <li>• Active from today</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Sales channel access</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center space-x-2">
+                  <Checkbox id="sales_channel" />
+                  <label htmlFor="sales_channel" className="text-sm">
+                    Allow discount to be featured on selected channels
+                  </label>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Main Form */}
+          <div className="lg:col-span-2 space-y-6">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Discount Name Section */}
               <Card>
                 <CardHeader>
@@ -1058,7 +1375,7 @@ export default function AddDiscountPage() {
             </CardContent>
           </Card>
         </div>
-      </div>
+      )}
     </div>
   );
 }
