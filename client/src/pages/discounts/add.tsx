@@ -474,9 +474,6 @@ export default function AddDiscountPage() {
                                   <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
                                     {product.name}
                                   </label>
-                                  {product.sku && (
-                                    <p className="text-xs text-gray-500 mt-1">SKU: {product.sku}</p>
-                                  )}
                                   <p className="text-sm font-medium text-green-600 mt-1">
                                     ${Number(product.price || 0).toFixed(2)}
                                   </p>
