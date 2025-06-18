@@ -9,7 +9,7 @@ import { UserAvatar } from "@/components/layout/user-avatar";
 import type { User } from "@/types";
 
 export default function SettingsUsers() {
-  const [, navigate] = useLocation();
+  const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   
   const { data: users, isLoading } = useQuery<User[]>({
@@ -56,7 +56,7 @@ export default function SettingsUsers() {
         <CardHeader className="pb-3">
           <div className="flex justify-between items-center">
             <CardTitle>Users</CardTitle>
-            <Button onClick={() => navigate("/settings/users/add")}>
+            <Button onClick={() => setLocation("/settings/users/add")}>
               <i className="ri-user-add-line mr-2"></i>
               Add User
             </Button>
@@ -144,7 +144,11 @@ export default function SettingsUsers() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex space-x-2">
-                          <Button variant="ghost" size="icon">
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            onClick={() => setLocation(`/settings/users/${user.id}/edit`)}
+                          >
                             <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
                           </Button>
                           <Button variant="ghost" size="icon">

@@ -23,6 +23,7 @@ import OrderDetail from "@/pages/orders/detail";
 import Settings from "@/pages/settings";
 import SettingsUsers from "@/pages/settings/users";
 import AddUser from "@/pages/settings/users/add";
+import EditUser from "@/pages/settings/users/edit";
 import ApiDocs from "@/pages/settings/api-docs";
 import AdminLogin from "@/pages/admin/login";
 import AdminSettings from "@/pages/admin/settings";
@@ -78,6 +79,7 @@ function ProtectedAdminRoutes() {
         <Route path="/settings" component={Settings} />
         <Route path="/settings/users" component={SettingsUsers} />
         <Route path="/settings/users/add" component={AddUser} />
+        <Route path="/settings/users/:id/edit" component={EditUser} />
         <Route path="/settings/api-docs" component={ApiDocs} />
         <Route path="/system-health" component={SystemHealth} />
         <Route component={NotFound} />
