@@ -1147,6 +1147,129 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Discount routes
+  app.get("/api/discounts", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const discounts = await storage.getDiscounts();
+      res.json(discounts);
+    } catch (error) {
+      console.error("Error fetching discounts:", error);
+      res.status(500).json({ message: "Failed to fetch discounts" });
+    }
+  });
+
+  app.get("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const discount = await storage.getDiscount(id);
+      if (!discount) {
+        return res.status(404).json({ message: "Discount not found" });
+      }
+      res.json(discount);
+    } catch (error) {
+      console.error("Error fetching discount:", error);
+      res.status(500).json({ message: "Failed to fetch discount" });
+    }
+  });
+
+  app.post("/api/discounts", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const discountData = insertDiscountSchema.parse(req.body);
+      const discount = await storage.createDiscount(discountData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "discount_created",
+        description: `Created discount "${discount.name}" with code "${discount.code}"`,
+        entityId: discount.id,
+        entityType: "discount"
+      });
+      
+      res.status(201).json(discount);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error creating discount:", error);
+      res.status(500).json({ message: "Failed to create discount" });
+    }
+  });
+
+  app.patch("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const discountData = insertDiscountSchema.partial().parse(req.body);
+      const discount = await storage.updateDiscount(id, discountData);
+      
+      if (!discount) {
+        return res.status(404).json({ message: "Discount not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "discount_updated",
+        description: `Updated discount "${discount.name}"`,
+        entityId: discount.id,
+        entityType: "discount"
+      });
+      
+      res.json(discount);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error updating discount:", error);
+      res.status(500).json({ message: "Failed to update discount" });
+    }
+  });
+
+  app.delete("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const discount = await storage.getDiscount(id);
+      
+      if (!discount) {
+        return res.status(404).json({ message: "Discount not found" });
+      }
+      
+      const success = await storage.deleteDiscount(id);
+      
+      if (!success) {
+        return res.status(500).json({ message: "Failed to delete discount" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "discount_deleted",
+        description: `Deleted discount "${discount.name}"`,
+        entityId: id,
+        entityType: "discount"
+      });
+      
+      res.json({ message: "Discount deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting discount:", error);
+      res.status(500).json({ message: "Failed to delete discount" });
+    }
+  });
+
+  // Validate discount code endpoint (for shop frontend)
+  app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
+    try {
+      const { code, customerId, orderAmount } = req.body;
+      
+      if (!code) {
+        return res.status(400).json({ message: "Discount code is required" });
+      }
+      
+      const validation = await storage.validateDiscountCode(code, customerId, orderAmount);
+      res.json(validation);
+    } catch (error) {
+      console.error("Error validating discount code:", error);
+      res.status(500).json({ message: "Failed to validate discount code" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
