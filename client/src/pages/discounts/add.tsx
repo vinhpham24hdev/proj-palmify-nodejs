@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -6,11 +6,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -21,7 +17,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -79,6 +74,7 @@ export default function AddDiscountPage() {
       code: "",
       description: "",
       type: discountType,
+      value: 0,
       method: "discount_code",
       discountType: "percentage",
       discountValue: 0,
@@ -98,7 +94,6 @@ export default function AddDiscountPage() {
 
   const watchMethod = form.watch("method");
   const watchAppliesTo = form.watch("appliesTo");
-  const watchEligibility = form.watch("eligibility");
   const watchMinimumRequirement = form.watch("minimumRequirement");
   const watchMaxUses = form.watch("maxUses");
   const watchMaxUsesPerCustomer = form.watch("maxUsesPerCustomer");
@@ -198,71 +193,90 @@ export default function AddDiscountPage() {
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* Discount Name Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">General Information</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium">
+                          Discount Title
+                        </FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Enter discount name" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
               {/* Method Section */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Method</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="method"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            className="flex gap-6"
-                          >
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="discount_code" id="discount_code" />
-                              <Label htmlFor="discount_code" className="font-medium">
-                                Discount code
-                              </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="automatic_discount" id="automatic_discount" />
-                              <Label htmlFor="automatic_discount" className="font-medium">
-                                Automatic discount
-                              </Label>
-                            </div>
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex gap-6">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="discount_code"
+                        value="discount_code"
+                        checked={form.watch("method") === "discount_code"}
+                        onChange={(e) => form.setValue("method", e.target.value as "discount_code")}
+                      />
+                      <label htmlFor="discount_code" className="font-medium">
+                        Discount code
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="automatic_discount"
+                        value="automatic_discount"
+                        checked={form.watch("method") === "automatic_discount"}
+                        onChange={(e) => form.setValue("method", e.target.value as "automatic_discount")}
+                      />
+                      <label htmlFor="automatic_discount" className="font-medium">
+                        Automatic discount
+                      </label>
+                    </div>
+                  </div>
 
                   {watchMethod === "discount_code" && (
                     <div className="space-y-4">
-                      <div>
-                        <Label className="text-sm font-medium mb-2 block">
-                          Discount Code
-                          <button
-                            type="button"
-                            onClick={generateRandomCode}
-                            className="ml-2 text-blue-600 hover:text-blue-800 text-sm underline"
-                          >
-                            Generate random code
-                          </button>
-                        </Label>
-                        <FormField
-                          control={form.control}
-                          name="code"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Input {...field} placeholder="Enter discount code" />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <p className="text-sm text-gray-500 mt-1">
-                          Customers must enter this code at checkout.
-                        </p>
-                      </div>
+                      <FormField
+                        control={form.control}
+                        name="code"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              Discount Code
+                              <button
+                                type="button"
+                                onClick={generateRandomCode}
+                                className="ml-2 text-blue-600 hover:text-blue-800 text-sm underline"
+                              >
+                                Generate random code
+                              </button>
+                            </FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Enter discount code" />
+                            </FormControl>
+                            <p className="text-sm text-gray-500">
+                              Customers must enter this code at checkout.
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   )}
                 </CardContent>
@@ -373,34 +387,23 @@ export default function AddDiscountPage() {
                       {filteredCollections.length > 0 && (
                         <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
                           {filteredCollections.map((collection: Collection) => (
-                            <FormField
-                              key={collection.id}
-                              control={form.control}
-                              name="selectedCollections"
-                              render={({ field }) => {
-                                return (
-                                  <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-                                    <FormControl>
-                                      <Checkbox
-                                        checked={field.value?.includes(collection.id)}
-                                        onCheckedChange={(checked) => {
-                                          return checked
-                                            ? field.onChange([...field.value, collection.id])
-                                            : field.onChange(
-                                                field.value?.filter(
-                                                  (value) => value !== collection.id
-                                                )
-                                              )
-                                        }}
-                                      />
-                                    </FormControl>
-                                    <FormLabel className="text-sm font-normal">
-                                      {collection.name}
-                                    </FormLabel>
-                                  </FormItem>
-                                )
-                              }}
-                            />
+                            <div key={collection.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`collection-${collection.id}`}
+                                checked={form.watch("selectedCollections").includes(collection.id)}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch("selectedCollections");
+                                  if (checked) {
+                                    form.setValue("selectedCollections", [...current, collection.id]);
+                                  } else {
+                                    form.setValue("selectedCollections", current.filter(id => id !== collection.id));
+                                  }
+                                }}
+                              />
+                              <label htmlFor={`collection-${collection.id}`} className="text-sm font-normal">
+                                {collection.name}
+                              </label>
+                            </div>
                           ))}
                         </div>
                       )}
@@ -418,41 +421,44 @@ export default function AddDiscountPage() {
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="eligibility"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            className="space-y-3"
-                          >
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="all_customers" id="all_customers" />
-                              <Label htmlFor="all_customers" className="font-medium">
-                                All customers
-                              </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="specific_customer_segments" id="specific_customer_segments" />
-                              <Label htmlFor="specific_customer_segments" className="font-medium">
-                                Specific customer segments
-                              </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="specific_customers" id="specific_customers" />
-                              <Label htmlFor="specific_customers" className="font-medium">
-                                Specific customers
-                              </Label>
-                            </div>
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="all_customers"
+                        value="all_customers"
+                        checked={form.watch("eligibility") === "all_customers"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "all_customers")}
+                      />
+                      <label htmlFor="all_customers" className="font-medium">
+                        All customers
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="specific_customer_segments"
+                        value="specific_customer_segments"
+                        checked={form.watch("eligibility") === "specific_customer_segments"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customer_segments")}
+                      />
+                      <label htmlFor="specific_customer_segments" className="font-medium">
+                        Specific customer segments
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="specific_customers"
+                        value="specific_customers"
+                        checked={form.watch("eligibility") === "specific_customers"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customers")}
+                      />
+                      <label htmlFor="specific_customers" className="font-medium">
+                        Specific customers
+                      </label>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -462,41 +468,44 @@ export default function AddDiscountPage() {
                   <CardTitle className="text-lg">Minimum purchase requirements</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="minimumRequirement"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <RadioGroup
-                            onValueChange={field.onChange}
-                            value={field.value}
-                            className="space-y-3"
-                          >
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="no_minimum" id="no_minimum" />
-                              <Label htmlFor="no_minimum" className="font-medium">
-                                No minimum requirements
-                              </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="minimum_purchase_amount" id="minimum_purchase_amount" />
-                              <Label htmlFor="minimum_purchase_amount" className="font-medium">
-                                Minimum purchase amount (HK$)
-                              </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem value="minimum_quantity" id="minimum_quantity" />
-                              <Label htmlFor="minimum_quantity" className="font-medium">
-                                Minimum quantity of items
-                              </Label>
-                            </div>
-                          </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="no_minimum"
+                        value="no_minimum"
+                        checked={form.watch("minimumRequirement") === "no_minimum"}
+                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "no_minimum")}
+                      />
+                      <label htmlFor="no_minimum" className="font-medium">
+                        No minimum requirements
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="minimum_purchase_amount"
+                        value="minimum_purchase_amount"
+                        checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
+                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
+                      />
+                      <label htmlFor="minimum_purchase_amount" className="font-medium">
+                        Minimum purchase amount (HK$)
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="minimum_quantity"
+                        value="minimum_quantity"
+                        checked={form.watch("minimumRequirement") === "minimum_quantity"}
+                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_quantity")}
+                      />
+                      <label htmlFor="minimum_quantity" className="font-medium">
+                        Minimum quantity of items
+                      </label>
+                    </div>
+                  </div>
 
                   {watchMinimumRequirement === "minimum_purchase_amount" && (
                     <FormField
@@ -546,25 +555,17 @@ export default function AddDiscountPage() {
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="maxUses"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base font-medium">
-                            Limit number of times this discount can be used in total
-                          </FormLabel>
-                        </div>
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <label className="text-base font-medium">
+                        Limit number of times this discount can be used in total
+                      </label>
+                    </div>
+                    <Checkbox
+                      checked={watchMaxUses}
+                      onCheckedChange={(checked) => form.setValue("maxUses", !!checked)}
+                    />
+                  </div>
 
                   {watchMaxUses && (
                     <FormField
@@ -586,25 +587,17 @@ export default function AddDiscountPage() {
                     />
                   )}
 
-                  <FormField
-                    control={form.control}
-                    name="maxUsesPerCustomer"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base font-medium">
-                            Limit to one use per customer
-                          </FormLabel>
-                        </div>
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <label className="text-base font-medium">
+                        Limit to one use per customer
+                      </label>
+                    </div>
+                    <Checkbox
+                      checked={watchMaxUsesPerCustomer}
+                      onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
+                    />
+                  </div>
 
                   {watchMaxUsesPerCustomer && (
                     <FormField
@@ -634,65 +627,41 @@ export default function AddDiscountPage() {
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="combineWithProductDiscounts"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base font-medium">
-                            Product discounts
-                          </FormLabel>
-                        </div>
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <label className="text-base font-medium">
+                        Product discounts
+                      </label>
+                    </div>
+                    <Checkbox
+                      checked={form.watch("combineWithProductDiscounts")}
+                      onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                    />
+                  </div>
 
-                  <FormField
-                    control={form.control}
-                    name="combineWithOrderDiscounts"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base font-medium">
-                            Order discounts
-                          </FormLabel>
-                        </div>
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <label className="text-base font-medium">
+                        Order discounts
+                      </label>
+                    </div>
+                    <Checkbox
+                      checked={form.watch("combineWithOrderDiscounts")}
+                      onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                    />
+                  </div>
 
-                  <FormField
-                    control={form.control}
-                    name="combineWithShippingDiscounts"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base font-medium">
-                            Shipping discounts
-                          </FormLabel>
-                        </div>
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
+                  <div className="flex items-center justify-between rounded-lg border p-4">
+                    <div className="space-y-0.5">
+                      <label className="text-base font-medium">
+                        Shipping discounts
+                      </label>
+                    </div>
+                    <Checkbox
+                      checked={form.watch("combineWithShippingDiscounts")}
+                      onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
+                    />
+                  </div>
                 </CardContent>
               </Card>
 
@@ -733,7 +702,7 @@ export default function AddDiscountPage() {
             <CardContent className="space-y-4">
               {form.watch("code") && (
                 <div>
-                  <Label className="text-sm font-medium">Code</Label>
+                  <label className="text-sm font-medium">Code</label>
                   <p className="text-lg font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded">
                     {form.watch("code")}
                   </p>
@@ -741,7 +710,7 @@ export default function AddDiscountPage() {
               )}
 
               <div>
-                <Label className="text-sm font-medium">Type</Label>
+                <label className="text-sm font-medium">Type</label>
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="secondary">Amount off products</Badge>
                   <Edit className="h-4 w-4 text-gray-400" />
@@ -750,7 +719,7 @@ export default function AddDiscountPage() {
               </div>
 
               <div>
-                <Label className="text-sm font-medium">Details</Label>
+                <label className="text-sm font-medium">Details</label>
                 <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
                   <li>• For Online Store</li>
                   <li>• No minimum purchase requirement</li>
@@ -768,25 +737,17 @@ export default function AddDiscountPage() {
               <CardTitle className="text-lg">Sales channel access</CardTitle>
             </CardHeader>
             <CardContent>
-              <FormField
-                control={form.control}
-                name="salesChannelAccess"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between">
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-sm">
-                        Allow discount to be featured on selected channels
-                      </FormLabel>
-                    </div>
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <label className="text-sm">
+                    Allow discount to be featured on selected channels
+                  </label>
+                </div>
+                <Checkbox
+                  checked={form.watch("salesChannelAccess")}
+                  onCheckedChange={(checked) => form.setValue("salesChannelAccess", !!checked)}
+                />
+              </div>
             </CardContent>
           </Card>
         </div>
