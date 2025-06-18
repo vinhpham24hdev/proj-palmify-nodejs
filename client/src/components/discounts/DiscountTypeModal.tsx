@@ -61,21 +61,35 @@ export default function DiscountTypeModal({ open, onOpenChange }: DiscountTypeMo
     setLocation(type.route);
   };
 
-  console.log("DiscountTypeModal render - open:", open);
+
+
+  if (!open) {
+    return null;
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md z-50">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Select discount type</DialogTitle>
-        </DialogHeader>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white dark:bg-gray-900 rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Select discount type
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="h-6 w-6 p-0"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
         
         <div className="space-y-2">
           {discountTypes.map((type) => (
             <button
               key={type.id}
               onClick={() => handleSelectType(type)}
-              className="w-full flex items-center justify-between p-4 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+              className="w-full flex items-center justify-between p-4 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
             >
               <div className="flex items-center space-x-3">
                 <div className="flex-shrink-0">
@@ -100,7 +114,7 @@ export default function DiscountTypeModal({ open, onOpenChange }: DiscountTypeMo
             Cancel
           </Button>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }
