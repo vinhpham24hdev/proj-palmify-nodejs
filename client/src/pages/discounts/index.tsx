@@ -381,6 +381,11 @@ export default function DiscountsPage() {
           )}
         </CardContent>
       </Card>
+
+      <DiscountTypeModal 
+        open={showTypeModal} 
+        onOpenChange={setShowTypeModal} 
+      />
     </div>
   );
 }
