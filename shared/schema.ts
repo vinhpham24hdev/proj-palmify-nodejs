@@ -300,7 +300,7 @@ export const discounts = pgTable("discounts", {
   isActive: boolean("is_active").default(true),
   startsAt: timestamp("starts_at"),
   expiresAt: timestamp("expires_at"),
-  appliesTo: text("applies_to").default("all"), // "all", "specific_products", "specific_collections"
+  appliesTo: text("applies_to").default("specific_products"), // "specific_products", "specific_collections"
   eligibleProductIds: json("eligible_product_ids"), // array of product IDs
   eligibleCollectionIds: json("eligible_collection_ids"), // array of collection IDs
   customerEligibility: text("customer_eligibility").default("all"), // "all", "specific_customers", "customer_groups"
@@ -318,7 +318,7 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
   updatedAt: true,
 }).extend({
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
-  appliesTo: z.enum(["all", "specific_products", "specific_collections"]).default("all"),
+  appliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
 });
 

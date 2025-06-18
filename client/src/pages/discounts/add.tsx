@@ -84,7 +84,7 @@ export default function AddDiscountPage() {
       method: "discount_code",
       discountType: "percentage",
       discountValue: 0,
-      appliesTo: "specific_collections",
+      appliesTo: "specific_products",
       eligibility: "all_customers",
       minimumRequirement: "no_minimum",
       isActive: true,
@@ -373,7 +373,6 @@ export default function AddDiscountPage() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="all_products">All products</SelectItem>
                               <SelectItem value="specific_collections">Specific collections</SelectItem>
                               <SelectItem value="specific_products">Specific products</SelectItem>
                             </SelectContent>
