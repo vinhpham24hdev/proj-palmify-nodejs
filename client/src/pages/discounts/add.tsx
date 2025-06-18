@@ -103,6 +103,8 @@ export default function AddDiscountPage() {
       selectedProducts: [],
       selectedCustomers: [],
       salesChannelAccess: false,
+      minimumPurchaseAmount: 0,
+      minimumQuantity: 1,
     },
   });
 
@@ -718,23 +720,30 @@ export default function AddDiscountPage() {
                   )}
 
                   {watchMinimumRequirement === "minimum_quantity" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="number"
-                              placeholder="1"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="space-y-3">
+                      <FormField
+                        control={form.control}
+                        name="minimumQuantity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+                                placeholder="1"
+                                min="1"
+                                className="max-w-xs"
+                                onChange={(e) => field.onChange(Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <p className="text-sm text-gray-500">
+                        Applies only to selected products.
+                      </p>
+                    </div>
                   )}
                 </CardContent>
               </Card>
