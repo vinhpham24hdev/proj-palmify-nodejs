@@ -49,6 +49,7 @@ const extendedDiscountSchema = insertDiscountSchema.extend({
   combineWithShippingDiscounts: z.boolean().default(false),
   selectedCollections: z.array(z.number()).default([]),
   selectedProducts: z.array(z.number()).default([]),
+  selectedCustomers: z.array(z.number()).default([]),
   salesChannelAccess: z.boolean().default(false),
 });
 
@@ -60,6 +61,7 @@ export default function AddDiscountPage() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [productSearchTerm, setProductSearchTerm] = useState("");
+  const [customerSearchTerm, setCustomerSearchTerm] = useState("");
 
   // Get discount type from URL params
   const urlParams = new URLSearchParams(window.location.search);
@@ -71,6 +73,10 @@ export default function AddDiscountPage() {
 
   const { data: products = [] } = useQuery({
     queryKey: ["/api/products"],
+  });
+
+  const { data: customers = [] } = useQuery({
+    queryKey: ["/api/customers"],
   });
 
   const form = useForm<ExtendedDiscountForm>({
@@ -95,12 +101,14 @@ export default function AddDiscountPage() {
       combineWithShippingDiscounts: false,
       selectedCollections: [],
       selectedProducts: [],
+      selectedCustomers: [],
       salesChannelAccess: false,
     },
   });
 
   const watchMethod = form.watch("method");
   const watchAppliesTo = form.watch("appliesTo");
+  const watchEligibility = form.watch("eligibility");
   const watchMinimumRequirement = form.watch("minimumRequirement");
   const watchMaxUses = form.watch("maxUses");
   const watchMaxUsesPerCustomer = form.watch("maxUsesPerCustomer");
@@ -538,6 +546,98 @@ export default function AddDiscountPage() {
                       </label>
                     </div>
                   </div>
+
+                  {/* Customer Selection Interface */}
+                  {watchEligibility === "specific_customers" && (
+                    <div className="mt-4 space-y-4">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium">Search and select customers</label>
+                        <Input
+                          placeholder="Search customers..."
+                          value={customerSearchTerm}
+                          onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                          className="w-full"
+                        />
+                      </div>
+
+                      {/* Customer Search Results */}
+                      {customerSearchTerm && (
+                        <div className="border rounded-lg max-h-48 overflow-y-auto">
+                          {customers
+                            .filter((customer: any) =>
+                              customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                              customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                            )
+                            .map((customer: any) => (
+                              <div
+                                key={customer.id}
+                                className="p-3 border-b last:border-b-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                                onClick={() => {
+                                  const selectedCustomers = form.getValues("selectedCustomers");
+                                  if (!selectedCustomers.includes(customer.id)) {
+                                    form.setValue("selectedCustomers", [...selectedCustomers, customer.id]);
+                                  }
+                                  setCustomerSearchTerm("");
+                                }}
+                              >
+                                <div className="flex justify-between items-center">
+                                  <div>
+                                    <div className="font-medium">{customer.name}</div>
+                                    <div className="text-sm text-gray-500">{customer.email}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          {customers.filter((customer: any) =>
+                            customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                            customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                          ).length === 0 && (
+                            <div className="p-3 text-center text-gray-500">
+                              No customers found
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Selected Customers */}
+                      {form.watch("selectedCustomers").length > 0 && (
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Selected customers:</label>
+                          <div className="space-y-2 max-h-32 overflow-y-auto">
+                            {form.watch("selectedCustomers").map((customerId: number) => {
+                              const customer = customers.find((c: any) => c.id === customerId);
+                              if (!customer) return null;
+                              return (
+                                <div
+                                  key={customerId}
+                                  className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded"
+                                >
+                                  <div>
+                                    <div className="font-medium text-sm">{customer.name}</div>
+                                    <div className="text-xs text-gray-500">{customer.email}</div>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const selectedCustomers = form.getValues("selectedCustomers");
+                                      form.setValue(
+                                        "selectedCustomers",
+                                        selectedCustomers.filter((id: number) => id !== customerId)
+                                      );
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
