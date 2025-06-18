@@ -467,6 +467,254 @@ export default function AddDiscountPage({ discountType = "buy_x_get_y" }: AddDis
                   </CardContent>
                 </Card>
 
+                {/* Eligibility Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Eligibility</CardTitle>
+                    <p className="text-sm text-gray-600">
+                      Redeemable on all sales channels you have set up
+                    </p>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="all_customers"
+                          value="all_customers"
+                          checked={form.watch("eligibility") === "all_customers"}
+                          onChange={(e) => form.setValue("eligibility", e.target.value as "all_customers")}
+                        />
+                        <label htmlFor="all_customers" className="font-medium">
+                          All customers
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="specific_customer_segments"
+                          value="specific_customer_segments"
+                          checked={form.watch("eligibility") === "specific_customer_segments"}
+                          onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customer_segments")}
+                        />
+                        <label htmlFor="specific_customer_segments" className="font-medium">
+                          Specific customer segments
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="specific_customers"
+                          value="specific_customers"
+                          checked={form.watch("eligibility") === "specific_customers"}
+                          onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customers")}
+                        />
+                        <label htmlFor="specific_customers" className="font-medium">
+                          Specific customers
+                        </label>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Maximum discount uses Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Maximum discount uses</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={watchHasUsageLimit}
+                        onCheckedChange={(checked) => form.setValue("hasUsageLimit", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Limit number of times this discount can be used in total
+                        </label>
+                      </div>
+                    </div>
+
+                    {watchHasUsageLimit && (
+                      <FormField
+                        control={form.control}
+                        name="totalUsageLimit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+                                placeholder="1"
+                                onChange={(e) => field.onChange(Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={watchMaxUsesPerCustomer}
+                        onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Limit to one use per customer
+                        </label>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Combinations Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Combinations</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-3 p-3">
+                        <Checkbox
+                          checked={form.watch("combineWithProductDiscounts")}
+                          onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="space-y-1">
+                          <label className="text-base font-medium">
+                            Product discounts
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 p-3">
+                        <Checkbox
+                          checked={form.watch("combineWithOrderDiscounts")}
+                          onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="space-y-1">
+                          <label className="text-base font-medium">
+                            Order discounts
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-3 p-3">
+                        <Checkbox
+                          checked={form.watch("combineWithShippingDiscounts")}
+                          onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
+                          className="mt-1"
+                        />
+                        <div className="space-y-1">
+                          <label className="text-base font-medium">
+                            Shipping discounts
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Active dates Section */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Active dates</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="startDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Start date</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="date"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="startTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Start time (HKT)</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="time"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={watchHasEndDate}
+                        onCheckedChange={(checked) => form.setValue("hasEndDate", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Set end date
+                        </label>
+                      </div>
+                    </div>
+
+                    {watchHasEndDate && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="endDate"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>End date</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  type="date"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="endTime"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>End time (HKT)</FormLabel>
+                              <FormControl>
+                                <Input
+                                  {...field}
+                                  type="time"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
                 {/* Save Button */}
                 <div className="flex justify-end gap-3">
                   <Button
