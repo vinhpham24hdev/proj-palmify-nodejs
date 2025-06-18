@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import DiscountTypeModal from "@/components/discounts/DiscountTypeModal";
 import { 
   Plus, 
   Search, 
@@ -40,6 +41,7 @@ import type { Discount } from "@shared/schema";
 export default function DiscountsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const [showTypeModal, setShowTypeModal] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -179,12 +181,10 @@ export default function DiscountsPage() {
               Manage discount codes and promotions
             </p>
           </div>
-          <Link href="/discounts/add">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create discount
-            </Button>
-          </Link>
+          <Button onClick={() => setShowTypeModal(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create discount
+          </Button>
         </div>
 
         <Card className="flex flex-col items-center justify-center py-16">
@@ -232,12 +232,10 @@ export default function DiscountsPage() {
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline">Export</Button>
-          <Link href="/discounts/add">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create discount
-            </Button>
-          </Link>
+          <Button onClick={() => setShowTypeModal(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create discount
+          </Button>
         </div>
       </div>
 

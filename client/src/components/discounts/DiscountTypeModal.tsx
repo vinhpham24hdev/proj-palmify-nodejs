@@ -1,0 +1,112 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge, Percent, Receipt, Truck, Gift, ChevronRight, X } from "lucide-react";
+
+interface DiscountTypeModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+interface DiscountTypeOption {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  route: string;
+}
+
+const discountTypes: DiscountTypeOption[] = [
+  {
+    id: "amount_off_products",
+    title: "Amount off products",
+    description: "Discount specific products or collections of products",
+    icon: Percent,
+    route: "/discounts/add?type=amount_off_products",
+  },
+  {
+    id: "buy_x_get_y", 
+    title: "Buy X get Y",
+    description: "Discount specific products or collections of products",
+    icon: Gift,
+    route: "/discounts/add?type=buy_x_get_y",
+  },
+  {
+    id: "amount_off_order",
+    title: "Amount off order", 
+    description: "Discount the total order amount",
+    icon: Receipt,
+    route: "/discounts/add?type=amount_off_order",
+  },
+  {
+    id: "free_shipping",
+    title: "Free shipping",
+    description: "Offer free shipping on an order",
+    icon: Truck,
+    route: "/discounts/add?type=free_shipping",
+  },
+];
+
+export default function DiscountTypeModal({ open, onOpenChange }: DiscountTypeModalProps) {
+  const [, setLocation] = useLocation();
+
+  const handleSelectType = (type: DiscountTypeOption) => {
+    onOpenChange(false);
+    setLocation(type.route);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="flex flex-row items-center justify-between">
+          <DialogTitle className="text-lg font-semibold">Select discount type</DialogTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+            className="h-6 w-6 p-0"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </DialogHeader>
+        
+        <div className="space-y-2">
+          {discountTypes.map((type) => (
+            <button
+              key={type.id}
+              onClick={() => handleSelectType(type)}
+              className="w-full flex items-center justify-between p-4 rounded-lg border hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+            >
+              <div className="flex items-center space-x-3">
+                <div className="flex-shrink-0">
+                  <type.icon className="h-5 w-5 text-gray-600 dark:text-gray-300" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-medium text-gray-900 dark:text-white">
+                    {type.title}
+                  </h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    {type.description}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300" />
+            </button>
+          ))}
+        </div>
+        
+        <div className="flex justify-end pt-4">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
