@@ -808,40 +808,60 @@ export default function AddDiscountPage() {
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <label className="text-base font-medium">
-                        Product discounts
-                      </label>
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={form.watch("combineWithProductDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Product discounts
+                        </label>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Each eligible item in the cart may receive up to one product discount
+                        </p>
+                      </div>
                     </div>
-                    <Checkbox
-                      checked={form.watch("combineWithProductDiscounts")}
-                      onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
-                    />
+
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={form.watch("combineWithOrderDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Order discounts
+                        </label>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          All eligible order discounts will apply in addition to eligible product discounts
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-3 p-3">
+                      <Checkbox
+                        checked={form.watch("combineWithShippingDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
+                        className="mt-1"
+                      />
+                      <div className="space-y-1">
+                        <label className="text-base font-medium">
+                          Shipping discounts
+                        </label>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          The largest eligible shipping discount will apply in addition to eligible product discounts
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <label className="text-base font-medium">
-                        Order discounts
-                      </label>
-                    </div>
-                    <Checkbox
-                      checked={form.watch("combineWithOrderDiscounts")}
-                      onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
-                      <label className="text-base font-medium">
-                        Shipping discounts
-                      </label>
-                    </div>
-                    <Checkbox
-                      checked={form.watch("combineWithShippingDiscounts")}
-                      onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
-                    />
+                  <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">
+                      This discount won't combine with any other discount at checkout
+                    </p>
                   </div>
                 </CardContent>
               </Card>
