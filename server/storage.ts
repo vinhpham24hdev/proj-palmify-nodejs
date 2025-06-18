@@ -11,7 +11,9 @@ import {
   activities, Activity, InsertActivity,
   cartItems, CartItem, InsertCartItem,
   tags, Tag, InsertTag,
-  customerTags, CustomerTag, InsertCustomerTag
+  customerTags, CustomerTag, InsertCustomerTag,
+  discounts, Discount, InsertDiscount,
+  discountUsages, DiscountUsage, InsertDiscountUsage
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -111,6 +113,15 @@ export interface IStorage {
   getCustomerTags(customerId: number): Promise<Tag[]>;
   addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag>;
   removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean>;
+
+  // Discounts
+  getDiscounts(): Promise<Discount[]>;
+  getDiscount(id: number): Promise<Discount | undefined>;
+  getDiscountByCode(code: string): Promise<Discount | undefined>;
+  createDiscount(discount: InsertDiscount): Promise<Discount>;
+  updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined>;
+  deleteDiscount(id: number): Promise<boolean>;
+  validateDiscountCode(code: string, customerId?: number, orderAmount?: number): Promise<{ valid: boolean; discount?: Discount; error?: string }>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -1242,6 +1253,86 @@ export class DatabaseStorage implements IStorage {
     }
     
     return false;
+  }
+
+  // Discounts
+  async getDiscounts(): Promise<Discount[]> {
+    return await db.select().from(discounts);
+  }
+
+  async getDiscount(id: number): Promise<Discount | undefined> {
+    const [discount] = await db.select().from(discounts).where(eq(discounts.id, id));
+    return discount || undefined;
+  }
+
+  async getDiscountByCode(code: string): Promise<Discount | undefined> {
+    const [discount] = await db.select().from(discounts).where(eq(discounts.code, code));
+    return discount || undefined;
+  }
+
+  async createDiscount(discountData: InsertDiscount): Promise<Discount> {
+    const [discount] = await db.insert(discounts).values({
+      ...discountData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return discount;
+  }
+
+  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
+    const [discount] = await db.update(discounts)
+      .set({
+        ...discountData,
+        updatedAt: new Date(),
+      })
+      .where(eq(discounts.id, id))
+      .returning();
+    return discount || undefined;
+  }
+
+  async deleteDiscount(id: number): Promise<boolean> {
+    const result = await db.delete(discounts).where(eq(discounts.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  async validateDiscountCode(code: string, customerId?: number, orderAmount?: number): Promise<{ valid: boolean; discount?: Discount; error?: string }> {
+    const discount = await this.getDiscountByCode(code);
+    
+    if (!discount) {
+      return { valid: false, error: "Discount code not found" };
+    }
+
+    if (!discount.isActive) {
+      return { valid: false, error: "Discount code is not active" };
+    }
+
+    const now = new Date();
+    
+    if (discount.startsAt && now < discount.startsAt) {
+      return { valid: false, error: "Discount code is not yet active" };
+    }
+
+    if (discount.expiresAt && now > discount.expiresAt) {
+      return { valid: false, error: "Discount code has expired" };
+    }
+
+    if (discount.usageLimit && discount.usedCount >= discount.usageLimit) {
+      return { valid: false, error: "Discount code usage limit reached" };
+    }
+
+    if (discount.minimumOrderAmount && orderAmount !== undefined && orderAmount < discount.minimumOrderAmount) {
+      return { valid: false, error: `Minimum order amount of $${discount.minimumOrderAmount} required` };
+    }
+
+    if (discount.isFirstTimeCustomerOnly && customerId) {
+      // Check if customer has any previous orders
+      const customerOrders = await db.select().from(orders).where(eq(orders.customerId, customerId));
+      if (customerOrders.length > 0) {
+        return { valid: false, error: "Discount code is only valid for first-time customers" };
+      }
+    }
+
+    return { valid: true, discount };
   }
 }
 

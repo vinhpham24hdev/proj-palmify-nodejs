@@ -13,7 +13,8 @@ import {
   insertOrderItemSchema,
   insertActivitySchema,
   insertCartItemSchema,
-  insertTagSchema
+  insertTagSchema,
+  insertDiscountSchema
 } from "@shared/schema";
 // Authentication middleware
 const requireAuth = (req: any, res: Response, next: any) => {
