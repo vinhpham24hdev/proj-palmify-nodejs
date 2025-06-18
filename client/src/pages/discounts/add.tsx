@@ -48,6 +48,7 @@ const extendedDiscountSchema = insertDiscountSchema.extend({
   combineWithOrderDiscounts: z.boolean().default(false),
   combineWithShippingDiscounts: z.boolean().default(false),
   selectedCollections: z.array(z.number()).default([]),
+  selectedProducts: z.array(z.number()).default([]),
   salesChannelAccess: z.boolean().default(false),
 });
 
@@ -58,6 +59,7 @@ export default function AddDiscountPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
+  const [productSearchTerm, setProductSearchTerm] = useState("");
 
   // Get discount type from URL params
   const urlParams = new URLSearchParams(window.location.search);
@@ -65,6 +67,10 @@ export default function AddDiscountPage() {
 
   const { data: collections = [] } = useQuery({
     queryKey: ["/api/collections"],
+  });
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["/api/products"],
   });
 
   const form = useForm<ExtendedDiscountForm>({
@@ -88,6 +94,7 @@ export default function AddDiscountPage() {
       combineWithOrderDiscounts: false,
       combineWithShippingDiscounts: false,
       selectedCollections: [],
+      selectedProducts: [],
       salesChannelAccess: false,
     },
   });
@@ -121,7 +128,7 @@ export default function AddDiscountPage() {
         expiresAt: null,
         appliesTo: data.appliesTo,
         targetCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
-        targetProductIds: null,
+        targetProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
         eligibilityType: data.eligibility,
         eligibilityCustomerIds: null,
         eligibilityCustomerSegmentIds: null,
@@ -155,6 +162,10 @@ export default function AddDiscountPage() {
 
   const filteredCollections = collections.filter((collection: Collection) =>
     collection.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const filteredProducts = products.filter((product: any) =>
+    product.name.toLowerCase().includes(productSearchTerm.toLowerCase())
   );
 
   const getDiscountTypeTitle = () => {
@@ -402,6 +413,49 @@ export default function AddDiscountPage() {
                               />
                               <label htmlFor={`collection-${collection.id}`} className="text-sm font-normal">
                                 {collection.name}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {watchAppliesTo === "specific_products" && (
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search products"
+                            value={productSearchTerm}
+                            onChange={(e) => setProductSearchTerm(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                        <Button variant="outline" type="button">
+                          Browse
+                        </Button>
+                      </div>
+                      
+                      {filteredProducts.length > 0 && (
+                        <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
+                          {filteredProducts.map((product: any) => (
+                            <div key={product.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`product-${product.id}`}
+                                checked={form.watch("selectedProducts").includes(product.id)}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch("selectedProducts");
+                                  if (checked) {
+                                    form.setValue("selectedProducts", [...current, product.id]);
+                                  } else {
+                                    form.setValue("selectedProducts", current.filter(id => id !== product.id));
+                                  }
+                                }}
+                              />
+                              <label htmlFor={`product-${product.id}`} className="text-sm font-normal">
+                                {product.name}
                               </label>
                             </div>
                           ))}
