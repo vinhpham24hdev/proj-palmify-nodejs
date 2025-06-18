@@ -288,3 +288,56 @@ export const customerTags = pgTable("customer_tags", {
 
 export type CustomerTag = typeof customerTags.$inferSelect;
 export type InsertCustomerTag = typeof customerTags.$inferInsert;
+
+// Discounts Schema
+export const discounts = pgTable("discounts", {
+  id: serial("id").primaryKey(),
+  code: text("code").unique().notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  type: text("type").notNull(), // "percentage", "fixed_amount", "free_shipping"
+  value: doublePrecision("value").notNull(), // percentage (0-100) or fixed amount
+  minimumOrderAmount: doublePrecision("minimum_order_amount"),
+  maximumDiscountAmount: doublePrecision("maximum_discount_amount"),
+  usageLimit: integer("usage_limit"), // null = unlimited
+  usedCount: integer("used_count").default(0),
+  isActive: boolean("is_active").default(true),
+  startsAt: timestamp("starts_at"),
+  expiresAt: timestamp("expires_at"),
+  appliesTo: text("applies_to").default("all"), // "all", "specific_products", "specific_collections"
+  eligibleProductIds: json("eligible_product_ids"), // array of product IDs
+  eligibleCollectionIds: json("eligible_collection_ids"), // array of collection IDs
+  customerEligibility: text("customer_eligibility").default("all"), // "all", "specific_customers", "customer_groups"
+  eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
+  isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
+  combinable: boolean("combinable").default(false), // can be combined with other discounts
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertDiscountSchema = createInsertSchema(discounts).omit({
+  id: true,
+  usedCount: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
+  appliesTo: z.enum(["all", "specific_products", "specific_collections"]).default("all"),
+  customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
+});
+
+export type Discount = typeof discounts.$inferSelect;
+export type InsertDiscount = z.infer<typeof insertDiscountSchema>;
+
+// Discount Usage tracking
+export const discountUsages = pgTable("discount_usages", {
+  id: serial("id").primaryKey(),
+  discountId: integer("discount_id").references(() => discounts.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
+  customerId: integer("customer_id").references(() => customers.id),
+  discountAmount: doublePrecision("discount_amount").notNull(),
+  usedAt: timestamp("used_at").defaultNow(),
+});
+
+export type DiscountUsage = typeof discountUsages.$inferSelect;
+export type InsertDiscountUsage = typeof discountUsages.$inferInsert;
