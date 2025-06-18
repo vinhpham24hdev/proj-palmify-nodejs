@@ -51,6 +51,11 @@ const extendedDiscountSchema = insertDiscountSchema.extend({
   selectedProducts: z.array(z.number()).default([]),
   selectedCustomers: z.array(z.number()).default([]),
   salesChannelAccess: z.boolean().default(false),
+  startDate: z.string().default(new Date().toISOString().split('T')[0]),
+  startTime: z.string().default("10:49"),
+  hasEndDate: z.boolean().default(false),
+  endDate: z.string().optional(),
+  endTime: z.string().optional(),
 });
 
 type ExtendedDiscountForm = z.infer<typeof extendedDiscountSchema>;
@@ -105,6 +110,11 @@ export default function AddDiscountPage() {
       salesChannelAccess: false,
       minimumPurchaseAmount: 0,
       minimumQuantity: 1,
+      startDate: new Date().toISOString().split('T')[0],
+      startTime: "22:49",
+      hasEndDate: false,
+      endDate: new Date().toISOString().split('T')[0],
+      endTime: "22:49",
     },
   });
 
@@ -114,6 +124,7 @@ export default function AddDiscountPage() {
   const watchMinimumRequirement = form.watch("minimumRequirement");
   const watchMaxUses = form.watch("maxUses");
   const watchMaxUsesPerCustomer = form.watch("maxUsesPerCustomer");
+  const watchHasEndDate = form.watch("hasEndDate");
 
   const generateRandomCode = () => {
     const code = Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -134,8 +145,8 @@ export default function AddDiscountPage() {
         usageLimit: data.totalUsageLimit || null,
         customerUsageLimit: data.customerUsageLimit || null,
         isActive: data.isActive,
-        startsAt: null,
-        expiresAt: null,
+        startsAt: new Date(`${data.startDate}T${data.startTime}`),
+        expiresAt: data.hasEndDate && data.endDate && data.endTime ? new Date(`${data.endDate}T${data.endTime}`) : null,
         appliesTo: data.appliesTo,
         targetCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
         targetProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
@@ -863,6 +874,101 @@ export default function AddDiscountPage() {
                       This discount won't combine with any other discount at checkout
                     </p>
                   </div>
+                </CardContent>
+              </Card>
+
+              {/* Active dates */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Active dates</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="startDate"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Start date</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="date"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="startTime"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Start time (HKT)</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="time"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="flex items-start gap-3 p-3">
+                    <Checkbox
+                      checked={watchHasEndDate}
+                      onCheckedChange={(checked) => form.setValue("hasEndDate", !!checked)}
+                      className="mt-1"
+                    />
+                    <div className="space-y-1">
+                      <label className="text-base font-medium">
+                        Set end date
+                      </label>
+                    </div>
+                  </div>
+
+                  {watchHasEndDate && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="endDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End date</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="date"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="endTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End time (HKT)</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="time"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
