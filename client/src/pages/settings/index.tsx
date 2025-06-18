@@ -137,18 +137,17 @@ export default function Settings() {
     return allSettings.filter(setting => setting.roles.includes(userRole));
   };
 
-  // Debug: log user role to see what we're working with
-  console.log('Current user:', user);
-  console.log('User role:', user?.role);
-  
   const settingsCards = getSettingsForRole(user?.role || 'admin');
+  
+  // Debug: show count of settings
+  console.log('Settings count for role:', user?.role, '=', settingsCards.length);
 
   return (
     <div className="container mx-auto py-6">
       <div className="mb-8">
         <h1 className="text-2xl font-bold mb-2">Settings</h1>
         <p className="text-gray-600 dark:text-gray-400">
-          Manage your store settings and configuration options
+          Manage your store settings and configuration options ({settingsCards.length} available)
         </p>
       </div>
       
