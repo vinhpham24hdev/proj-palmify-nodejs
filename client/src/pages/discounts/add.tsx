@@ -164,9 +164,15 @@ export default function AddDiscountPage() {
     collection.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredProducts = products.filter((product: any) =>
-    product.name.toLowerCase().includes(productSearchTerm.toLowerCase())
-  );
+  const filteredProducts = products.filter((product: any) => {
+    if (!productSearchTerm) return true; // Show all products when no search term
+    const searchLower = productSearchTerm.toLowerCase();
+    return (
+      product.name.toLowerCase().includes(searchLower) ||
+      product.sku?.toLowerCase().includes(searchLower) ||
+      product.description?.toLowerCase().includes(searchLower)
+    );
+  });
 
   const getDiscountTypeTitle = () => {
     switch (discountType) {
@@ -438,10 +444,10 @@ export default function AddDiscountPage() {
                         </Button>
                       </div>
                       
-                      {filteredProducts.length > 0 && (
-                        <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
-                          {filteredProducts.map((product: any) => (
-                            <div key={product.id} className="flex items-center space-x-2">
+                      <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
+                        {filteredProducts.length > 0 ? (
+                          filteredProducts.map((product: any) => (
+                            <div key={product.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded">
                               <Checkbox
                                 id={`product-${product.id}`}
                                 checked={form.watch("selectedProducts").includes(product.id)}
@@ -453,14 +459,36 @@ export default function AddDiscountPage() {
                                     form.setValue("selectedProducts", current.filter(id => id !== product.id));
                                   }
                                 }}
+                                className="mt-1"
                               />
-                              <label htmlFor={`product-${product.id}`} className="text-sm font-normal">
-                                {product.name}
-                              </label>
+                              <div className="flex-1 min-w-0">
+                                <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
+                                  {product.name}
+                                </label>
+                                {product.sku && (
+                                  <p className="text-xs text-gray-500 mt-1">SKU: {product.sku}</p>
+                                )}
+                                {product.description && (
+                                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                                    {product.description}
+                                  </p>
+                                )}
+                                <p className="text-sm font-medium text-green-600 mt-1">
+                                  ${Number(product.price || 0).toFixed(2)}
+                                </p>
+                              </div>
                             </div>
-                          ))}
-                        </div>
-                      )}
+                          ))
+                        ) : productSearchTerm ? (
+                          <div className="text-center py-8 text-gray-500">
+                            <p>No products found matching "{productSearchTerm}"</p>
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-gray-500">
+                            <p>No products available</p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </CardContent>
