@@ -1,13 +1,6 @@
-import { useState } from "react";
 import { useLocation } from "wouter";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Badge, Percent, Receipt, Truck, Gift, ChevronRight, X } from "lucide-react";
+import { Percent, Receipt, Truck, Gift, ChevronRight, X } from "lucide-react";
 
 interface DiscountTypeModalProps {
   open: boolean;
@@ -33,7 +26,7 @@ const discountTypes: DiscountTypeOption[] = [
   {
     id: "buy_x_get_y", 
     title: "Buy X get Y",
-    description: "Discount specific products or collections of products",
+    description: "Discount specific products when customers buy others",
     icon: Gift,
     route: "/discounts/add?type=buy_x_get_y",
   },
@@ -61,14 +54,21 @@ export default function DiscountTypeModal({ open, onOpenChange }: DiscountTypeMo
     setLocation(type.route);
   };
 
-
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (e.target === e.currentTarget) {
+      onOpenChange(false);
+    }
+  };
 
   if (!open) {
     return null;
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+      onClick={handleBackdropClick}
+    >
       <div className="bg-white dark:bg-gray-900 rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -109,7 +109,7 @@ export default function DiscountTypeModal({ open, onOpenChange }: DiscountTypeMo
           ))}
         </div>
         
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end pt-6">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>

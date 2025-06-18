@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Table, 
   TableBody, 
@@ -34,7 +34,9 @@ import {
   Truck,
   Copy,
   Eye,
-  EyeOff
+  EyeOff,
+  Gift,
+  Receipt
 } from "lucide-react";
 import type { Discount } from "@shared/schema";
 
@@ -49,33 +51,13 @@ export default function DiscountsPage() {
     queryKey: ["/api/discounts"],
   });
 
-  const deleteDiscountMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/discounts/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
-      toast({
-        title: "Success",
-        description: "Discount deleted successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to delete discount",
-        variant: "destructive",
-      });
-    },
-  });
-
   const copyCodeMutation = useMutation({
     mutationFn: async (code: string) => {
       await navigator.clipboard.writeText(code);
     },
     onSuccess: () => {
       toast({
-        title: "Copied",
+        title: "Code copied",
         description: "Discount code copied to clipboard",
       });
     },
@@ -83,7 +65,9 @@ export default function DiscountsPage() {
 
   const toggleDiscountMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      await apiRequest("PATCH", `/api/discounts/${id}`, { isActive: !isActive });
+      return apiRequest("PATCH", `/api/discounts/${id}`, {
+        isActive: !isActive,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
@@ -92,86 +76,91 @@ export default function DiscountsPage() {
         description: "Discount status updated",
       });
     },
-    onError: () => {
+  });
+
+  const deleteDiscountMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest("DELETE", `/api/discounts/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
       toast({
-        title: "Error",
-        description: "Failed to update discount",
-        variant: "destructive",
+        title: "Success",
+        description: "Discount deleted successfully",
       });
     },
   });
 
   const filteredDiscounts = discounts.filter((discount: Discount) => {
-    const matchesSearch = 
-      discount.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      discount.code.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = discount.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         discount.code.toLowerCase().includes(searchTerm.toLowerCase());
     
     if (activeTab === "all") return matchesSearch;
     if (activeTab === "active") return matchesSearch && discount.isActive;
     if (activeTab === "inactive") return matchesSearch && !discount.isActive;
     if (activeTab === "expired") {
       const now = new Date();
-      return matchesSearch && discount.expiresAt && new Date(discount.expiresAt) < now;
+      const expiresAt = discount.expiresAt ? new Date(discount.expiresAt) : null;
+      return matchesSearch && expiresAt && expiresAt < now;
     }
-    
     return matchesSearch;
   });
 
   const getDiscountIcon = (type: string) => {
     switch (type) {
-      case "percentage":
+      case "amount_off_products":
         return <Percent className="h-4 w-4" />;
-      case "fixed_amount":
-        return <DollarSign className="h-4 w-4" />;
+      case "buy_x_get_y":
+        return <Gift className="h-4 w-4" />;
+      case "amount_off_order":
+        return <Receipt className="h-4 w-4" />;
       case "free_shipping":
         return <Truck className="h-4 w-4" />;
       default:
-        return <Percent className="h-4 w-4" />;
+        return <DollarSign className="h-4 w-4" />;
     }
   };
 
   const getDiscountValue = (discount: Discount) => {
-    switch (discount.type) {
-      case "percentage":
-        return `${discount.value}%`;
-      case "fixed_amount":
-        return `$${Number(discount.value || 0).toFixed(2)}`;
-      case "free_shipping":
-        return "Free Shipping";
-      default:
-        return `${discount.value}`;
+    if (discount.type === "free_shipping") {
+      return "Free shipping";
+    }
+    
+    if (discount.discountType === "percentage") {
+      return `${Number(discount.value || 0).toFixed(0)}%`;
+    } else {
+      return `$${Number(discount.value || 0).toFixed(2)}`;
     }
   };
 
   const getStatusBadge = (discount: Discount) => {
-    const now = new Date();
-    
     if (!discount.isActive) {
       return <Badge variant="secondary">Inactive</Badge>;
     }
     
-    if (discount.expiresAt && new Date(discount.expiresAt) < now) {
-      return <Badge variant="destructive">Expired</Badge>;
-    }
+    const now = new Date();
+    const startsAt = discount.startsAt ? new Date(discount.startsAt) : null;
+    const expiresAt = discount.expiresAt ? new Date(discount.expiresAt) : null;
     
-    if (discount.startsAt && new Date(discount.startsAt) > now) {
+    if (startsAt && startsAt > now) {
       return <Badge variant="outline">Scheduled</Badge>;
     }
     
-    if (discount.usageLimit && discount.usedCount >= discount.usageLimit) {
-      return <Badge variant="destructive">Limit Reached</Badge>;
+    if (expiresAt && expiresAt < now) {
+      return <Badge variant="destructive">Expired</Badge>;
     }
     
     return <Badge variant="default">Active</Badge>;
   };
 
   const handleDeleteDiscount = (discount: Discount) => {
-    if (confirm(`Are you sure you want to delete the discount "${discount.name}"?`)) {
+    if (confirm(`Are you sure you want to delete "${discount.name}"?`)) {
       deleteDiscountMutation.mutate(discount.id);
     }
   };
 
-  if (discounts.length === 0 && !isLoading) {
+  // Show empty state when no discounts
+  if (!isLoading && discounts.length === 0) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-between mb-6">
@@ -187,36 +176,39 @@ export default function DiscountsPage() {
           </Button>
         </div>
 
-        <Card className="flex flex-col items-center justify-center py-16">
-          <div className="text-center space-y-4">
-            <div className="mx-auto w-24 h-24 bg-orange-100 dark:bg-orange-900/20 rounded-full flex items-center justify-center">
-              <svg className="w-12 h-12 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2zM10 8.5a.5.5 0 11-1 0 .5.5 0 011 0zm5 5a.5.5 0 11-1 0 .5.5 0 011 0z" />
-              </svg>
-            </div>
-            <div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
-                Manage discounts and promotions
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <div className="text-center max-w-md">
+              <div className="mx-auto w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-6">
+                <Percent className="h-12 w-12 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+                Create your first discount
               </h3>
-              <p className="text-gray-600 dark:text-gray-300 mt-2 max-w-md">
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
                 Add discount codes and automatic discounts that apply at checkout.
                 You can also use discounts with{" "}
                 <span className="text-blue-600 dark:text-blue-400">compare at prices</span>.
               </p>
+              <Button onClick={() => setShowTypeModal(true)}>
+                Create discount
+              </Button>
             </div>
-            <Button className="mt-4" onClick={() => setShowTypeModal(true)}>
-              Create discount
-            </Button>
-          </div>
-          <div className="mt-8 text-center">
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Learn more about{" "}
-              <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline">
-                discounts
-              </a>
-            </p>
-          </div>
+            <div className="mt-8 text-center">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                Learn more about{" "}
+                <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline">
+                  discounts
+                </a>
+              </p>
+            </div>
+          </CardContent>
         </Card>
+
+        <DiscountTypeModal 
+          open={showTypeModal} 
+          onOpenChange={setShowTypeModal} 
+        />
       </div>
     );
   }
