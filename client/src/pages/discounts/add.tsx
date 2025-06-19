@@ -112,13 +112,12 @@ export default function AddDiscountPage({ discountType = "buy_x_get_y" }: AddDis
         name: data.name,
         type: data.type,
         value: data.value,
-        appliesTo: data.appliesTo as "specific_products" | "specific_collections",
+        appliesTo: "specific_products" as "specific_products" | "specific_collections",
         customerEligibility: data.customerEligibility,
         startsAt: data.startDate ? new Date(`${data.startDate}T${data.startTime || "00:00"}`) : new Date(),
         expiresAt: data.hasEndDate && data.endDate ? new Date(`${data.endDate}T${data.endTime || "23:59"}`) : null,
         usageLimit: data.hasUsageLimit ? data.totalUsageLimit : null,
-        isActive: true,
-        appliesTo: "specific_products"
+        isActive: true
       };
 
       return await apiRequest("POST", "/api/discounts", discountData);
