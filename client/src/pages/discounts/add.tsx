@@ -24,7 +24,7 @@ const extendedDiscountSchema = insertDiscountSchema.extend({
   customerGetsProducts: z.array(z.number()).default([]),
   discountType: z.enum(["percentage", "amount_off", "free"]).default("percentage"),
   discountValue: z.number().min(0).default(0),
-  eligibility: z.enum(["all_customers", "specific_customers"]).default("all_customers"),
+  eligibility: z.enum(["all_customers", "specific_customers", "specific_customer_segments"]).default("all_customers"),
   selectedCustomers: z.array(z.number()).default([]),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]).default("no_minimum"),
   minimumAmount: z.number().min(0).default(0),
@@ -112,13 +112,12 @@ export default function AddDiscountPage({ discountType = "buy_x_get_y" }: AddDis
         name: data.name,
         type: data.type,
         value: data.value,
-        appliesTo: data.appliesTo as "specific_products" | "specific_collections",
+        appliesTo: "specific_products",
         customerEligibility: data.customerEligibility,
         startsAt: data.startDate ? new Date(`${data.startDate}T${data.startTime || "00:00"}`) : new Date(),
         expiresAt: data.hasEndDate && data.endDate ? new Date(`${data.endDate}T${data.endTime || "23:59"}`) : null,
         usageLimit: data.hasUsageLimit ? data.totalUsageLimit : null,
-        isActive: true,
-        appliesTo: "specific_products"
+        isActive: true
       };
 
       return await apiRequest("POST", "/api/discounts", discountData);
@@ -164,9 +163,9 @@ export default function AddDiscountPage({ discountType = "buy_x_get_y" }: AddDis
     }
   };
 
-  const filteredProducts = products?.filter((product: any) =>
+  const filteredProducts = Array.isArray(products) ? products.filter((product: any) =>
     product.name.toLowerCase().includes(productSearchTerm.toLowerCase())
-  ) || [];
+  ) : [];
 
   return (
     <div className="container mx-auto p-6">
@@ -495,7 +494,7 @@ export default function AddDiscountPage({ discountType = "buy_x_get_y" }: AddDis
                           id="specific_customer_segments"
                           value="specific_customer_segments"
                           checked={form.watch("eligibility") === "specific_customer_segments"}
-                          onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customer_segments")}
+                          onChange={(e) => form.setValue("eligibility", e.target.value as any)}
                         />
                         <label htmlFor="specific_customer_segments" className="font-medium">
                           Specific customer segments
