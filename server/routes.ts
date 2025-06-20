@@ -943,7 +943,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
+      // Return empty array to prevent shop page from hanging
+      res.json([]);
     }
   });
 
@@ -969,7 +970,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(categories);
     } catch (error) {
       console.error("Error fetching categories:", error);
-      res.status(500).json({ message: "Failed to fetch categories" });
+      // Return empty array to prevent shop page from hanging
+      res.json([]);
     }
   });
 
@@ -1278,7 +1280,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(slides);
     } catch (error) {
       console.error("Error fetching banner slides:", error);
-      res.status(500).json({ message: "Failed to fetch banner slides" });
+      // Return empty array to prevent shop page from hanging
+      res.json([]);
     }
   });
 
