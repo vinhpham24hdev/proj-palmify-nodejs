@@ -97,7 +97,7 @@ export default function OrderDetail() {
     enabled: !!order?.paymentMethodId,
   });
 
-  const { data: orderItems = [] } = useQuery<OrderItemWithProduct[]>({
+  const { data: orderItems } = useQuery<OrderItemWithProduct[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
   });
@@ -333,7 +333,7 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {orderItems.length > 0 ? (
+              {orderItems && orderItems.length > 0 ? (
                 <div className="space-y-4">
                   {orderItems.map((item) => (
                     <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
@@ -342,9 +342,9 @@ export default function OrderDetail() {
                           <Package className="h-6 w-6 text-gray-400" />
                         </div>
                         <div>
-                          <p className="font-medium">{item.product.name}</p>
+                          <p className="font-medium">{item.product?.name || `Product #${item.productId}`}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">
-                            SKU: {item.product.sku}
+                            SKU: {item.product?.sku || 'N/A'}
                           </p>
                         </div>
                       </div>
@@ -360,7 +360,7 @@ export default function OrderDetail() {
                   <div className="flex justify-between items-center pt-2">
                     <span className="font-medium">Items Total:</span>
                     <span className="font-bold text-lg">
-                      ${orderItems.reduce((total, item) => total + Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)), 0).toFixed(2)}
+                      ${orderItems && orderItems.length > 0 ? orderItems.reduce((total, item) => total + Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)), 0).toFixed(2) : '0.00'}
                     </span>
                   </div>
                 </div>
