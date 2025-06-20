@@ -70,6 +70,11 @@ export const navigationConfig: NavSection[] = [
         title: "Discounts",
         href: "/discounts",
         icon: "coupon-line"
+      },
+      {
+        title: "Banner Slides",
+        href: "/banner-slides",
+        icon: "image-line"
       }
     ]
   },

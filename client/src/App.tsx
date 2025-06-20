@@ -28,6 +28,9 @@ import ApiDocs from "@/pages/settings/api-docs";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
 import EditDiscount from "@/pages/discounts/edit";
+import BannerSlidesPage from "@/pages/banner-slides";
+import AddBannerSlide from "@/pages/banner-slides/add";
+import EditBannerSlide from "@/pages/banner-slides/edit";
 import AdminLogin from "@/pages/admin/login";
 import AdminSettings from "@/pages/admin/settings";
 import SystemHealth from "@/pages/admin/system-health";
@@ -82,6 +85,9 @@ function ProtectedAdminRoutes() {
         <Route path="/discounts" component={DiscountsPage} />
         <Route path="/discounts/add" component={AddDiscount} />
         <Route path="/discounts/:id/edit" component={EditDiscount} />
+        <Route path="/banner-slides" component={BannerSlidesPage} />
+        <Route path="/banner-slides/add" component={AddBannerSlide} />
+        <Route path="/banner-slides/edit/:id" component={EditBannerSlide} />
         <Route path="/settings" component={Settings} />
         <Route path="/settings/users" component={SettingsUsers} />
         <Route path="/settings/users/add" component={AddUser} />
