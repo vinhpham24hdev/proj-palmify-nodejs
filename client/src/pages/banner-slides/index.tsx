@@ -1,45 +1,62 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Plus, Edit, Trash2, Image, Eye, EyeOff, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Edit, Trash2, Eye } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { BannerSlide } from "@shared/schema";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 
-export default function BannerSlidesPage() {
+export default function BannerSlides() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [slideToDelete, setSlideToDelete] = useState<BannerSlide | null>(null);
 
-  const { data: slides = [], isLoading } = useQuery<BannerSlide[]>({
+  const { data: bannerSlides, isLoading } = useQuery({
     queryKey: ["/api/banner-slides"],
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/banner-slides/${id}`);
+      const response = await apiRequest("DELETE", `/api/banner-slides/${id}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete banner slide");
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
       toast({
         title: "Success",
         description: "Banner slide deleted successfully",
       });
-      setDeleteId(null);
+      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
+      setDeleteDialogOpen(false);
+      setSlideToDelete(null);
     },
     onError: (error) => {
       toast({
@@ -50,55 +67,21 @@ export default function BannerSlidesPage() {
     },
   });
 
-  const updateSortOrderMutation = useMutation({
-    mutationFn: async ({ id, sortOrder }: { id: number; sortOrder: number }) => {
-      await apiRequest("PATCH", `/api/banner-slides/${id}`, { sortOrder });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update slide order",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleDelete = (id: number) => {
-    setDeleteId(id);
+  const handleDeleteClick = (slide: BannerSlide) => {
+    setSlideToDelete(slide);
+    setDeleteDialogOpen(true);
   };
 
-  const confirmDelete = () => {
-    if (deleteId) {
-      deleteMutation.mutate(deleteId);
+  const handleDeleteConfirm = () => {
+    if (slideToDelete) {
+      deleteMutation.mutate(slideToDelete.id);
     }
-  };
-
-  const moveSildeUp = (slide: BannerSlide, index: number) => {
-    if (index === 0) return;
-    const prevSlide = slides[index - 1];
-    updateSortOrderMutation.mutate({ id: slide.id, sortOrder: prevSlide.sortOrder });
-    updateSortOrderMutation.mutate({ id: prevSlide.id, sortOrder: slide.sortOrder });
-  };
-
-  const moveSlideDown = (slide: BannerSlide, index: number) => {
-    if (index === slides.length - 1) return;
-    const nextSlide = slides[index + 1];
-    updateSortOrderMutation.mutate({ id: slide.id, sortOrder: nextSlide.sortOrder });
-    updateSortOrderMutation.mutate({ id: nextSlide.id, sortOrder: slide.sortOrder });
   };
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="h-8 bg-gray-200 rounded animate-pulse" />
-        <div className="grid gap-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 bg-gray-200 rounded animate-pulse" />
-          ))}
-        </div>
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -107,157 +90,152 @@ export default function BannerSlidesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Banner Slides</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Banner Slides</h1>
           <p className="text-muted-foreground">
-            Manage banner slides for your shop homepage
+            Manage your homepage banner slides
           </p>
         </div>
         <Link href="/banner-slides/add">
           <Button>
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="mr-2 h-4 w-4" />
             Add Banner Slide
           </Button>
         </Link>
       </div>
 
-      {slides.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Image className="w-12 h-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No banner slides</h3>
-            <p className="text-muted-foreground text-center mb-4">
-              Get started by creating your first banner slide
-            </p>
-            <Link href="/banner-slides/add">
-              <Button>
-                <Plus className="w-4 h-4 mr-2" />
-                Add Banner Slide
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4">
-          {slides.map((slide, index) => (
-            <Card key={slide.id}>
-              <CardContent className="p-6">
-                <div className="flex items-start gap-4">
-                  {slide.imageUrl && (
-                    <div className="flex-shrink-0">
-                      <img
-                        src={slide.imageUrl}
-                        alt={slide.title}
-                        className="w-24 h-16 object-cover rounded-md"
-                      />
-                    </div>
-                  )}
-                  
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="text-lg font-semibold truncate">
-                          {slide.title}
-                        </h3>
-                        {slide.subtitle && (
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {slide.subtitle}
-                          </p>
-                        )}
-                        {slide.description && (
-                          <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                            {slide.description}
-                          </p>
-                        )}
-                        
-                        <div className="flex items-center gap-2 mt-3">
-                          <Badge variant={slide.isActive ? "default" : "secondary"}>
-                            {slide.isActive ? (
-                              <>
-                                <Eye className="w-3 h-3 mr-1" />
-                                Active
-                              </>
-                            ) : (
-                              <>
-                                <EyeOff className="w-3 h-3 mr-1" />
-                                Inactive
-                              </>
-                            )}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            Order: {slide.sortOrder}
-                          </span>
-                          {slide.buttonText && slide.buttonUrl && (
-                            <Badge variant="outline">
-                              Has Button
-                            </Badge>
-                          )}
+      <Card>
+        <CardHeader>
+          <CardTitle>All Banner Slides</CardTitle>
+          <CardDescription>
+            A list of all your banner slides for the homepage slider
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!bannerSlides || bannerSlides.length === 0 ? (
+            <div className="text-center py-12">
+              <h3 className="text-lg font-semibold mb-2">No banner slides found</h3>
+              <p className="text-muted-foreground mb-4">
+                Get started by creating your first banner slide
+              </p>
+              <Link href="/banner-slides/add">
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Banner Slide
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Title & Desktop Image</TableHead>
+                  <TableHead>Mobile Image</TableHead>
+                  <TableHead>Banner URL</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Sort Order</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {bannerSlides.map((slide: BannerSlide) => (
+                  <TableRow key={slide.id}>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <img
+                          src={slide.desktopImageUrl}
+                          alt={slide.title}
+                          className="w-16 h-10 object-cover rounded border"
+                          onError={(e) => {
+                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA2NCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjQwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yNi42NjY3IDIwSDE5LjMzMzNWMTguNjY2N0gyNi42NjY3VjIwWk0yMi42NjY3IDIzLjMzMzNIMTlWMjJIMjIuNjY2N1YyMy4zMzMzWk0yNi42NjY3IDE2SDE5LjMzMzNWMTQuNjY2N0gyNi42NjY3VjE2WiIgZmlsbD0iIzlDQTNBRiIvPgo8L3N2Zz4K';
+                          }}
+                        />
+                        <div>
+                          <div className="font-medium">{slide.title}</div>
+                          <div className="text-sm text-muted-foreground">
+                            Desktop Version
+                          </div>
                         </div>
                       </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <div className="flex flex-col gap-1">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => moveSildeUp(slide, index)}
-                            disabled={index === 0 || updateSortOrderMutation.isPending}
-                          >
-                            <ArrowUp className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => moveSlideDown(slide, index)}
-                            disabled={index === slides.length - 1 || updateSortOrderMutation.isPending}
-                          >
-                            <ArrowDown className="w-3 h-3" />
-                          </Button>
-                        </div>
-                        
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <img
+                          src={slide.mobileImageUrl}
+                          alt={`${slide.title} Mobile`}
+                          className="w-12 h-8 object-cover rounded border"
+                          onError={(e) => {
+                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCA0OCAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjMyIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yMCAxNkgxNFYxNC42NjY3SDIwVjE2Wk0xNy4zMzMzIDE5LjMzMzNIMTRWMThIMTcuMzMzM1YxOS4zMzMzWk0yMCAxMy4zMzMzSDE0VjEySDIwVjEzLjMzMzNaIiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
+                          }}
+                        />
+                        <span className="text-sm text-muted-foreground">Mobile</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {slide.bannerUrl ? (
+                        <Button variant="outline" size="sm" asChild>
+                          <a href={slide.bannerUrl} target="_blank" rel="noopener noreferrer">
+                            <Eye className="w-4 h-4 mr-1" />
+                            View
+                          </a>
+                        </Button>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">No URL</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={slide.isActive ? "default" : "secondary"}>
+                        {slide.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm font-medium">{slide.sortOrder || 1}</span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end space-x-2">
                         <Link href={`/banner-slides/edit/${slide.id}`}>
                           <Button variant="outline" size="sm">
-                            <Edit className="w-4 h-4" />
+                            <Edit className="h-4 w-4" />
                           </Button>
                         </Link>
-                        
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleDelete(slide.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete Banner Slide</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Are you sure you want to delete "{slide.title}"? This action cannot be undone.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={confirmDelete}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                disabled={deleteMutation.isPending}
-                              >
-                                {deleteMutation.isPending ? "Deleting..." : "Delete"}
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDeleteClick(slide)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Banner Slide</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{slideToDelete?.title}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Delete"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

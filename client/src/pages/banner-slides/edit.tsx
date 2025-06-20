@@ -3,16 +3,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowLeft, Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, ImageIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { insertBannerSlideSchema, type InsertBannerSlide, type BannerSlide } from "@shared/schema";
 import {
   Form,
   FormControl,
@@ -22,60 +18,72 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { insertBannerSlideSchema, type InsertBannerSlide, type BannerSlide } from "@shared/schema";
 
-export default function EditBannerSlidePage() {
+export default function EditBannerSlide() {
+  const { id } = useParams();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
-  const { id } = useParams();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [desktopImagePreview, setDesktopImagePreview] = useState<string | null>(null);
+  const [mobileImagePreview, setMobileImagePreview] = useState<string | null>(null);
 
-  const { data: slide, isLoading } = useQuery<BannerSlide>({
-    queryKey: ["/api/banner-slides", id],
-    queryFn: () => apiRequest("GET", `/api/banner-slides/${id}`),
+  const { data: bannerSlide, isLoading } = useQuery({
+    queryKey: [`/api/banner-slides/${id}`],
+    enabled: !!id,
   });
 
   const form = useForm<InsertBannerSlide>({
     resolver: zodResolver(insertBannerSlideSchema),
     defaultValues: {
       title: "",
-      subtitle: "",
-      description: "",
-      imageUrl: "",
-      buttonText: "",
-      buttonUrl: "",
-      sortOrder: 1,
+      desktopImageUrl: "",
+      mobileImageUrl: "",
+      bannerUrl: "",
       isActive: true,
+      sortOrder: 1,
     },
   });
 
   useEffect(() => {
-    if (slide) {
+    if (bannerSlide) {
       form.reset({
-        title: slide.title,
-        subtitle: slide.subtitle || "",
-        description: slide.description || "",
-        imageUrl: slide.imageUrl,
-        buttonText: slide.buttonText || "",
-        buttonUrl: slide.buttonUrl || "",
-        sortOrder: slide.sortOrder || 1,
-        isActive: slide.isActive || true,
+        title: bannerSlide.title,
+        desktopImageUrl: bannerSlide.desktopImageUrl,
+        mobileImageUrl: bannerSlide.mobileImageUrl,
+        bannerUrl: bannerSlide.bannerUrl || "",
+        isActive: bannerSlide.isActive,
+        sortOrder: bannerSlide.sortOrder || 1,
       });
-      setImagePreview(slide.imageUrl);
+      setDesktopImagePreview(bannerSlide.desktopImageUrl);
+      setMobileImagePreview(bannerSlide.mobileImageUrl);
     }
-  }, [slide, form]);
+  }, [bannerSlide, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: InsertBannerSlide) => {
-      return await apiRequest("PATCH", `/api/banner-slides/${id}`, data);
+      const response = await apiRequest("PATCH", `/api/banner-slides/${id}`, data);
+      if (!response.ok) {
+        throw new Error("Failed to update banner slide");
+      }
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides", id] });
       toast({
         title: "Success",
         description: "Banner slide updated successfully",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/banner-slides/${id}`] });
       setLocation("/banner-slides");
     },
     onError: (error) => {
@@ -87,14 +95,18 @@ export default function EditBannerSlidePage() {
     },
   });
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImageUpload = (file: File, type: 'desktop' | 'mobile') => {
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        const result = e.target?.result as string;
-        setImagePreview(result);
-        form.setValue("imageUrl", result);
+        const imageUrl = e.target?.result as string;
+        if (type === 'desktop') {
+          setDesktopImagePreview(imageUrl);
+          form.setValue("desktopImageUrl", imageUrl);
+        } else {
+          setMobileImagePreview(imageUrl);
+          form.setValue("mobileImageUrl", imageUrl);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -106,58 +118,45 @@ export default function EditBannerSlidePage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="h-8 bg-gray-200 rounded animate-pulse" />
-        <div className="h-96 bg-gray-200 rounded animate-pulse" />
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
 
-  if (!slide) {
+  if (!bannerSlide) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link href="/banner-slides">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold">Banner Slide Not Found</h1>
-          </div>
-        </div>
+      <div className="text-center py-12">
+        <h2 className="text-2xl font-semibold mb-2">Banner slide not found</h2>
+        <p className="text-muted-foreground mb-4">The banner slide you're looking for doesn't exist.</p>
+        <Link href="/banner-slides">
+          <Button>Back to Banner Slides</Button>
+        </Link>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/banner-slides">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-        </Link>
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Edit Banner Slide</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Edit Banner Slide</h1>
           <p className="text-muted-foreground">
-            Update banner slide: {slide.title}
+            Update your banner slide information
           </p>
         </div>
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Left Column - Form Fields */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column - Basic Info */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Basic Information</CardTitle>
+                  <CardTitle>Banner Information</CardTitle>
                   <CardDescription>
-                    Update the basic details for your banner slide
+                    Enter the title and URL for your banner slide
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -168,7 +167,7 @@ export default function EditBannerSlidePage() {
                       <FormItem>
                         <FormLabel>Title *</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter slide title" {...field} />
+                          <Input placeholder="Enter banner title" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -177,69 +176,20 @@ export default function EditBannerSlidePage() {
 
                   <FormField
                     control={form.control}
-                    name="subtitle"
+                    name="bannerUrl"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Subtitle</FormLabel>
+                        <FormLabel>Banner URL</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter subtitle (optional)" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter description (optional)" 
-                            rows={3}
+                          <Input 
+                            placeholder="https://example.com or /products" 
                             {...field} 
+                            value={field.value || ""}
                           />
                         </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Call to Action</CardTitle>
-                  <CardDescription>
-                    Update the optional button for your banner slide
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="buttonText"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Button Text</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Shop Now, Learn More" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="buttonUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Button URL</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., /products, https://example.com" {...field} />
-                        </FormControl>
+                        <FormDescription>
+                          Optional link when banner is clicked
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -267,6 +217,7 @@ export default function EditBannerSlidePage() {
                             min="1"
                             placeholder="1" 
                             {...field}
+                            value={field.value || 1}
                             onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
                           />
                         </FormControl>
@@ -291,7 +242,7 @@ export default function EditBannerSlidePage() {
                         </div>
                         <FormControl>
                           <Switch
-                            checked={field.value}
+                            checked={field.value || false}
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
@@ -302,22 +253,23 @@ export default function EditBannerSlidePage() {
               </Card>
             </div>
 
-            {/* Right Column - Image Upload */}
+            {/* Right Column - Image Uploads */}
             <div className="space-y-6">
+              {/* Desktop Image */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Banner Image</CardTitle>
+                  <CardTitle>Desktop Image</CardTitle>
                   <CardDescription>
-                    Update the image for your banner slide (recommended: 1200x400px)
+                    Upload an image for desktop displays (recommended: 1200x400px)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <FormField
                     control={form.control}
-                    name="imageUrl"
+                    name="desktopImageUrl"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Image</FormLabel>
+                        <FormLabel>Desktop Image</FormLabel>
                         <FormControl>
                           <div className="space-y-4">
                             <Input 
@@ -325,18 +277,18 @@ export default function EditBannerSlidePage() {
                               {...field}
                               onChange={(e) => {
                                 field.onChange(e);
-                                if (e.target.value && !imagePreview) {
-                                  setImagePreview(e.target.value);
+                                if (e.target.value && !desktopImagePreview) {
+                                  setDesktopImagePreview(e.target.value);
                                 }
                               }}
                             />
                             
                             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
-                              {imagePreview ? (
+                              {desktopImagePreview ? (
                                 <div className="space-y-4">
                                   <img
-                                    src={imagePreview}
-                                    alt="Preview"
+                                    src={desktopImagePreview}
+                                    alt="Desktop Preview"
                                     className="w-full h-32 object-cover rounded-md"
                                   />
                                   <div className="flex gap-2">
@@ -345,13 +297,13 @@ export default function EditBannerSlidePage() {
                                       variant="outline"
                                       size="sm"
                                       onClick={() => {
-                                        setImagePreview(null);
-                                        form.setValue("imageUrl", "");
+                                        setDesktopImagePreview(null);
+                                        form.setValue("desktopImageUrl", "");
                                       }}
                                     >
                                       Remove
                                     </Button>
-                                    <Label htmlFor="image-upload" className="cursor-pointer">
+                                    <Label htmlFor="desktop-image-upload-edit" className="cursor-pointer">
                                       <Button type="button" variant="outline" size="sm" asChild>
                                         <span>
                                           <Upload className="w-4 h-4 mr-2" />
@@ -362,11 +314,11 @@ export default function EditBannerSlidePage() {
                                   </div>
                                 </div>
                               ) : (
-                                <Label htmlFor="image-upload" className="cursor-pointer">
+                                <Label htmlFor="desktop-image-upload-edit" className="cursor-pointer">
                                   <div className="flex flex-col items-center justify-center py-6">
                                     <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
                                     <p className="text-sm text-gray-600 mb-1">
-                                      Click to upload an image
+                                      Click to upload desktop image
                                     </p>
                                     <p className="text-xs text-gray-400">
                                       PNG, JPG, GIF up to 10MB
@@ -376,11 +328,106 @@ export default function EditBannerSlidePage() {
                               )}
                               
                               <input
-                                id="image-upload"
+                                id="desktop-image-upload-edit"
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
-                                onChange={handleImageUpload}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleImageUpload(file, 'desktop');
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Mobile Image */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Mobile Image</CardTitle>
+                  <CardDescription>
+                    Upload an image for mobile displays (recommended: 600x300px)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <FormField
+                    control={form.control}
+                    name="mobileImageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Mobile Image</FormLabel>
+                        <FormControl>
+                          <div className="space-y-4">
+                            <Input 
+                              placeholder="Enter image URL or upload below" 
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                if (e.target.value && !mobileImagePreview) {
+                                  setMobileImagePreview(e.target.value);
+                                }
+                              }}
+                            />
+                            
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                              {mobileImagePreview ? (
+                                <div className="space-y-4">
+                                  <img
+                                    src={mobileImagePreview}
+                                    alt="Mobile Preview"
+                                    className="w-full h-32 object-cover rounded-md"
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        setMobileImagePreview(null);
+                                        form.setValue("mobileImageUrl", "");
+                                      }}
+                                    >
+                                      Remove
+                                    </Button>
+                                    <Label htmlFor="mobile-image-upload-edit" className="cursor-pointer">
+                                      <Button type="button" variant="outline" size="sm" asChild>
+                                        <span>
+                                          <Upload className="w-4 h-4 mr-2" />
+                                          Change Image
+                                        </span>
+                                      </Button>
+                                    </Label>
+                                  </div>
+                                </div>
+                              ) : (
+                                <Label htmlFor="mobile-image-upload-edit" className="cursor-pointer">
+                                  <div className="flex flex-col items-center justify-center py-6">
+                                    <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
+                                    <p className="text-sm text-gray-600 mb-1">
+                                      Click to upload mobile image
+                                    </p>
+                                    <p className="text-xs text-gray-400">
+                                      PNG, JPG, GIF up to 10MB
+                                    </p>
+                                  </div>
+                                </Label>
+                              )}
+                              
+                              <input
+                                id="mobile-image-upload-edit"
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleImageUpload(file, 'mobile');
+                                }}
                               />
                             </div>
                           </div>
