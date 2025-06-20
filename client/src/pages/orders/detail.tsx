@@ -100,13 +100,6 @@ export default function OrderDetail() {
   const { data: orderItems = [] } = useQuery<OrderItemWithProduct[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
-    onSuccess: (data) => {
-      console.log('Order items data:', data);
-      if (data && data.length > 0) {
-        console.log('First item structure:', Object.keys(data[0]));
-        console.log('First item data:', data[0]);
-      }
-    },
   });
 
   const updateStatusMutation = useMutation({
@@ -298,7 +291,7 @@ export default function OrderDetail() {
                     <div>
                       <h4 className="font-medium mb-2">Products Purchased:</h4>
                       <div className="space-y-2">
-                        {orderItems.map((item) => (
+                        {orderItems && orderItems.length > 0 ? orderItems.map((item) => (
                           <div key={item.id} className="flex justify-between text-sm">
                             <span className="text-gray-600 dark:text-gray-400">
                               {item.product?.name || `Product #${item.productId}`} × {item.quantity}
@@ -320,7 +313,9 @@ export default function OrderDetail() {
                               })()}
                             </span>
                           </div>
-                        ))}
+                        )) : (
+                          <p className="text-gray-500">No items found</p>
+                        )}
                       </div>
                     </div>
                   </>
