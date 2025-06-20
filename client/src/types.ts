@@ -68,6 +68,7 @@ export interface Order {
   customerId: number;
   orderNumber: string;
   status: OrderStatus;
+  fulfillmentStatus?: string;
   totalAmount: number;
   shippingMethodId: number;
   paymentMethodId: number;

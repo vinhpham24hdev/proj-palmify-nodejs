@@ -13,6 +13,7 @@ import type { Order, Customer, OrderStatus } from "@/types";
 
 interface OrderWithCustomer extends Order {
   customer: Customer;
+  fulfillmentStatus: string;
 }
 
 export default function Orders() {

@@ -28,7 +28,6 @@ export function UserAvatar({ name, className, size = "md" }: UserAvatarProps) {
         className
       )}
     >
-      <span>{initials}</span>
     </div>
   );
 }
