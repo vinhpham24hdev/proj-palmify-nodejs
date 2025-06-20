@@ -307,12 +307,7 @@ export default function Shop() {
                   }}
                 />
                 
-                {/* Overlay with title */}
-                <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
-                  <div className="text-center text-white">
-                    <h2 className="text-3xl md:text-5xl font-bold">{slide.title}</h2>
-                  </div>
-                </div>
+
               </div>
             ))}
             
