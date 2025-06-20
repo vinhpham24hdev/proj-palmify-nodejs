@@ -13,7 +13,8 @@ import {
   tags, Tag, InsertTag,
   customerTags, CustomerTag, InsertCustomerTag,
   discounts, Discount, InsertDiscount,
-  discountUsages, DiscountUsage, InsertDiscountUsage
+  discountUsages, DiscountUsage, InsertDiscountUsage,
+  bannerSlides, BannerSlide, InsertBannerSlide
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -113,6 +114,13 @@ export interface IStorage {
   getCustomerTags(customerId: number): Promise<Tag[]>;
   addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag>;
   removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean>;
+
+  // Banner Slides
+  getBannerSlides(): Promise<BannerSlide[]>;
+  getBannerSlide(id: number): Promise<BannerSlide | undefined>;
+  createBannerSlide(slide: InsertBannerSlide): Promise<BannerSlide>;
+  updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
+  deleteBannerSlide(id: number): Promise<boolean>;
 
   // Discounts
   getDiscounts(): Promise<Discount[]>;
@@ -1333,6 +1341,34 @@ export class DatabaseStorage implements IStorage {
     }
 
     return { valid: true, discount };
+  }
+
+  // Banner Slides
+  async getBannerSlides(): Promise<BannerSlide[]> {
+    return await db.select().from(bannerSlides).orderBy(bannerSlides.sortOrder);
+  }
+
+  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
+    const [slide] = await db.select().from(bannerSlides).where(eq(bannerSlides.id, id));
+    return slide;
+  }
+
+  async createBannerSlide(slideData: InsertBannerSlide): Promise<BannerSlide> {
+    const [slide] = await db.insert(bannerSlides).values(slideData).returning();
+    return slide;
+  }
+
+  async updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
+    const [slide] = await db.update(bannerSlides)
+      .set({ ...slideData, updatedAt: new Date() })
+      .where(eq(bannerSlides.id, id))
+      .returning();
+    return slide;
+  }
+
+  async deleteBannerSlide(id: number): Promise<boolean> {
+    const result = await db.delete(bannerSlides).where(eq(bannerSlides.id, id));
+    return result.rowCount! > 0;
   }
 }
 

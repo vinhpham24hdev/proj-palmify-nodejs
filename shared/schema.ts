@@ -337,3 +337,26 @@ export const discountUsages = pgTable("discount_usages", {
 
 export type DiscountUsage = typeof discountUsages.$inferSelect;
 export type InsertDiscountUsage = typeof discountUsages.$inferInsert;
+
+// Banner Slider Schema
+export const bannerSlides = pgTable("banner_slides", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle"),
+  imageUrl: text("image_url").notNull(),
+  linkUrl: text("link_url"),
+  buttonText: text("button_text"),
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBannerSlideSchema = createInsertSchema(bannerSlides).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type BannerSlide = typeof bannerSlides.$inferSelect;
+export type InsertBannerSlide = z.infer<typeof insertBannerSlideSchema>;
