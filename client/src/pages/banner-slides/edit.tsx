@@ -271,19 +271,7 @@ export default function EditBannerSlide() {
                       <FormItem>
                         <FormLabel>Desktop Image</FormLabel>
                         <FormControl>
-                          <div className="space-y-4">
-                            <Input 
-                              placeholder="Enter image URL or upload below" 
-                              {...field}
-                              onChange={(e) => {
-                                field.onChange(e);
-                                if (e.target.value && !desktopImagePreview) {
-                                  setDesktopImagePreview(e.target.value);
-                                }
-                              }}
-                            />
-                            
-                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
                               {desktopImagePreview ? (
                                 <div className="space-y-4">
                                   <img
@@ -338,7 +326,6 @@ export default function EditBannerSlide() {
                                 }}
                               />
                             </div>
-                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -363,19 +350,7 @@ export default function EditBannerSlide() {
                       <FormItem>
                         <FormLabel>Mobile Image</FormLabel>
                         <FormControl>
-                          <div className="space-y-4">
-                            <Input 
-                              placeholder="Enter image URL or upload below" 
-                              {...field}
-                              onChange={(e) => {
-                                field.onChange(e);
-                                if (e.target.value && !mobileImagePreview) {
-                                  setMobileImagePreview(e.target.value);
-                                }
-                              }}
-                            />
-                            
-                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
                               {mobileImagePreview ? (
                                 <div className="space-y-4">
                                   <img
@@ -430,7 +405,6 @@ export default function EditBannerSlide() {
                                 }}
                               />
                             </div>
-                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>

@@ -229,73 +229,60 @@ export default function AddBannerSlide() {
                       <FormItem>
                         <FormLabel>Desktop Image</FormLabel>
                         <FormControl>
-                          <div className="space-y-4">
-                            <Input 
-                              placeholder="Enter image URL or upload below" 
-                              {...field}
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                            {desktopImagePreview ? (
+                              <div className="space-y-4">
+                                <img
+                                  src={desktopImagePreview}
+                                  alt="Desktop Preview"
+                                  className="w-full h-32 object-cover rounded-md"
+                                />
+                                <div className="flex gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setDesktopImagePreview(null);
+                                      form.setValue("desktopImageUrl", "");
+                                    }}
+                                  >
+                                    Remove
+                                  </Button>
+                                  <Label htmlFor="desktop-image-upload" className="cursor-pointer">
+                                    <Button type="button" variant="outline" size="sm" asChild>
+                                      <span>
+                                        <Upload className="w-4 h-4 mr-2" />
+                                        Change Image
+                                      </span>
+                                    </Button>
+                                  </Label>
+                                </div>
+                              </div>
+                            ) : (
+                              <Label htmlFor="desktop-image-upload" className="cursor-pointer">
+                                <div className="flex flex-col items-center justify-center py-6">
+                                  <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
+                                  <p className="text-sm text-gray-600 mb-1">
+                                    Click to upload desktop image
+                                  </p>
+                                  <p className="text-xs text-gray-400">
+                                    PNG, JPG, GIF up to 10MB
+                                  </p>
+                                </div>
+                              </Label>
+                            )}
+                            
+                            <input
+                              id="desktop-image-upload"
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
                               onChange={(e) => {
-                                field.onChange(e);
-                                if (e.target.value && !desktopImagePreview) {
-                                  setDesktopImagePreview(e.target.value);
-                                }
+                                const file = e.target.files?.[0];
+                                if (file) handleImageUpload(file, 'desktop');
                               }}
                             />
-                            
-                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
-                              {desktopImagePreview ? (
-                                <div className="space-y-4">
-                                  <img
-                                    src={desktopImagePreview}
-                                    alt="Desktop Preview"
-                                    className="w-full h-32 object-cover rounded-md"
-                                  />
-                                  <div className="flex gap-2">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        setDesktopImagePreview(null);
-                                        form.setValue("desktopImageUrl", "");
-                                      }}
-                                    >
-                                      Remove
-                                    </Button>
-                                    <Label htmlFor="desktop-image-upload" className="cursor-pointer">
-                                      <Button type="button" variant="outline" size="sm" asChild>
-                                        <span>
-                                          <Upload className="w-4 h-4 mr-2" />
-                                          Change Image
-                                        </span>
-                                      </Button>
-                                    </Label>
-                                  </div>
-                                </div>
-                              ) : (
-                                <Label htmlFor="desktop-image-upload" className="cursor-pointer">
-                                  <div className="flex flex-col items-center justify-center py-6">
-                                    <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
-                                    <p className="text-sm text-gray-600 mb-1">
-                                      Click to upload desktop image
-                                    </p>
-                                    <p className="text-xs text-gray-400">
-                                      PNG, JPG, GIF up to 10MB
-                                    </p>
-                                  </div>
-                                </Label>
-                              )}
-                              
-                              <input
-                                id="desktop-image-upload"
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) handleImageUpload(file, 'desktop');
-                                }}
-                              />
-                            </div>
                           </div>
                         </FormControl>
                         <FormMessage />
@@ -321,73 +308,60 @@ export default function AddBannerSlide() {
                       <FormItem>
                         <FormLabel>Mobile Image</FormLabel>
                         <FormControl>
-                          <div className="space-y-4">
-                            <Input 
-                              placeholder="Enter image URL or upload below" 
-                              {...field}
+                          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                            {mobileImagePreview ? (
+                              <div className="space-y-4">
+                                <img
+                                  src={mobileImagePreview}
+                                  alt="Mobile Preview"
+                                  className="w-full h-32 object-cover rounded-md"
+                                />
+                                <div className="flex gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      setMobileImagePreview(null);
+                                      form.setValue("mobileImageUrl", "");
+                                    }}
+                                  >
+                                    Remove
+                                  </Button>
+                                  <Label htmlFor="mobile-image-upload" className="cursor-pointer">
+                                    <Button type="button" variant="outline" size="sm" asChild>
+                                      <span>
+                                        <Upload className="w-4 h-4 mr-2" />
+                                        Change Image
+                                      </span>
+                                    </Button>
+                                  </Label>
+                                </div>
+                              </div>
+                            ) : (
+                              <Label htmlFor="mobile-image-upload" className="cursor-pointer">
+                                <div className="flex flex-col items-center justify-center py-6">
+                                  <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
+                                  <p className="text-sm text-gray-600 mb-1">
+                                    Click to upload mobile image
+                                  </p>
+                                  <p className="text-xs text-gray-400">
+                                    PNG, JPG, GIF up to 10MB
+                                  </p>
+                                </div>
+                              </Label>
+                            )}
+                            
+                            <input
+                              id="mobile-image-upload"
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
                               onChange={(e) => {
-                                field.onChange(e);
-                                if (e.target.value && !mobileImagePreview) {
-                                  setMobileImagePreview(e.target.value);
-                                }
+                                const file = e.target.files?.[0];
+                                if (file) handleImageUpload(file, 'mobile');
                               }}
                             />
-                            
-                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
-                              {mobileImagePreview ? (
-                                <div className="space-y-4">
-                                  <img
-                                    src={mobileImagePreview}
-                                    alt="Mobile Preview"
-                                    className="w-full h-32 object-cover rounded-md"
-                                  />
-                                  <div className="flex gap-2">
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        setMobileImagePreview(null);
-                                        form.setValue("mobileImageUrl", "");
-                                      }}
-                                    >
-                                      Remove
-                                    </Button>
-                                    <Label htmlFor="mobile-image-upload" className="cursor-pointer">
-                                      <Button type="button" variant="outline" size="sm" asChild>
-                                        <span>
-                                          <Upload className="w-4 h-4 mr-2" />
-                                          Change Image
-                                        </span>
-                                      </Button>
-                                    </Label>
-                                  </div>
-                                </div>
-                              ) : (
-                                <Label htmlFor="mobile-image-upload" className="cursor-pointer">
-                                  <div className="flex flex-col items-center justify-center py-6">
-                                    <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
-                                    <p className="text-sm text-gray-600 mb-1">
-                                      Click to upload mobile image
-                                    </p>
-                                    <p className="text-xs text-gray-400">
-                                      PNG, JPG, GIF up to 10MB
-                                    </p>
-                                  </div>
-                                </Label>
-                              )}
-                              
-                              <input
-                                id="mobile-image-upload"
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file) handleImageUpload(file, 'mobile');
-                                }}
-                              />
-                            </div>
                           </div>
                         </FormControl>
                         <FormMessage />
