@@ -14,7 +14,8 @@ import {
   insertActivitySchema,
   insertCartItemSchema,
   insertTagSchema,
-  insertDiscountSchema
+  insertDiscountSchema,
+  insertBannerSlideSchema
 } from "@shared/schema";
 // Authentication middleware
 const requireAuth = (req: any, res: Response, next: any) => {
@@ -1267,6 +1268,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error validating discount code:", error);
       res.status(500).json({ message: "Failed to validate discount code" });
+    }
+  });
+
+  // Banner Slides routes
+  app.get("/api/banner-slides", async (req: Request, res: Response) => {
+    try {
+      const slides = await storage.getBannerSlides();
+      res.json(slides);
+    } catch (error) {
+      console.error("Error fetching banner slides:", error);
+      res.status(500).json({ message: "Failed to fetch banner slides" });
+    }
+  });
+
+  app.get("/api/banner-slides/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const slide = await storage.getBannerSlide(id);
+      if (!slide) {
+        return res.status(404).json({ message: "Banner slide not found" });
+      }
+      res.json(slide);
+    } catch (error) {
+      console.error("Error fetching banner slide:", error);
+      res.status(500).json({ message: "Failed to fetch banner slide" });
+    }
+  });
+
+  app.post("/api/banner-slides", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const slideData = insertBannerSlideSchema.parse(req.body);
+      const slide = await storage.createBannerSlide(slideData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "banner_slide_created",
+        description: `Created banner slide: ${slideData.title}`,
+        entityId: slide.id,
+        entityType: "banner_slide"
+      });
+      
+      res.status(201).json(slide);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error creating banner slide:", error);
+      res.status(500).json({ message: "Failed to create banner slide" });
+    }
+  });
+
+  app.patch("/api/banner-slides/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const slideData = insertBannerSlideSchema.partial().parse(req.body);
+      const slide = await storage.updateBannerSlide(id, slideData);
+      
+      if (!slide) {
+        return res.status(404).json({ message: "Banner slide not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "banner_slide_updated",
+        description: `Updated banner slide: ${slide.title}`,
+        entityId: slide.id,
+        entityType: "banner_slide"
+      });
+      
+      res.json(slide);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error updating banner slide:", error);
+      res.status(500).json({ message: "Failed to update banner slide" });
+    }
+  });
+
+  app.delete("/api/banner-slides/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const slide = await storage.getBannerSlide(id);
+      
+      if (!slide) {
+        return res.status(404).json({ message: "Banner slide not found" });
+      }
+      
+      const success = await storage.deleteBannerSlide(id);
+      
+      if (!success) {
+        return res.status(500).json({ message: "Failed to delete banner slide" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "banner_slide_deleted",
+        description: `Deleted banner slide: ${slide.title}`,
+        entityId: id,
+        entityType: "banner_slide"
+      });
+      
+      res.json({ message: "Banner slide deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting banner slide:", error);
+      res.status(500).json({ message: "Failed to delete banner slide" });
     }
   });
 
