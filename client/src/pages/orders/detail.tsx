@@ -15,6 +15,7 @@ interface OrderDetail {
   id: number;
   orderNumber: string;
   status: string;
+  fulfillmentStatus: string;
   totalAmount: number;
   customerId: number;
   shippingMethodId: number;
@@ -53,6 +54,9 @@ const StatusBadge = ({ status }: { status: string }) => {
     delivered: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Delivered" },
     cancelled: { color: "bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100", label: "Cancelled" },
     completed: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Completed" },
+    fulfilled: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Fulfilled" },
+    unfulfilled: { color: "bg-orange-100 text-orange-800 dark:bg-orange-800 dark:text-orange-100", label: "Unfulfilled" },
+    partially_fulfilled: { color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100", label: "Partially Fulfilled" },
   };
 
   const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
@@ -221,12 +225,23 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <StatusBadge status={order.status} />
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Last updated: {new Date(order.createdAt).toLocaleString()}
-                  </span>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex flex-col space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Order Status:</span>
+                        <StatusBadge status={order.status} />
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fulfillment:</span>
+                        <StatusBadge status={order.fulfillmentStatus || 'unfulfilled'} />
+                      </div>
+                    </div>
+                    <span className="text-sm text-gray-600 dark:text-gray-400 ml-4">
+                      Last updated: {new Date(order.createdAt).toLocaleString()}
+                    </span>
+                  </div>
                 </div>
                 
                 {isEditing && (
