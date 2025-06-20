@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, ShoppingCart, Star, Heart } from "lucide-react";
-import { Product, Category } from "@shared/schema";
+import { Search, ShoppingCart, Star, Heart, ChevronLeft, ChevronRight } from "lucide-react";
+import { Product, Category, BannerSlide } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ export default function Shop() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("name");
   const [cartCount, setCartCount] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -29,6 +30,44 @@ export default function Shop() {
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/shop/categories"],
   });
+
+  const { data: bannerSlides = [] } = useQuery<BannerSlide[]>({
+    queryKey: ["/api/banner-slides"],
+  });
+
+  // Filter active slides and sort by sortOrder
+  const activeSlides = bannerSlides
+    .filter(slide => slide.isActive)
+    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+  // Auto-slide functionality
+  useEffect(() => {
+    if (activeSlides.length <= 1) return;
+    
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % activeSlides.length);
+    }, 5000);
+    
+    return () => clearInterval(interval);
+  }, [activeSlides.length]);
+
+  const nextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % activeSlides.length);
+  };
+
+  const prevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + activeSlides.length) % activeSlides.length);
+  };
+
+  const handleBannerClick = (bannerUrl?: string) => {
+    if (bannerUrl) {
+      if (bannerUrl.startsWith('http')) {
+        window.open(bannerUrl, '_blank');
+      } else {
+        window.location.href = bannerUrl;
+      }
+    }
+  };
 
   // Fetch cart count for authenticated users
   const { data: cartItems = [] } = useQuery<any[]>({
@@ -235,71 +274,155 @@ export default function Shop() {
         </div>
       </header>
 
-      {/* Banner Section */}
-      <section className="relative bg-gradient-to-r from-blue-600 to-purple-700 text-white">
-        <div className="absolute inset-0 bg-black opacity-20"></div>
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="text-center">
-            <h2 className="text-4xl md:text-6xl font-bold mb-4">
-              Welcome to E-Shop
-            </h2>
-            <p className="text-xl md:text-2xl mb-8 text-blue-100">
-              Discover amazing products at unbeatable prices
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button 
-                size="lg" 
-                className="bg-white text-blue-600 hover:bg-gray-100 font-semibold px-8 py-3"
-                onClick={() => {
-                  const productsSection = document.getElementById('products-section');
-                  if (productsSection) {
-                    productsSection.scrollIntoView({ behavior: 'smooth' });
-                  }
-                }}
+      {/* Dynamic Banner Slider */}
+      {activeSlides.length > 0 ? (
+        <section className="relative overflow-hidden">
+          <div className="relative h-96 md:h-[500px]">
+            {activeSlides.map((slide, index) => (
+              <div
+                key={slide.id}
+                className={`absolute inset-0 transition-opacity duration-1000 ${
+                  index === currentSlide ? 'opacity-100' : 'opacity-0'
+                }`}
+                onClick={() => handleBannerClick(slide.bannerUrl)}
+                style={{ cursor: slide.bannerUrl ? 'pointer' : 'default' }}
               >
-                Shop Now
-              </Button>
-              <Button 
-                size="lg" 
-                variant="outline" 
-                className="border-2 border-white text-white hover:bg-white hover:text-blue-600 font-semibold px-8 py-3"
-                onClick={() => {
-                  if (!customer) {
-                    window.location.href = "/shop/register";
-                  }
-                }}
-              >
-                {customer ? "Explore Deals" : "Join Now"}
-              </Button>
+                {/* Desktop Image */}
+                <img
+                  src={slide.desktopImageUrl}
+                  alt={slide.title}
+                  className="w-full h-full object-cover hidden md:block"
+                  onError={(e) => {
+                    e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI0MDAiIHZpZXdCb3g9IjAgMCAxMjAwIDQwMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iNDAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik02MDAgMjAwSDU1MFYxODBINjAwVjIwMFpNNTc1IDIzMEg1NTBWMjEwSDU3NVYyMzBaTTYwMCAxNjBINTUwVjE0MEg2MDBWMTYWWGFIIGB0IjIxMjEzNDUiLyPgo8L3N2Zz4K';
+                  }}
+                />
+                
+                {/* Mobile Image */}
+                <img
+                  src={slide.mobileImageUrl}
+                  alt={slide.title}
+                  className="w-full h-full object-cover block md:hidden"
+                  onError={(e) => {
+                    e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDYwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0zMDAgMTUwSDI3NVYxMzVIMzAwVjE1MFpNMjg3LjUgMTcyLjVIMjc1VjE1N0gyODcuNVYxNzIuNVpNMzAwIDEyMkgyNzVWMTA3SDMwMFYxMjJawgfiigB0IjIxMjEzNDUiLz4KPC9zdmc+';
+                  }}
+                />
+                
+                {/* Overlay with title */}
+                <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <h2 className="text-3xl md:text-5xl font-bold mb-4">{slide.title}</h2>
+                    {slide.bannerUrl && (
+                      <Button 
+                        size="lg" 
+                        className="bg-white text-gray-900 hover:bg-gray-100 font-semibold px-8 py-3"
+                      >
+                        Learn More
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            
+            {/* Navigation arrows */}
+            {activeSlides.length > 1 && (
+              <>
+                <button
+                  onClick={prevSlide}
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-full p-2 transition-colors"
+                >
+                  <ChevronLeft className="h-6 w-6 text-white" />
+                </button>
+                <button
+                  onClick={nextSlide}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-full p-2 transition-colors"
+                >
+                  <ChevronRight className="h-6 w-6 text-white" />
+                </button>
+                
+                {/* Slide indicators */}
+                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                  {activeSlides.map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() => setCurrentSlide(index)}
+                      className={`w-3 h-3 rounded-full transition-colors ${
+                        index === currentSlide ? 'bg-white' : 'bg-white/50'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      ) : (
+        /* Fallback banner when no slides available */
+        <section className="relative bg-gradient-to-r from-blue-600 to-purple-700 text-white">
+          <div className="absolute inset-0 bg-black opacity-20"></div>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+            <div className="text-center">
+              <h2 className="text-4xl md:text-6xl font-bold mb-4">
+                Welcome to E-Shop
+              </h2>
+              <p className="text-xl md:text-2xl mb-8 text-blue-100">
+                Discover amazing products at unbeatable prices
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Button 
+                  size="lg" 
+                  className="bg-white text-blue-600 hover:bg-gray-100 font-semibold px-8 py-3"
+                  onClick={() => {
+                    const productsSection = document.getElementById('products-section');
+                    if (productsSection) {
+                      productsSection.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                >
+                  Shop Now
+                </Button>
+                <Button 
+                  size="lg" 
+                  variant="outline" 
+                  className="border-2 border-white text-white hover:bg-white hover:text-blue-600 font-semibold px-8 py-3"
+                  onClick={() => {
+                    if (!customer) {
+                      window.location.href = "/shop/register";
+                    }
+                  }}
+                >
+                  {customer ? "Explore Deals" : "Join Now"}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-        
-        {/* Features highlight */}
-        <div className="relative bg-white/10 backdrop-blur-sm border-t border-white/20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
-                  <ShoppingCart className="h-6 w-6" />
-                </div>
-                <h3 className="font-semibold mb-2">Easy Shopping</h3>
-                <p className="text-sm text-blue-100">Simple and secure checkout process</p>
+        </section>
+      )}
+
+      {/* Features highlight */}
+      <section className="relative bg-gray-50 dark:bg-gray-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900 rounded-full flex items-center justify-center mb-3">
+                <ShoppingCart className="h-6 w-6 text-blue-600 dark:text-blue-400" />
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
-                  <Star className="h-6 w-6" />
-                </div>
-                <h3 className="font-semibold mb-2">Quality Products</h3>
-                <p className="text-sm text-blue-100">Carefully curated items for you</p>
+              <h3 className="font-semibold mb-2">Easy Shopping</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Simple and secure checkout process</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 bg-yellow-100 dark:bg-yellow-900 rounded-full flex items-center justify-center mb-3">
+                <Star className="h-6 w-6 text-yellow-600 dark:text-yellow-400" />
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mb-3">
-                  <Heart className="h-6 w-6" />
-                </div>
-                <h3 className="font-semibold mb-2">Customer First</h3>
-                <p className="text-sm text-blue-100">Dedicated support and service</p>
+              <h3 className="font-semibold mb-2">Quality Products</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Carefully curated items for you</p>
+            </div>
+            <div className="flex flex-col items-center">
+              <div className="w-12 h-12 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center mb-3">
+                <Heart className="h-6 w-6 text-red-600 dark:text-red-400" />
               </div>
+              <h3 className="font-semibold mb-2">Customer First</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Dedicated support and service</p>
             </div>
           </div>
         </div>
