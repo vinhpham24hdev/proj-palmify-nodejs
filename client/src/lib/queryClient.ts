@@ -41,7 +41,11 @@ export const getQueryFn: <T>(options: {
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+    const timeoutId = setTimeout(() => {
+      if (!controller.signal.aborted) {
+        controller.abort();
+      }
+    }, 10000); // 10 second timeout
     
     try {
       const res = await fetch(queryKey[0] as string, {
