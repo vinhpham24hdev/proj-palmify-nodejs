@@ -20,14 +20,5 @@ export function UserAvatar({ name, className, size = "md" }: UserAvatarProps) {
     lg: "h-12 w-12 text-base",
   };
 
-  return (
-    <div
-      className={cn(
-        "rounded-full bg-primary-500 text-white flex items-center justify-center",
-        sizeClasses[size],
-        className
-      )}
-    >
-    </div>
-  );
+  return null;
 }
