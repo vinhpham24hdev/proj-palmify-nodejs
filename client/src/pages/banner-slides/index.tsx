@@ -128,8 +128,7 @@ export default function BannerSlides() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Title & Desktop Image</TableHead>
-                  <TableHead>Mobile Image</TableHead>
+                  <TableHead>Title & Images</TableHead>
                   <TableHead>Banner URL</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Sort Order</TableHead>
@@ -140,34 +139,34 @@ export default function BannerSlides() {
                 {bannerSlides.map((slide: BannerSlide) => (
                   <TableRow key={slide.id}>
                     <TableCell>
-                      <div className="flex items-center space-x-3">
-                        <img
-                          src={slide.desktopImageUrl}
-                          alt={slide.title}
-                          className="w-16 h-10 object-cover rounded border"
-                          onError={(e) => {
-                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA2NCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjQwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yNi42NjY3IDIwSDE5LjMzMzNWMTguNjY2N0gyNi42NjY3VjIwWk0yMi42NjY3IDIzLjMzMzNIMTlWMjJIMjIuNjY2N1YyMy4zMzMzWk0yNi42NjY3IDE2SDE5LjMzMzNWMTQuNjY2N0gyNi42NjY3VjE2WiIgZmlsbD0iIzlDQTNBRiIvPgo8L3N2Zz4K';
-                          }}
-                        />
-                        <div>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex flex-col space-y-2">
                           <div className="font-medium">{slide.title}</div>
-                          <div className="text-sm text-muted-foreground">
-                            Desktop Version
+                          <div className="flex items-center space-x-3">
+                            <div className="flex flex-col items-center space-y-1">
+                              <img
+                                src={slide.desktopImageUrl}
+                                alt={slide.title}
+                                className="w-16 h-10 object-cover rounded border"
+                                onError={(e) => {
+                                  e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA2NCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjQwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yNi42NjY3IDIwSDE5LjMzMzNWMTguNjY2N0gyNi42NjY3VjIwWk0yMi42NjY3IDIzLjMzMzNIMTlWMjJIMjIuNjY2N1YyMy4zMzMzWk0yNi42NjY3IDE2SDE5LjMzMzNWMTQuNjY2N0gyNi42NjY3VjE2WiIgZmlsbD0iIzlDQTNBRiIvPgo8L3N2Zz4K';
+                                }}
+                              />
+                              <span className="text-xs text-muted-foreground">Desktop</span>
+                            </div>
+                            <div className="flex flex-col items-center space-y-1">
+                              <img
+                                src={slide.mobileImageUrl}
+                                alt={`${slide.title} Mobile`}
+                                className="w-12 h-8 object-cover rounded border"
+                                onError={(e) => {
+                                  e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCA0OCAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjMyIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yMCAxNkgxNFYxNC42NjY3SDIwVjE2Wk0xNy4zMzMzIDE5LjMzMzNIMTRWMThIMTcuMzMzM1YxOS4zMzMzWk0yMCAxMy4zMzMzSDE0VjEySDIwVjEzLjMzMzNaIiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
+                                }}
+                              />
+                              <span className="text-xs text-muted-foreground">Mobile</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <img
-                          src={slide.mobileImageUrl}
-                          alt={`${slide.title} Mobile`}
-                          className="w-12 h-8 object-cover rounded border"
-                          onError={(e) => {
-                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCA0OCAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjMyIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0yMCAxNkgxNFYxNC42NjY3SDIwVjE2Wk0xNy4zMzMzIDE5LjMzMzNIMTRWMThIMTcuMzMzM1YxOS4zMzMzWk0yMCAxMy4zMzMzSDE0VjEySDIwVjEzLjMzMzNaIiBmaWxsPSIjOUNBM0FGIi8+Cjwvc3ZnPgo=';
-                          }}
-                        />
-                        <span className="text-sm text-muted-foreground">Mobile</span>
                       </div>
                     </TableCell>
                     <TableCell>
