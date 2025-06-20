@@ -131,6 +131,13 @@ export interface IStorage {
   deleteDiscount(id: number): Promise<boolean>;
   validateDiscountCode(code: string, customerId?: number, orderAmount?: number): Promise<{ valid: boolean; discount?: Discount; error?: string }>;
 
+  // Banner Slides
+  getBannerSlides(): Promise<BannerSlide[]>;
+  getBannerSlide(id: number): Promise<BannerSlide | undefined>;
+  createBannerSlide(bannerSlideData: InsertBannerSlide): Promise<BannerSlide>;
+  updateBannerSlide(id: number, bannerSlideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
+  deleteBannerSlide(id: number): Promise<boolean>;
+
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
   getRecentOrders(limit?: number): Promise<OrderWithCustomer[]>;
@@ -167,6 +174,7 @@ export class MemStorage implements IStorage {
   private activities: Map<number, Activity> = new Map();
   private tags: Map<number, Tag> = new Map();
   private customerTags: Map<number, CustomerTag> = new Map();
+  private bannerSlides: Map<number, BannerSlide> = new Map();
 
   private userCurrentId = 1;
   private customerCurrentId = 1;
@@ -179,6 +187,11 @@ export class MemStorage implements IStorage {
   private activityCurrentId = 1;
   private tagCurrentId = 1;
   private customerTagCurrentId = 1;
+  private bannerSlideCurrentId = 1;
+
+  private idCounters = {
+    bannerSlides: 0
+  };
 
   constructor() {
     // Initialize with some sample data for development
@@ -734,6 +747,45 @@ export class MemStorage implements IStorage {
       .filter(product => product.stockQuantity < 10)
       .sort((a, b) => a.stockQuantity - b.stockQuantity)
       .slice(0, limit);
+  }
+
+  // Banner Slides
+  async getBannerSlides(): Promise<BannerSlide[]> {
+    return Array.from(this.bannerSlides.values())
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }
+
+  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
+    return this.bannerSlides.get(id);
+  }
+
+  async createBannerSlide(bannerSlideData: InsertBannerSlide): Promise<BannerSlide> {
+    const id = ++this.idCounters.bannerSlides;
+    const bannerSlide = {
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...bannerSlideData,
+    };
+    this.bannerSlides.set(id, bannerSlide);
+    return bannerSlide;
+  }
+
+  async updateBannerSlide(id: number, bannerSlideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
+    const bannerSlide = this.bannerSlides.get(id);
+    if (!bannerSlide) return undefined;
+    
+    const updatedBannerSlide = {
+      ...bannerSlide,
+      ...bannerSlideData,
+      updatedAt: new Date(),
+    };
+    this.bannerSlides.set(id, updatedBannerSlide);
+    return updatedBannerSlide;
+  }
+
+  async deleteBannerSlide(id: number): Promise<boolean> {
+    return this.bannerSlides.delete(id);
   }
 }
 

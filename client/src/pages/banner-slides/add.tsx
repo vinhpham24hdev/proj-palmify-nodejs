@@ -3,16 +3,12 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, ImageIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { insertBannerSlideSchema, type InsertBannerSlide } from "@shared/schema";
 import {
   Form,
   FormControl,
@@ -22,37 +18,50 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { insertBannerSlideSchema, type InsertBannerSlide } from "@shared/schema";
 
-export default function AddBannerSlidePage() {
+export default function AddBannerSlide() {
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [, setLocation] = useLocation();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [desktopImagePreview, setDesktopImagePreview] = useState<string | null>(null);
+  const [mobileImagePreview, setMobileImagePreview] = useState<string | null>(null);
 
   const form = useForm<InsertBannerSlide>({
     resolver: zodResolver(insertBannerSlideSchema),
     defaultValues: {
       title: "",
-      subtitle: "",
-      description: "",
-      imageUrl: "",
-      buttonText: "",
-      buttonUrl: "",
-      sortOrder: 1,
+      desktopImageUrl: "",
+      mobileImageUrl: "",
+      bannerUrl: "",
       isActive: true,
+      sortOrder: 1,
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertBannerSlide) => {
-      return await apiRequest("POST", "/api/banner-slides", data);
+      const response = await apiRequest("POST", "/api/banner-slides", data);
+      if (!response.ok) {
+        throw new Error("Failed to create banner slide");
+      }
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
       toast({
         title: "Success",
         description: "Banner slide created successfully",
       });
+      queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
       setLocation("/banner-slides");
     },
     onError: (error) => {
@@ -64,14 +73,18 @@ export default function AddBannerSlidePage() {
     },
   });
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const handleImageUpload = (file: File, type: 'desktop' | 'mobile') => {
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
-        const result = e.target?.result as string;
-        setImagePreview(result);
-        form.setValue("imageUrl", result);
+        const imageUrl = e.target?.result as string;
+        if (type === 'desktop') {
+          setDesktopImagePreview(imageUrl);
+          form.setValue("desktopImageUrl", imageUrl);
+        } else {
+          setMobileImagePreview(imageUrl);
+          form.setValue("mobileImageUrl", imageUrl);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -83,31 +96,25 @@ export default function AddBannerSlidePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link href="/banner-slides">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-        </Link>
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Add Banner Slide</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Add Banner Slide</h1>
           <p className="text-muted-foreground">
-            Create a new banner slide for your shop homepage
+            Create a new banner slide for your homepage
           </p>
         </div>
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            {/* Left Column - Form Fields */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Left Column - Basic Info */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Basic Information</CardTitle>
+                  <CardTitle>Banner Information</CardTitle>
                   <CardDescription>
-                    Enter the basic details for your banner slide
+                    Enter the title and URL for your banner slide
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -118,7 +125,7 @@ export default function AddBannerSlidePage() {
                       <FormItem>
                         <FormLabel>Title *</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter slide title" {...field} />
+                          <Input placeholder="Enter banner title" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -127,69 +134,20 @@ export default function AddBannerSlidePage() {
 
                   <FormField
                     control={form.control}
-                    name="subtitle"
+                    name="bannerUrl"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Subtitle</FormLabel>
+                        <FormLabel>Banner URL</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter subtitle (optional)" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter description (optional)" 
-                            rows={3}
+                          <Input 
+                            placeholder="https://example.com or /products" 
                             {...field} 
+                            value={field.value || ""}
                           />
                         </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Call to Action</CardTitle>
-                  <CardDescription>
-                    Add an optional button to your banner slide
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="buttonText"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Button Text</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., Shop Now, Learn More" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="buttonUrl"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Button URL</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g., /products, https://example.com" {...field} />
-                        </FormControl>
+                        <FormDescription>
+                          Optional link when banner is clicked
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -217,6 +175,7 @@ export default function AddBannerSlidePage() {
                             min="1"
                             placeholder="1" 
                             {...field}
+                            value={field.value || 1}
                             onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
                           />
                         </FormControl>
@@ -241,7 +200,7 @@ export default function AddBannerSlidePage() {
                         </div>
                         <FormControl>
                           <Switch
-                            checked={field.value}
+                            checked={field.value || false}
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
@@ -252,22 +211,23 @@ export default function AddBannerSlidePage() {
               </Card>
             </div>
 
-            {/* Right Column - Image Upload */}
+            {/* Right Column - Image Uploads */}
             <div className="space-y-6">
+              {/* Desktop Image */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Banner Image</CardTitle>
+                  <CardTitle>Desktop Image</CardTitle>
                   <CardDescription>
-                    Upload an image for your banner slide (recommended: 1200x400px)
+                    Upload an image for desktop displays (recommended: 1200x400px)
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <FormField
                     control={form.control}
-                    name="imageUrl"
+                    name="desktopImageUrl"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Image</FormLabel>
+                        <FormLabel>Desktop Image</FormLabel>
                         <FormControl>
                           <div className="space-y-4">
                             <Input 
@@ -275,18 +235,18 @@ export default function AddBannerSlidePage() {
                               {...field}
                               onChange={(e) => {
                                 field.onChange(e);
-                                if (e.target.value && !imagePreview) {
-                                  setImagePreview(e.target.value);
+                                if (e.target.value && !desktopImagePreview) {
+                                  setDesktopImagePreview(e.target.value);
                                 }
                               }}
                             />
                             
                             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
-                              {imagePreview ? (
+                              {desktopImagePreview ? (
                                 <div className="space-y-4">
                                   <img
-                                    src={imagePreview}
-                                    alt="Preview"
+                                    src={desktopImagePreview}
+                                    alt="Desktop Preview"
                                     className="w-full h-32 object-cover rounded-md"
                                   />
                                   <div className="flex gap-2">
@@ -295,13 +255,13 @@ export default function AddBannerSlidePage() {
                                       variant="outline"
                                       size="sm"
                                       onClick={() => {
-                                        setImagePreview(null);
-                                        form.setValue("imageUrl", "");
+                                        setDesktopImagePreview(null);
+                                        form.setValue("desktopImageUrl", "");
                                       }}
                                     >
                                       Remove
                                     </Button>
-                                    <Label htmlFor="image-upload" className="cursor-pointer">
+                                    <Label htmlFor="desktop-image-upload" className="cursor-pointer">
                                       <Button type="button" variant="outline" size="sm" asChild>
                                         <span>
                                           <Upload className="w-4 h-4 mr-2" />
@@ -312,11 +272,11 @@ export default function AddBannerSlidePage() {
                                   </div>
                                 </div>
                               ) : (
-                                <Label htmlFor="image-upload" className="cursor-pointer">
+                                <Label htmlFor="desktop-image-upload" className="cursor-pointer">
                                   <div className="flex flex-col items-center justify-center py-6">
                                     <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
                                     <p className="text-sm text-gray-600 mb-1">
-                                      Click to upload an image
+                                      Click to upload desktop image
                                     </p>
                                     <p className="text-xs text-gray-400">
                                       PNG, JPG, GIF up to 10MB
@@ -326,11 +286,106 @@ export default function AddBannerSlidePage() {
                               )}
                               
                               <input
-                                id="image-upload"
+                                id="desktop-image-upload"
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
-                                onChange={handleImageUpload}
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleImageUpload(file, 'desktop');
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Mobile Image */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Mobile Image</CardTitle>
+                  <CardDescription>
+                    Upload an image for mobile displays (recommended: 600x300px)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <FormField
+                    control={form.control}
+                    name="mobileImageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Mobile Image</FormLabel>
+                        <FormControl>
+                          <div className="space-y-4">
+                            <Input 
+                              placeholder="Enter image URL or upload below" 
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                if (e.target.value && !mobileImagePreview) {
+                                  setMobileImagePreview(e.target.value);
+                                }
+                              }}
+                            />
+                            
+                            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6">
+                              {mobileImagePreview ? (
+                                <div className="space-y-4">
+                                  <img
+                                    src={mobileImagePreview}
+                                    alt="Mobile Preview"
+                                    className="w-full h-32 object-cover rounded-md"
+                                  />
+                                  <div className="flex gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        setMobileImagePreview(null);
+                                        form.setValue("mobileImageUrl", "");
+                                      }}
+                                    >
+                                      Remove
+                                    </Button>
+                                    <Label htmlFor="mobile-image-upload" className="cursor-pointer">
+                                      <Button type="button" variant="outline" size="sm" asChild>
+                                        <span>
+                                          <Upload className="w-4 h-4 mr-2" />
+                                          Change Image
+                                        </span>
+                                      </Button>
+                                    </Label>
+                                  </div>
+                                </div>
+                              ) : (
+                                <Label htmlFor="mobile-image-upload" className="cursor-pointer">
+                                  <div className="flex flex-col items-center justify-center py-6">
+                                    <ImageIcon className="w-8 h-8 text-gray-400 mb-2" />
+                                    <p className="text-sm text-gray-600 mb-1">
+                                      Click to upload mobile image
+                                    </p>
+                                    <p className="text-xs text-gray-400">
+                                      PNG, JPG, GIF up to 10MB
+                                    </p>
+                                  </div>
+                                </Label>
+                              )}
+                              
+                              <input
+                                id="mobile-image-upload"
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleImageUpload(file, 'mobile');
+                                }}
                               />
                             </div>
                           </div>
