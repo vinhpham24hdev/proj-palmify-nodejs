@@ -78,7 +78,7 @@ const FulfillmentStatusBadge = ({ status }: { status: FulfillmentStatus }) => {
   const config = statusConfig[status] || statusConfig.unfulfilled;
 
   return (
-    <Badge className={`${config.color} font-medium`}>
+    <Badge className={`${config.color} font-medium flex items-center justify-center text-center`}>
       {config.label}
     </Badge>
   );
