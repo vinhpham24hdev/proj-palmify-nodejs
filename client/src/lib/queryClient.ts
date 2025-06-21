@@ -26,6 +26,12 @@ export async function apiRequest(
   });
 
   await throwIfResNotOk(res);
+  
+  // Handle responses with no content (like 204 for DELETE operations)
+  if (res.status === 204 || res.headers.get('content-length') === '0') {
+    return null;
+  }
+  
   return await res.json();
 }
 
