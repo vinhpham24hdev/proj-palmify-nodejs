@@ -221,7 +221,7 @@ export default function Products() {
   // Clear subcategory when category changes
   useEffect(() => {
     // Don't clear subcategory during initial load when editing existing product or when categories are loading
-    if ((isEditing && existingProduct) || categoriesQuery.isLoading) {
+    if ((isEditing && existingProduct) || isLoadingCategories) {
       return;
     }
     
@@ -235,7 +235,7 @@ export default function Products() {
       // Clear subcategory if no category is selected (but not during editing)
       form.setValue("subcategory", "");
     }
-  }, [selectedCategory, availableSubcategories, form, isEditing, existingProduct, categoriesQuery.isLoading]);
+  }, [selectedCategory, availableSubcategories, form, isEditing, existingProduct, isLoadingCategories]);
   
   // Compress image function
   const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
