@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,16 @@ export function MembershipSettingsDialog({ onClose }: MembershipSettingsDialogPr
   const { data: settings, isLoading } = useQuery({
     queryKey: ["/api/membership-settings"],
   });
+
+  // Initialize form values when settings are loaded
+  useEffect(() => {
+    if (settings) {
+      setResetType(settings.resetType || "annual");
+      setResetDate(settings.resetDate || "");
+      setResetDay(settings.resetDay?.toString() || "1");
+      setResetMonth(settings.resetMonth?.toString() || "1");
+    }
+  }, [settings]);
 
   // Update settings mutation
   const updateMutation = useMutation({
@@ -77,7 +87,7 @@ export function MembershipSettingsDialog({ onClose }: MembershipSettingsDialogPr
     const settingsData = {
       resetType,
       resetDate: resetType === "custom" ? resetDate : null,
-      resetDay: resetType === "monthly" ? parseInt(resetDay) : null,
+      resetDay: resetType === "monthly" ? parseInt(resetDay) : resetType === "annual" ? parseInt(resetDay) : null,
       resetMonth: resetType === "annual" ? parseInt(resetMonth) : null,
     };
 
@@ -102,9 +112,9 @@ export function MembershipSettingsDialog({ onClose }: MembershipSettingsDialogPr
         }
         break;
       case "annual":
-        nextReset = new Date(now.getFullYear(), parseInt(resetMonth) - 1, 1);
+        nextReset = new Date(now.getFullYear(), parseInt(resetMonth) - 1, parseInt(resetDay));
         if (nextReset <= now) {
-          nextReset = new Date(now.getFullYear() + 1, parseInt(resetMonth) - 1, 1);
+          nextReset = new Date(now.getFullYear() + 1, parseInt(resetMonth) - 1, parseInt(resetDay));
         }
         break;
       case "custom":
@@ -174,27 +184,46 @@ export function MembershipSettingsDialog({ onClose }: MembershipSettingsDialogPr
               )}
 
               {resetType === "annual" && (
-                <div className="space-y-2">
-                  <Label htmlFor="resetMonth">Reset Month</Label>
-                  <Select value={resetMonth} onValueChange={setResetMonth}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select month" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">January</SelectItem>
-                      <SelectItem value="2">February</SelectItem>
-                      <SelectItem value="3">March</SelectItem>
-                      <SelectItem value="4">April</SelectItem>
-                      <SelectItem value="5">May</SelectItem>
-                      <SelectItem value="6">June</SelectItem>
-                      <SelectItem value="7">July</SelectItem>
-                      <SelectItem value="8">August</SelectItem>
-                      <SelectItem value="9">September</SelectItem>
-                      <SelectItem value="10">October</SelectItem>
-                      <SelectItem value="11">November</SelectItem>
-                      <SelectItem value="12">December</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="resetMonth">Reset Month</Label>
+                      <Select value={resetMonth} onValueChange={setResetMonth}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select month" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">January</SelectItem>
+                          <SelectItem value="2">February</SelectItem>
+                          <SelectItem value="3">March</SelectItem>
+                          <SelectItem value="4">April</SelectItem>
+                          <SelectItem value="5">May</SelectItem>
+                          <SelectItem value="6">June</SelectItem>
+                          <SelectItem value="7">July</SelectItem>
+                          <SelectItem value="8">August</SelectItem>
+                          <SelectItem value="9">September</SelectItem>
+                          <SelectItem value="10">October</SelectItem>
+                          <SelectItem value="11">November</SelectItem>
+                          <SelectItem value="12">December</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="resetDay">Reset Day</Label>
+                      <Select value={resetDay} onValueChange={setResetDay}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select day" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
+                            <SelectItem key={day} value={day.toString()}>
+                              {day}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </div>
               )}
 
