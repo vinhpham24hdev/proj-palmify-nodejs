@@ -75,6 +75,11 @@ export const navigationConfig: NavSection[] = [
         title: "Banner Slides",
         href: "/banner-slides",
         icon: "image-line"
+      },
+      {
+        title: "Membership Levels",
+        href: "/membership-levels",
+        icon: "vip-crown-line"
       }
     ]
   },
