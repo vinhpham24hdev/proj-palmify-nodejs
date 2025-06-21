@@ -4,6 +4,8 @@ import { Plus, Edit, Trash2, Star, Award, Crown, Diamond } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { MembershipLevel } from "@shared/schema";
@@ -72,14 +74,6 @@ export default function MembershipLevelsPage() {
     return `$${amount.toLocaleString()}`;
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
@@ -95,86 +89,7 @@ export default function MembershipLevelsPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {levels.map((level: MembershipLevel) => (
-          <Card key={level.id} className="relative">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <div 
-                    className="p-2 rounded-lg"
-                    style={{ backgroundColor: level.color + '20', color: level.color }}
-                  >
-                    {getIconComponent(level.icon || 'Star')}
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">{level.name}</CardTitle>
-                    <Badge variant={level.isActive ? "default" : "secondary"}>
-                      {level.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="flex space-x-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleEdit(level)}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDelete(level)}
-                    disabled={deleteMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <CardDescription>{level.description}</CardDescription>
-              
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Min Spend:</span>
-                  <span className="font-medium">{formatCurrency(level.minSpendAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Max Spend:</span>
-                  <span className="font-medium">{formatCurrency(level.maxSpendAmount)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Discount:</span>
-                  <span className="font-medium text-green-600">{level.discountPercentage}%</span>
-                </div>
-              </div>
-
-              {level.benefits && level.benefits.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-medium mb-2">Benefits:</h4>
-                  <ul className="text-xs text-muted-foreground space-y-1">
-                    {level.benefits.slice(0, 3).map((benefit, index) => (
-                      <li key={index} className="flex items-start">
-                        <span className="mr-1">•</span>
-                        <span>{benefit}</span>
-                      </li>
-                    ))}
-                    {level.benefits.length > 3 && (
-                      <li className="text-xs italic">
-                        +{level.benefits.length - 3} more benefits
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {levels.length === 0 && (
+      {levels.length === 0 ? (
         <div className="text-center py-12">
           <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-4">
             <Star className="h-12 w-12 text-muted-foreground" />
@@ -188,6 +103,130 @@ export default function MembershipLevelsPage() {
             Add Level
           </Button>
         </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Membership Levels</CardTitle>
+            <CardDescription>
+              Manage your customer membership tiers and their benefits
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Level</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Spending Range</TableHead>
+                    <TableHead>Discount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Sort Order</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {isLoading ? (
+                    Array.from({ length: 4 }).map((_, index) => (
+                      <TableRow key={index}>
+                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                        <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    levels.map((level: MembershipLevel) => (
+                      <TableRow key={level.id}>
+                        <TableCell>
+                          <div className="flex items-center space-x-3">
+                            <div 
+                              className="p-2 rounded-lg"
+                              style={{ backgroundColor: level.color + '20', color: level.color }}
+                            >
+                              {getIconComponent(level.icon || 'Star')}
+                            </div>
+                            <div>
+                              <div className="font-medium">{level.name}</div>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="max-w-xs">
+                            <p className="text-sm text-gray-700 dark:text-gray-300">
+                              {level.description}
+                            </p>
+                            {level.benefits && level.benefits.length > 0 && (
+                              <div className="mt-2">
+                                <p className="text-xs text-gray-500 font-medium">Benefits:</p>
+                                <ul className="text-xs text-gray-500 mt-1">
+                                  {level.benefits.slice(0, 2).map((benefit, index) => (
+                                    <li key={index} className="flex items-start">
+                                      <span className="mr-1">•</span>
+                                      <span>{benefit}</span>
+                                    </li>
+                                  ))}
+                                  {level.benefits.length > 2 && (
+                                    <li className="text-xs italic">
+                                      +{level.benefits.length - 2} more
+                                    </li>
+                                  )}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div>{formatCurrency(level.minSpendAmount)}</div>
+                            <div className="text-gray-500">to {formatCurrency(level.maxSpendAmount)}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-green-600 font-medium">
+                            {level.discountPercentage}%
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={level.isActive ? "default" : "secondary"}>
+                            {level.isActive ? "Active" : "Inactive"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-sm text-gray-500">
+                            {level.sortOrder}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEdit(level)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDelete(level)}
+                              disabled={deleteMutation.isPending}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {showForm && (
