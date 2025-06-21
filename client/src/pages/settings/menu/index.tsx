@@ -16,18 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-interface MenuItem {
-  id: number;
-  menuId: number;
-  title: string;
-  url: string;
-  parentId?: number;
-  sortOrder: number;
-  isActive: boolean;
-  openInNewTab: boolean;
-  createdAt: Date;
-}
-
 interface Menu {
   id: number;
   name: string;
@@ -35,7 +23,6 @@ interface Menu {
   description?: string;
   isActive: boolean;
   createdAt: Date;
-  items: MenuItem[];
 }
 
 const menuSchema = z.object({
@@ -241,22 +228,7 @@ export default function MenuSettings() {
                 <div className="text-center py-4">Loading menus...</div>
               ) : (
                 <>
-                  {/* Default menus display */}
-                  {defaultMenus.map((menu) => (
-                    <div key={menu.handle} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex-1">
-                        <div className="font-medium">{menu.name}</div>
-                        <div className="text-sm text-gray-500">
-                          {menu.items.join(", ")}
-                        </div>
-                      </div>
-                      <Button variant="ghost" size="sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M9 18l6-6-6-6"/>
-                        </svg>
-                      </Button>
-                    </div>
-                  ))}
+
                   
                   {/* Dynamic menus */}
                   {menus?.map((menu) => (
@@ -267,7 +239,7 @@ export default function MenuSettings() {
                           {!menu.isActive && <Badge variant="secondary">Inactive</Badge>}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {menu.items?.map(item => item.title).join(", ") || "No items"}
+                          {menu.handle}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -280,7 +252,6 @@ export default function MenuSettings() {
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => setSelectedMenu(menu)}
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M9 18l6-6-6-6"/>
