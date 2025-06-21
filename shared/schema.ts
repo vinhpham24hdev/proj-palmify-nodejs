@@ -147,7 +147,6 @@ export const orders = pgTable("orders", {
   customerId: integer("customer_id").notNull(),
   orderNumber: text("order_number").notNull().unique(),
   status: text("status").notNull().default("pending"),
-  fulfillmentStatus: text("fulfillment_status").notNull().default("unfulfilled"),
   totalAmount: doublePrecision("total_amount").notNull(),
   shippingMethodId: integer("shipping_method_id").notNull(),
   paymentMethodId: integer("payment_method_id").notNull(),

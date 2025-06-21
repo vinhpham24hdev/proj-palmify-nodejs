@@ -1349,7 +1349,7 @@ export default function Products() {
                   </div>
                   
                   <div>
-                    <Label htmlFor="vendor">Brand(Vendor)</Label>
+                    <Label htmlFor="vendor">Vendor</Label>
                     <div className="relative">
                       <Input 
                         id="vendor"

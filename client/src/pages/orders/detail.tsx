@@ -15,7 +15,6 @@ interface OrderDetail {
   id: number;
   orderNumber: string;
   status: string;
-  fulfillmentStatus: string;
   totalAmount: number;
   customerId: number;
   shippingMethodId: number;
@@ -54,9 +53,6 @@ const StatusBadge = ({ status }: { status: string }) => {
     delivered: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Delivered" },
     cancelled: { color: "bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100", label: "Cancelled" },
     completed: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Completed" },
-    fulfilled: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Fulfilled" },
-    unfulfilled: { color: "bg-orange-100 text-orange-800 dark:bg-orange-800 dark:text-orange-100", label: "Unfulfilled" },
-    partially_fulfilled: { color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100", label: "Partially Fulfilled" },
   };
 
   const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
@@ -97,9 +93,16 @@ export default function OrderDetail() {
     enabled: !!order?.paymentMethodId,
   });
 
-  const { data: orderItems } = useQuery<OrderItemWithProduct[]>({
+  const { data: orderItems = [] } = useQuery<OrderItemWithProduct[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
+    onSuccess: (data) => {
+      console.log('Order items data:', data);
+      if (data && data.length > 0) {
+        console.log('First item structure:', Object.keys(data[0]));
+        console.log('First item data:', data[0]);
+      }
+    },
   });
 
   const updateStatusMutation = useMutation({
@@ -218,23 +221,12 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="flex flex-col space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Order Status:</span>
-                        <StatusBadge status={order.status} />
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fulfillment:</span>
-                        <StatusBadge status={order.fulfillmentStatus || 'unfulfilled'} />
-                      </div>
-                    </div>
-                    <span className="text-sm text-gray-600 dark:text-gray-400 ml-4">
-                      Last updated: {new Date(order.createdAt).toLocaleString()}
-                    </span>
-                  </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <StatusBadge status={order.status} />
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    Last updated: {new Date(order.createdAt).toLocaleString()}
+                  </span>
                 </div>
                 
                 {isEditing && (
@@ -291,7 +283,7 @@ export default function OrderDetail() {
                     <div>
                       <h4 className="font-medium mb-2">Products Purchased:</h4>
                       <div className="space-y-2">
-                        {orderItems && orderItems.length > 0 ? orderItems.map((item) => (
+                        {orderItems.map((item) => (
                           <div key={item.id} className="flex justify-between text-sm">
                             <span className="text-gray-600 dark:text-gray-400">
                               {item.product?.name || `Product #${item.productId}`} × {item.quantity}
@@ -313,9 +305,7 @@ export default function OrderDetail() {
                               })()}
                             </span>
                           </div>
-                        )) : (
-                          <p className="text-gray-500">No items found</p>
-                        )}
+                        ))}
                       </div>
                     </div>
                   </>
@@ -333,7 +323,7 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {orderItems && orderItems.length > 0 ? (
+              {orderItems.length > 0 ? (
                 <div className="space-y-4">
                   {orderItems.map((item) => (
                     <div key={item.id} className="flex items-center justify-between p-3 border rounded-lg">
@@ -342,9 +332,9 @@ export default function OrderDetail() {
                           <Package className="h-6 w-6 text-gray-400" />
                         </div>
                         <div>
-                          <p className="font-medium">{item.product?.name || `Product #${item.productId}`}</p>
+                          <p className="font-medium">{item.product.name}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">
-                            SKU: {item.product?.sku || 'N/A'}
+                            SKU: {item.product.sku}
                           </p>
                         </div>
                       </div>
@@ -360,7 +350,7 @@ export default function OrderDetail() {
                   <div className="flex justify-between items-center pt-2">
                     <span className="font-medium">Items Total:</span>
                     <span className="font-bold text-lg">
-                      ${orderItems && orderItems.length > 0 ? orderItems.reduce((total, item) => total + Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)), 0).toFixed(2) : '0.00'}
+                      ${orderItems.reduce((total, item) => total + Number(item.totalPrice || (item.unitPrice || 0) * (item.quantity || 0)), 0).toFixed(2)}
                     </span>
                   </div>
                 </div>

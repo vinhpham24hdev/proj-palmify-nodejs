@@ -307,7 +307,20 @@ export default function Shop() {
                   }}
                 />
                 
-
+                {/* Overlay with title */}
+                <div className="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center">
+                  <div className="text-center text-white">
+                    <h2 className="text-3xl md:text-5xl font-bold mb-4">{slide.title}</h2>
+                    {slide.bannerUrl && (
+                      <Button 
+                        size="lg" 
+                        className="bg-white text-gray-900 hover:bg-gray-100 font-semibold px-8 py-3"
+                      >
+                        Learn More
+                      </Button>
+                    )}
+                  </div>
+                </div>
               </div>
             ))}
             
