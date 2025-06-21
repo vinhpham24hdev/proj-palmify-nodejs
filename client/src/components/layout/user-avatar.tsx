@@ -23,7 +23,7 @@ export function UserAvatar({ name, className, size = "md" }: UserAvatarProps) {
   return (
     <div
       className={cn(
-        "rounded-full bg-primary-500 text-white flex items-center justify-center",
+        "rounded-full bg-gray-300 text-gray-700 flex items-center justify-center",
         sizeClasses[size],
         className
       )}
