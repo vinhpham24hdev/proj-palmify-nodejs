@@ -312,7 +312,7 @@ export default function MenuSettings() {
                           {!menu.isActive && <Badge variant="secondary">Inactive</Badge>}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {menu.items.map(item => item.title).join(", ")}
+                          {menu.items?.map(item => item.title).join(", ") || "No items"}
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
