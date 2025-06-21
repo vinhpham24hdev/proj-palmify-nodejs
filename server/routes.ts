@@ -1672,6 +1672,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Membership Settings routes
+  app.get("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const settings = await storage.getMembershipSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching membership settings:", error);
+      res.status(500).json({ message: "Failed to fetch membership settings" });
+    }
+  });
+
+  app.post("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const settingsData = insertMembershipSettingsSchema.parse(req.body);
+      const settings = await storage.updateMembershipSettings(settingsData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "membership_settings_updated",
+        description: `Updated membership settings: reset type ${settingsData.resetType}`,
+        entityType: "membership_settings"
+      });
+      
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error updating membership settings:", error);
+      res.status(500).json({ message: "Failed to update membership settings" });
+    }
+  });
+
+  // Reset all membership levels manually
+  app.post("/api/membership-levels/reset", requireAuth, async (req: Request, res: Response) => {
+    try {
+      await storage.recalculateAllMembershipLevels();
+      
+      // Log activity
+      await storage.createActivity({
+        type: "membership_levels_reset",
+        description: "Manually recalculated all customer membership levels",
+        entityType: "membership_level"
+      });
+      
+      res.json({ message: "All membership levels recalculated successfully" });
+    } catch (error) {
+      console.error("Error recalculating membership levels:", error);
+      res.status(500).json({ message: "Failed to recalculate membership levels" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

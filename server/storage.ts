@@ -17,7 +17,8 @@ import {
   bannerSlides, BannerSlide, InsertBannerSlide,
   membershipLevels, MembershipLevel, InsertMembershipLevel,
   customerMemberships, CustomerMembership, InsertCustomerMembership,
-  membershipReminders, MembershipReminder, InsertMembershipReminder
+  membershipReminders, MembershipReminder, InsertMembershipReminder,
+  membershipSettings, MembershipSettings, InsertMembershipSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -164,6 +165,11 @@ export interface IStorage {
   createMembershipReminder(reminderData: InsertMembershipReminder): Promise<MembershipReminder>;
   markReminderSent(reminderId: number): Promise<boolean>;
   processAutomaticReminders(): Promise<void>;
+
+  // Membership Settings
+  getMembershipSettings(): Promise<MembershipSettings | undefined>;
+  updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings>;
+  recalculateAllMembershipLevels(): Promise<void>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -1734,6 +1740,86 @@ export class DatabaseStorage implements IStorage {
           reminderDate: new Date(),
         });
       }
+    }
+  }
+
+  // Membership Settings methods
+  async getMembershipSettings(): Promise<MembershipSettings | undefined> {
+    const [settings] = await db.select().from(membershipSettings).limit(1);
+    return settings;
+  }
+
+  async updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings> {
+    // Check if settings exist
+    const existing = await this.getMembershipSettings();
+    
+    if (existing) {
+      // Update existing settings
+      const [updated] = await db.update(membershipSettings)
+        .set({
+          ...settingsData,
+          updatedAt: new Date(),
+        })
+        .where(eq(membershipSettings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new settings
+      const [created] = await db.insert(membershipSettings)
+        .values(settingsData)
+        .returning();
+      return created;
+    }
+  }
+
+  async recalculateAllMembershipLevels(): Promise<void> {
+    // Get all customers with their total spending
+    const customersWithSpending = await db.select({
+      customerId: customers.id,
+      totalSpent: sql<number>`COALESCE(SUM(${orders.totalAmount}), 0)`.as('totalSpent')
+    })
+    .from(customers)
+    .leftJoin(orders, eq(orders.customerId, customers.id))
+    .where(eq(customers.isActive, true))
+    .groupBy(customers.id);
+
+    // Get all membership levels
+    const levels = await this.getMembershipLevels();
+
+    for (const customer of customersWithSpending) {
+      // Calculate appropriate membership level
+      const appropriateLevel = await this.calculateMembershipLevel(customer.totalSpent);
+      
+      if (appropriateLevel) {
+        // Check if customer already has a membership
+        const existingMembership = await this.getCustomerMembership(customer.customerId);
+        
+        if (existingMembership) {
+          // Update existing membership
+          await this.updateCustomerMembership(existingMembership.id, {
+            membershipLevelId: appropriateLevel.id,
+            totalSpent: customer.totalSpent,
+            updatedAt: new Date()
+          });
+        } else {
+          // Create new membership
+          await this.createCustomerMembership({
+            customerId: customer.customerId,
+            membershipLevelId: appropriateLevel.id,
+            totalSpent: customer.totalSpent,
+            isActive: true
+          });
+        }
+      }
+    }
+
+    // Update last reset date in settings
+    const settings = await this.getMembershipSettings();
+    if (settings) {
+      await this.updateMembershipSettings({
+        ...settings,
+        lastResetDate: new Date()
+      });
     }
   }
 }
