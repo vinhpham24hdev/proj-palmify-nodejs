@@ -830,7 +830,7 @@ export default function Products() {
                           categories
                             .filter((category: any) => category.isActive)
                             .map((category: any) => (
-                              <SelectItem key={category.id} value={category.name.toLowerCase()}>
+                              <SelectItem key={category.id} value={category.name}>
                                 {category.name}
                               </SelectItem>
                             ))
