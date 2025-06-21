@@ -341,14 +341,14 @@ export default function OrderDetail() {
                   ) : null}
                   
                   {/* Discount - Show if there's a discount code or amount */}
-                  {(order.discountCode || (order.discountAmount && order.discountAmount > 0)) && (
+                  {(order.discountCode || (order.discountAmount && order.discountAmount > 0)) ? (
                     <div className="flex justify-between text-green-600 dark:text-green-400">
                       <span>
                         Discount {order.discountCode ? `(${order.discountCode})` : ''}:
                       </span>
                       <span>-${Number(order.discountAmount || 0).toFixed(2)}</span>
                     </div>
-                  )}
+                  ) : null}
                   
                   {/* Shipping */}
                   {shippingMethod && (
@@ -359,12 +359,12 @@ export default function OrderDetail() {
                   )}
                   
                   {/* Tax */}
-                  {order.taxAmount && order.taxAmount > 0 && (
+                  {order.taxAmount && order.taxAmount > 0 ? (
                     <div className="flex justify-between">
                       <span className="text-gray-600 dark:text-gray-400">Tax:</span>
                       <span>${Number(order.taxAmount).toFixed(2)}</span>
                     </div>
-                  )}
+                  ) : null}
                 </div>
                 
                 <Separator />
