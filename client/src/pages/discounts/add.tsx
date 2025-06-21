@@ -139,27 +139,24 @@ export default function AddDiscountPage() {
     mutationFn: async (data: ExtendedDiscountForm) => {
       // Transform the form data to match the API schema
       const discountData: InsertDiscount = {
-        name: data.name,
         code: data.code,
+        name: data.name,
         description: data.description || null,
-        type: data.type,
-        discountType: data.discountType,
+        type: data.discountType, // "percentage" or "fixed_amount"
         value: data.discountValue,
-        minimumOrderAmount: data.minimumPurchaseAmount || null,
-        usageLimit: data.totalUsageLimit || null,
-        customerUsageLimit: data.customerUsageLimit || null,
+        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumPurchaseAmount : null,
+        usageLimit: data.maxUses ? data.totalUsageLimit : null,
         isActive: data.isActive,
         startsAt: new Date(`${data.startDate}T${data.startTime}`),
         expiresAt: data.hasEndDate && data.endDate && data.endTime ? new Date(`${data.endDate}T${data.endTime}`) : null,
-        appliesTo: data.appliesTo,
-        targetCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
-        targetProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
-        eligibilityType: data.eligibility,
-        eligibilityCustomerIds: null,
-        eligibilityCustomerSegmentIds: null,
-        minimumQuantity: data.minimumQuantity || null,
+        appliesTo: data.appliesTo === "specific_products" ? "specific_products" : "specific_collections",
+        eligibleProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
+        eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
+        customerEligibility: data.eligibility === "all_customers" ? "all" : data.eligibility === "specific_customers" ? "specific_customers" : "customer_groups",
+        eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
+        isFirstTimeCustomerOnly: false,
+        combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         maximumDiscountAmount: null,
-        combineWithOtherDiscounts: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
       };
 
       return apiRequest("POST", "/api/discounts", discountData);
@@ -173,6 +170,7 @@ export default function AddDiscountPage() {
       setLocation("/discounts");
     },
     onError: (error: any) => {
+      console.error("Discount creation error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to create discount",
@@ -182,6 +180,8 @@ export default function AddDiscountPage() {
   });
 
   const onSubmit = (data: ExtendedDiscountForm) => {
+    console.log("Form submission data:", data);
+    console.log("Form validation errors:", form.formState.errors);
     createDiscountMutation.mutate(data);
   };
 
