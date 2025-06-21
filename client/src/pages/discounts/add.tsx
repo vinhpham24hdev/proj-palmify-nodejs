@@ -23,11 +23,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
 import type { InsertDiscount, Collection } from "@shared/schema";
-import { ArrowLeft, Search, Edit, X } from "lucide-react";
+import { ArrowLeft, Search, Edit, X, Package, Filter } from "lucide-react";
 import { z } from "zod";
 
 // Extended form schema for the UI
@@ -67,6 +68,9 @@ export default function AddDiscountPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [productSearchTerm, setProductSearchTerm] = useState("");
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
+  const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
+  const [modalProductSearch, setModalProductSearch] = useState("");
+  const [selectedModalProducts, setSelectedModalProducts] = useState<number[]>([]);
 
   // Get discount type from URL params
   const urlParams = new URLSearchParams(window.location.search);
@@ -208,6 +212,39 @@ export default function AddDiscountPage() {
       default:
         return "Create discount";
     }
+  };
+
+  const filteredModalProducts = products.filter((product: any) => {
+    if (!modalProductSearch) return true;
+    const searchLower = modalProductSearch.toLowerCase();
+    return (
+      product.name.toLowerCase().includes(searchLower) ||
+      product.sku?.toLowerCase().includes(searchLower) ||
+      product.description?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const handleOpenProductBrowser = () => {
+    setSelectedModalProducts([...form.watch("selectedProducts")]);
+    setIsProductBrowserOpen(true);
+  };
+
+  const handleConfirmProductSelection = () => {
+    form.setValue("selectedProducts", selectedModalProducts);
+    setIsProductBrowserOpen(false);
+    setModalProductSearch("");
+    toast({
+      title: "Products selected",
+      description: `${selectedModalProducts.length} products have been selected for this discount.`,
+    });
+  };
+
+  const handleToggleModalProduct = (productId: number) => {
+    setSelectedModalProducts(prev => 
+      prev.includes(productId) 
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
   };
 
   return (
@@ -459,7 +496,7 @@ export default function AddDiscountPage() {
                             className="pl-10"
                           />
                         </div>
-                        <Button variant="outline" type="button">
+                        <Button variant="outline" type="button" onClick={handleOpenProductBrowser}>
                           Browse
                         </Button>
                       </div>
