@@ -65,6 +65,20 @@ const productFormSchema = z.object({
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
 
+// Category-Subcategory mapping
+const categorySubcategoryMap: Record<string, string[]> = {
+  "Electronics": ["Smartphones", "Laptops", "Tablets", "Headphones", "Cameras", "Gaming", "Smart Home", "Wearables"],
+  "Clothing": ["T-Shirts", "Jeans", "Dresses", "Jackets", "Sweaters", "Activewear", "Underwear", "Formal Wear"],
+  "Home & Garden": ["Furniture", "Kitchen", "Bathroom", "Bedding", "Decor", "Garden Tools", "Outdoor Furniture", "Plants"],
+  "Sports & Outdoors": ["Fitness Equipment", "Sports Gear", "Outdoor Recreation", "Athletic Wear", "Camping", "Cycling", "Water Sports", "Winter Sports"],
+  "Beauty & Health": ["Skincare", "Makeup", "Hair Care", "Fragrances", "Health Supplements", "Personal Care", "Oral Care", "Medical Devices"],
+  "Books & Media": ["Fiction", "Non-Fiction", "Textbooks", "Comics", "Magazines", "DVDs", "Music", "E-books"],
+  "Toys & Games": ["Action Figures", "Board Games", "Puzzles", "Educational Toys", "Outdoor Toys", "Video Games", "Dolls", "Building Sets"],
+  "Automotive": ["Car Parts", "Accessories", "Tools", "Car Care", "Electronics", "Tires", "Fluids", "Interior"],
+  "Baby & Kids": ["Baby Clothing", "Toys", "Feeding", "Strollers", "Car Seats", "Nursery", "Diapers", "Baby Care"],
+  "Pet Supplies": ["Dog Supplies", "Cat Supplies", "Fish & Aquatic", "Bird Supplies", "Small Animals", "Pet Food", "Toys", "Health Care"]
+};
+
 export default function Products() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -190,6 +204,24 @@ export default function Products() {
       }
     }
   }, [existingProduct, isEditing, form]);
+  
+  // Get available subcategories based on selected category
+  const selectedCategory = form.watch("category");
+  const availableSubcategories = selectedCategory ? categorySubcategoryMap[selectedCategory] || [] : [];
+  
+  // Clear subcategory when category changes
+  useEffect(() => {
+    const currentSubcategory = form.getValues("subcategory");
+    if (selectedCategory && currentSubcategory && availableSubcategories.length > 0) {
+      // If current subcategory is not valid for the new category, clear it
+      if (!availableSubcategories.includes(currentSubcategory)) {
+        form.setValue("subcategory", "");
+      }
+    } else if (!selectedCategory) {
+      // Clear subcategory if no category is selected
+      form.setValue("subcategory", "");
+    }
+  }, [selectedCategory, availableSubcategories, form]);
   
   // Compress image function
   const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
@@ -857,35 +889,27 @@ export default function Products() {
                     <Select 
                       onValueChange={(value) => form.setValue("subcategory", value)}
                       value={form.watch("subcategory") || ""}
+                      disabled={!selectedCategory || availableSubcategories.length === 0}
                     >
                       <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder="Choose a subcategory" />
+                        <SelectValue placeholder={
+                          !selectedCategory 
+                            ? "Select a category first" 
+                            : availableSubcategories.length === 0 
+                              ? "No subcategories available" 
+                              : "Choose a subcategory"
+                        } />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="clothing">Clothing</SelectItem>
-                        <SelectItem value="accessories">Accessories</SelectItem>
-                        <SelectItem value="shoes">Shoes</SelectItem>
-                        <SelectItem value="bags">Bags</SelectItem>
-                        <SelectItem value="jewelry">Jewelry</SelectItem>
-                        <SelectItem value="home-decor">Home Decor</SelectItem>
-                        <SelectItem value="furniture">Furniture</SelectItem>
-                        <SelectItem value="kitchen">Kitchen</SelectItem>
-                        <SelectItem value="sports">Sports</SelectItem>
-                        <SelectItem value="books">Books</SelectItem>
-                        <SelectItem value="toys">Toys</SelectItem>
-                        <SelectItem value="beauty">Beauty</SelectItem>
-                        <SelectItem value="health">Health</SelectItem>
-                        <SelectItem value="automotive">Automotive</SelectItem>
-                        <SelectItem value="garden">Garden</SelectItem>
-                        <SelectItem value="office">Office</SelectItem>
-                        <SelectItem value="baby">Baby</SelectItem>
-                        <SelectItem value="pet">Pet</SelectItem>
-                        <SelectItem value="outdoor">Outdoor</SelectItem>
+                        {availableSubcategories.map((subcategory) => (
+                          <SelectItem key={subcategory} value={subcategory}>
+                            {subcategory}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Further categorizes your product for better organization
+                      Subcategory options are filtered based on the selected category
                     </p>
                   </div>
                 </div>
