@@ -100,6 +100,7 @@ export const products = pgTable("products", {
   chargeTax: boolean("charge_tax").notNull().default(true),
   continueSelling: boolean("continue_selling").notNull().default(false),
   category: text("category"),
+  subcategory: text("subcategory"),
   type: text("type"),
   vendor: text("vendor"),
   collections: text("collections"),

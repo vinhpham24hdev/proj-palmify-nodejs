@@ -21,6 +21,7 @@ const productSchema = z.object({
   comparePrice: z.number().min(0).optional().nullable(),
   costPerItem: z.number().min(0).optional().nullable(),
   category: z.string().nullable().optional(),
+  subcategory: z.string().nullable().optional(),
   sku: z.string().min(1, "SKU is required"),
   stockQuantity: z.number().min(0, "Stock quantity must be a positive number"),
   isActive: z.boolean().default(true),
@@ -525,6 +526,43 @@ export default function AddProduct() {
                     </Select>
                     <p className="text-sm text-muted-foreground mt-1">
                       Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="subcategory">Subcategory</Label>
+                    <Select 
+                      onValueChange={(value) => form.setValue("subcategory", value)}
+                      value={form.watch("subcategory") || ""}
+                    >
+                      <SelectTrigger className="w-full mt-1">
+                        <SelectValue placeholder="Choose a subcategory" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="electronics">Electronics</SelectItem>
+                        <SelectItem value="clothing">Clothing</SelectItem>
+                        <SelectItem value="accessories">Accessories</SelectItem>
+                        <SelectItem value="shoes">Shoes</SelectItem>
+                        <SelectItem value="bags">Bags</SelectItem>
+                        <SelectItem value="jewelry">Jewelry</SelectItem>
+                        <SelectItem value="home-decor">Home Decor</SelectItem>
+                        <SelectItem value="furniture">Furniture</SelectItem>
+                        <SelectItem value="kitchen">Kitchen</SelectItem>
+                        <SelectItem value="sports">Sports</SelectItem>
+                        <SelectItem value="books">Books</SelectItem>
+                        <SelectItem value="toys">Toys</SelectItem>
+                        <SelectItem value="beauty">Beauty</SelectItem>
+                        <SelectItem value="health">Health</SelectItem>
+                        <SelectItem value="automotive">Automotive</SelectItem>
+                        <SelectItem value="garden">Garden</SelectItem>
+                        <SelectItem value="office">Office</SelectItem>
+                        <SelectItem value="baby">Baby</SelectItem>
+                        <SelectItem value="pet">Pet</SelectItem>
+                        <SelectItem value="outdoor">Outdoor</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Further categorizes your product for better organization
                     </p>
                   </div>
                 </div>
