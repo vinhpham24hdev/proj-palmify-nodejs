@@ -23,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
@@ -1096,6 +1096,117 @@ export default function AddDiscountPage() {
           </Card>
         </div>
       </div>
+
+      {/* Product Browser Modal */}
+      <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Select Products</DialogTitle>
+            <DialogDescription>
+              Choose products to apply this discount to. You can search and filter products below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search Bar */}
+            <div className="pb-4 border-b">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search products by name, SKU, or description..."
+                  value={modalProductSearch}
+                  onChange={(e) => setModalProductSearch(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            {/* Selection Summary */}
+            {selectedModalProducts.length > 0 && (
+              <div className="py-3 px-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md my-3">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  {selectedModalProducts.length} product(s) selected
+                </p>
+              </div>
+            )}
+
+            {/* Products List */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 gap-2 p-2">
+                {filteredModalProducts.map((product: any) => {
+                  const isSelected = selectedModalProducts.includes(product.id);
+                  return (
+                    <div
+                      key={product.id}
+                      className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                      }`}
+                      onClick={() => handleToggleModalProduct(product.id)}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onChange={() => {}} // Handled by parent onClick
+                        className="mr-3"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <h3 className="font-medium text-sm truncate">{product.name}</h3>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                SKU: {product.sku}
+                              </span>
+                              <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                                ${product.price.toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        {product.description && (
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                            {product.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {filteredModalProducts.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Package className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No products found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                    {modalProductSearch 
+                      ? "Try adjusting your search terms or browse all products."
+                      : "No products available to select."}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="border-t pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsProductBrowserOpen(false);
+                setModalProductSearch("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmProductSelection}>
+              Confirm Selection ({selectedModalProducts.length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
