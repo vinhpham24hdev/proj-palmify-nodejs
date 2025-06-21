@@ -5,27 +5,60 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Menu } from "@shared/schema";
+import type { Menu, MenuItem } from "@shared/schema";
+import { Home, Search, Package, FileText, Mail, ShoppingBag, User, Plus, GripVertical, ChevronRight, Trash2 } from "lucide-react";
 
 const menuSchema = z.object({
   name: z.string().min(1, "Menu name is required"),
   handle: z.string().min(1, "Handle is required"),
 });
 
+const menuItemSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  url: z.string().min(1, "URL is required"),
+  sortOrder: z.number().default(0),
+  openInNewTab: z.boolean().default(false),
+});
+
 type MenuForm = z.infer<typeof menuSchema>;
+type MenuItemForm = z.infer<typeof menuItemSchema>;
+
+const linkOptions = [
+  { group: "Online store", items: [
+    { value: "/", label: "Home page", icon: Home },
+    { value: "/search", label: "Search", icon: Search },
+    { value: "/collections", label: "Collections", icon: Package },
+    { value: "/products", label: "Products", icon: ShoppingBag },
+    { value: "/pages", label: "Pages", icon: FileText },
+    { value: "/blogs", label: "Blogs", icon: FileText },
+    { value: "/policies", label: "Policies", icon: FileText },
+  ]},
+  { group: "Customer accounts", items: [
+    { value: "/account/orders", label: "Orders", icon: Package },
+    { value: "/account/profile", label: "Profile", icon: User },
+  ]},
+];
 
 export default function MenuDetail() {
   const { id } = useParams();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
+  const [editingItemId, setEditingItemId] = useState<number | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const { data: menu, isLoading } = useQuery<Menu>({
     queryKey: ["/api/menus", id],
+    enabled: !!id,
+  });
+
+  const { data: menuItems = [], isLoading: itemsLoading } = useQuery<MenuItem[]>({
+    queryKey: ["/api/menus", id, "items"],
     enabled: !!id,
   });
 
@@ -90,6 +123,73 @@ export default function MenuDetail() {
     onError: (error) => {
       toast({
         title: "Duplication failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addMenuItemMutation = useMutation({
+    mutationFn: async (data: MenuItemForm) => {
+      const response = await apiRequest("POST", `/api/menus/${id}/items`, {
+        ...data,
+        menuId: Number(id),
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Menu item added",
+        description: "The menu item has been added successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+      setShowAddForm(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to add menu item",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateMenuItemMutation = useMutation({
+    mutationFn: async ({ itemId, data }: { itemId: number; data: MenuItemForm }) => {
+      const response = await apiRequest("PATCH", `/api/menu-items/${itemId}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Menu item updated",
+        description: "The menu item has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+      setEditingItemId(null);
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to update menu item",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMenuItemMutation = useMutation({
+    mutationFn: async (itemId: number) => {
+      await apiRequest("DELETE", `/api/menu-items/${itemId}`);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Menu item deleted",
+        description: "The menu item has been deleted successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to delete menu item",
         description: error.message,
         variant: "destructive",
       });
@@ -238,79 +338,54 @@ export default function MenuDetail() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Menu Items</CardTitle>
-            <Button size="sm">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2">
-                <path d="M5 12h14M12 5v14"/>
-              </svg>
+            <Button size="sm" onClick={() => setShowAddForm(true)} disabled={showAddForm}>
+              <Plus className="mr-2 h-4 w-4" />
               Add menu item
             </Button>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {/* Example menu items - in a real app these would come from an API */}
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="flex items-center gap-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                    <rect width="3" height="3" x="9" y="9" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="3" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="15" rx="0.5"/>
-                  </svg>
-                  <div>
-                    <div className="font-medium">Home</div>
-                    <div className="text-sm text-gray-500">Link</div>
-                  </div>
+              {itemsLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-16 bg-gray-200 dark:bg-gray-700 rounded animate-pulse" />
+                  ))}
                 </div>
-                <Button variant="ghost" size="sm">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 18l6-6-6-6"/>
-                  </svg>
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="flex items-center gap-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                    <rect width="3" height="3" x="9" y="9" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="3" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="15" rx="0.5"/>
-                  </svg>
-                  <div>
-                    <div className="font-medium">Catalog</div>
-                    <div className="text-sm text-gray-500">Link</div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 18l6-6-6-6"/>
-                  </svg>
-                </Button>
-              </div>
-
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="flex items-center gap-3">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
-                    <rect width="3" height="3" x="9" y="9" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="3" rx="0.5"/>
-                    <rect width="3" height="3" x="9" y="15" rx="0.5"/>
-                  </svg>
-                  <div>
-                    <div className="font-medium">Contact</div>
-                    <div className="text-sm text-gray-500">Link</div>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 18l6-6-6-6"/>
-                  </svg>
-                </Button>
-              </div>
-
-              <button className="flex items-center gap-2 p-3 w-full text-left text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M5 12h14M12 5v14"/>
-                </svg>
-                Add menu item
-              </button>
+              ) : (
+                <>
+                  {menuItems.map((item, index) => (
+                    <MenuItemRow
+                      key={item.id}
+                      item={item}
+                      isEditing={editingItemId === item.id}
+                      onEdit={() => setEditingItemId(item.id)}
+                      onSave={(data) => updateMenuItemMutation.mutate({ itemId: item.id, data })}
+                      onCancel={() => setEditingItemId(null)}
+                      onDelete={() => deleteMenuItemMutation.mutate(item.id)}
+                      isPending={updateMenuItemMutation.isPending || deleteMenuItemMutation.isPending}
+                    />
+                  ))}
+                  
+                  {showAddForm && (
+                    <AddMenuItemForm
+                      onSave={(data) => addMenuItemMutation.mutate(data)}
+                      onCancel={() => setShowAddForm(false)}
+                      isPending={addMenuItemMutation.isPending}
+                      sortOrder={menuItems.length}
+                    />
+                  )}
+                  
+                  {!showAddForm && (
+                    <button 
+                      onClick={() => setShowAddForm(true)}
+                      className="flex items-center gap-2 p-3 w-full text-left text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add menu item
+                    </button>
+                  )}
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
