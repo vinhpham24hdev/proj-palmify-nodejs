@@ -4,10 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X } from "lucide-react";
 import { Product } from "@shared/schema";
 
 interface CartItem {
@@ -26,6 +27,9 @@ export default function ShopCart() {
   const queryClient = useQueryClient();
   const [guestCartItems, setGuestCartItems] = useState<CartItemWithProduct[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>([]);
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   
   // Get customer from localStorage
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
@@ -194,6 +198,66 @@ export default function ShopCart() {
 
   const calculateTotalItems = () => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const calculatePromoDiscount = () => {
+    return appliedPromos.reduce((total, promo) => {
+      if (promo.type === 'percentage') {
+        return total + (calculateTotal() * promo.discount / 100);
+      } else {
+        return total + promo.discount;
+      }
+    }, 0);
+  };
+
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return;
+    
+    setIsValidatingPromo(true);
+    try {
+      const response = await apiRequest("POST", "/api/shop/validate-discount", {
+        code: promoCode,
+        customerId: customer?.id
+      });
+      
+      if (response.valid) {
+        const newPromo = {
+          id: promoCode,
+          name: response.discount.code,
+          discount: response.discount.discountPercentage || response.discount.discountAmount || 0,
+          type: response.discount.discountPercentage ? 'percentage' : 'fixed'
+        };
+        
+        setAppliedPromos(prev => [...prev, newPromo]);
+        setPromoCode("");
+        toast({
+          title: "Promo Code Applied",
+          description: `${promoCode} has been applied successfully!`,
+        });
+      } else {
+        toast({
+          title: "Invalid Promo Code",
+          description: "Please check your code and try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to validate promo code.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidatingPromo(false);
+    }
+  };
+
+  const handleRemovePromo = (promoId: string) => {
+    setAppliedPromos(prev => prev.filter(p => p.id !== promoId));
+    toast({
+      title: "Promo Removed",
+      description: "Promo code has been removed from your order.",
+    });
   };
 
   if (isLoading) {
@@ -368,8 +432,119 @@ export default function ShopCart() {
               ))}
             </div>
 
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
+            {/* Promo & Offers and Order Summary */}
+            <div className="lg:col-span-1 space-y-4">
+              {/* Promo & Offers Section */}
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center">
+                      <Tag className="h-4 w-4 mr-2" />
+                      Promo & Offers
+                    </CardTitle>
+                    <Button variant="ghost" size="sm">
+                      More
+                      <ChevronRight className="h-3 w-3 ml-1" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Promo Code Input */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Promo Code</label>
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter promo code"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                        onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
+                        className="flex-1"
+                      />
+                      <Button 
+                        onClick={handleApplyPromo}
+                        disabled={!promoCode.trim() || isValidatingPromo}
+                        size="sm"
+                      >
+                        {isValidatingPromo ? "..." : "Apply"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Applied Promos */}
+                  {appliedPromos.length > 0 && (
+                    <div className="space-y-2">
+                      {appliedPromos.map((promo) => (
+                        <div key={promo.id} className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
+                          <div className="flex items-center">
+                            <Badge variant="secondary" className="mr-2">
+                              {promo.name}
+                            </Badge>
+                            <span className="text-sm text-green-600 dark:text-green-400">
+                              -{promo.type === 'percentage' ? `${promo.discount}%` : `$${promo.discount.toFixed(2)}`}
+                            </span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemovePromo(promo.id)}
+                            className="h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                      <p className="text-xs text-green-600 dark:text-green-400">
+                        Promo code has successfully applied!
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Available Offers */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
+                      <div>
+                        <div className="text-sm font-medium">Coupon</div>
+                        <div className="text-xs text-gray-500">No valid coupon</div>
+                      </div>
+                      <span className="text-sm">-$0.00</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
+                      <div>
+                        <div className="text-sm font-medium">Product</div>
+                        <div className="text-xs text-gray-500">No valid coupon</div>
+                      </div>
+                      <span className="text-sm">-$0.00</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
+                      <div>
+                        <div className="text-sm font-medium">Purchase</div>
+                        <div className="text-xs text-gray-500">No valid coupon</div>
+                      </div>
+                      <span className="text-sm">-$0.00</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
+                      <div>
+                        <div className="text-sm font-medium">Shipping</div>
+                        <div className="text-xs text-gray-500">No valid coupon</div>
+                      </div>
+                      <span className="text-sm">-$0.00</span>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
+                      <div>
+                        <div className="text-sm font-medium">Sale</div>
+                        <div className="text-xs text-blue-600 dark:text-blue-400">Maximum Benefits Applied</div>
+                      </div>
+                      <span className="text-sm text-blue-600 dark:text-blue-400">-$30.74</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Order Summary */}
               <Card className="sticky top-4">
                 <CardHeader>
                   <CardTitle>Order Summary</CardTitle>
