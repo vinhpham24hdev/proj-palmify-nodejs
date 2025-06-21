@@ -537,6 +537,7 @@ export default function Products() {
       chargeTax: data.chargeTax || false,
       continueSelling: data.continueSelling || false,
       category: data.category || null,
+      subcategory: data.subcategory || null,
       type: data.type || null,
       vendor: data.vendor || null,
       collections: data.collections || null,
