@@ -494,7 +494,7 @@ export default function AddProduct() {
                     <Label htmlFor="category">Category</Label>
                     <Select 
                       onValueChange={(value) => form.setValue("category", value)}
-                      defaultValue={form.getValues("category") || ""}
+                      value={form.watch("category") || ""}
                       disabled={isLoadingCategories}
                     >
                       <SelectTrigger className="w-full mt-1">
