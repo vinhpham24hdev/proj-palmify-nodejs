@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
@@ -199,12 +200,11 @@ export function MembershipSettingsDialog({ onClose }: MembershipSettingsDialogPr
 
               {resetType === "custom" && (
                 <div className="space-y-2">
-                  <Label htmlFor="resetDate">Reset Date</Label>
-                  <Input
-                    id="resetDate"
-                    type="date"
-                    value={resetDate}
-                    onChange={(e) => setResetDate(e.target.value)}
+                  <Label>Reset Date</Label>
+                  <DatePicker
+                    date={resetDate ? new Date(resetDate) : undefined}
+                    onDateChange={(date) => setResetDate(date ? date.toISOString().split('T')[0] : '')}
+                    placeholder="Select reset date"
                   />
                 </div>
               )}
