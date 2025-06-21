@@ -216,58 +216,132 @@ export default function MenuSettings() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Menu List */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Menu</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {isLoading ? (
-                <div className="text-center py-4">Loading menus...</div>
-              ) : (
-                <>
-
-                  
-                  {/* Dynamic menus */}
-                  {menus?.map((menu) => (
-                    <div key={menu.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex-1">
+      <Card>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-800">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Menu
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Handle
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Description
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Created
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                {isLoading ? (
+                  Array.from({ length: 3 }).map((_, index) => (
+                    <tr key={index}>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32"></div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-24"></div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-40"></div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <div className="animate-pulse">
+                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16 ml-auto"></div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : menus && menus.length > 0 ? (
+                  menus.map((menu) => (
+                    <tr key={menu.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{menu.name}</span>
-                          {!menu.isActive && <Badge variant="secondary">Inactive</Badge>}
+                          <span className="text-sm font-medium text-gray-900 dark:text-gray-200">
+                            {menu.name}
+                          </span>
                         </div>
-                        <div className="text-sm text-gray-500">
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                           {menu.handle}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                          {menu.description || "—"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={menu.isActive}
+                            onCheckedChange={(checked) => 
+                              toggleMenuMutation.mutate({ id: menu.id, isActive: checked })
+                            }
+                            disabled={toggleMenuMutation.isPending}
+                          />
+                          <span className="text-xs text-gray-500 dark:text-gray-400">
+                            {menu.isActive ? "Active" : "Inactive"}
+                          </span>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={menu.isActive}
-                          onCheckedChange={(checked) => 
-                            toggleMenuMutation.mutate({ id: menu.id, isActive: checked })
-                          }
-                        />
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                          {new Date(menu.createdAt).toLocaleDateString()}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
                         <Button 
                           variant="ghost" 
                           size="sm"
+                          className="text-gray-400 hover:text-gray-600"
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M9 18l6-6-6-6"/>
+                            <path d="M3 6h18M3 12h18m-9 6h9"/>
                           </svg>
                         </Button>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-
-      </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                      No menus found. Create your first menu to get started.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
