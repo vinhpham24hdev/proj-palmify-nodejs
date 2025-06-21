@@ -59,7 +59,7 @@ export default function MenuDetail() {
   });
 
   const { data: menuItems = [], isLoading: itemsLoading } = useQuery<MenuItem[]>({
-    queryKey: ["/api/menus", id, "items"],
+    queryKey: [`/api/menus/${id}/items`],
     enabled: !!id,
   });
 
