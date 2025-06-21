@@ -18,7 +18,9 @@ import {
   membershipLevels, MembershipLevel, InsertMembershipLevel,
   customerMemberships, CustomerMembership, InsertCustomerMembership,
   membershipReminders, MembershipReminder, InsertMembershipReminder,
-  membershipSettings, MembershipSettings, InsertMembershipSettings
+  membershipSettings, MembershipSettings, InsertMembershipSettings,
+  menus, Menu, InsertMenu,
+  menuItems, MenuItem, InsertMenuItem
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql } from "drizzle-orm";
@@ -170,6 +172,19 @@ export interface IStorage {
   getMembershipSettings(): Promise<MembershipSettings | undefined>;
   updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings>;
   recalculateAllMembershipLevels(): Promise<void>;
+
+  // Menus
+  getMenus(): Promise<Menu[]>;
+  getMenu(id: number): Promise<Menu | undefined>;
+  createMenu(menuData: InsertMenu): Promise<Menu>;
+  updateMenu(id: number, menuData: Partial<InsertMenu>): Promise<Menu | undefined>;
+  deleteMenu(id: number): Promise<boolean>;
+
+  // Menu Items
+  getMenuItems(menuId: number): Promise<MenuItem[]>;
+  createMenuItem(itemData: InsertMenuItem): Promise<MenuItem>;
+  updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined>;
+  deleteMenuItem(id: number): Promise<boolean>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -1850,6 +1865,59 @@ export class DatabaseStorage implements IStorage {
         lastResetDate: new Date()
       });
     }
+  }
+
+  // Menu methods
+  async getMenus(): Promise<Menu[]> {
+    return await db.select().from(menus);
+  }
+
+  async getMenu(id: number): Promise<Menu | undefined> {
+    const [menu] = await db.select().from(menus).where(eq(menus.id, id));
+    return menu;
+  }
+
+  async createMenu(menuData: InsertMenu): Promise<Menu> {
+    const [menu] = await db.insert(menus).values(menuData).returning();
+    return menu;
+  }
+
+  async updateMenu(id: number, menuData: Partial<InsertMenu>): Promise<Menu | undefined> {
+    const [menu] = await db
+      .update(menus)
+      .set({ ...menuData, updatedAt: new Date() })
+      .where(eq(menus.id, id))
+      .returning();
+    return menu;
+  }
+
+  async deleteMenu(id: number): Promise<boolean> {
+    const result = await db.delete(menus).where(eq(menus.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  // Menu Item methods
+  async getMenuItems(menuId: number): Promise<MenuItem[]> {
+    return await db.select().from(menuItems).where(eq(menuItems.menuId, menuId));
+  }
+
+  async createMenuItem(itemData: InsertMenuItem): Promise<MenuItem> {
+    const [item] = await db.insert(menuItems).values(itemData).returning();
+    return item;
+  }
+
+  async updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined> {
+    const [item] = await db
+      .update(menuItems)
+      .set({ ...itemData, updatedAt: new Date() })
+      .where(eq(menuItems.id, id))
+      .returning();
+    return item;
+  }
+
+  async deleteMenuItem(id: number): Promise<boolean> {
+    const result = await db.delete(menuItems).where(eq(menuItems.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
   }
 }
 

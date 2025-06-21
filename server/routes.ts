@@ -1726,6 +1726,188 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Menu routes
+  app.get("/api/menus", async (req: Request, res: Response) => {
+    try {
+      const menus = await storage.getMenus();
+      res.json(menus);
+    } catch (error) {
+      console.error("Error fetching menus:", error);
+      res.status(500).json({ message: "Failed to fetch menus" });
+    }
+  });
+
+  app.get("/api/menus/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const menu = await storage.getMenu(id);
+      if (!menu) {
+        return res.status(404).json({ message: "Menu not found" });
+      }
+      res.json(menu);
+    } catch (error) {
+      console.error("Error fetching menu:", error);
+      res.status(500).json({ message: "Failed to fetch menu" });
+    }
+  });
+
+  app.post("/api/menus", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const menuData = insertMenuSchema.parse(req.body);
+      const menu = await storage.createMenu(menuData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_created",
+        description: `Created menu: ${menuData.name}`,
+        entityType: "menu",
+        entityId: menu.id
+      });
+      
+      res.status(201).json(menu);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error creating menu:", error);
+      res.status(500).json({ message: "Failed to create menu" });
+    }
+  });
+
+  app.patch("/api/menus/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const menu = await storage.updateMenu(id, updates);
+      
+      if (!menu) {
+        return res.status(404).json({ message: "Menu not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_updated",
+        description: `Updated menu: ${menu.name}`,
+        entityType: "menu",
+        entityId: id
+      });
+      
+      res.json(menu);
+    } catch (error) {
+      console.error("Error updating menu:", error);
+      res.status(500).json({ message: "Failed to update menu" });
+    }
+  });
+
+  app.delete("/api/menus/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteMenu(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Menu not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_deleted",
+        description: `Deleted menu with ID: ${id}`,
+        entityType: "menu",
+        entityId: id
+      });
+      
+      res.json({ message: "Menu deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu:", error);
+      res.status(500).json({ message: "Failed to delete menu" });
+    }
+  });
+
+  // Menu Item routes
+  app.get("/api/menus/:menuId/items", async (req: Request, res: Response) => {
+    try {
+      const menuId = parseInt(req.params.menuId);
+      const items = await storage.getMenuItems(menuId);
+      res.json(items);
+    } catch (error) {
+      console.error("Error fetching menu items:", error);
+      res.status(500).json({ message: "Failed to fetch menu items" });
+    }
+  });
+
+  app.post("/api/menus/:menuId/items", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const menuId = parseInt(req.params.menuId);
+      const itemData = { ...insertMenuItemSchema.parse(req.body), menuId };
+      const item = await storage.createMenuItem(itemData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_item_created",
+        description: `Added menu item: ${itemData.title}`,
+        entityType: "menu_item",
+        entityId: item.id
+      });
+      
+      res.status(201).json(item);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      console.error("Error creating menu item:", error);
+      res.status(500).json({ message: "Failed to create menu item" });
+    }
+  });
+
+  app.patch("/api/menu-items/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const item = await storage.updateMenuItem(id, updates);
+      
+      if (!item) {
+        return res.status(404).json({ message: "Menu item not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_item_updated",
+        description: `Updated menu item: ${item.title}`,
+        entityType: "menu_item",
+        entityId: id
+      });
+      
+      res.json(item);
+    } catch (error) {
+      console.error("Error updating menu item:", error);
+      res.status(500).json({ message: "Failed to update menu item" });
+    }
+  });
+
+  app.delete("/api/menu-items/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteMenuItem(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Menu item not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "menu_item_deleted",
+        description: `Deleted menu item with ID: ${id}`,
+        entityType: "menu_item",
+        entityId: id
+      });
+      
+      res.json({ message: "Menu item deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting menu item:", error);
+      res.status(500).json({ message: "Failed to delete menu item" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

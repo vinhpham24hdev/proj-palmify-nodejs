@@ -35,6 +35,10 @@ export async function seedDatabase() {
     // Create default membership levels
     await createDefaultMembershipLevels();
     console.log("Default membership levels created");
+
+    // Create default menus
+    await createDefaultMenus();
+    console.log("Default menus created");
   } catch (error) {
     console.error("Error seeding database:", error);
   }
@@ -152,5 +156,99 @@ async function createDefaultMembershipLevels() {
     console.log(`Created ${membershipLevels.length} default membership levels`);
   } catch (error) {
     console.error("Error creating default membership levels:", error);
+  }
+}
+
+async function createDefaultMenus() {
+  try {
+    // Check if menus already exist
+    const existingMenus = await storage.getMenus();
+    if (existingMenus.length > 0) {
+      console.log("Menus already exist, skipping creation");
+      return;
+    }
+
+    // Create default menus
+    const mainMenu = await storage.createMenu({
+      name: "Main Menu",
+      handle: "main",
+      description: "Primary navigation menu for the website",
+      isActive: true
+    });
+
+    const footerMenu = await storage.createMenu({
+      name: "Footer Menu",
+      handle: "footer",
+      description: "Links displayed in the website footer",
+      isActive: true
+    });
+
+    const customerAccountMenu = await storage.createMenu({
+      name: "Customer Account Menu",
+      handle: "customer-account",
+      description: "Navigation menu for customer account pages",
+      isActive: true
+    });
+
+    // Create default menu items for main menu
+    const mainMenuItems = [
+      { title: "Home", url: "/", sortOrder: 1 },
+      { title: "Products", url: "/products", sortOrder: 2 },
+      { title: "About", url: "/about", sortOrder: 3 },
+      { title: "Contact", url: "/contact", sortOrder: 4 }
+    ];
+
+    for (const item of mainMenuItems) {
+      await storage.createMenuItem({
+        menuId: mainMenu.id,
+        title: item.title,
+        url: item.url,
+        sortOrder: item.sortOrder,
+        isActive: true,
+        openInNewTab: false
+      });
+    }
+
+    // Create default menu items for footer menu
+    const footerMenuItems = [
+      { title: "Privacy Policy", url: "/privacy", sortOrder: 1 },
+      { title: "Terms of Service", url: "/terms", sortOrder: 2 },
+      { title: "Support", url: "/support", sortOrder: 3 },
+      { title: "FAQ", url: "/faq", sortOrder: 4 }
+    ];
+
+    for (const item of footerMenuItems) {
+      await storage.createMenuItem({
+        menuId: footerMenu.id,
+        title: item.title,
+        url: item.url,
+        sortOrder: item.sortOrder,
+        isActive: true,
+        openInNewTab: false
+      });
+    }
+
+    // Create default menu items for customer account menu
+    const accountMenuItems = [
+      { title: "Dashboard", url: "/account", sortOrder: 1 },
+      { title: "Orders", url: "/account/orders", sortOrder: 2 },
+      { title: "Profile", url: "/account/profile", sortOrder: 3 },
+      { title: "Settings", url: "/account/settings", sortOrder: 4 }
+    ];
+
+    for (const item of accountMenuItems) {
+      await storage.createMenuItem({
+        menuId: customerAccountMenu.id,
+        title: item.title,
+        url: item.url,
+        sortOrder: item.sortOrder,
+        isActive: true,
+        openInNewTab: false
+      });
+    }
+
+    console.log("Created 3 default menus with menu items");
+  } catch (error) {
+    console.error("Error creating default menus:", error);
   }
 }
