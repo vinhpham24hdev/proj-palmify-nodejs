@@ -295,7 +295,7 @@ export default function OrderDetail() {
                 <Separator />
                 
                 {/* Items Summary */}
-                {orderItems.length > 0 && (
+                {orderItems.length > 0 ? (
                   <div className="space-y-2">
                     <h4 className="font-medium text-sm text-gray-700 dark:text-gray-300">Items Purchased</h4>
                     {orderItems.map((item) => (
@@ -321,14 +321,14 @@ export default function OrderDetail() {
                       </div>
                     ))}
                   </div>
-                )}
+                ) : null}
                 
                 <Separator />
                 
                 {/* Price Breakdown */}
                 <div className="space-y-2">
                   {/* Subtotal */}
-                  {orderItems.length > 0 && (
+                  {orderItems.length > 0 ? (
                     <div className="flex justify-between">
                       <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
                       <span>${orderItems.reduce((total, item) => {
@@ -338,7 +338,7 @@ export default function OrderDetail() {
                         return total + itemTotal;
                       }, 0).toFixed(2)}</span>
                     </div>
-                  )}
+                  ) : null}
                   
                   {/* Discount - Show if there's a discount code or amount */}
                   {(order.discountCode || (order.discountAmount && order.discountAmount > 0)) && (
