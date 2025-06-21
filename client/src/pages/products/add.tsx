@@ -60,9 +60,18 @@ export default function AddProduct() {
   const [showImageSelector, setShowImageSelector] = useState(false);
   const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
 
+  // State for collection management
+  const [collectionInput, setCollectionInput] = useState("");
+  const [showCollectionSuggestions, setShowCollectionSuggestions] = useState(false);
+
   // Fetch categories for dropdown
   const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
     queryKey: ['/api/categories'],
+  });
+
+  // Fetch collections for dropdown
+  const { data: collections = [], isLoading: isLoadingCollections } = useQuery({
+    queryKey: ['/api/collections'],
   });
   
   // Initialize form
@@ -698,6 +707,119 @@ export default function AddProduct() {
                       className="mt-1"
                     />
                   </div>
+                  <div>
+                    <Label htmlFor="collections">Collections</Label>
+                    <div className="relative">
+                      <Input 
+                        id="collections"
+                        placeholder="e.g. Summer, Winter"
+                        className="mt-1"
+                        value={collectionInput}
+                        onChange={(e) => {
+                          setCollectionInput(e.target.value);
+                          if (e.target.value.trim()) {
+                            setShowCollectionSuggestions(true);
+                          } else {
+                            setShowCollectionSuggestions(false);
+                          }
+                        }}
+                        onFocus={() => {
+                          if (collectionInput.trim()) {
+                            setShowCollectionSuggestions(true);
+                          }
+                        }}
+                        onBlur={() => {
+                          // Delay hiding suggestions to allow for clicks
+                          setTimeout(() => {
+                            setShowCollectionSuggestions(false);
+                          }, 200);
+                        }}
+                      />
+                      
+                      {showCollectionSuggestions && (
+                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg">
+                          {collections
+                            .filter((collection: any) => collection.name.toLowerCase().includes(collectionInput.toLowerCase()))
+                            .slice(0, 5)
+                            .map((collection: any) => (
+                              <div 
+                                key={collection.id}
+                                className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                                onClick={() => {
+                                  const currentCollections = form.getValues().collections || '';
+                                  const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(Boolean);
+                                  
+                                  if (!collectionsArray.includes(collection.name)) {
+                                    const newCollections = [...collectionsArray, collection.name].join(', ');
+                                    form.setValue('collections', newCollections);
+                                  }
+                                  
+                                  setCollectionInput('');
+                                  setShowCollectionSuggestions(false);
+                                }}
+                              >
+                                {collection.name}
+                              </div>
+                            ))}
+                            
+                          {/* Add new collection option */}
+                          {collectionInput.trim() && !collections.some((collection: any) => 
+                            collection.name.toLowerCase() === collectionInput.toLowerCase()
+                          ) && (
+                            <div 
+                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                              onClick={() => {
+                                // Add to form value
+                                const currentCollections = form.getValues().collections || '';
+                                const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(Boolean);
+                                const newCollections = [...collectionsArray, collectionInput].join(', ');
+                                form.setValue('collections', newCollections);
+                                
+                                setCollectionInput('');
+                                setShowCollectionSuggestions(false);
+                              }}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                              </svg>
+                              Add "{collectionInput}"
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Display selected collections */}
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {(form.watch('collections') || '')
+                        .split(',')
+                        .map(collection => collection.trim())
+                        .filter(Boolean)
+                        .map(collection => (
+                          <div 
+                            key={collection} 
+                            className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center"
+                          >
+                            {collection}
+                            <button
+                              type="button"
+                              className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                              onClick={() => {
+                                const currentCollections = form.getValues().collections || '';
+                                const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(c => c && c !== collection);
+                                form.setValue('collections', collectionsArray.join(', '));
+                              }}
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))
+                      }
+                    </div>
+                  </div>
+
                   <div>
                     <Label htmlFor="tags">Tags</Label>
                     <Input 
