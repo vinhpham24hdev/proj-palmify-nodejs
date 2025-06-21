@@ -252,16 +252,6 @@ export default function OrderDetail() {
                       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fulfillment Status</span>
                       <FulfillmentStatusBadge status={order.fulfillmentStatus} />
                     </div>
-                    <div className="flex flex-col space-y-1">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Channel</span>
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        order.channel === 'POS' 
-                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                          : 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                      }`}>
-                        {order.channel || 'Online'}
-                      </span>
-                    </div>
                   </div>
                   
                   {isEditing && (
