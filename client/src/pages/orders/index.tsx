@@ -16,6 +16,7 @@ type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "
 interface OrderWithCustomer extends Order {
   customer: Customer;
   fulfillmentStatus: FulfillmentStatus;
+  channel: string;
   itemCount?: number;
 }
 
