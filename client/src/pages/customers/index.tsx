@@ -444,13 +444,15 @@ export default function Customers() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           {(() => {
-                            const membershipLevel = getCustomerMembershipLevel(getCustomerOrderData(customer.id).totalSpent);
+                            const totalSpent = getCustomerOrderData(customer.id).totalSpent;
+                            const membershipLevel = getCustomerMembershipLevel(totalSpent);
+                            
                             return membershipLevel ? (
                               <span 
                                 className="text-sm font-medium"
-                                style={{ color: membershipLevel.levelColor || '#6B7280' }}
+                                style={{ color: membershipLevel.color || '#6B7280' }}
                               >
-                                {membershipLevel.levelName}
+                                {membershipLevel.name}
                               </span>
                             ) : (
                               <span className="text-sm text-gray-500 dark:text-gray-400">No Level</span>
