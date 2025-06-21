@@ -16,6 +16,7 @@ type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "
 interface OrderWithCustomer extends Order {
   customer: Customer;
   fulfillmentStatus: FulfillmentStatus;
+  itemCount?: number;
 }
 
 // Fulfillment Status Badge Component
@@ -170,6 +171,7 @@ export default function Orders() {
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Order ID</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Customer</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Date</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Items</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Amount</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Status</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Fulfillment</th>
@@ -194,6 +196,9 @@ export default function Orders() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-4 w-24" />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <Skeleton className="h-4 w-8" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-4 w-16" />
@@ -228,6 +233,9 @@ export default function Orders() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                           {formatDate(order.createdAt)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 text-center">
+                          {order.itemCount || 0}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">
                           {formatCurrency(order.totalAmount)}
@@ -269,7 +277,7 @@ export default function Orders() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                      <td colSpan={8} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
                         {search || statusFilter !== "all" || fulfillmentFilter !== "all" ? "No orders found matching your filters" : "No orders found"}
                       </td>
                     </tr>

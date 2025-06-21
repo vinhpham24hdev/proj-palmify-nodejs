@@ -746,11 +746,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/orders", async (req: Request, res: Response) => {
     try {
       const orders = await storage.getOrders();
-      // Enrich orders with customer data
+      // Enrich orders with customer data and item count
       const ordersWithCustomers = await Promise.all(
         orders.map(async (order) => {
           const customer = await storage.getCustomer(order.customerId);
-          return { ...order, customer };
+          const orderItems = await storage.getOrderItems(order.id);
+          const itemCount = orderItems.reduce((total, item) => total + item.quantity, 0);
+          return { ...order, customer, itemCount };
         })
       );
       res.json(ordersWithCustomers);
