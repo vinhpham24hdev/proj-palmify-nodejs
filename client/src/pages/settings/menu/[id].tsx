@@ -143,7 +143,7 @@ export default function MenuDetail() {
         title: "Menu item added",
         description: "The menu item has been added successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/menus/${id}/items`] });
       setShowAddForm(false);
     },
     onError: (error) => {
@@ -165,7 +165,7 @@ export default function MenuDetail() {
         title: "Menu item updated",
         description: "The menu item has been updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/menus/${id}/items`] });
       setEditingItemId(null);
     },
     onError: (error) => {
@@ -186,7 +186,7 @@ export default function MenuDetail() {
         title: "Menu item deleted",
         description: "The menu item has been deleted successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/menus", id, "items"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/menus/${id}/items`] });
     },
     onError: (error) => {
       toast({
