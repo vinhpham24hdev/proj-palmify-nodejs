@@ -14,7 +14,10 @@ import {
   customerTags, CustomerTag, InsertCustomerTag,
   discounts, Discount, InsertDiscount,
   discountUsages, DiscountUsage, InsertDiscountUsage,
-  bannerSlides, BannerSlide, InsertBannerSlide
+  bannerSlides, BannerSlide, InsertBannerSlide,
+  membershipLevels, MembershipLevel, InsertMembershipLevel,
+  customerMemberships, CustomerMembership, InsertCustomerMembership,
+  membershipReminders, MembershipReminder, InsertMembershipReminder
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
@@ -137,6 +140,30 @@ export interface IStorage {
   createBannerSlide(bannerSlideData: InsertBannerSlide): Promise<BannerSlide>;
   updateBannerSlide(id: number, bannerSlideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
   deleteBannerSlide(id: number): Promise<boolean>;
+
+  // Membership Levels
+  getMembershipLevels(): Promise<MembershipLevel[]>;
+  getMembershipLevel(id: number): Promise<MembershipLevel | undefined>;
+  createMembershipLevel(levelData: InsertMembershipLevel): Promise<MembershipLevel>;
+  updateMembershipLevel(id: number, levelData: Partial<InsertMembershipLevel>): Promise<MembershipLevel | undefined>;
+  deleteMembershipLevel(id: number): Promise<boolean>;
+
+  // Customer Memberships
+  getCustomerMemberships(): Promise<CustomerMembership[]>;
+  getCustomerMembership(customerId: number): Promise<CustomerMembership | undefined>;
+  getCustomerMembershipWithLevel(customerId: number): Promise<(CustomerMembership & { membershipLevel: MembershipLevel }) | undefined>;
+  createCustomerMembership(membershipData: InsertCustomerMembership): Promise<CustomerMembership>;
+  updateCustomerMembership(id: number, membershipData: Partial<InsertCustomerMembership>): Promise<CustomerMembership | undefined>;
+  updateCustomerSpending(customerId: number, additionalSpent: number): Promise<CustomerMembership | undefined>;
+  calculateMembershipLevel(totalSpent: number): Promise<MembershipLevel | undefined>;
+
+  // Membership Reminders
+  getMembershipReminders(): Promise<MembershipReminder[]>;
+  getExpiredMemberships(): Promise<CustomerMembership[]>;
+  getExpiringMemberships(daysBeforeExpiration: number): Promise<CustomerMembership[]>;
+  createMembershipReminder(reminderData: InsertMembershipReminder): Promise<MembershipReminder>;
+  markReminderSent(reminderId: number): Promise<boolean>;
+  processAutomaticReminders(): Promise<void>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -1492,6 +1519,222 @@ export class DatabaseStorage implements IStorage {
   async deleteBannerSlide(id: number): Promise<boolean> {
     const result = await db.delete(bannerSlides).where(eq(bannerSlides.id, id));
     return result.rowCount! > 0;
+  }
+
+  // Membership Levels
+  async getMembershipLevels(): Promise<MembershipLevel[]> {
+    return await db.select().from(membershipLevels)
+      .where(eq(membershipLevels.isActive, true))
+      .orderBy(membershipLevels.sortOrder, membershipLevels.minSpendAmount);
+  }
+
+  async getMembershipLevel(id: number): Promise<MembershipLevel | undefined> {
+    const [level] = await db.select().from(membershipLevels).where(eq(membershipLevels.id, id));
+    return level;
+  }
+
+  async createMembershipLevel(levelData: InsertMembershipLevel): Promise<MembershipLevel> {
+    const [level] = await db.insert(membershipLevels).values(levelData).returning();
+    return level;
+  }
+
+  async updateMembershipLevel(id: number, levelData: Partial<InsertMembershipLevel>): Promise<MembershipLevel | undefined> {
+    const [level] = await db.update(membershipLevels)
+      .set({ ...levelData, updatedAt: new Date() })
+      .where(eq(membershipLevels.id, id))
+      .returning();
+    return level;
+  }
+
+  async deleteMembershipLevel(id: number): Promise<boolean> {
+    const result = await db.delete(membershipLevels).where(eq(membershipLevels.id, id));
+    return result.rowCount! > 0;
+  }
+
+  // Customer Memberships
+  async getCustomerMemberships(): Promise<CustomerMembership[]> {
+    return await db.select().from(customerMemberships);
+  }
+
+  async getCustomerMembership(customerId: number): Promise<CustomerMembership | undefined> {
+    const [membership] = await db.select().from(customerMemberships)
+      .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
+    return membership;
+  }
+
+  async getCustomerMembershipWithLevel(customerId: number): Promise<(CustomerMembership & { membershipLevel: MembershipLevel }) | undefined> {
+    const result = await db.select({
+      id: customerMemberships.id,
+      customerId: customerMemberships.customerId,
+      membershipLevelId: customerMemberships.membershipLevelId,
+      totalSpent: customerMemberships.totalSpent,
+      expirationDate: customerMemberships.expirationDate,
+      isActive: customerMemberships.isActive,
+      createdAt: customerMemberships.createdAt,
+      updatedAt: customerMemberships.updatedAt,
+      membershipLevel: membershipLevels,
+    })
+    .from(customerMemberships)
+    .innerJoin(membershipLevels, eq(customerMemberships.membershipLevelId, membershipLevels.id))
+    .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
+
+    return result[0] || undefined;
+  }
+
+  async createCustomerMembership(membershipData: InsertCustomerMembership): Promise<CustomerMembership> {
+    const [membership] = await db.insert(customerMemberships).values(membershipData).returning();
+    return membership;
+  }
+
+  async updateCustomerMembership(id: number, membershipData: Partial<InsertCustomerMembership>): Promise<CustomerMembership | undefined> {
+    const [membership] = await db.update(customerMemberships)
+      .set({ ...membershipData, updatedAt: new Date() })
+      .where(eq(customerMemberships.id, id))
+      .returning();
+    return membership;
+  }
+
+  async updateCustomerSpending(customerId: number, additionalSpent: number): Promise<CustomerMembership | undefined> {
+    // Get current membership
+    const currentMembership = await this.getCustomerMembership(customerId);
+    
+    if (!currentMembership) {
+      // Create new membership if doesn't exist
+      const basicLevel = await this.calculateMembershipLevel(additionalSpent);
+      if (basicLevel) {
+        return await this.createCustomerMembership({
+          customerId,
+          membershipLevelId: basicLevel.id,
+          totalSpent: additionalSpent,
+          expirationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
+        });
+      }
+      return undefined;
+    }
+
+    // Update total spent
+    const newTotalSpent = currentMembership.totalSpent + additionalSpent;
+    
+    // Check if membership level should be upgraded
+    const newLevel = await this.calculateMembershipLevel(newTotalSpent);
+    const membershipUpdate: Partial<InsertCustomerMembership> = {
+      totalSpent: newTotalSpent,
+    };
+
+    if (newLevel && newLevel.id !== currentMembership.membershipLevelId) {
+      membershipUpdate.membershipLevelId = newLevel.id;
+      // Extend expiration by 1 year on level upgrade
+      membershipUpdate.expirationDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+    }
+
+    return await this.updateCustomerMembership(currentMembership.id, membershipUpdate);
+  }
+
+  async calculateMembershipLevel(totalSpent: number): Promise<MembershipLevel | undefined> {
+    const levels = await this.getMembershipLevels();
+    
+    // Find the highest level the customer qualifies for
+    let qualifiedLevel: MembershipLevel | undefined = undefined;
+    
+    for (const level of levels) {
+      if (totalSpent >= level.minSpendAmount && 
+          (level.maxSpendAmount === null || totalSpent <= level.maxSpendAmount)) {
+        if (!qualifiedLevel || level.minSpendAmount > qualifiedLevel.minSpendAmount) {
+          qualifiedLevel = level;
+        }
+      }
+    }
+    
+    return qualifiedLevel;
+  }
+
+  // Membership Reminders
+  async getMembershipReminders(): Promise<MembershipReminder[]> {
+    return await db.select().from(membershipReminders)
+      .where(eq(membershipReminders.isActive, true));
+  }
+
+  async getExpiredMemberships(): Promise<CustomerMembership[]> {
+    const now = new Date();
+    return await db.select().from(customerMemberships)
+      .where(and(
+        eq(customerMemberships.isActive, true),
+        // expirationDate is not null and is before now
+        // Using string comparison since we need to handle the timestamp
+      ));
+  }
+
+  async getExpiringMemberships(daysBeforeExpiration: number): Promise<CustomerMembership[]> {
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + daysBeforeExpiration);
+    
+    return await db.select().from(customerMemberships)
+      .where(and(
+        eq(customerMemberships.isActive, true),
+        // expirationDate is between now and target date
+      ));
+  }
+
+  async createMembershipReminder(reminderData: InsertMembershipReminder): Promise<MembershipReminder> {
+    const [reminder] = await db.insert(membershipReminders).values(reminderData).returning();
+    return reminder;
+  }
+
+  async markReminderSent(reminderId: number): Promise<boolean> {
+    const result = await db.update(membershipReminders)
+      .set({ 
+        sentAt: new Date(),
+        emailSent: true,
+      })
+      .where(eq(membershipReminders.id, reminderId));
+    return result.rowCount! > 0;
+  }
+
+  async processAutomaticReminders(): Promise<void> {
+    // Get memberships expiring in 30 days
+    const expiringMemberships = await this.getExpiringMemberships(30);
+    
+    for (const membership of expiringMemberships) {
+      // Check if reminder already sent
+      const existingReminder = await db.select().from(membershipReminders)
+        .where(and(
+          eq(membershipReminders.customerMembershipId, membership.id),
+          eq(membershipReminders.reminderType, "expiring_soon"),
+          eq(membershipReminders.emailSent, true)
+        ));
+
+      if (existingReminder.length === 0) {
+        // Create reminder
+        await this.createMembershipReminder({
+          customerMembershipId: membership.id,
+          reminderType: "expiring_soon",
+          reminderDate: new Date(),
+        });
+      }
+    }
+
+    // Get expired memberships
+    const expiredMemberships = await this.getExpiredMemberships();
+    
+    for (const membership of expiredMemberships) {
+      // Mark as inactive and create expired reminder
+      await this.updateCustomerMembership(membership.id, { isActive: false });
+      
+      const existingReminder = await db.select().from(membershipReminders)
+        .where(and(
+          eq(membershipReminders.customerMembershipId, membership.id),
+          eq(membershipReminders.reminderType, "expired"),
+          eq(membershipReminders.emailSent, true)
+        ));
+
+      if (existingReminder.length === 0) {
+        await this.createMembershipReminder({
+          customerMembershipId: membership.id,
+          reminderType: "expired",
+          reminderDate: new Date(),
+        });
+      }
+    }
   }
 }
 

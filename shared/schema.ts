@@ -365,3 +365,69 @@ export const insertBannerSlideSchema = createInsertSchema(bannerSlides).omit({
 
 export type BannerSlide = typeof bannerSlides.$inferSelect;
 export type InsertBannerSlide = z.infer<typeof insertBannerSlideSchema>;
+
+// Membership Level Schema
+export const membershipLevels = pgTable("membership_levels", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  description: text("description"),
+  minSpendAmount: doublePrecision("min_spend_amount").notNull().default(0),
+  maxSpendAmount: doublePrecision("max_spend_amount"), // null for unlimited
+  discountPercentage: doublePrecision("discount_percentage").notNull().default(0),
+  color: text("color").default("#6B7280"), // hex color for UI display
+  icon: text("icon").default("Star"), // lucide-react icon name
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMembershipLevelSchema = createInsertSchema(membershipLevels).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type MembershipLevel = typeof membershipLevels.$inferSelect;
+export type InsertMembershipLevel = z.infer<typeof insertMembershipLevelSchema>;
+
+// Customer Membership Schema
+export const customerMemberships = pgTable("customer_memberships", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  membershipLevelId: integer("membership_level_id").notNull().references(() => membershipLevels.id, { onDelete: "cascade" }),
+  totalSpent: doublePrecision("total_spent").notNull().default(0),
+  expirationDate: timestamp("expiration_date"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertCustomerMembershipSchema = createInsertSchema(customerMemberships).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type CustomerMembership = typeof customerMemberships.$inferSelect;
+export type InsertCustomerMembership = z.infer<typeof insertCustomerMembershipSchema>;
+
+// Membership Reminders Schema
+export const membershipReminders = pgTable("membership_reminders", {
+  id: serial("id").primaryKey(),
+  customerMembershipId: integer("customer_membership_id").notNull().references(() => customerMemberships.id, { onDelete: "cascade" }),
+  reminderType: text("reminder_type").notNull(), // "expiring_soon", "expired", "renewal_available"
+  reminderDate: timestamp("reminder_date").notNull(),
+  sentAt: timestamp("sent_at"),
+  emailSent: boolean("email_sent").default(false),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertMembershipReminderSchema = createInsertSchema(membershipReminders).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type MembershipReminder = typeof membershipReminders.$inferSelect;
+export type InsertMembershipReminder = z.infer<typeof insertMembershipReminderSchema>;
