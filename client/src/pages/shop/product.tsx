@@ -171,7 +171,7 @@ export default function ProductDetail() {
           <div className="flex items-center justify-between h-16">
             <Button
               variant="ghost"
-              onClick={() => window.history.back()}
+              onClick={() => window.location.href = "/shop"}
               className="flex items-center space-x-2"
             >
               <ArrowLeft className="h-4 w-4" />
