@@ -116,7 +116,12 @@ export default function Categories() {
   // Delete category mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest('DELETE', `/api/categories/${id}`);
+      const response = await apiRequest('DELETE', `/api/categories/${id}`);
+      // Don't try to parse JSON for 204 responses
+      if (response.status === 204) {
+        return;
+      }
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
