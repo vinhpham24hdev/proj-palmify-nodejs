@@ -555,6 +555,13 @@ export default function ShopCart() {
                     <span>${calculateTotal().toFixed(2)}</span>
                   </div>
                   
+                  {appliedPromos.length > 0 && (
+                    <div className="flex justify-between text-green-600 dark:text-green-400">
+                      <span>Promo Discount</span>
+                      <span>-${calculatePromoDiscount().toFixed(2)}</span>
+                    </div>
+                  )}
+                  
                   <div className="flex justify-between">
                     <span>Shipping</span>
                     <span>Free</span>
@@ -562,14 +569,14 @@ export default function ShopCart() {
                   
                   <div className="flex justify-between">
                     <span>Tax</span>
-                    <span>${(calculateTotal() * 0.1).toFixed(2)}</span>
+                    <span>${((calculateTotal() - calculatePromoDiscount()) * 0.1).toFixed(2)}</span>
                   </div>
                   
                   <Separator />
                   
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>${(calculateTotal() * 1.1).toFixed(2)}</span>
+                    <span>${((calculateTotal() - calculatePromoDiscount()) * 1.1).toFixed(2)}</span>
                   </div>
                   
                   <Button 
