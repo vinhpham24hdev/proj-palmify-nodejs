@@ -417,8 +417,14 @@ export default function CustomerDetail() {
                         <span className="text-sm">{customer.referrer}</span>
                       </div>
                     )}
+                    <div>
+                      <span className="text-sm font-medium">Marketing Communications: </span>
+                      <span className={`text-sm font-medium ${customer?.marketingConsent ? 'text-green-600' : 'text-red-600'}`}>
+                        {customer?.marketingConsent ? 'Subscribed' : 'Not Subscribed'}
+                      </span>
+                    </div>
                     {!customer?.gender && !customer?.birthMonth && !customer?.birthDay && !customer?.referrer && (
-                      <p className="text-sm">No personal information provided</p>
+                      <p className="text-sm">No additional personal information provided</p>
                     )}
                   </div>
                 </div>

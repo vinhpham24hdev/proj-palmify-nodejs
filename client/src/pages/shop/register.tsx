@@ -62,6 +62,7 @@ export default function ShopRegister() {
       const dataToSend = {
         ...registrationData,
         name: `${firstName} ${lastName}`.trim(),
+        marketingConsent,
       };
       
       const response = await apiRequest("POST", "/api/shop/register", dataToSend);

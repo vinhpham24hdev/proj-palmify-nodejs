@@ -62,6 +62,7 @@ export const customers = pgTable("customers", {
   birthDay: text("birth_day"),
   gender: text("gender"),
   referrer: text("referrer"),
+  marketingConsent: boolean("marketing_consent").notNull().default(false),
   totalSpent: doublePrecision("total_spent").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
