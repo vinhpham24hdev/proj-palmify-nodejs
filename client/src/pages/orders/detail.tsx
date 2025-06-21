@@ -291,54 +291,100 @@ export default function OrderDetail() {
                   <span>Order Number:</span>
                   <span className="font-medium">{order.orderNumber}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Total Amount:</span>
-                  <span className="font-bold text-lg">${Number(order.totalAmount || 0).toFixed(2)}</span>
-                </div>
+                
                 <Separator />
-                <div className="flex justify-between">
-                  <span>Order Date:</span>
-                  <span>{new Date(order.createdAt).toLocaleDateString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Order Time:</span>
-                  <span>{new Date(order.createdAt).toLocaleTimeString()}</span>
+                
+                {/* Items Summary */}
+                {orderItems.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-sm text-gray-700 dark:text-gray-300">Items Purchased</h4>
+                    {orderItems.map((item) => (
+                      <div key={item.id} className="flex justify-between text-sm">
+                        <span className="text-gray-600 dark:text-gray-400">
+                          {item.product?.name || `Product #${item.productId}`} × {item.quantity}
+                        </span>
+                        <span className="font-medium">
+                          ${(() => {
+                            try {
+                              const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+                              const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
+                              const totalPrice = typeof item.totalPrice === 'number' ? item.totalPrice : null;
+                              
+                              const calculatedTotal = totalPrice ?? (unitPrice * quantity);
+                              return calculatedTotal.toFixed(2);
+                            } catch (e) {
+                              console.error('Price calculation error:', e, item);
+                              return '0.00';
+                            }
+                          })()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                <Separator />
+                
+                {/* Price Breakdown */}
+                <div className="space-y-2">
+                  {/* Subtotal */}
+                  {orderItems.length > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
+                      <span>${orderItems.reduce((total, item) => {
+                        const itemTotal = typeof item.totalPrice === 'number' ? item.totalPrice : 
+                          (typeof item.unitPrice === 'number' && typeof item.quantity === 'number') ? 
+                          item.unitPrice * item.quantity : 0;
+                        return total + itemTotal;
+                      }, 0).toFixed(2)}</span>
+                    </div>
+                  )}
+                  
+                  {/* Discount - Show if there's a discount code or amount */}
+                  {(order.discountCode || (order.discountAmount && order.discountAmount > 0)) && (
+                    <div className="flex justify-between text-green-600 dark:text-green-400">
+                      <span>
+                        Discount {order.discountCode ? `(${order.discountCode})` : ''}:
+                      </span>
+                      <span>-${Number(order.discountAmount || 0).toFixed(2)}</span>
+                    </div>
+                  )}
+                  
+                  {/* Shipping */}
+                  {shippingMethod && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Shipping ({shippingMethod.name}):</span>
+                      <span>${Number(order.shippingAmount || shippingMethod.price || 0).toFixed(2)}</span>
+                    </div>
+                  )}
+                  
+                  {/* Tax */}
+                  {order.taxAmount && order.taxAmount > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-600 dark:text-gray-400">Tax:</span>
+                      <span>${Number(order.taxAmount).toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
                 
-                {/* Products Summary */}
-                {orderItems.length > 0 && (
-                  <>
-                    <Separator />
-                    <div>
-                      <h4 className="font-medium mb-2">Products Purchased:</h4>
-                      <div className="space-y-2">
-                        {orderItems.map((item) => (
-                          <div key={item.id} className="flex justify-between text-sm">
-                            <span className="text-gray-600 dark:text-gray-400">
-                              {item.product?.name || `Product #${item.productId}`} × {item.quantity}
-                            </span>
-                            <span className="font-medium">
-                              ${(() => {
-                                try {
-                                  // Ensure we have valid numbers
-                                  const unitPrice = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
-                                  const quantity = typeof item.quantity === 'number' ? item.quantity : 0;
-                                  const totalPrice = typeof item.totalPrice === 'number' ? item.totalPrice : null;
-                                  
-                                  const calculatedTotal = totalPrice ?? (unitPrice * quantity);
-                                  return calculatedTotal.toFixed(2);
-                                } catch (e) {
-                                  console.error('Price calculation error:', e, item);
-                                  return '0.00';
-                                }
-                              })()}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
+                <Separator />
+                
+                {/* Total */}
+                <div className="flex justify-between">
+                  <span className="font-bold text-lg">Total:</span>
+                  <span className="font-bold text-lg">${Number(order.totalAmount || 0).toFixed(2)}</span>
+                </div>
+                
+                <Separator />
+                
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Order Date:</span>
+                  <span>{new Date(order.createdAt).toLocaleDateString()}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600 dark:text-gray-400">Order Time:</span>
+                  <span>{new Date(order.createdAt).toLocaleTimeString()}</span>
+                </div>
               </div>
             </CardContent>
           </Card>
