@@ -1,4 +1,4 @@
-import { useState, useRef, ChangeEvent, useEffect } from "react";
+import { useState, useRef, ChangeEvent, useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -64,20 +64,6 @@ const productFormSchema = z.object({
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
-
-// Category-Subcategory mapping
-const categorySubcategoryMap: Record<string, string[]> = {
-  "Electronics": ["Smartphones", "Laptops", "Tablets", "Headphones", "Cameras", "Gaming", "Smart Home", "Wearables"],
-  "Clothing": ["T-Shirts", "Jeans", "Dresses", "Jackets", "Sweaters", "Activewear", "Underwear", "Formal Wear"],
-  "Home & Garden": ["Furniture", "Kitchen", "Bathroom", "Bedding", "Decor", "Garden Tools", "Outdoor Furniture", "Plants"],
-  "Sports & Outdoors": ["Fitness Equipment", "Sports Gear", "Outdoor Recreation", "Athletic Wear", "Camping", "Cycling", "Water Sports", "Winter Sports"],
-  "Beauty & Health": ["Skincare", "Makeup", "Hair Care", "Fragrances", "Health Supplements", "Personal Care", "Oral Care", "Medical Devices"],
-  "Books & Media": ["Fiction", "Non-Fiction", "Textbooks", "Comics", "Magazines", "DVDs", "Music", "E-books"],
-  "Toys & Games": ["Action Figures", "Board Games", "Puzzles", "Educational Toys", "Outdoor Toys", "Video Games", "Dolls", "Building Sets"],
-  "Automotive": ["Car Parts", "Accessories", "Tools", "Car Care", "Electronics", "Tires", "Fluids", "Interior"],
-  "Baby & Kids": ["Baby Clothing", "Toys", "Feeding", "Strollers", "Car Seats", "Nursery", "Diapers", "Baby Care"],
-  "Pet Supplies": ["Dog Supplies", "Cat Supplies", "Fish & Aquatic", "Bird Supplies", "Small Animals", "Pet Food", "Toys", "Health Care"]
-};
 
 export default function Products() {
   const { toast } = useToast();
