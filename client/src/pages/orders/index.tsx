@@ -61,6 +61,7 @@ export default function Orders() {
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentStatus | "all">("all");
   
   const { data: orders, isLoading } = useQuery<OrderWithCustomer[]>({
     queryKey: ["/api/orders"],
@@ -69,6 +70,11 @@ export default function Orders() {
   const filteredOrders = orders?.filter(order => {
     // Apply status filter first
     if (statusFilter !== "all" && order.status !== statusFilter) {
+      return false;
+    }
+
+    // Apply fulfillment status filter
+    if (fulfillmentFilter !== "all" && order.fulfillmentStatus !== fulfillmentFilter) {
       return false;
     }
     
@@ -133,6 +139,18 @@ export default function Orders() {
                     <SelectItem value="shipped">Shipped</SelectItem>
                     <SelectItem value="completed">Completed</SelectItem>
                     <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={fulfillmentFilter} onValueChange={(value) => setFulfillmentFilter(value as FulfillmentStatus | "all")}>
+                  <SelectTrigger className="w-[200px]">
+                    <SelectValue placeholder="Filter by fulfillment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Fulfillment</SelectItem>
+                    <SelectItem value="unfulfilled">Unfulfilled</SelectItem>
+                    <SelectItem value="partially_fulfilled">Partially Fulfilled</SelectItem>
+                    <SelectItem value="fulfilled">Fulfilled</SelectItem>
+                    <SelectItem value="restocked">Restocked</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -252,7 +270,7 @@ export default function Orders() {
                   ) : (
                     <tr>
                       <td colSpan={7} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
-                        {search || statusFilter !== "all" ? "No orders found matching your filters" : "No orders found"}
+                        {search || statusFilter !== "all" || fulfillmentFilter !== "all" ? "No orders found matching your filters" : "No orders found"}
                       </td>
                     </tr>
                   )}

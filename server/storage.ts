@@ -348,7 +348,78 @@ export class MemStorage implements IStorage {
       isActive: true
     });
 
-    // Note: No demo orders - only real orders placed through checkout will appear
+    // Add sample orders with fulfillment status
+    this.createOrder({
+      customerId: customer1.id,
+      orderNumber: "ORD-001",
+      status: "completed",
+      fulfillmentStatus: "fulfilled",
+      totalAmount: 59.97,
+      shippingMethodId: this.shippingMethods.get(1)!.id,
+      paymentMethodId: this.paymentMethods.get(1)!.id,
+      shippingAddress: {
+        street: "123 Main St",
+        city: "New York",
+        state: "NY",
+        zipCode: "10001",
+        country: "USA"
+      },
+      billingAddress: {
+        street: "123 Main St",
+        city: "New York", 
+        state: "NY",
+        zipCode: "10001",
+        country: "USA"
+      }
+    });
+
+    this.createOrder({
+      customerId: customer2.id,
+      orderNumber: "ORD-002",
+      status: "processing",
+      fulfillmentStatus: "partially_fulfilled",
+      totalAmount: 149.98,
+      shippingMethodId: this.shippingMethods.get(1)!.id,
+      paymentMethodId: this.paymentMethods.get(1)!.id,
+      shippingAddress: {
+        street: "456 Oak Ave",
+        city: "Los Angeles",
+        state: "CA",
+        zipCode: "90001",
+        country: "USA"
+      },
+      billingAddress: {
+        street: "456 Oak Ave",
+        city: "Los Angeles",
+        state: "CA", 
+        zipCode: "90001",
+        country: "USA"
+      }
+    });
+
+    this.createOrder({
+      customerId: customer1.id,
+      orderNumber: "ORD-003",
+      status: "pending",
+      fulfillmentStatus: "unfulfilled",
+      totalAmount: 79.99,
+      shippingMethodId: this.shippingMethods.get(2)!.id,
+      paymentMethodId: this.paymentMethods.get(2)!.id,
+      shippingAddress: {
+        street: "123 Main St",
+        city: "New York",
+        state: "NY",
+        zipCode: "10001",
+        country: "USA"
+      },
+      billingAddress: {
+        street: "123 Main St",
+        city: "New York",
+        state: "NY",
+        zipCode: "10001", 
+        country: "USA"
+      }
+    });
 
     // Add sample activities
     this.createActivity({
