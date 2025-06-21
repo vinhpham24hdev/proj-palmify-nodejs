@@ -176,6 +176,8 @@ export default function Products() {
   useEffect(() => {
     if (existingProduct && isEditing) {
       const product = existingProduct as any;
+      console.log('Loading existing product:', product);
+      console.log('Product subcategory:', product.subcategory);
       form.reset({
         name: product.name || "",
         sku: product.sku || "",
