@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -32,18 +32,20 @@ export default function MenuDetail() {
   const menuForm = useForm<MenuForm>({
     resolver: zodResolver(menuSchema),
     defaultValues: {
-      name: "",
-      handle: "",
+      name: menu?.name || "",
+      handle: menu?.handle || "",
     },
   });
 
   // Update form when menu data loads
-  if (menu && !isEditing) {
-    menuForm.reset({
-      name: menu.name,
-      handle: menu.handle,
-    });
-  }
+  useEffect(() => {
+    if (menu && !isEditing) {
+      menuForm.reset({
+        name: menu.name,
+        handle: menu.handle,
+      });
+    }
+  }, [menu?.id, isEditing]);
 
   const updateMenuMutation = useMutation({
     mutationFn: async (data: MenuForm) => {
