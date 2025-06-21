@@ -1,20 +1,71 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { ShippingMethod } from "@/types";
 
+const shippingMethodSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+  price: z.coerce.number().min(0, "Price must be 0 or greater"),
+  estimatedDeliveryDays: z.coerce.number().min(1, "Delivery days must be at least 1").optional(),
+  isActive: z.boolean().default(true),
+});
+
+type ShippingMethodForm = z.infer<typeof shippingMethodSchema>;
+
 export default function ShippingMethods() {
   const [search, setSearch] = useState("");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
+
+  const form = useForm<ShippingMethodForm>({
+    resolver: zodResolver(shippingMethodSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      price: 0,
+      estimatedDeliveryDays: 1,
+      isActive: true,
+    },
+  });
   
   const { data: shippingMethods, isLoading } = useQuery<ShippingMethod[]>({
     queryKey: ["/api/shipping-methods"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (data: ShippingMethodForm) => {
+      return apiRequest("POST", "/api/shipping-methods", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shipping-methods"] });
+      toast({
+        title: "Shipping method created",
+        description: "New shipping method has been created successfully",
+      });
+      setIsDialogOpen(false);
+      form.reset();
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to create shipping method",
+        variant: "destructive",
+      });
+    },
   });
 
   const toggleStatusMutation = useMutation({
@@ -41,6 +92,10 @@ export default function ShippingMethods() {
     method.name.toLowerCase().includes(search.toLowerCase()) ||
     (method.description && method.description.toLowerCase().includes(search.toLowerCase()))
   );
+
+  const onSubmit = (data: ShippingMethodForm) => {
+    createMutation.mutate(data);
+  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -70,10 +125,112 @@ export default function ShippingMethods() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
-              <Button>
-                <i className="ri-add-line mr-2"></i>
-                Add Shipping Method
-              </Button>
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <i className="ri-add-line mr-2"></i>
+                    Add Shipping Method
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Add New Shipping Method</DialogTitle>
+                  </DialogHeader>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Name</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Enter shipping method name" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="description"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Description</FormLabel>
+                            <FormControl>
+                              <Textarea placeholder="Enter description (optional)" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="price"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Price (HKD)</FormLabel>
+                            <FormControl>
+                              <Input type="number" step="0.01" min="0" placeholder="0.00" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="estimatedDeliveryDays"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Estimated Delivery Days</FormLabel>
+                            <FormControl>
+                              <Input type="number" min="1" placeholder="1" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="isActive"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5">
+                              <FormLabel>Active</FormLabel>
+                              <div className="text-sm text-muted-foreground">
+                                Enable this shipping method for customers
+                              </div>
+                            </div>
+                            <FormControl>
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <div className="flex justify-end space-x-2 pt-4">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          onClick={() => setIsDialogOpen(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit" disabled={createMutation.isPending}>
+                          {createMutation.isPending ? "Creating..." : "Create"}
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
             </div>
 
             <div className="overflow-x-auto">
