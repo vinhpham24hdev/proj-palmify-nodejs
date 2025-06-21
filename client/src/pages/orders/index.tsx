@@ -11,8 +11,50 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import type { Order, Customer, OrderStatus } from "@/types";
 
+type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "restocked";
+
 interface OrderWithCustomer extends Order {
   customer: Customer;
+  fulfillmentStatus: FulfillmentStatus;
+}
+
+// Fulfillment Status Badge Component
+function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
+  const getStatusColor = (status: FulfillmentStatus) => {
+    switch (status) {
+      case "unfulfilled":
+        return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300";
+      case "partially_fulfilled":
+        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
+      case "fulfilled":
+        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
+      case "restocked":
+        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300";
+      default:
+        return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300";
+    }
+  };
+
+  const getStatusLabel = (status: FulfillmentStatus) => {
+    switch (status) {
+      case "unfulfilled":
+        return "Unfulfilled";
+      case "partially_fulfilled":
+        return "Partially Fulfilled";
+      case "fulfilled":
+        return "Fulfilled";
+      case "restocked":
+        return "Restocked";
+      default:
+        return "Unknown";
+    }
+  };
+
+  return (
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
+      {getStatusLabel(status)}
+    </span>
+  );
 }
 
 export default function Orders() {
@@ -109,6 +151,7 @@ export default function Orders() {
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Date</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Amount</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Status</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Fulfillment</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Actions</th>
                   </tr>
                 </thead>
@@ -136,6 +179,9 @@ export default function Orders() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-6 w-20 rounded-full" />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <Skeleton className="h-6 w-24 rounded-full" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-4 w-12" />
@@ -172,6 +218,9 @@ export default function Orders() {
                           <StatusBadge status={order.status} />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
+                          <FulfillmentStatusBadge status={order.fulfillmentStatus || "unfulfilled"} />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex space-x-2">
                             <Button 
                               variant="ghost" 
@@ -202,7 +251,7 @@ export default function Orders() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                      <td colSpan={7} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
                         {search || statusFilter !== "all" ? "No orders found matching your filters" : "No orders found"}
                       </td>
                     </tr>
