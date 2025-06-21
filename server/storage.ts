@@ -1584,7 +1584,36 @@ export class DatabaseStorage implements IStorage {
     .innerJoin(membershipLevels, eq(customerMemberships.membershipLevelId, membershipLevels.id))
     .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
 
-    return result[0] || undefined;
+    if (result[0]) {
+      return result[0];
+    }
+
+    // If no membership exists, create one based on customer's current spending
+    const customer = await this.getCustomer(customerId);
+    if (!customer) {
+      return undefined;
+    }
+
+    const totalSpent = customer.totalSpent || 0;
+    const membershipLevel = await this.calculateMembershipLevel(totalSpent);
+    
+    if (membershipLevel) {
+      const newMembership = await this.createCustomerMembership({
+        customerId,
+        membershipLevelId: membershipLevel.id,
+        totalSpent,
+        expirationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
+        isActive: true
+      });
+
+      // Return the membership with level data
+      return {
+        ...newMembership,
+        membershipLevel
+      };
+    }
+
+    return undefined;
   }
 
   async createCustomerMembership(membershipData: InsertCustomerMembership): Promise<CustomerMembership> {
