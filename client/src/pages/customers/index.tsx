@@ -31,8 +31,8 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Download, Upload, MoreVertical, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
-import type { Customer } from "@/types";
+import { Download, Upload, MoreVertical, ArrowUpDown, ArrowUp, ArrowDown, Crown } from "lucide-react";
+import type { Customer, MembershipLevel } from "@shared/schema";
 
 export default function Customers() {
   const [search, setSearch] = useState("");
@@ -45,6 +45,24 @@ export default function Customers() {
   const { data: customers, isLoading } = useQuery<Customer[]>({
     queryKey: ["/api/customers"],
   });
+
+  // Get membership levels for display
+  const { data: membershipLevels = [] } = useQuery<MembershipLevel[]>({
+    queryKey: ["/api/membership-levels"],
+  });
+
+  // Function to get customer membership level based on total spending
+  const getCustomerMembershipLevel = (totalSpent: number): MembershipLevel | null => {
+    if (!membershipLevels.length) return null;
+    
+    // Sort membership levels by minimum spend amount (descending)
+    const sortedLevels = [...membershipLevels]
+      .filter(level => level.isActive)
+      .sort((a, b) => b.minSpendAmount - a.minSpendAmount);
+    
+    // Find the highest level the customer qualifies for
+    return sortedLevels.find(level => totalSpent >= level.minSpendAmount) || null;
+  };
 
   const filteredCustomers = customers?.filter(customer => 
     customer.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -367,6 +385,7 @@ export default function Customers() {
                     </th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Email subscription</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Location</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Membership Level</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Orders</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Amount spent</th>
                   </tr>
@@ -386,6 +405,9 @@ export default function Customers() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-5 w-32" />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <Skeleton className="h-5 w-24" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-5 w-20" />
@@ -421,6 +443,28 @@ export default function Customers() {
                           </p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
+                          {(() => {
+                            const membershipLevel = getCustomerMembershipLevel(getCustomerOrderData(customer.id).totalSpent);
+                            return membershipLevel ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-yellow-500">
+                                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                  </svg>
+                                </span>
+                                <span 
+                                  className="text-sm font-medium"
+                                  style={{ color: membershipLevel.levelColor || '#6B7280' }}
+                                >
+                                  {membershipLevel.levelName}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-500 dark:text-gray-400">No Level</span>
+                            );
+                          })()}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-900 dark:text-gray-200">
                             {getCustomerOrderData(customer.id).orderCount} orders
                           </p>
@@ -434,7 +478,7 @@ export default function Customers() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                      <td colSpan={6} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
                         {search ? "No customers found matching your search" : "No customers found"}
                       </td>
                     </tr>
