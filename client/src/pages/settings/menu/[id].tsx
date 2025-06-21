@@ -393,3 +393,199 @@ export default function MenuDetail() {
     </div>
   );
 }
+
+// MenuItemRow component for displaying and editing menu items
+interface MenuItemRowProps {
+  item: MenuItem;
+  isEditing: boolean;
+  onEdit: () => void;
+  onSave: (data: MenuItemForm) => void;
+  onCancel: () => void;
+  onDelete: () => void;
+  isPending: boolean;
+}
+
+function MenuItemRow({ item, isEditing, onEdit, onSave, onCancel, onDelete, isPending }: MenuItemRowProps) {
+  const form = useForm<MenuItemForm>({
+    resolver: zodResolver(menuItemSchema),
+    defaultValues: {
+      title: item.title,
+      url: item.url,
+      sortOrder: item.sortOrder,
+      openInNewTab: item.openInNewTab,
+    },
+  });
+
+  const onSubmit = (data: MenuItemForm) => {
+    onSave(data);
+  };
+
+  if (isEditing) {
+    return (
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800">
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Label</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter label" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="url"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Link</FormLabel>
+                  <FormControl>
+                    <LinkSelector value={field.value} onChange={field.onChange} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          
+          <div className="flex justify-end space-x-2">
+            <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Saving..." : "Save"}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-between p-3 border rounded-lg">
+      <div className="flex items-center gap-3">
+        <GripVertical className="h-4 w-4 text-gray-400" />
+        <div>
+          <div className="font-medium">{item.title}</div>
+          <div className="text-sm text-gray-500">Link</div>
+        </div>
+      </div>
+      <div className="flex items-center space-x-1">
+        <Button variant="ghost" size="sm" onClick={onEdit} disabled={isPending}>
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onDelete} disabled={isPending}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// AddMenuItemForm component for adding new menu items
+interface AddMenuItemFormProps {
+  onSave: (data: MenuItemForm) => void;
+  onCancel: () => void;
+  isPending: boolean;
+  sortOrder: number;
+}
+
+function AddMenuItemForm({ onSave, onCancel, isPending, sortOrder }: AddMenuItemFormProps) {
+  const form = useForm<MenuItemForm>({
+    resolver: zodResolver(menuItemSchema),
+    defaultValues: {
+      title: "",
+      url: "",
+      sortOrder,
+      openInNewTab: false,
+    },
+  });
+
+  const onSubmit = (data: MenuItemForm) => {
+    onSave(data);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-4 border rounded-lg bg-blue-50 dark:bg-blue-900/20">
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Label</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter label" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="url"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Link</FormLabel>
+                <FormControl>
+                  <LinkSelector value={field.value} onChange={field.onChange} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        
+        <div className="flex justify-end space-x-2">
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? "Adding..." : "Add menu item"}
+          </Button>
+        </div>
+      </form>
+    </Form>
+  );
+}
+
+// LinkSelector component with dropdown interface
+interface LinkSelectorProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function LinkSelector({ value, onChange }: LinkSelectorProps) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-full">
+        <SelectValue placeholder="Select a link" />
+      </SelectTrigger>
+      <SelectContent>
+        {linkOptions.map((group) => (
+          <div key={group.group}>
+            <div className="px-2 py-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800">
+              {group.group}
+            </div>
+            {group.items.map((item) => (
+              <SelectItem key={item.value} value={item.value} className="pl-8">
+                <div className="flex items-center gap-2">
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </div>
+              </SelectItem>
+            ))}
+          </div>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
