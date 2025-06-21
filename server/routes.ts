@@ -1443,6 +1443,233 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Membership Level routes
+  app.get("/api/membership-levels", async (req: Request, res: Response) => {
+    try {
+      const levels = await storage.getMembershipLevels();
+      res.json(levels);
+    } catch (error) {
+      console.error("Error fetching membership levels:", error);
+      res.status(500).json({ message: "Failed to fetch membership levels" });
+    }
+  });
+
+  app.get("/api/membership-levels/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const level = await storage.getMembershipLevel(id);
+      
+      if (!level) {
+        return res.status(404).json({ message: "Membership level not found" });
+      }
+      
+      res.json(level);
+    } catch (error) {
+      console.error("Error fetching membership level:", error);
+      res.status(500).json({ message: "Failed to fetch membership level" });
+    }
+  });
+
+  app.post("/api/membership-levels", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const levelData = req.body;
+      const level = await storage.createMembershipLevel(levelData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "membership_level_created",
+        description: `Created membership level: ${level.name}`,
+        entityId: level.id,
+        entityType: "membership_level"
+      });
+      
+      res.status(201).json(level);
+    } catch (error) {
+      console.error("Error creating membership level:", error);
+      res.status(500).json({ message: "Failed to create membership level" });
+    }
+  });
+
+  app.patch("/api/membership-levels/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const levelData = req.body;
+      
+      const level = await storage.updateMembershipLevel(id, levelData);
+      
+      if (!level) {
+        return res.status(404).json({ message: "Membership level not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "membership_level_updated",
+        description: `Updated membership level: ${level.name}`,
+        entityId: level.id,
+        entityType: "membership_level"
+      });
+      
+      res.json(level);
+    } catch (error) {
+      console.error("Error updating membership level:", error);
+      res.status(500).json({ message: "Failed to update membership level" });
+    }
+  });
+
+  app.delete("/api/membership-levels/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const level = await storage.getMembershipLevel(id);
+      
+      if (!level) {
+        return res.status(404).json({ message: "Membership level not found" });
+      }
+      
+      const success = await storage.deleteMembershipLevel(id);
+      
+      if (!success) {
+        return res.status(500).json({ message: "Failed to delete membership level" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "membership_level_deleted",
+        description: `Deleted membership level: ${level.name}`,
+        entityId: id,
+        entityType: "membership_level"
+      });
+      
+      res.json({ message: "Membership level deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting membership level:", error);
+      res.status(500).json({ message: "Failed to delete membership level" });
+    }
+  });
+
+  // Customer Membership routes
+  app.get("/api/customer-memberships", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const memberships = await storage.getCustomerMemberships();
+      res.json(memberships);
+    } catch (error) {
+      console.error("Error fetching customer memberships:", error);
+      res.status(500).json({ message: "Failed to fetch customer memberships" });
+    }
+  });
+
+  app.get("/api/customers/:id/membership", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      
+      if (!membership) {
+        return res.status(404).json({ message: "Customer membership not found" });
+      }
+      
+      res.json(membership);
+    } catch (error) {
+      console.error("Error fetching customer membership:", error);
+      res.status(500).json({ message: "Failed to fetch customer membership" });
+    }
+  });
+
+  app.post("/api/customers/:id/membership", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const membershipData = { ...req.body, customerId };
+      
+      const membership = await storage.createCustomerMembership(membershipData);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "customer_membership_created",
+        description: `Created membership for customer ${customerId}`,
+        entityId: membership.id,
+        entityType: "customer_membership"
+      });
+      
+      res.status(201).json(membership);
+    } catch (error) {
+      console.error("Error creating customer membership:", error);
+      res.status(500).json({ message: "Failed to create customer membership" });
+    }
+  });
+
+  app.patch("/api/customers/:id/spending", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const { additionalSpent } = req.body;
+      
+      if (!additionalSpent || additionalSpent <= 0) {
+        return res.status(400).json({ message: "Valid additional spent amount is required" });
+      }
+      
+      const membership = await storage.updateCustomerSpending(customerId, additionalSpent);
+      
+      res.json(membership);
+    } catch (error) {
+      console.error("Error updating customer spending:", error);
+      res.status(500).json({ message: "Failed to update customer spending" });
+    }
+  });
+
+  // Membership Reminder routes
+  app.get("/api/membership-reminders", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const reminders = await storage.getMembershipReminders();
+      res.json(reminders);
+    } catch (error) {
+      console.error("Error fetching membership reminders:", error);
+      res.status(500).json({ message: "Failed to fetch membership reminders" });
+    }
+  });
+
+  app.post("/api/membership-reminders/process", requireAuth, async (req: Request, res: Response) => {
+    try {
+      await storage.processAutomaticReminders();
+      res.json({ message: "Automatic reminders processed successfully" });
+    } catch (error) {
+      console.error("Error processing automatic reminders:", error);
+      res.status(500).json({ message: "Failed to process automatic reminders" });
+    }
+  });
+
+  app.post("/api/membership-reminders/:id/mark-sent", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.markReminderSent(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Reminder not found" });
+      }
+      
+      res.json({ message: "Reminder marked as sent" });
+    } catch (error) {
+      console.error("Error marking reminder as sent:", error);
+      res.status(500).json({ message: "Failed to mark reminder as sent" });
+    }
+  });
+
+  // Get discount for membership level (used in checkout)
+  app.get("/api/customers/:id/membership-discount", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.id);
+      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      
+      if (!membership || !membership.isActive) {
+        return res.json({ discountPercentage: 0, membershipLevel: null });
+      }
+      
+      res.json({
+        discountPercentage: membership.membershipLevel.discountPercentage,
+        membershipLevel: membership.membershipLevel
+      });
+    } catch (error) {
+      console.error("Error fetching membership discount:", error);
+      res.status(500).json({ message: "Failed to fetch membership discount" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

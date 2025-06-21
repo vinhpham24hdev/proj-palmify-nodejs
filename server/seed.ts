@@ -5,33 +5,36 @@ export async function seedDatabase() {
   try {
     // Check if admin user already exists
     const existingAdmin = await storage.getUserByUsername("admin");
-    if (existingAdmin) {
-      console.log("Admin user already exists, skipping seed.");
-      return;
+    if (!existingAdmin) {
+      // Create default admin user
+      const adminUser = {
+        username: "admin",
+        password: "admin123",
+        name: "System Administrator",
+        email: "admin@example.com",
+        role: "system_admin" as const,
+        firstName: "Admin",
+        lastName: "User",
+        isActive: true,
+        phone: "+1 (555) 123-4567",
+        notes: "Default system administrator account"
+      };
+
+      await storage.createUser(adminUser);
+      console.log("Default admin user created successfully");
+      console.log("Username: admin");
+      console.log("Password: admin123");
+    } else {
+      console.log("Admin user already exists, skipping user creation.");
     }
-
-    // Create default admin user
-    const adminUser = {
-      username: "admin",
-      password: "admin123",
-      name: "System Administrator",
-      email: "admin@example.com",
-      role: "system_admin" as const,
-      firstName: "Admin",
-      lastName: "User",
-      isActive: true,
-      phone: "+1 (555) 123-4567",
-      notes: "Default system administrator account"
-    };
-
-    await storage.createUser(adminUser);
-    console.log("Default admin user created successfully");
-    console.log("Username: admin");
-    console.log("Password: admin123");
 
     // Add order items to existing orders
     await addOrderItemsToExistingOrders();
     console.log("Order items added to existing orders");
+
+    // Create default membership levels
+    await createDefaultMembershipLevels();
+    console.log("Default membership levels created");
   } catch (error) {
     console.error("Error seeding database:", error);
   }
@@ -86,5 +89,68 @@ async function addOrderItemsToExistingOrders() {
     }
   } catch (error) {
     console.error("Error adding order items:", error);
+  }
+}
+
+async function createDefaultMembershipLevels() {
+  try {
+    // Check if membership levels already exist
+    const existingLevels = await storage.getMembershipLevels();
+    if (existingLevels.length > 0) {
+      console.log("Membership levels already exist, skipping creation");
+      return;
+    }
+
+    // Create default membership levels
+    const membershipLevels = [
+      {
+        name: "Bronze",
+        description: "Entry level membership for new customers",
+        minSpendAmount: 0,
+        maxSpendAmount: 499.99,
+        discountPercentage: 2,
+        sortOrder: 1,
+        isActive: true,
+        benefits: ["2% discount on all purchases", "Priority customer support", "Free shipping on orders over $50"]
+      },
+      {
+        name: "Silver", 
+        description: "Mid-tier membership for regular customers",
+        minSpendAmount: 500,
+        maxSpendAmount: 1499.99,
+        discountPercentage: 5,
+        sortOrder: 2,
+        isActive: true,
+        benefits: ["5% discount on all purchases", "Priority customer support", "Free shipping on all orders", "Early access to sales"]
+      },
+      {
+        name: "Gold",
+        description: "Premium membership for valued customers", 
+        minSpendAmount: 1500,
+        maxSpendAmount: 4999.99,
+        discountPercentage: 8,
+        sortOrder: 3,
+        isActive: true,
+        benefits: ["8% discount on all purchases", "VIP customer support", "Free shipping and returns", "Early access to new products", "Birthday rewards"]
+      },
+      {
+        name: "Platinum",
+        description: "Elite membership for our most loyal customers",
+        minSpendAmount: 5000,
+        maxSpendAmount: null, // No upper limit
+        discountPercentage: 12,
+        sortOrder: 4,
+        isActive: true,
+        benefits: ["12% discount on all purchases", "Dedicated account manager", "Free shipping and returns", "Exclusive product access", "Personal shopping assistance", "VIP event invitations"]
+      }
+    ];
+
+    for (const levelData of membershipLevels) {
+      await storage.createMembershipLevel(levelData);
+    }
+
+    console.log(`Created ${membershipLevels.length} default membership levels`);
+  } catch (error) {
+    console.error("Error creating default membership levels:", error);
   }
 }
