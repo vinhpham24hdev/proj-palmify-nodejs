@@ -251,9 +251,11 @@ export default function MenuSettings() {
                     <tr key={menu.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-900 dark:text-gray-200">
-                            {menu.name}
-                          </span>
+                          <Link href={`/settings/menu/${menu.id}`}>
+                            <span className="text-sm font-medium text-gray-900 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
+                              {menu.name}
+                            </span>
+                          </Link>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">

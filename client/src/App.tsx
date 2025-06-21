@@ -26,6 +26,7 @@ import AddUser from "@/pages/settings/users/add";
 import EditUser from "@/pages/settings/users/edit";
 import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
+import MenuDetail from "@/pages/settings/menu/[id]";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
 import EditDiscount from "@/pages/discounts/edit";
@@ -97,6 +98,7 @@ function ProtectedAdminRoutes() {
         <Route path="/settings/users/:id/edit" component={EditUser} />
         <Route path="/settings/api-docs" component={ApiDocs} />
         <Route path="/settings/menu" component={MenuSettings} />
+        <Route path="/settings/menu/:id" component={MenuDetail} />
         <Route path="/system-health" component={SystemHealth} />
         <Route component={NotFound} />
       </Switch>
