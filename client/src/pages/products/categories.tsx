@@ -60,23 +60,8 @@ export default function Categories() {
   });
 
   // Fetch categories
-  const { data: categories = [], isLoading } = useQuery({
+  const { data: categories = [], isLoading } = useQuery<Category[]>({
     queryKey: ['/api/categories'],
-    queryFn: async () => {
-      try {
-        // Temporary mock data until the API endpoint is implemented
-        return [
-          { id: 1, name: "Electronics", description: "Electronic devices and accessories", isActive: true, parentId: null, createdAt: new Date() },
-          { id: 2, name: "Clothing", description: "Apparel and fashion items", isActive: true, parentId: null, createdAt: new Date() },
-          { id: 3, name: "Home & Kitchen", description: "Household and kitchen products", isActive: true, parentId: null, createdAt: new Date() },
-          { id: 4, name: "Smartphones", description: "Mobile phones and accessories", isActive: true, parentId: 1, createdAt: new Date() },
-          { id: 5, name: "Laptops", description: "Notebook computers", isActive: true, parentId: 1, createdAt: new Date() },
-        ] as Category[];
-      } catch (error) {
-        console.error("Failed to fetch categories:", error);
-        return [];
-      }
-    },
   });
 
   // Create category mutation
