@@ -1165,7 +1165,11 @@ export default function AddDiscountPage() {
                           </div>
                         </div>
                         {product.description && (
-                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 overflow-hidden" style={{
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical'
+                          }}>
                             {product.description}
                           </p>
                         )}
