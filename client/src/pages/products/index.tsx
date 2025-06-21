@@ -115,7 +115,26 @@ export default function Products() {
     queryKey: ['/api/collections'],
   });
 
-
+  // Create dynamic category-subcategory mapping from database categories
+  const categorySubcategoryMap = useMemo(() => {
+    const mapping: Record<string, string[]> = {};
+    
+    if (categories && categories.length > 0) {
+      // Group categories by parent
+      const parentCategories = categories.filter((cat: any) => cat.parentId === null);
+      const subcategories = categories.filter((cat: any) => cat.parentId !== null);
+      
+      // Create mapping
+      parentCategories.forEach((parent: any) => {
+        const subs = subcategories
+          .filter((sub: any) => sub.parentId === parent.id)
+          .map((sub: any) => sub.name);
+        mapping[parent.name] = subs;
+      });
+    }
+    
+    return mapping;
+  }, [categories]);
   
   // Generate unique SKU
   const generateSKU = () => {
