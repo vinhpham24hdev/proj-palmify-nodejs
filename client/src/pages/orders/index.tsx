@@ -218,12 +218,9 @@ export default function Orders() {
                           </button>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <UserAvatar name={order.customer.name} size="sm" className="mr-3" />
-                            <div>
-                              <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{order.customer.name}</p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400">{order.customer.email}</p>
-                            </div>
+                          <div>
+                            <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{order.customer.name}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{order.customer.email}</p>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
