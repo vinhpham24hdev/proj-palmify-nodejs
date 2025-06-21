@@ -431,16 +431,16 @@ export default function CustomerDetail() {
                         <div 
                           className="p-2 rounded-lg"
                           style={{ 
-                            backgroundColor: customerMembership.color + '20', 
-                            color: customerMembership.color 
+                            backgroundColor: customerMembership.membershipLevel?.color + '20', 
+                            color: customerMembership.membershipLevel?.color 
                           }}
                         >
                           <Crown className="h-5 w-5" />
                         </div>
                         <div>
-                          <div className="font-medium">{customerMembership.name}</div>
+                          <div className="font-medium">{customerMembership.membershipLevel?.name}</div>
                           <div className="text-sm text-muted-foreground">
-                            {customerMembership.discountPercentage}% discount on purchases
+                            {customerMembership.membershipLevel?.discountPercentage}% discount on purchases
                           </div>
                         </div>
                       </div>
