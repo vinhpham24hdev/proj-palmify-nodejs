@@ -275,9 +275,14 @@ export default function ProductDetail() {
                 <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
                   ${product.price}
                 </span>
-                {product.category && (
-                  <Badge variant="secondary">{product.category}</Badge>
-                )}
+                <div className="flex items-center space-x-2">
+                  {product.category && (
+                    <Badge variant="secondary">{product.category}</Badge>
+                  )}
+                  {product.subcategory && (
+                    <Badge variant="outline">{product.subcategory}</Badge>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center space-x-2 mb-4">
@@ -394,6 +399,12 @@ export default function ProductDetail() {
                   <span className="text-gray-600 dark:text-gray-400">Category:</span>
                   <span className="font-medium">{product.category || "Uncategorized"}</span>
                 </div>
+                {product.subcategory && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600 dark:text-gray-400">Subcategory:</span>
+                    <span className="font-medium">{product.subcategory}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-gray-600 dark:text-gray-400">Availability:</span>
                   <span className={`font-medium ${product.stockQuantity > 0 ? "text-green-600" : "text-red-600"}`}>
