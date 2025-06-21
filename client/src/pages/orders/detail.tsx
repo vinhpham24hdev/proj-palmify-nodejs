@@ -61,7 +61,7 @@ const StatusBadge = ({ status }: { status: string }) => {
   const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
 
   return (
-    <Badge className={`${config.color} font-medium`}>
+    <Badge className={`${config.color} font-medium flex items-center justify-center text-center`}>
       {config.label}
     </Badge>
   );
