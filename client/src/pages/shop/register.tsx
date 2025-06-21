@@ -65,8 +65,7 @@ export default function ShopRegister() {
         marketingConsent,
       };
       
-      const response = await apiRequest("POST", "/api/shop/register", dataToSend);
-      const data = await response.json();
+      const data = await apiRequest("POST", "/api/shop/register", dataToSend);
       
       if (data.customer) {
         localStorage.setItem("customer", JSON.stringify(data.customer));
