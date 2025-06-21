@@ -592,23 +592,32 @@ function LinkSelector({ value, onChange }: LinkSelectorProps) {
 
   // Create dynamic link options with actual collections data
   const dynamicLinkOptions = [
-    { group: "Online store", items: [
-      { value: "/", label: "Home page", icon: Home },
-      { value: "/search", label: "Search", icon: Search },
-      ...collections.map(collection => ({
+    { 
+      group: "Online store", 
+      items: [
+        { value: "/", label: "Home page", icon: Home },
+        { value: "/search", label: "Search", icon: Search },
+        { value: "/products", label: "Products", icon: ShoppingBag },
+        { value: "/pages", label: "Pages", icon: FileText },
+        { value: "/blogs", label: "Blogs", icon: FileText },
+        { value: "/policies", label: "Policies", icon: FileText },
+      ]
+    },
+    ...(collections.length > 0 ? [{
+      group: "Collections",
+      items: collections.map(collection => ({
         value: `/collections/${collection.id}`,
         label: collection.name,
         icon: Package
-      })),
-      { value: "/products", label: "Products", icon: ShoppingBag },
-      { value: "/pages", label: "Pages", icon: FileText },
-      { value: "/blogs", label: "Blogs", icon: FileText },
-      { value: "/policies", label: "Policies", icon: FileText },
-    ]},
-    { group: "Customer accounts", items: [
-      { value: "/account/orders", label: "Orders", icon: Package },
-      { value: "/account/profile", label: "Profile", icon: User },
-    ]},
+      }))
+    }] : []),
+    { 
+      group: "Customer accounts", 
+      items: [
+        { value: "/account/orders", label: "Orders", icon: Package },
+        { value: "/account/profile", label: "Profile", icon: User },
+      ]
+    },
   ];
 
   return (
