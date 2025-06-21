@@ -11,10 +11,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, Package, User, Truck, CreditCard, MapPin, Calendar, DollarSign, ShoppingCart } from "lucide-react";
 import type { OrderItem as BaseOrderItem, Product } from "@shared/schema";
 
+type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "restocked";
+
 interface OrderDetail {
   id: number;
   orderNumber: string;
   status: string;
+  fulfillmentStatus: FulfillmentStatus;
   totalAmount: number;
   customerId: number;
   shippingMethodId: number;
@@ -56,6 +59,23 @@ const StatusBadge = ({ status }: { status: string }) => {
   };
 
   const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
+
+  return (
+    <Badge className={`${config.color} font-medium`}>
+      {config.label}
+    </Badge>
+  );
+};
+
+const FulfillmentStatusBadge = ({ status }: { status: FulfillmentStatus }) => {
+  const statusConfig = {
+    unfulfilled: { color: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100", label: "Unfulfilled" },
+    partially_fulfilled: { color: "bg-orange-100 text-orange-800 dark:bg-orange-800 dark:text-orange-100", label: "Partially Fulfilled" },
+    fulfilled: { color: "bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100", label: "Fulfilled" },
+    restocked: { color: "bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100", label: "Restocked" },
+  };
+
+  const config = statusConfig[status] || statusConfig.unfulfilled;
 
   return (
     <Badge className={`${config.color} font-medium`}>
@@ -221,29 +241,38 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <StatusBadge status={order.status} />
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Last updated: {new Date(order.createdAt).toLocaleString()}
-                  </span>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="flex flex-col space-y-1">
+                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Order Status</span>
+                      <StatusBadge status={order.status} />
+                    </div>
+                    <div className="flex flex-col space-y-1">
+                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fulfillment Status</span>
+                      <FulfillmentStatusBadge status={order.fulfillmentStatus} />
+                    </div>
+                  </div>
+                  
+                  {isEditing && (
+                    <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                      <SelectTrigger className="w-40">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="processing">Processing</SelectItem>
+                        <SelectItem value="shipped">Shipped</SelectItem>
+                        <SelectItem value="delivered">Delivered</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
-                
-                {isEditing && (
-                  <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                    <SelectTrigger className="w-40">
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="processing">Processing</SelectItem>
-                      <SelectItem value="shipped">Shipped</SelectItem>
-                      <SelectItem value="delivered">Delivered</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="cancelled">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  Last updated: {new Date(order.createdAt).toLocaleString()}
+                </div>
               </div>
             </CardContent>
           </Card>
