@@ -45,20 +45,10 @@ const menuSchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-const menuItemSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  url: z.string().min(1, "URL is required"),
-  openInNewTab: z.boolean().default(false),
-  isActive: z.boolean().default(true),
-});
-
 type MenuForm = z.infer<typeof menuSchema>;
-type MenuItemForm = z.infer<typeof menuItemSchema>;
 
 export default function MenuSettings() {
   const [isMenuDialogOpen, setIsMenuDialogOpen] = useState(false);
-  const [isItemDialogOpen, setIsItemDialogOpen] = useState(false);
-  const [selectedMenu, setSelectedMenu] = useState<Menu | null>(null);
   const { toast } = useToast();
 
   const menuForm = useForm<MenuForm>({
@@ -71,15 +61,7 @@ export default function MenuSettings() {
     },
   });
 
-  const itemForm = useForm<MenuItemForm>({
-    resolver: zodResolver(menuItemSchema),
-    defaultValues: {
-      title: "",
-      url: "",
-      openInNewTab: false,
-      isActive: true,
-    },
-  });
+
 
   const { data: menus, isLoading } = useQuery<Menu[]>({
     queryKey: ["/api/menus"],
@@ -107,27 +89,7 @@ export default function MenuSettings() {
     },
   });
 
-  const createItemMutation = useMutation({
-    mutationFn: async (data: MenuItemForm & { menuId: number }) => {
-      return apiRequest("POST", `/api/menus/${data.menuId}/items`, data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/menus"] });
-      toast({
-        title: "Menu item added",
-        description: "New menu item has been added successfully",
-      });
-      setIsItemDialogOpen(false);
-      itemForm.reset();
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to add menu item",
-        variant: "destructive",
-      });
-    },
-  });
+
 
   const toggleMenuMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
@@ -142,16 +104,9 @@ export default function MenuSettings() {
     createMenuMutation.mutate(data);
   };
 
-  const onSubmitItem = (data: MenuItemForm) => {
-    if (!selectedMenu) return;
-    createItemMutation.mutate({ ...data, menuId: selectedMenu.id });
-  };
 
-  const defaultMenus = [
-    { name: "Main menu", handle: "main", items: ["Home", "Catalog", "Contact"] },
-    { name: "Footer menu", handle: "footer", items: ["Search", "Your privacy choices"] },
-    { name: "Customer account main menu", handle: "account", items: ["Shop", "Orders"] },
-  ];
+
+
 
   return (
     <div className="container mx-auto py-6">
@@ -340,123 +295,7 @@ export default function MenuSettings() {
           </CardContent>
         </Card>
 
-        {/* Menu Items */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>
-                {selectedMenu ? `${selectedMenu.name} items` : "Menu items"}
-              </CardTitle>
-              {selectedMenu && (
-                <Dialog open={isItemDialogOpen} onOpenChange={setIsItemDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button size="sm">Add item</Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                      <DialogTitle>Add Menu Item</DialogTitle>
-                    </DialogHeader>
-                    <Form {...itemForm}>
-                      <form onSubmit={itemForm.handleSubmit(onSubmitItem)} className="space-y-4">
-                        <FormField
-                          control={itemForm.control}
-                          name="title"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Title</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Enter item title" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={itemForm.control}
-                          name="url"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>URL</FormLabel>
-                              <FormControl>
-                                <Input placeholder="/page-url or https://example.com" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <FormField
-                          control={itemForm.control}
-                          name="openInNewTab"
-                          render={({ field }) => (
-                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                              <div className="space-y-0.5">
-                                <FormLabel>Open in new tab</FormLabel>
-                                <div className="text-sm text-muted-foreground">
-                                  Open link in a new browser tab
-                                </div>
-                              </div>
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        
-                        <div className="flex justify-end space-x-2 pt-4">
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            onClick={() => setIsItemDialogOpen(false)}
-                          >
-                            Cancel
-                          </Button>
-                          <Button type="submit" disabled={createItemMutation.isPending}>
-                            {createItemMutation.isPending ? "Adding..." : "Add"}
-                          </Button>
-                        </div>
-                      </form>
-                    </Form>
-                  </DialogContent>
-                </Dialog>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent>
-            {selectedMenu ? (
-              <div className="space-y-2">
-                {selectedMenu.items.length > 0 ? (
-                  selectedMenu.items.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between p-2 border rounded">
-                      <div>
-                        <div className="font-medium">{item.title}</div>
-                        <div className="text-sm text-gray-500">{item.url}</div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {item.openInNewTab && (
-                          <Badge variant="outline" className="text-xs">New tab</Badge>
-                        )}
-                        <Switch checked={item.isActive} />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 text-gray-500">
-                    No menu items yet. Add your first item.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-8 text-gray-500">
-                Select a menu to view its items
-              </div>
-            )}
-          </CardContent>
-        </Card>
+
       </div>
     </div>
   );
