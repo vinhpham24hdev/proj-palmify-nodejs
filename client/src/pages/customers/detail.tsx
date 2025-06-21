@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Customer, Tag } from "@shared/schema";
-import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus } from "lucide-react";
+import { Customer, Tag, MembershipLevel } from "@shared/schema";
+import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus, Crown } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +50,17 @@ export default function CustomerDetail() {
   const { data: searchedTags = [] } = useQuery<Tag[]>({
     queryKey: [`/api/tags/search`, tagSearchQuery],
     enabled: tagSearchQuery.length > 0,
+  });
+
+  // Get membership levels
+  const { data: membershipLevels = [] } = useQuery<MembershipLevel[]>({
+    queryKey: ["/api/membership-levels"],
+  });
+
+  // Get customer membership information
+  const { data: customerMembership } = useQuery({
+    queryKey: [`/api/customers/${customerId}/membership`],
+    enabled: !!customer,
   });
 
   // Add tag mutation
@@ -410,6 +421,59 @@ export default function CustomerDetail() {
                       <p className="text-sm">No personal information provided</p>
                     )}
                   </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Membership Level</h3>
+                  {customerMembership ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-3">
+                        <div 
+                          className="p-2 rounded-lg"
+                          style={{ 
+                            backgroundColor: customerMembership.color + '20', 
+                            color: customerMembership.color 
+                          }}
+                        >
+                          <Crown className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <div className="font-medium">{customerMembership.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {customerMembership.discountPercentage}% discount on purchases
+                          </div>
+                        </div>
+                      </div>
+                      {customerMembership.cardImageUrl && (
+                        <div>
+                          <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
+                          <img 
+                            src={customerMembership.cardImageUrl} 
+                            alt="Membership card" 
+                            className="w-32 h-20 object-cover rounded border"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        </div>
+                      )}
+                      <div className="text-xs text-muted-foreground">
+                        Total spent: HK${customer?.totalSpent?.toFixed(2) || '0.00'}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-lg bg-gray-100 text-gray-400">
+                        <Crown className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-500">No membership level</div>
+                        <div className="text-sm text-muted-foreground">
+                          Customer hasn't reached minimum spending threshold
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div>
