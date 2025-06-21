@@ -77,6 +77,7 @@ export default function ShopRegister() {
         window.location.href = "/shop";
       }
     } catch (error) {
+      console.error("Registration error:", error);
       toast({
         title: "Registration Failed",
         description: "Please check your information and try again.",

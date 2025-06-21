@@ -957,8 +957,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Customer registration endpoint
   app.post("/api/shop/register", async (req: Request, res: Response) => {
     try {
+      console.log("Registration request body:", req.body);
       const validatedData = insertCustomerSchema.parse(req.body);
+      console.log("Validated data:", validatedData);
       const customer = await storage.createCustomer(validatedData);
+      console.log("Created customer:", customer);
       
       res.status(201).json({ 
         message: "Registration successful",
@@ -969,10 +972,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
     } catch (error) {
+      console.error("Registration error details:", error);
       if (error instanceof ZodError) {
+        console.log("Zod validation errors:", error.errors);
         return handleZodError(error, res);
       }
-      console.error("Registration error:", error);
       res.status(500).json({ message: "Registration failed" });
     }
   });
