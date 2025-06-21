@@ -100,6 +100,11 @@ export default function Products() {
     enabled: isEditing,
   });
 
+  // Fetch categories for dropdown
+  const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
+    queryKey: ['/api/categories'],
+  });
+
 
   
   // Generate unique SKU
@@ -813,17 +818,23 @@ export default function Products() {
                     <Select 
                       onValueChange={(value) => form.setValue("category", value)}
                       defaultValue={form.getValues("category") || ""}
+                      disabled={isLoadingCategories}
                     >
                       <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder="Choose a product category" />
+                        <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Choose a product category"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="clothing">Clothing</SelectItem>
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="home">Home & Kitchen</SelectItem>
-                        <SelectItem value="sports">Sports</SelectItem>
-                        <SelectItem value="beauty">Beauty</SelectItem>
-                        <SelectItem value="toys">Toys</SelectItem>
+                        {categories.length === 0 && !isLoadingCategories ? (
+                          <SelectItem value="" disabled>No categories available</SelectItem>
+                        ) : (
+                          categories
+                            .filter((category: any) => category.isActive)
+                            .map((category: any) => (
+                              <SelectItem key={category.id} value={category.name.toLowerCase()}>
+                                {category.name}
+                              </SelectItem>
+                            ))
+                        )}
                       </SelectContent>
                     </Select>
                     <p className="text-sm text-muted-foreground mt-1">

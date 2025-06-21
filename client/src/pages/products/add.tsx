@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +59,11 @@ export default function AddProduct() {
   const [variantToDelete, setVariantToDelete] = useState<number | null>(null);
   const [showImageSelector, setShowImageSelector] = useState(false);
   const [currentVariantIndex, setCurrentVariantIndex] = useState<number | null>(null);
+
+  // Fetch categories for dropdown
+  const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
+    queryKey: ['/api/categories'],
+  });
   
   // Initialize form
   const form = useForm<ProductFormValues>({
@@ -490,17 +495,23 @@ export default function AddProduct() {
                     <Select 
                       onValueChange={(value) => form.setValue("category", value)}
                       defaultValue={form.getValues("category") || ""}
+                      disabled={isLoadingCategories}
                     >
                       <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder="Choose a product category" />
+                        <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Choose a product category"} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="clothing">Clothing</SelectItem>
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="home">Home & Kitchen</SelectItem>
-                        <SelectItem value="sports">Sports</SelectItem>
-                        <SelectItem value="beauty">Beauty</SelectItem>
-                        <SelectItem value="toys">Toys</SelectItem>
+                        {categories.length === 0 && !isLoadingCategories ? (
+                          <SelectItem value="" disabled>No categories available</SelectItem>
+                        ) : (
+                          categories
+                            .filter((category: any) => category.isActive)
+                            .map((category: any) => (
+                              <SelectItem key={category.id} value={category.name.toLowerCase()}>
+                                {category.name}
+                              </SelectItem>
+                            ))
+                        )}
                       </SelectContent>
                     </Select>
                     <p className="text-sm text-muted-foreground mt-1">
