@@ -12,7 +12,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { Menu, MenuItem, Collection } from "@shared/schema";
+import type { Menu, MenuItem } from "@shared/schema";
 import { Home, Search, Package, FileText, Mail, ShoppingBag, User, Plus, GripVertical, ChevronRight, Trash2 } from "lucide-react";
 
 const menuSchema = z.object({
@@ -586,47 +586,13 @@ interface LinkSelectorProps {
 }
 
 function LinkSelector({ value, onChange }: LinkSelectorProps) {
-  const { data: collections = [] } = useQuery<Collection[]>({
-    queryKey: ["/api/collections"],
-  });
-
-  // Create dynamic link options with actual collections data
-  const dynamicLinkOptions = [
-    { 
-      group: "Online store", 
-      items: [
-        { value: "/", label: "Home page", icon: Home },
-        { value: "/search", label: "Search", icon: Search },
-        { value: "/products", label: "Products", icon: ShoppingBag },
-        { value: "/pages", label: "Pages", icon: FileText },
-        { value: "/blogs", label: "Blogs", icon: FileText },
-        { value: "/policies", label: "Policies", icon: FileText },
-      ]
-    },
-    ...(collections.length > 0 ? [{
-      group: "Collections",
-      items: collections.map(collection => ({
-        value: `/collections/${collection.id}`,
-        label: collection.name,
-        icon: Package
-      }))
-    }] : []),
-    { 
-      group: "Customer accounts", 
-      items: [
-        { value: "/account/orders", label: "Orders", icon: Package },
-        { value: "/account/profile", label: "Profile", icon: User },
-      ]
-    },
-  ];
-
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-full">
         <SelectValue placeholder="Select a link" />
       </SelectTrigger>
       <SelectContent>
-        {dynamicLinkOptions.map((group) => (
+        {linkOptions.map((group) => (
           <div key={group.group}>
             <div className="px-2 py-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800">
               {group.group}
