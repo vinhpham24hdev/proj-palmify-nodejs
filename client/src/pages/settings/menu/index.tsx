@@ -229,16 +229,7 @@ export default function MenuSettings() {
                     Handle
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Description
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
                     Created
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
                   </th>
                 </tr>
               </thead>
@@ -258,22 +249,7 @@ export default function MenuSettings() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="animate-pulse">
-                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-40"></div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="animate-pulse">
-                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16"></div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="animate-pulse">
                           <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-20"></div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <div className="animate-pulse">
-                          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-16 ml-auto"></div>
                         </div>
                       </td>
                     </tr>
@@ -293,46 +269,16 @@ export default function MenuSettings() {
                           {menu.handle}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm text-gray-500 dark:text-gray-400">
-                          {menu.description || "—"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={menu.isActive}
-                            onCheckedChange={(checked) => 
-                              toggleMenuMutation.mutate({ id: menu.id, isActive: checked })
-                            }
-                            disabled={toggleMenuMutation.isPending}
-                          />
-                          <span className="text-xs text-gray-500 dark:text-gray-400">
-                            {menu.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
-                      </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className="text-sm text-gray-500 dark:text-gray-400">
                           {new Date(menu.createdAt).toLocaleDateString()}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M3 6h18M3 12h18m-9 6h9"/>
-                          </svg>
-                        </Button>
-                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
+                    <td colSpan={3} className="px-6 py-10 text-center text-gray-500 dark:text-gray-400">
                       No menus found. Create your first menu to get started.
                     </td>
                   </tr>
