@@ -24,6 +24,7 @@ const formSchema = z.object({
   discountPercentage: z.number().min(0).max(100, "Discount must be between 0 and 100"),
   color: z.string().min(1, "Color is required"),
   icon: z.string().min(1, "Icon is required"),
+  cardImageUrl: z.string().optional(),
   isActive: z.boolean(),
   sortOrder: z.number().min(1, "Sort order must be positive"),
   benefits: z.array(z.string()).optional(),
@@ -72,6 +73,7 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
       discountPercentage: level?.discountPercentage || 0,
       color: level?.color || "#6B7280",
       icon: level?.icon || "Star",
+      cardImageUrl: level?.cardImageUrl || "",
       isActive: level?.isActive ?? true,
       sortOrder: level?.sortOrder || 1,
       benefits: level?.benefits || [],
@@ -331,6 +333,26 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
 
               <FormField
                 control={form.control}
+                name="cardImageUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Membership Card Image URL</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="https://example.com/card-image.jpg" 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <div className="text-sm text-muted-foreground">
+                      Enter the URL for the membership card image that will be displayed in customer accounts
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
                 name="isActive"
                 render={({ field }) => (
                   <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
@@ -383,22 +405,37 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
 
               <div className="border rounded-lg p-4 bg-muted/30">
                 <h4 className="text-sm font-medium mb-2">Preview</h4>
-                <div className="flex items-center space-x-3">
-                  <div 
-                    className="p-2 rounded-lg"
-                    style={{ 
-                      backgroundColor: form.watch("color") + '20', 
-                      color: form.watch("color") 
-                    }}
-                  >
-                    <IconComponent className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <div className="font-medium">{form.watch("name") || "Level Name"}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {form.watch("discountPercentage")}% discount
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-3">
+                    <div 
+                      className="p-2 rounded-lg"
+                      style={{ 
+                        backgroundColor: form.watch("color") + '20', 
+                        color: form.watch("color") 
+                      }}
+                    >
+                      <IconComponent className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <div className="font-medium">{form.watch("name") || "Level Name"}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {form.watch("discountPercentage")}% discount
+                      </div>
                     </div>
                   </div>
+                  {form.watch("cardImageUrl") && (
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
+                      <img 
+                        src={form.watch("cardImageUrl")} 
+                        alt="Membership card preview" 
+                        className="w-32 h-20 object-cover rounded border"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 

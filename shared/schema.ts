@@ -377,6 +377,7 @@ export const membershipLevels = pgTable("membership_levels", {
   color: text("color").default("#6B7280"), // hex color for UI display
   icon: text("icon").default("Star"), // lucide-react icon name
   benefits: json("benefits").$type<string[]>(), // array of benefit strings
+  cardImageUrl: text("card_image_url"), // URL to membership card image
   isActive: boolean("is_active").default(true),
   sortOrder: integer("sort_order").default(0),
   createdAt: timestamp("created_at").defaultNow(),
