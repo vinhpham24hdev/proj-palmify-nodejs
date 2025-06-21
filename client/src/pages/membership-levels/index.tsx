@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Edit, Trash2, Star, Award, Crown, Diamond } from "lucide-react";
+import { Plus, Edit, Trash2, Star, Award, Crown, Diamond, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { MembershipLevel } from "@shared/schema";
 import { MembershipLevelForm } from "./components/MembershipLevelForm";
+import { MembershipSettingsDialog } from "./components/MembershipSettingsDialog";
 
 const iconMap = {
   Star,
@@ -21,6 +22,7 @@ const iconMap = {
 export default function MembershipLevelsPage() {
   const [selectedLevel, setSelectedLevel] = useState<MembershipLevel | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -83,10 +85,16 @@ export default function MembershipLevelsPage() {
             Manage customer membership tiers and benefits
           </p>
         </div>
-        <Button onClick={() => setShowForm(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add Level
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => setShowSettings(true)}>
+            <Settings className="mr-2 h-4 w-4" />
+            Settings
+          </Button>
+          <Button onClick={() => setShowForm(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Level
+          </Button>
+        </div>
       </div>
 
       {levels.length === 0 ? (
@@ -233,6 +241,12 @@ export default function MembershipLevelsPage() {
         <MembershipLevelForm
           level={selectedLevel}
           onClose={handleCloseForm}
+        />
+      )}
+
+      {showSettings && (
+        <MembershipSettingsDialog
+          onClose={() => setShowSettings(false)}
         />
       )}
     </div>

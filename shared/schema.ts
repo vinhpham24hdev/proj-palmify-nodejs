@@ -433,3 +433,24 @@ export const insertMembershipReminderSchema = createInsertSchema(membershipRemin
 
 export type MembershipReminder = typeof membershipReminders.$inferSelect;
 export type InsertMembershipReminder = z.infer<typeof insertMembershipReminderSchema>;
+
+// Membership Settings Schema
+export const membershipSettings = pgTable("membership_settings", {
+  id: serial("id").primaryKey(),
+  resetType: text("reset_type").notNull().default("never"), // "never", "monthly", "annual", "custom"
+  resetDate: timestamp("reset_date"), // for custom reset date
+  resetDay: integer("reset_day"), // for monthly reset (1-28)
+  resetMonth: integer("reset_month"), // for annual reset (1-12)
+  lastResetDate: timestamp("last_reset_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMembershipSettingsSchema = createInsertSchema(membershipSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type MembershipSettings = typeof membershipSettings.$inferSelect;
+export type InsertMembershipSettings = z.infer<typeof insertMembershipSettingsSchema>;

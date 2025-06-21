@@ -15,7 +15,9 @@ import {
   insertCartItemSchema,
   insertTagSchema,
   insertDiscountSchema,
-  insertBannerSlideSchema
+  insertBannerSlideSchema,
+  insertMembershipLevelSchema,
+  insertMembershipSettingsSchema
 } from "@shared/schema";
 // Authentication middleware
 const requireAuth = (req: any, res: Response, next: any) => {
