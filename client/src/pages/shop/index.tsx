@@ -531,18 +531,13 @@ export default function Shop() {
                             </span>
                           </div>
                           <span className="text-xs text-green-600 font-medium">
-                            Save ${(product.price - product.comparePrice).toFixed(2)} • Discounted Price
+                            Save ${(product.price - product.comparePrice).toFixed(2)}
                           </span>
                         </>
                       ) : (
-                        <div className="flex flex-col">
-                          <span className="text-2xl font-bold text-primary">
-                            ${product.price.toFixed(2)}
-                          </span>
-                          <span className="text-xs text-blue-600 font-medium">
-                            Discounted Price
-                          </span>
-                        </div>
+                        <span className="text-2xl font-bold text-primary">
+                          ${product.price.toFixed(2)}
+                        </span>
                       )}
                     </div>
                     {product.category && (
