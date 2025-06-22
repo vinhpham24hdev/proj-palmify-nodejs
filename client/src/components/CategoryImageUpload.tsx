@@ -130,31 +130,33 @@ export function CategoryImageUpload({
           </div>
         </div>
       ) : (
-        <div className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center">
+        <div 
+          className="w-32 h-32 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center cursor-pointer hover:border-gray-400 transition-colors"
+          onClick={() => document.getElementById('category-image')?.click()}
+        >
           <ImageIcon className="w-8 h-8 text-gray-400" />
         </div>
       )}
 
       <div className="flex items-center gap-2">
-        <Input
+        <input
           id="category-image"
           type="file"
           accept="image/*"
           onChange={handleFileUpload}
           disabled={disabled || uploading}
-          className="hidden"
+          style={{ display: 'none' }}
         />
-        <Label htmlFor="category-image" asChild>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled || uploading}
-            className="cursor-pointer"
-          >
-            <Upload className="w-4 h-4 mr-2" />
-            {uploading ? "Uploading..." : "Upload Image"}
-          </Button>
-        </Label>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled || uploading}
+          onClick={() => document.getElementById('category-image')?.click()}
+          className="cursor-pointer"
+        >
+          <Upload className="w-4 h-4 mr-2" />
+          {uploading ? "Uploading..." : "Upload Image"}
+        </Button>
       </div>
     </div>
   );
