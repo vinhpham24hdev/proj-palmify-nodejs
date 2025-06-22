@@ -69,9 +69,10 @@ export default function ShopCart() {
   }, [customer, allProducts]);
 
   // Authenticated user cart query
-  const { data: authCartItems = [], isLoading: isLoadingAuth } = useQuery<CartItemWithProduct[]>({
+  const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
     queryKey: [`/api/shop/cart/${customer?.id}`],
     enabled: !!customer?.id,
+    refetchOnWindowFocus: false,
   });
 
   // Determine which cart items to use
@@ -100,9 +101,10 @@ export default function ShopCart() {
         return { success: true };
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await refetchCart();
       }
     },
     onError: () => {
@@ -131,9 +133,10 @@ export default function ShopCart() {
         return { success: true };
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await refetchCart();
       }
       toast({
         title: "Item Removed",
@@ -161,9 +164,10 @@ export default function ShopCart() {
         return { success: true };
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await refetchCart();
       }
       // Clear applied promos when cart is cleared
       setAppliedPromos([]);
