@@ -52,6 +52,7 @@ const productFormSchema = z.object({
   subcategory: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
   vendor: z.string().nullable().optional(),
+  brand: z.string().nullable().optional(),
   collections: z.string().nullable().optional(),
   tags: z.string().nullable().optional(),
   themeTemplate: z.string().nullable().optional(),
@@ -98,6 +99,11 @@ export default function Products() {
   // State for collection management
   const [collectionInput, setCollectionInput] = useState("");
   const [showCollectionSuggestions, setShowCollectionSuggestions] = useState(false);
+
+  // State for brand management
+  const [brandInput, setBrandInput] = useState("");
+  const [availableBrands, setAvailableBrands] = useState<string[]>(['Apple', 'Samsung', 'Nike', 'Adidas', 'Sony', 'LG', 'Canon', 'Dell']);
+  const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
 
   // Fetch existing product data when editing
   const { data: existingProduct, isLoading: isLoadingProduct, error } = useQuery({
@@ -160,6 +166,7 @@ export default function Products() {
       subcategory: "",
       type: "",
       vendor: "",
+      brand: "",
       collections: "",
       tags: "",
       themeTemplate: "Default product",
@@ -194,6 +201,7 @@ export default function Products() {
         subcategory: product.subcategory || "",
         type: product.type || "",
         vendor: product.vendor || "",
+        brand: product.brand || "",
         collections: product.collections || "",
         tags: product.tags || "",
         themeTemplate: product.themeTemplate || "Default product",
@@ -236,6 +244,14 @@ export default function Products() {
       form.setValue("subcategory", "");
     }
   }, [selectedCategory, availableSubcategories, form, isEditing, existingProduct, isLoadingCategories]);
+  
+  // Sync brand input with form value
+  useEffect(() => {
+    const currentBrand = form.getValues("brand");
+    if (currentBrand !== brandInput) {
+      setBrandInput(currentBrand || "");
+    }
+  }, [form.watch("brand")]);
   
   // Compress image function
   const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
@@ -1531,6 +1547,113 @@ export default function Products() {
                             onClick={() => {
                               form.setValue('vendor', '');
                               setVendorInput('');
+                            }}
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="brand">Brand</Label>
+                    <div className="relative">
+                      <Input 
+                        id="brand"
+                        placeholder="e.g. Apple, Samsung"
+                        className="mt-1"
+                        value={brandInput}
+                        onChange={(e) => {
+                          setBrandInput(e.target.value);
+                          if (e.target.value.trim()) {
+                            setShowBrandSuggestions(true);
+                          } else {
+                            setShowBrandSuggestions(false);
+                          }
+                        }}
+                        onFocus={() => {
+                          setShowBrandSuggestions(true);
+                        }}
+                        onBlur={() => {
+                          // Delay hiding suggestions to allow for clicks
+                          setTimeout(() => {
+                            setShowBrandSuggestions(false);
+                          }, 200);
+                        }}
+                      />
+                      
+                      {showBrandSuggestions && (
+                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
+                          {/* Show all brands when input is empty or show filtered brands */}
+                          {(brandInput.trim() === '' ? availableBrands : availableBrands
+                            .filter(brand => brand.toLowerCase().includes(brandInput.toLowerCase())))
+                            .map(brand => {
+                              const isSelected = form.getValues().brand === brand;
+                              return (
+                                <div 
+                                  key={brand}
+                                  className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                                  onClick={() => {
+                                    form.setValue('brand', brand);
+                                    setBrandInput(brand);
+                                    setShowBrandSuggestions(false);
+                                  }}
+                                >
+                                  <div className={`w-4 h-4 rounded border mr-2 flex items-center justify-center ${
+                                    isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'
+                                  }`}>
+                                    {isSelected && (
+                                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                      </svg>
+                                    )}
+                                  </div>
+                                  {brand}
+                                </div>
+                              );
+                            })}
+                            
+                          {/* Add new brand option */}
+                          {brandInput.trim() && !availableBrands.some(brand => 
+                            brand.toLowerCase() === brandInput.toLowerCase()
+                          ) && (
+                            <div 
+                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                              onClick={() => {
+                                // Add the new brand to available brands
+                                setAvailableBrands([...availableBrands, brandInput]);
+                                
+                                // Set the brand value
+                                form.setValue('brand', brandInput);
+                                
+                                setBrandInput(brandInput);
+                                setShowBrandSuggestions(false);
+                              }}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                              </svg>
+                              Add "{brandInput}"
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Display selected brand */}
+                    {form.getValues().brand && (
+                      <div className="flex mt-2">
+                        <div className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center">
+                          {form.getValues().brand}
+                          <button
+                            type="button"
+                            className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                            onClick={() => {
+                              form.setValue('brand', '');
+                              setBrandInput('');
                             }}
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
