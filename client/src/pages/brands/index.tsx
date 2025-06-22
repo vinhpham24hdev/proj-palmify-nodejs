@@ -159,12 +159,12 @@ export default function Brands() {
   // Handle edit brand
   const handleEdit = (brand: Brand) => {
     setEditBrand(brand);
-    setUploadedImage(brand.imageUrl);
+    setUploadedImage(brand.imageUrl || null);
     form.reset({
       name: brand.name,
       description: brand.description || "",
       isActive: brand.isActive,
-      imageUrl: brand.imageUrl,
+      imageUrl: brand.imageUrl || null,
     });
     setIsOpen(true);
   };
