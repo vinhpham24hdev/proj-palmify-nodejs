@@ -55,6 +55,7 @@ export default function DiscountDetailPage() {
   }
 
   const copyCode = () => {
+    if (!discount?.code) return;
     navigator.clipboard.writeText(discount.code);
     toast({
       title: "Copied!",
@@ -63,6 +64,8 @@ export default function DiscountDetailPage() {
   };
 
   const getStatusBadge = (discount: Discount) => {
+    if (!discount) return <Badge variant="secondary">Unknown</Badge>;
+    
     const now = new Date();
     const startsAt = discount.startsAt ? new Date(discount.startsAt) : null;
     const expiresAt = discount.expiresAt ? new Date(discount.expiresAt) : null;
@@ -87,6 +90,8 @@ export default function DiscountDetailPage() {
   };
 
   const getDiscountValue = (discount: Discount) => {
+    if (!discount || !discount.type || !discount.value) return "Unknown";
+    
     if (discount.type === "percentage") {
       return `${discount.value}% off`;
     } else if (discount.type === "fixed_amount") {
@@ -173,7 +178,7 @@ export default function DiscountDetailPage() {
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Code</label>
                   <div className="flex items-center gap-2 mt-1">
                     <code className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-sm font-mono">
-                      {discount.code}
+                      {discount?.code || "No code"}
                     </code>
                     <Button variant="ghost" size="sm" onClick={copyCode}>
                       <Copy className="h-4 w-4" />
@@ -182,7 +187,7 @@ export default function DiscountDetailPage() {
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Type</label>
-                  <p className="mt-1 capitalize">{discount.type.replace("_", " ")}</p>
+                  <p className="mt-1 capitalize">{discount.type?.replace("_", " ") || "Unknown"}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Value</label>
@@ -191,9 +196,9 @@ export default function DiscountDetailPage() {
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Usage</label>
                   <p className="mt-1">
-                    {discount.usedCount || 0}
-                    {discount.usageLimit && ` / ${discount.usageLimit}`}
-                    {!discount.usageLimit && " (unlimited)"}
+                    {discount?.usedCount || 0}
+                    {discount?.usageLimit && ` / ${discount.usageLimit}`}
+                    {!discount?.usageLimit && " (unlimited)"}
                   </p>
                 </div>
               </div>
