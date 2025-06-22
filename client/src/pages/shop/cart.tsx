@@ -471,13 +471,6 @@ export default function ShopCart() {
 
                       {/* Price and Controls */}
                       <div className="col-span-3 text-right">
-                        {console.log('Item pricing:', { 
-                          id: item.id, 
-                          quantity: item.quantity, 
-                          price: item.product.price, 
-                          comparePrice: item.product.comparePrice,
-                          total: item.product.comparePrice ? item.product.comparePrice * item.quantity : item.product.price * item.quantity
-                        })}
                         {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -490,6 +483,9 @@ export default function ShopCart() {
                               <span className="text-gray-500 line-through text-xs">
                                 ${item.product.price.toFixed(2)}
                               </span>
+                            </div>
+                            <div className="text-xs text-gray-500 mt-1">
+                              Original: ${(item.product.price * item.quantity).toFixed(2)}
                             </div>
                           </>
                         ) : (
