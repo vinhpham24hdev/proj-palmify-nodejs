@@ -542,7 +542,15 @@ export class MemStorage implements IStorage {
 
   // User management methods (backward compatibility aliases)
   async getUsers(): Promise<Profile[]> {
-    return this.getProfiles();
+    try {
+      console.log('getUsers: Calling getProfiles...');
+      const profiles = await this.getProfiles();
+      console.log('getUsers: Got profiles:', profiles.length);
+      return profiles;
+    } catch (error) {
+      console.error('getUsers error:', error);
+      throw error;
+    }
   }
 
   async getUser(id: string): Promise<Profile | undefined> {
