@@ -1337,7 +1337,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get cart items for the customer to validate product-specific discounts
       let cartItems = [];
       if (customerId) {
-        cartItems = await storage.getCart(customerId);
+        cartItems = await storage.getCartItems(customerId);
       }
       
       const validation = await storage.validateDiscountCode(code, customerId, orderAmount, cartItems);

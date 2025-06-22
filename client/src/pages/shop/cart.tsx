@@ -224,8 +224,8 @@ export default function ShopCart() {
         const newPromo = {
           id: promoCode,
           name: response.discount.code,
-          discount: response.discount.discountPercentage || response.discount.discountAmount || 0,
-          type: response.discount.discountPercentage ? 'percentage' : 'fixed'
+          discount: response.discount.type === 'percentage' ? response.discount.value : response.discount.value,
+          type: response.discount.type === 'percentage' ? 'percentage' : 'fixed'
         };
         
         setAppliedPromos(prev => [...prev, newPromo]);
