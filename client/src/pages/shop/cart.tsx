@@ -567,16 +567,11 @@ export default function ShopCart() {
                     <span>Free</span>
                   </div>
                   
-                  <div className="flex justify-between">
-                    <span>Tax</span>
-                    <span>${((calculateTotal() - calculatePromoDiscount()) * 0.1).toFixed(2)}</span>
-                  </div>
-                  
                   <Separator />
                   
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>${((calculateTotal() - calculatePromoDiscount()) * 1.1).toFixed(2)}</span>
+                    <span>${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
                   </div>
                   
                   <Button 
