@@ -1,8 +1,10 @@
 import type { Express, Request, Response } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
 import { uploadFile, getPublicUrl, deleteFile, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
+import { saveFileLocally, deleteFileLocally } from "./localStorage";
 import { 
   insertUserSchema, 
   insertCustomerSchema, 
@@ -67,6 +69,9 @@ const sessionMiddleware = (req: any, res: any, next: any) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve uploaded files from local storage
+  app.use('/uploads', express.static('uploads'));
+
   // Initialize Supabase Storage buckets
   try {
     await initializeStorageBuckets();
@@ -530,15 +535,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size
       });
 
-      const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
-      const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
+      // Use local file storage as fallback
+      const fileUrl = await saveFileLocally('brands', req.file);
 
-      console.log('Upload successful:', { filePath, publicUrl });
+      console.log('Upload successful:', { fileUrl });
 
       res.json({
         message: "Brand logo uploaded successfully",
-        imageUrl: publicUrl,
-        filePath
+        imageUrl: fileUrl,
+        filePath: fileUrl
       });
     } catch (error: any) {
       console.error('Brand logo upload error:', error);
