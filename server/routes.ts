@@ -604,6 +604,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/upload/category-image", uploadMiddleware.categoryImage, async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const filePath = await uploadFile(STORAGE_BUCKETS.CATEGORIES, req.file, 'categories');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.CATEGORIES, filePath);
+
+      res.json({
+        message: "Category image uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to upload category image: ${error.message}` });
+    }
+  });
+
   app.delete("/api/upload/:bucket/:path(*)", async (req: Request, res: Response) => {
     try {
       const { bucket, path } = req.params;
@@ -674,7 +693,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Category not found" });
       }
       
-      // Image deletion will be added when imageUrl field is restored to schema
+      // Delete old image if a new one is provided and different from current
+      if (result.data.imageUrl && currentCategory.imageUrl && 
+          result.data.imageUrl !== currentCategory.imageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentCategory.imageUrl, STORAGE_BUCKETS.CATEGORIES);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.CATEGORIES, oldImagePath);
+            console.log('Deleted old category image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old category image:', deleteError);
+        }
+      }
       
       const category = await storage.updateCategory(id, result.data);
       res.json(category);

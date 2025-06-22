@@ -220,7 +220,7 @@ export type InsertOrderItem = z.infer<typeof insertOrderItemSchema>;
 export type Activity = typeof activities.$inferSelect;
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 
-// Product Categories Schema
+// Product Categories Schema  
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -228,6 +228,7 @@ export const categories = pgTable("categories", {
   isActive: boolean("is_active").notNull().default(true),
   parentId: integer("parent_id"),
   createdAt: timestamp("created_at").defaultNow(),
+  imageUrl: text("image_url"),
 });
 
 export const insertCategorySchema = createInsertSchema(categories).omit({

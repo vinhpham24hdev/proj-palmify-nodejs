@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash, PlusCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { CategoryImageUpload } from "@/components/CategoryImageUpload";
 
 // Define the category schema
 const categorySchema = z.object({
@@ -41,8 +42,6 @@ export default function Categories() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [editCategory, setEditCategory] = useState<Category | null>(null);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [parentFilter, setParentFilter] = useState<number | "all" | "none">("all");
@@ -135,18 +134,9 @@ export default function Categories() {
     },
   });
 
-  // Handle file upload
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const imageUrl = reader.result as string;
-        setUploadedImage(imageUrl);
-        form.setValue("imageUrl", imageUrl);
-      };
-      reader.readAsDataURL(file);
-    }
+  // Handle image change from upload component
+  const handleImageChange = (imageUrl: string) => {
+    form.setValue("imageUrl", imageUrl);
   };
 
   // Handle form submission
@@ -161,7 +151,6 @@ export default function Categories() {
   // Handle edit category
   const handleEdit = (category: Category) => {
     setEditCategory(category);
-    setUploadedImage(category.imageUrl);
     form.reset({
       name: category.name,
       description: category.description || "",
@@ -425,80 +414,10 @@ export default function Categories() {
                 )}
               />
               
-              <FormField
-                control={form.control}
-                name="imageUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Category Image</FormLabel>
-                    <FormControl>
-                      <div className="space-y-2">
-                        <Input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileUpload}
-                          ref={fileInputRef}
-                          className="hidden"
-                          id="category-image-upload"
-                        />
-                        <div className="flex flex-col items-center gap-4">
-                          {uploadedImage ? (
-                            <div className="relative">
-                              <img 
-                                src={uploadedImage} 
-                                alt="Category thumbnail" 
-                                className="object-cover rounded-md border h-40 w-40"
-                              />
-                              <Button 
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
-                                onClick={() => {
-                                  setUploadedImage(null);
-                                  form.setValue("imageUrl", null);
-                                  if (fileInputRef.current) {
-                                    fileInputRef.current.value = "";
-                                  }
-                                }}
-                              >
-                                ✕
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-center h-40 w-40 bg-gray-100 dark:bg-gray-800 rounded-md border border-dashed">
-                              <svg 
-                                xmlns="http://www.w3.org/2000/svg" 
-                                className="h-12 w-12 text-gray-400" 
-                                fill="none" 
-                                viewBox="0 0 24 24" 
-                                stroke="currentColor"
-                              >
-                                <path 
-                                  strokeLinecap="round" 
-                                  strokeLinejoin="round" 
-                                  strokeWidth={1.5} 
-                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" 
-                                />
-                              </svg>
-                            </div>
-                          )}
-                          <Button 
-                            type="button" 
-                            variant="outline"
-                            onClick={() => fileInputRef.current?.click()}
-                          >
-                            {uploadedImage ? "Change Image" : "Upload Image"}
-                          </Button>
-                        </div>
-                      </div>
-                    </FormControl>
-                    <FormDescription>
-                      Upload an image to represent this category (optional).
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              <CategoryImageUpload
+                currentImageUrl={form.watch("imageUrl") || ""}
+                onImageChange={handleImageChange}
+                disabled={createMutation.isPending || updateMutation.isPending}
               />
               
               <FormField

@@ -26,6 +26,7 @@ import {
 import { db } from "./db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcrypt";
+import { Pool } from "pg";
 
 // Storage interface with CRUD methods
 export interface IStorage {
@@ -1112,7 +1113,7 @@ export class DatabaseStorage implements IStorage {
 
   // Categories
   async getCategories(): Promise<Category[]> {
-    return await db.select().from(categories);
+    return await db.select().from(categories).orderBy(categories.name);
   }
 
   async getCategory(id: number): Promise<Category | undefined> {
@@ -1126,11 +1127,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
-    const [category] = await db
-      .update(categories)
-      .set(categoryData)
-      .where(eq(categories.id, id))
-      .returning();
+    const [category] = await db.update(categories).set(categoryData).where(eq(categories.id, id)).returning();
     return category || undefined;
   }
 
