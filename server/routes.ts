@@ -1131,7 +1131,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Authentication is now handled by Supabase Auth on the frontend
+  // Temporary admin login for development (will be replaced by Supabase Auth)
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    const { username, password } = req.body;
+    
+    try {
+      // Simple hardcoded admin check for development
+      if (username === "admin" && password === "admin123") {
+        res.json({
+          user: {
+            id: 1,
+            username: "admin",
+            name: "Administrator",
+            email: "admin@example.com",
+            role: "admin",
+            avatar: null
+          }
+        });
+      } else {
+        res.status(401).json({ message: "Invalid credentials" });
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
+    }
+  });
 
   // Customer registration endpoint
   app.post("/api/shop/register", async (req: Request, res: Response) => {
