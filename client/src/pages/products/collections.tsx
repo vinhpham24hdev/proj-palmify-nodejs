@@ -267,6 +267,15 @@ export default function Collections() {
                     checked={selectedCollections.includes(collection.id)}
                     onCheckedChange={(checked) => handleSelectCollection(collection.id, checked as boolean)}
                   />
+                  {collection.imageUrl && (
+                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                      <img 
+                        src={collection.imageUrl} 
+                        alt={collection.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       <h3 className="font-medium">{collection.name}</h3>
