@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useParams } from "wouter";
-import { ArrowLeft, Edit, Copy, Eye, EyeOff, Trash2, Calendar, Tag, Users, Package, Settings } from "lucide-react";
+import { ArrowLeft, Edit, Copy, Calendar, Tag, Users, Package, Settings, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import type { Discount } from "@shared/schema";
 
@@ -18,311 +21,375 @@ export default function DiscountDetailPage() {
     enabled: !!id,
   });
 
-  const { data: products = [] } = useQuery({
+  // Fetch related data for display
+  const { data: products } = useQuery({
     queryKey: ["/api/products"],
   });
 
-  const { data: collections = [] } = useQuery({
+  const { data: collections } = useQuery({
     queryKey: ["/api/collections"],
   });
 
-  const { data: customers = [] } = useQuery({
+  const { data: customers } = useQuery({
     queryKey: ["/api/customers"],
   });
 
   if (isLoading) {
     return (
-      <div className="container mx-auto p-6">
-        <div className="text-center py-16">
-          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-          <p className="mt-4 text-gray-600 dark:text-gray-300">Loading discount...</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
 
   if (!discount) {
     return (
-      <div className="container mx-auto p-6">
-        <div className="text-center py-16">
-          <p className="text-gray-600 dark:text-gray-300">Discount not found</p>
-          <Button onClick={() => setLocation("/discounts")} className="mt-4">
-            Back to discounts
-          </Button>
-        </div>
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <h1 className="text-2xl font-bold mb-4">Discount not found</h1>
+        <Button onClick={() => setLocation("/discounts")}>
+          Back to Discounts
+        </Button>
       </div>
     );
   }
 
   const copyCode = () => {
-    if (!discount?.code) return;
-    navigator.clipboard.writeText(discount.code);
-    toast({
-      title: "Copied!",
-      description: `Discount code "${discount.code}" copied to clipboard`,
-    });
+    if (discount?.code) {
+      navigator.clipboard.writeText(discount.code);
+      toast({
+        title: "Copied!",
+        description: "Discount code copied to clipboard",
+      });
+    }
   };
 
-  const getStatusBadge = (discount: Discount) => {
-    if (!discount) return <Badge variant="secondary">Unknown</Badge>;
+  const getDiscountValue = (discount: Discount) => {
+    if (!discount?.type || discount.value === null || discount.value === undefined) {
+      return "Not set";
+    }
+    
+    switch (discount.type) {
+      case "percentage":
+        return `${discount.value}%`;
+      case "fixed_amount":
+        return `$${discount.value}`;
+      case "free_shipping":
+        return "Free shipping";
+      default:
+        return `${discount.value}`;
+    }
+  };
+
+  const getDiscountMethod = () => {
+    return discount?.code ? "Discount code" : "Automatic discount";
+  };
+
+  const getAppliesTo = () => {
+    if (discount?.appliesTo === "specific_products") return "Specific products";
+    if (discount?.appliesTo === "specific_collections") return "Specific collections";
+    return "All products";
+  };
+
+  const getCustomerEligibility = () => {
+    if (discount?.customerEligibility === "specific_customers") return "Specific customers";
+    if (discount?.customerEligibility === "customer_groups") return "Specific customer groups";
+    return "All customers";
+  };
+
+  const formatDate = (date: string | Date | null | undefined) => {
+    if (!date) return "";
+    const d = new Date(date);
+    return d.toISOString().split('T')[0];
+  };
+
+  const formatTime = (date: string | Date | null | undefined) => {
+    if (!date) return "";
+    const d = new Date(date);
+    return d.toTimeString().slice(0, 5);
+  };
+
+  const getStatusBadge = () => {
+    if (!discount?.isActive) return <Badge variant="secondary">Inactive</Badge>;
     
     const now = new Date();
     const startsAt = discount.startsAt ? new Date(discount.startsAt) : null;
     const expiresAt = discount.expiresAt ? new Date(discount.expiresAt) : null;
-
-    if (!discount.isActive) {
-      return <Badge variant="secondary">Inactive</Badge>;
-    }
-
+    
     if (startsAt && now < startsAt) {
       return <Badge variant="outline">Scheduled</Badge>;
     }
-
+    
     if (expiresAt && now > expiresAt) {
-      return <Badge variant="destructive">Expired</Badge>;
+      return <Badge variant="secondary">Expired</Badge>;
     }
-
-    if (discount.usageLimit && discount.usedCount && discount.usedCount >= discount.usageLimit) {
-      return <Badge variant="destructive">Used Up</Badge>;
-    }
-
+    
     return <Badge variant="default">Active</Badge>;
   };
 
-  const getDiscountValue = (discount: Discount) => {
-    if (!discount || !discount.type || !discount.value) return "Unknown";
-    
-    if (discount.type === "percentage") {
-      return `${discount.value}% off`;
-    } else if (discount.type === "fixed_amount") {
-      return `$${discount.value} off`;
-    } else {
-      return "Free shipping";
-    }
-  };
-
-  const getAppliedProducts = () => {
-    if (!discount.eligibleProductIds || discount.eligibleProductIds.length === 0) {
-      return [];
-    }
-    return products.filter((product: any) => 
-      discount.eligibleProductIds?.includes(product.id)
-    );
-  };
-
-  const getAppliedCollections = () => {
-    if (!discount.eligibleCollectionIds || discount.eligibleCollectionIds.length === 0) {
-      return [];
-    }
-    return collections.filter((collection: any) => 
-      discount.eligibleCollectionIds?.includes(collection.id)
-    );
-  };
-
-  const getEligibleCustomers = () => {
-    if (!discount.eligibleCustomerIds || discount.eligibleCustomerIds.length === 0) {
-      return [];
-    }
-    return customers.filter((customer: any) => 
-      discount.eligibleCustomerIds?.includes(customer.id)
-    );
-  };
-
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setLocation("/discounts")}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to discounts
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">{discount.name}</h1>
-            <p className="text-gray-600 dark:text-gray-300 mt-1">
-              {discount.description || "No description provided"}
-            </p>
+    <div className="container mx-auto py-6 px-4 max-w-4xl">
+      {/* Header */}
+      <div className="flex items-center gap-4 mb-6">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={() => setLocation("/discounts")}
+          className="flex items-center gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
+        <div className="flex-1">
+          <h1 className="text-2xl font-bold">{discount?.name || "Discount Details"}</h1>
+          <div className="flex items-center gap-2 mt-1">
+            {getStatusBadge()}
+            {discount?.code && (
+              <Badge variant="outline" className="cursor-pointer" onClick={copyCode}>
+                <Copy className="h-3 w-3 mr-1" />
+                {discount.code}
+              </Badge>
+            )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {getStatusBadge(discount)}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setLocation(`/discounts/${discount.id}/edit`)}
-          >
-            <Edit className="h-4 w-4 mr-2" />
-            Edit
-          </Button>
-        </div>
+        <Button 
+          onClick={() => setLocation(`/discounts/${id}/edit`)}
+          className="flex items-center gap-2"
+        >
+          <Edit className="h-4 w-4" />
+          Edit
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Discount Details */}
+          {/* General Information */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Tag className="h-5 w-5" />
-                Discount Details
+                General Information
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Code</label>
-                  <div className="flex items-center gap-2 mt-1">
-                    <code className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded text-sm font-mono">
-                      {discount?.code || "No code"}
-                    </code>
-                    <Button variant="ghost" size="sm" onClick={copyCode}>
-                      <Copy className="h-4 w-4" />
-                    </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Method</Label>
+                  <Input value={getDiscountMethod()} readOnly />
+                </div>
+                <div className="space-y-2">
+                  <Label>Discount Code</Label>
+                  <div className="flex gap-2">
+                    <Input value={discount?.code || "No code"} readOnly className="flex-1" />
+                    {discount?.code && (
+                      <Button variant="outline" size="sm" onClick={copyCode}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Type</label>
-                  <p className="mt-1 capitalize">{discount.type?.replace("_", " ") || "Unknown"}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Value</label>
-                  <p className="mt-1 font-medium">{getDiscountValue(discount)}</p>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Usage</label>
-                  <p className="mt-1">
-                    {discount?.usedCount || 0}
-                    {discount?.usageLimit && ` / ${discount.usageLimit}`}
-                    {!discount?.usageLimit && " (unlimited)"}
-                  </p>
-                </div>
               </div>
-
-              {discount?.minimumOrderAmount && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Minimum Order Amount</label>
-                  <p className="mt-1">${discount.minimumOrderAmount}</p>
-                </div>
-              )}
-
-              {discount?.maximumDiscountAmount && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Maximum Discount Amount</label>
-                  <p className="mt-1">${discount.maximumDiscountAmount}</p>
-                </div>
-              )}
+              
+              <div className="space-y-2">
+                <Label>Title</Label>
+                <Input value={discount?.name || ""} readOnly />
+              </div>
+              
+              <div className="space-y-2">
+                <Label>Description</Label>
+                <Textarea value={discount?.description || ""} readOnly className="min-h-[80px]" />
+              </div>
             </CardContent>
           </Card>
 
-          {/* Date & Time */}
+          {/* Value */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Active Period
-              </CardTitle>
+              <CardTitle>Value</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Start Date</label>
-                  <p className="mt-1">
-                    {discount?.startsAt 
-                      ? new Date(discount.startsAt).toLocaleString()
-                      : "No start date"
-                    }
-                  </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Discount Type</Label>
+                  <Input 
+                    value={discount?.type === "percentage" ? "Percentage" : 
+                           discount?.type === "fixed_amount" ? "Fixed Amount" : 
+                           discount?.type === "free_shipping" ? "Free Shipping" : "Not set"} 
+                    readOnly 
+                  />
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">End Date</label>
-                  <p className="mt-1">
-                    {discount?.expiresAt 
-                      ? new Date(discount.expiresAt).toLocaleString()
-                      : "No end date"
-                    }
-                  </p>
+                <div className="space-y-2">
+                  <Label>Discount Value</Label>
+                  <Input value={getDiscountValue(discount)} readOnly />
                 </div>
               </div>
+              
+              {discount?.maximumDiscountAmount && (
+                <div className="space-y-2">
+                  <Label>Maximum discount amount</Label>
+                  <Input value={`$${discount.maximumDiscountAmount}`} readOnly />
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Product/Collection Targeting */}
+          {/* Applies to */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Package className="h-5 w-5" />
-                Applies To
+                Applies to
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Target</label>
-                <p className="mt-1 capitalize">{discount?.appliesTo?.replace("_", " ") || "All products"}</p>
+              <div className="space-y-2">
+                <Label>Product selection</Label>
+                <Input value={getAppliesTo()} readOnly />
               </div>
-
-              {getAppliedProducts().length > 0 && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Selected Products</label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {getAppliedProducts().map((product: any) => (
-                      <Badge key={product.id} variant="outline">
-                        {product.name}
-                      </Badge>
-                    ))}
+              
+              {discount?.eligibleProductIds && discount.eligibleProductIds.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Selected Products</Label>
+                  <div className="text-sm text-muted-foreground">
+                    {discount.eligibleProductIds.length} product(s) selected
                   </div>
                 </div>
               )}
-
-              {getAppliedCollections().length > 0 && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Selected Collections</label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {getAppliedCollections().map((collection: any) => (
-                      <Badge key={collection.id} variant="outline">
-                        {collection.name}
-                      </Badge>
-                    ))}
+              
+              {discount?.eligibleCollectionIds && discount.eligibleCollectionIds.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Selected Collections</Label>
+                  <div className="text-sm text-muted-foreground">
+                    {discount.eligibleCollectionIds.length} collection(s) selected
                   </div>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Customer Eligibility */}
+          {/* Customer eligibility */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="h-5 w-5" />
-                Customer Eligibility
+                Customer eligibility
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Eligibility</label>
-                <p className="mt-1 capitalize">{discount?.customerEligibility?.replace("_", " ") || "All customers"}</p>
+              <div className="space-y-2">
+                <Label>Customer eligibility</Label>
+                <Input value={getCustomerEligibility()} readOnly />
               </div>
-
-              {getEligibleCustomers().length > 0 && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Selected Customers</label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {getEligibleCustomers().map((customer: any) => (
-                      <Badge key={customer.id} variant="outline">
-                        {customer.name}
-                      </Badge>
-                    ))}
+              
+              {discount?.eligibleCustomerIds && discount.eligibleCustomerIds.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Selected Customers</Label>
+                  <div className="text-sm text-muted-foreground">
+                    {discount.eligibleCustomerIds.length} customer(s) selected
                   </div>
                 </div>
               )}
+            </CardContent>
+          </Card>
 
-              {discount?.isFirstTimeCustomerOnly && (
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary">First-time customers only</Badge>
+          {/* Minimum requirements */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Minimum requirements</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Minimum requirements</Label>
+                <Input 
+                  value={discount?.minimumOrderAmount ? "Minimum purchase amount" : "No minimum"} 
+                  readOnly 
+                />
+              </div>
+              
+              {discount?.minimumOrderAmount && (
+                <div className="space-y-2">
+                  <Label>Minimum purchase amount</Label>
+                  <Input value={`$${discount.minimumOrderAmount}`} readOnly />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Usage limits */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Usage limits</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Total usage limit</Label>
+                  <Input 
+                    value={discount?.usageLimit ? discount.usageLimit.toString() : "Unlimited"} 
+                    readOnly 
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Usage per customer</Label>
+                  <Input value="1" readOnly />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Combinations */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Combinations</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>Combine with product discounts</Label>
+                  {discount?.combinable ? <Check className="h-4 w-4 text-green-600" /> : <X className="h-4 w-4 text-red-600" />}
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label>Combine with order discounts</Label>
+                  {discount?.combinable ? <Check className="h-4 w-4 text-green-600" /> : <X className="h-4 w-4 text-red-600" />}
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label>Combine with shipping discounts</Label>
+                  {discount?.combinable ? <Check className="h-4 w-4 text-green-600" /> : <X className="h-4 w-4 text-red-600" />}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Active dates */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Active dates
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Start date</Label>
+                  <Input value={formatDate(discount?.startsAt)} readOnly />
+                </div>
+                <div className="space-y-2">
+                  <Label>Start time</Label>
+                  <Input value={formatTime(discount?.startsAt)} readOnly />
+                </div>
+              </div>
+              
+              {discount?.expiresAt && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>End date</Label>
+                    <Input value={formatDate(discount?.expiresAt)} readOnly />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>End time</Label>
+                    <Input value={formatTime(discount?.expiresAt)} readOnly />
+                  </div>
                 </div>
               )}
             </CardContent>
@@ -331,46 +398,67 @@ export default function DiscountDetailPage() {
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Settings */}
+          {/* Summary */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                Settings
-              </CardTitle>
+              <CardTitle>Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm">Active</span>
-                <Badge variant={discount?.isActive ? "default" : "secondary"}>
-                  {discount?.isActive ? "Yes" : "No"}
-                </Badge>
+              <div className="text-sm space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Type:</span>
+                  <span>{discount?.type || "Not set"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Value:</span>
+                  <span>{getDiscountValue(discount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Status:</span>
+                  {getStatusBadge()}
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Used:</span>
+                  <span>{discount?.usedCount || 0} times</span>
+                </div>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm">Combinable</span>
-                <Badge variant={discount?.combinable ? "default" : "secondary"}>
-                  {discount?.combinable ? "Yes" : "No"}
-                </Badge>
-              </div>
+              
               <Separator />
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Created</label>
-                <p className="text-sm mt-1">
-                  {discount?.createdAt 
-                    ? new Date(discount.createdAt).toLocaleString()
-                    : "Unknown"
-                  }
-                </p>
+              
+              <div className="text-xs text-muted-foreground space-y-1">
+                <div>Created: {discount?.createdAt ? new Date(discount.createdAt).toLocaleDateString() : "Unknown"}</div>
+                <div>Updated: {discount?.updatedAt ? new Date(discount.updatedAt).toLocaleDateString() : "Unknown"}</div>
               </div>
-              <div>
-                <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Last Updated</label>
-                <p className="text-sm mt-1">
-                  {discount?.updatedAt 
-                    ? new Date(discount.updatedAt).toLocaleString()
-                    : "Unknown"
-                  }
-                </p>
+            </CardContent>
+          </Card>
+
+          {/* Performance */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Performance</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="text-center space-y-2">
+                <div className="text-2xl font-bold">{discount?.usedCount || 0}</div>
+                <div className="text-sm text-muted-foreground">times used</div>
               </div>
+              
+              {discount?.usageLimit && (
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>Usage</span>
+                    <span>{discount.usedCount || 0} / {discount.usageLimit}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full" 
+                      style={{ 
+                        width: `${Math.min(((discount.usedCount || 0) / discount.usageLimit) * 100, 100)}%` 
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
