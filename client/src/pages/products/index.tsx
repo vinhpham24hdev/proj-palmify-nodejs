@@ -1630,27 +1630,48 @@ export default function Products() {
                         .split(',')
                         .map(collection => collection.trim())
                         .filter(Boolean)
-                        .map(collection => (
-                          <div 
-                            key={collection} 
-                            className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center"
-                          >
-                            {collection}
-                            <button
-                              type="button"
-                              className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-                              onClick={() => {
-                                const currentCollections = form.getValues().collections || '';
-                                const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(c => c && c !== collection);
-                                form.setValue('collections', collectionsArray.join(', '));
-                              }}
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          </div>
-                        ))
+                        .map(collection => {
+                          const collectionExists = collectionsData?.some(c => 
+                            c.name.toLowerCase() === collection.toLowerCase()
+                          );
+                          
+                          return (
+                            <div key={collection} className="flex flex-col">
+                              <div 
+                                className={`text-sm rounded-full px-3 py-1 flex items-center ${
+                                  collectionExists 
+                                    ? "bg-gray-100 dark:bg-gray-700" 
+                                    : "bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200"
+                                }`}
+                              >
+                                {collection}
+                                {!collectionExists && (
+                                  <svg className="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                                  </svg>
+                                )}
+                                <button
+                                  type="button"
+                                  className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                                  onClick={() => {
+                                    const currentCollections = form.getValues().collections || '';
+                                    const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(c => c && c !== collection);
+                                    form.setValue('collections', collectionsArray.join(', '));
+                                  }}
+                                >
+                                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                  </svg>
+                                </button>
+                              </div>
+                              {!collectionExists && (
+                                <div className="text-xs text-red-600 dark:text-red-400 mt-1 ml-1">
+                                  Collection doesn't exist. <a href="/collections" className="underline hover:text-red-800 dark:hover:text-red-200">Create it here</a>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
                       }
                     </div>
                   </div>
