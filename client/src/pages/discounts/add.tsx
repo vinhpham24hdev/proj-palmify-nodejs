@@ -32,7 +32,15 @@ import { ArrowLeft, Search, Edit, X, Package, Filter } from "lucide-react";
 import { z } from "zod";
 
 // Extended form schema for the UI
-const extendedDiscountSchema = insertDiscountSchema.extend({
+const extendedDiscountSchema = z.object({
+  // Required base fields
+  code: z.string().min(1, "Discount code is required"),
+  name: z.string().min(1, "Discount name is required"),
+  description: z.string().optional(),
+  type: z.enum(["percentage", "fixed_amount", "free_shipping"]).default("percentage"),
+  value: z.number().min(0),
+  
+  // Extended UI fields
   method: z.enum(["discount_code", "automatic_discount"]).default("discount_code"),
   discountValue: z.number().min(0),
   discountType: z.enum(["percentage", "fixed_amount"]).default("percentage"),
@@ -57,6 +65,20 @@ const extendedDiscountSchema = insertDiscountSchema.extend({
   hasEndDate: z.boolean().default(false),
   endDate: z.string().optional(),
   endTime: z.string().optional(),
+  isActive: z.boolean().default(true),
+  
+  // Optional fields from discount schema
+  minimumOrderAmount: z.number().optional(),
+  maximumDiscountAmount: z.number().optional(),
+  usageLimit: z.number().optional(),
+  startsAt: z.date().optional(),
+  expiresAt: z.date().optional(),
+  customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
+  eligibleProductIds: z.array(z.number()).optional(),
+  eligibleCollectionIds: z.array(z.number()).optional(),
+  eligibleCustomerIds: z.array(z.number()).optional(),
+  isFirstTimeCustomerOnly: z.boolean().default(false),
+  combinable: z.boolean().default(false),
 });
 
 type ExtendedDiscountForm = z.infer<typeof extendedDiscountSchema>;
@@ -91,14 +113,17 @@ export default function AddDiscountPage() {
   const form = useForm<ExtendedDiscountForm>({
     resolver: zodResolver(extendedDiscountSchema),
     defaultValues: {
+      // Required fields
       name: "",
       code: "",
       description: "",
-      type: discountType,
+      type: "percentage",
       value: 0,
+      
+      // UI fields
       method: "discount_code",
       discountType: "percentage",
-      discountValue: 0,
+      discountValue: 10,
       appliesTo: "specific_products",
       eligibility: "all_customers",
       minimumRequirement: "no_minimum",
@@ -119,6 +144,19 @@ export default function AddDiscountPage() {
       hasEndDate: false,
       endDate: new Date().toISOString().split('T')[0],
       endTime: "22:49",
+      
+      // Optional schema fields
+      minimumOrderAmount: undefined,
+      maximumDiscountAmount: undefined,
+      usageLimit: undefined,
+      startsAt: undefined,
+      expiresAt: undefined,
+      customerEligibility: "all",
+      eligibleProductIds: [],
+      eligibleCollectionIds: [],
+      eligibleCustomerIds: [],
+      isFirstTimeCustomerOnly: false,
+      combinable: false,
     },
   });
 
@@ -1033,6 +1071,13 @@ export default function AddDiscountPage() {
                 <Button
                   type="submit"
                   disabled={createDiscountMutation.isPending}
+                  onClick={(e) => {
+                    console.log("Save button clicked!");
+                    console.log("Form errors:", form.formState.errors);
+                    console.log("Form values:", form.getValues());
+                    console.log("Form is valid:", form.formState.isValid);
+                    // Let the form submission proceed normally
+                  }}
                 >
                   {createDiscountMutation.isPending ? "Creating..." : "Save discount"}
                 </Button>
