@@ -1171,6 +1171,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create admin account endpoint
+  app.post("/api/auth/create-admin", async (req: Request, res: Response) => {
+    try {
+      const { email, password, firstName, lastName } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: 'Email and password are required' });
+      }
+
+      // Import supabase client with service role
+      const { createClient } = await import("@supabase/supabase-js");
+      const supabase = createClient(
+        process.env.SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!,
+        {
+          auth: {
+            autoRefreshToken: false,
+            persistSession: false
+          }
+        }
+      );
+      
+      // Create user in Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: {
+          first_name: firstName,
+          last_name: lastName
+        }
+      });
+
+      if (authError) {
+        return res.status(400).json({ error: authError.message });
+      }
+
+      if (!authData.user) {
+        return res.status(400).json({ error: 'Failed to create user' });
+      }
+
+      // Create profile with admin role
+      const profile = await storage.upsertProfile({
+        id: authData.user.id,
+        email,
+        firstName: firstName || null,
+        lastName: lastName || null,
+        role: 'admin'
+      });
+
+      res.json({
+        message: 'Admin account created successfully',
+        user: {
+          id: authData.user.id,
+          email,
+          role: profile.role,
+          firstName: profile.firstName,
+          lastName: profile.lastName
+        }
+      });
+    } catch (error) {
+      console.error('Create admin error:', error);
+      res.status(500).json({ error: 'Failed to create admin account' });
+    }
+  });
+
   // Customer registration endpoint
   app.post("/api/shop/register", async (req: Request, res: Response) => {
     try {
