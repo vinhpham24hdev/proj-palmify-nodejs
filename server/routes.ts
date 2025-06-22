@@ -516,12 +516,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/upload/brand-logo", uploadMiddleware.brandLogo, async (req: Request, res: Response) => {
     try {
+      console.log('Brand logo upload request received');
+      console.log('File received:', req.file ? 'Yes' : 'No');
+      
       if (!req.file) {
+        console.log('No file in request');
         return res.status(400).json({ message: "No logo file provided" });
       }
 
+      console.log('File details:', {
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      });
+
       const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
       const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
+
+      console.log('Upload successful:', { filePath, publicUrl });
 
       res.json({
         message: "Brand logo uploaded successfully",
@@ -529,6 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         filePath
       });
     } catch (error: any) {
+      console.error('Brand logo upload error:', error);
       res.status(500).json({ message: `Failed to upload brand logo: ${error.message}` });
     }
   });
