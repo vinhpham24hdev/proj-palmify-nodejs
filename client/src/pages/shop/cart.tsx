@@ -610,7 +610,7 @@ export default function ShopCart() {
                         <div className="text-sm font-medium">Sale</div>
                         <div className="text-xs text-blue-600 dark:text-blue-400">Maximum Benefits Applied</div>
                       </div>
-                      <span className="text-sm text-blue-600 dark:text-blue-400">-$30.74</span>
+                      <span className="text-sm text-blue-600 dark:text-blue-400">-${calculateProductDiscount().toFixed(2)}</span>
                     </div>
                   </div>
                 </CardContent>
