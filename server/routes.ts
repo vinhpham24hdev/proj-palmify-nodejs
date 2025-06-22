@@ -90,55 +90,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     });
   };
 
-  // Authentication routes
-  app.post("/api/auth/login", async (req: Request, res: Response) => {
+  // Authentication routes (Supabase Auth handles authentication)
+  app.get("/api/auth/user", async (req: Request, res: Response) => {
     try {
-      const { username, password } = req.body;
-      
-      if (!username || !password) {
-        return res.status(400).json({ message: "Username and password are required" });
+      // Return current user session if authenticated
+      const session = (req as any).session;
+      if (session?.user) {
+        res.json(session.user);
+      } else {
+        res.status(401).json({ message: "Not authenticated" });
       }
-
-      const user = await storage.authenticateUser(username, password);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid username or password" });
-      }
-
-      if (!user.isActive) {
-        return res.status(401).json({ message: "Account is disabled" });
-      }
-
-      // Store user in session
-      (req as any).session.isAuthenticated = true;
-      (req as any).session.user = {
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar
-      };
-
-      // Return session info and user data (without password)
-      const { password: _, ...safeUser } = user;
-      res.json({ 
-        message: "Login successful",
-        user: safeUser,
-        sessionId: (req as any).session.id
-      });
     } catch (error) {
-      console.error("Login error:", error);
+      console.error("Auth user error:", error);
       res.status(500).json({ message: "Internal server error" });
     }
   });
 
-  app.post("/api/auth/logout", (req: Request, res: Response) => {
-    const sessionId = (req as any).session?.id;
-    if (sessionId && sessions.has(sessionId)) {
-      sessions.delete(sessionId);
-    }
-    res.json({ message: "Logout successful" });
-  });
+
 
   app.get("/api/auth/me", requireAuth, (req: Request, res: Response) => {
     res.json((req as any).user);

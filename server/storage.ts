@@ -916,32 +916,28 @@ export class MemStorage implements IStorage {
 
 // Database Storage Implementation
 export class DatabaseStorage implements IStorage {
-  // Users (Admin users)
-  async getUsers(): Promise<User[]> {
-    return await db.select().from(users);
+  // Profiles (Supabase Auth integration)
+  async getProfiles(): Promise<Profile[]> {
+    return await db.select().from(profiles);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user || undefined;
+  async getProfile(id: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile || undefined;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user || undefined;
+  async getProfileByEmail(email: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.email, email));
+    return profile || undefined;
   }
 
-  async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
-    return user || undefined;
-  }
-
-  async authenticateUser(username: string, password: string): Promise<User | undefined> {
-    const user = await this.getUserByUsername(username);
-    if (!user || !user.password) return undefined;
-    
-    const isValid = await bcrypt.compare(password, user.password);
-    return isValid ? user : undefined;
+  async createProfile(profileData: InsertProfile): Promise<Profile> {
+    const [profile] = await db.insert(profiles).values({
+      ...profileData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return profile;
   }
 
   async createUser(userData: InsertUser): Promise<User> {
