@@ -13,7 +13,22 @@ import { useLocation } from "wouter";
 export default function Account() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
+  const [customer, setCustomer] = useState(JSON.parse(localStorage.getItem("customer") || "null"));
+
+  // Fetch complete customer data if createdAt is missing
+  const { data: completeCustomer } = useQuery<any>({
+    queryKey: [`/api/customers/${customer?.id}`],
+    enabled: !!customer && !customer.createdAt,
+  });
+
+  // Update customer data if we got complete data from server
+  useEffect(() => {
+    if (completeCustomer && !customer.createdAt) {
+      const updatedCustomer = { ...customer, ...completeCustomer };
+      setCustomer(updatedCustomer);
+      localStorage.setItem("customer", JSON.stringify(updatedCustomer));
+    }
+  }, [completeCustomer, customer]);
 
   const [profileData, setProfileData] = useState({
     name: customer?.name || "",

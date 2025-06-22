@@ -989,7 +989,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customer: {
           id: customer.id,
           name: customer.name,
-          email: customer.email
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          zipCode: customer.zipCode,
+          createdAt: customer.createdAt
         }
       });
     } catch (error) {
@@ -1021,7 +1027,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         customer: {
           id: customer.id,
           name: customer.name,
-          email: customer.email
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          zipCode: customer.zipCode,
+          createdAt: customer.createdAt
         }
       });
     } catch (error) {
