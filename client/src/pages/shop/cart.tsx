@@ -234,6 +234,10 @@ export default function ShopCart() {
     return calculatePromoDiscount() + calculateProductDiscount();
   };
 
+  const calculateTotalItemsValue = () => {
+    return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+  };
+
   const handleApplyPromo = async () => {
     if (!promoCode.trim()) return;
     
@@ -606,10 +610,15 @@ export default function ShopCart() {
                     <span>Free</span>
                   </div>
                   
+                  {/* Total Items Value */}
+                  <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                    <span>Total Items Value</span>
+                    <span>${calculateTotalItemsValue().toFixed(2)}</span>
+                  </div>
+                  
                   {/* Total Discount Section */}
                   {(calculateTotalDiscount() > 0) && (
                     <>
-                      <Separator />
                       <div className="space-y-1">
                         <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
                           <span>Total Discount</span>
