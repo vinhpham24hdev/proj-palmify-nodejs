@@ -1,6 +1,8 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { uploadMiddleware } from "./upload";
+import { uploadFile, getPublicUrl, deleteFile, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
 import { 
   insertUserSchema, 
   insertCustomerSchema, 
@@ -65,6 +67,14 @@ const sessionMiddleware = (req: any, res: any, next: any) => {
 };
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Initialize Supabase Storage buckets
+  try {
+    await initializeStorageBuckets();
+    console.log('Supabase Storage buckets initialized');
+  } catch (error) {
+    console.warn('Warning: Could not initialize storage buckets:', error);
+  }
+
   // Add simple session middleware
   app.use(sessionMiddleware);
 
@@ -462,6 +472,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).end();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete product" });
+    }
+  });
+
+  // Image Upload Routes
+  app.post("/api/upload/product-image", uploadMiddleware.productImage, async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const filePath = await uploadFile(STORAGE_BUCKETS.PRODUCTS, req.file, 'products');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.PRODUCTS, filePath);
+
+      res.json({
+        message: "Product image uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to upload product image: ${error.message}` });
+    }
+  });
+
+  app.post("/api/upload/category-image", uploadMiddleware.categoryImage, async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const filePath = await uploadFile(STORAGE_BUCKETS.CATEGORIES, req.file, 'categories');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.CATEGORIES, filePath);
+
+      res.json({
+        message: "Category image uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to upload category image: ${error.message}` });
+    }
+  });
+
+  app.post("/api/upload/brand-logo", uploadMiddleware.brandLogo, async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No logo file provided" });
+      }
+
+      const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
+
+      res.json({
+        message: "Brand logo uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to upload brand logo: ${error.message}` });
+    }
+  });
+
+  app.post("/api/upload/banner-image", uploadMiddleware.bannerImage, async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+
+      const filePath = await uploadFile(STORAGE_BUCKETS.BANNERS, req.file, 'banners');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.BANNERS, filePath);
+
+      res.json({
+        message: "Banner image uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to upload banner image: ${error.message}` });
+    }
+  });
+
+  app.delete("/api/upload/:bucket/:path(*)", async (req: Request, res: Response) => {
+    try {
+      const { bucket, path } = req.params;
+      
+      if (!Object.values(STORAGE_BUCKETS).includes(bucket as any)) {
+        return res.status(400).json({ message: "Invalid storage bucket" });
+      }
+
+      await deleteFile(bucket as any, path);
+      res.json({ message: "File deleted successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to delete file: ${error.message}` });
     }
   });
   
