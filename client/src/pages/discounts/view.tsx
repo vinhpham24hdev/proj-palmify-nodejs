@@ -203,14 +203,14 @@ export default function DiscountDetailPage() {
                 </div>
               </div>
 
-              {discount.minimumOrderAmount && (
+              {discount?.minimumOrderAmount && (
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Minimum Order Amount</label>
                   <p className="mt-1">${discount.minimumOrderAmount}</p>
                 </div>
               )}
 
-              {discount.maximumDiscountAmount && (
+              {discount?.maximumDiscountAmount && (
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Maximum Discount Amount</label>
                   <p className="mt-1">${discount.maximumDiscountAmount}</p>
@@ -232,7 +232,7 @@ export default function DiscountDetailPage() {
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Start Date</label>
                   <p className="mt-1">
-                    {discount.startsAt 
+                    {discount?.startsAt 
                       ? new Date(discount.startsAt).toLocaleString()
                       : "No start date"
                     }
@@ -241,7 +241,7 @@ export default function DiscountDetailPage() {
                 <div>
                   <label className="text-sm font-medium text-gray-600 dark:text-gray-300">End Date</label>
                   <p className="mt-1">
-                    {discount.expiresAt 
+                    {discount?.expiresAt 
                       ? new Date(discount.expiresAt).toLocaleString()
                       : "No end date"
                     }
@@ -262,7 +262,7 @@ export default function DiscountDetailPage() {
             <CardContent className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Target</label>
-                <p className="mt-1 capitalize">{discount.appliesTo?.replace("_", " ") || "All products"}</p>
+                <p className="mt-1 capitalize">{discount?.appliesTo?.replace("_", " ") || "All products"}</p>
               </div>
 
               {getAppliedProducts().length > 0 && (
@@ -304,7 +304,7 @@ export default function DiscountDetailPage() {
             <CardContent className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Eligibility</label>
-                <p className="mt-1 capitalize">{discount.customerEligibility?.replace("_", " ") || "All customers"}</p>
+                <p className="mt-1 capitalize">{discount?.customerEligibility?.replace("_", " ") || "All customers"}</p>
               </div>
 
               {getEligibleCustomers().length > 0 && (
@@ -320,7 +320,7 @@ export default function DiscountDetailPage() {
                 </div>
               )}
 
-              {discount.isFirstTimeCustomerOnly && (
+              {discount?.isFirstTimeCustomerOnly && (
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">First-time customers only</Badge>
                 </div>
@@ -342,21 +342,21 @@ export default function DiscountDetailPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm">Active</span>
-                <Badge variant={discount.isActive ? "default" : "secondary"}>
-                  {discount.isActive ? "Yes" : "No"}
+                <Badge variant={discount?.isActive ? "default" : "secondary"}>
+                  {discount?.isActive ? "Yes" : "No"}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm">Combinable</span>
-                <Badge variant={discount.combinable ? "default" : "secondary"}>
-                  {discount.combinable ? "Yes" : "No"}
+                <Badge variant={discount?.combinable ? "default" : "secondary"}>
+                  {discount?.combinable ? "Yes" : "No"}
                 </Badge>
               </div>
               <Separator />
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Created</label>
                 <p className="text-sm mt-1">
-                  {discount.createdAt 
+                  {discount?.createdAt 
                     ? new Date(discount.createdAt).toLocaleString()
                     : "Unknown"
                   }
@@ -365,7 +365,7 @@ export default function DiscountDetailPage() {
               <div>
                 <label className="text-sm font-medium text-gray-600 dark:text-gray-300">Last Updated</label>
                 <p className="text-sm mt-1">
-                  {discount.updatedAt 
+                  {discount?.updatedAt 
                     ? new Date(discount.updatedAt).toLocaleString()
                     : "Unknown"
                   }
