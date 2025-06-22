@@ -37,6 +37,12 @@ export interface IStorage {
   updateProfile(id: string, profileData: Partial<InsertProfile>): Promise<Profile | undefined>;
   deleteProfile(id: string): Promise<boolean>;
   upsertProfile(profile: InsertProfile & { id: string }): Promise<Profile>;
+  
+  // User management (for backward compatibility)
+  getUsers(): Promise<Profile[]>;
+  getUser(id: string): Promise<Profile | undefined>;
+  getUserByUsername(username: string): Promise<Profile | undefined>;
+  getUserByEmail(email: string): Promise<Profile | undefined>;
 
   // Customers
   getCustomers(): Promise<Customer[]>;
@@ -532,6 +538,24 @@ export class MemStorage implements IStorage {
       })
       .returning();
     return profile;
+  }
+
+  // User management methods (backward compatibility aliases)
+  async getUsers(): Promise<Profile[]> {
+    return this.getProfiles();
+  }
+
+  async getUser(id: string): Promise<Profile | undefined> {
+    return this.getProfile(id);
+  }
+
+  async getUserByUsername(username: string): Promise<Profile | undefined> {
+    // Search by email since we don't have username field
+    return this.getProfileByEmail(username);
+  }
+
+  async getUserByEmail(email: string): Promise<Profile | undefined> {
+    return this.getProfileByEmail(email);
   }
 
   // Customers
