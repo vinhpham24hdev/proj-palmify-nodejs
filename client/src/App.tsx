@@ -13,6 +13,7 @@ import EditCustomer from "@/pages/customers/edit";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products";
 import Categories from "./pages/products/categories";
+import Brands from "./pages/brands";
 import Collections from "./pages/products/collections";
 import CollectionForm from "./pages/products/collection-form";
 import Inventory from "./pages/products/inventory";
@@ -80,6 +81,7 @@ function ProtectedAdminRoutes() {
         <Route path="/products/collections/add" component={CollectionForm} />
         <Route path="/products/collections/edit/:id" component={CollectionForm} />
         <Route path="/products/categories" component={Categories} />
+        <Route path="/brands" component={Brands} />
         <Route path="/products/inventory" component={Inventory} />
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />

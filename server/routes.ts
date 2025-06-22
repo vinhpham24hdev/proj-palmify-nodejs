@@ -6,6 +6,7 @@ import {
   insertCustomerSchema, 
   insertProductSchema, 
   insertCategorySchema,
+  insertBrandSchema,
   insertCollectionSchema,
   insertShippingMethodSchema, 
   insertPaymentMethodSchema, 

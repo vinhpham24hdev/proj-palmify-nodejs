@@ -1139,6 +1139,35 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
+  // Brands
+  async getBrands(): Promise<Brand[]> {
+    return await db.select().from(brands);
+  }
+
+  async getBrand(id: number): Promise<Brand | undefined> {
+    const [brand] = await db.select().from(brands).where(eq(brands.id, id));
+    return brand || undefined;
+  }
+
+  async createBrand(brandData: InsertBrand): Promise<Brand> {
+    const [brand] = await db.insert(brands).values(brandData).returning();
+    return brand;
+  }
+
+  async updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined> {
+    const [brand] = await db
+      .update(brands)
+      .set(brandData)
+      .where(eq(brands.id, id))
+      .returning();
+    return brand || undefined;
+  }
+
+  async deleteBrand(id: number): Promise<boolean> {
+    const result = await db.delete(brands).where(eq(brands.id, id));
+    return result.rowCount > 0;
+  }
+
   // Collections
   async getCollections(): Promise<Collection[]> {
     return await db.select().from(collections);
