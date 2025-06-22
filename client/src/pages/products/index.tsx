@@ -125,6 +125,9 @@ export default function Products() {
     queryKey: ['/api/brands'],
   });
 
+  // Extract active brand names for display
+  const activeBrandNames = brands.filter(brand => brand.isActive).map(brand => brand.name);
+
   // Create dynamic category-subcategory mapping from database categories
   const categorySubcategoryMap = useMemo(() => {
     const mapping: Record<string, string[]> = {};
@@ -1592,9 +1595,9 @@ export default function Products() {
                       {showBrandSuggestions && (
                         <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
                           {/* Show all brands when input is empty or show filtered brands */}
-                          {(brandInput.trim() === '' ? brands.filter(brand => brand.isActive) : brands
-                            .filter(brand => brand.isActive && brand.name.toLowerCase().includes(brandInput.toLowerCase())))
-                            .map(brand => {
+                          {(brandInput.trim() === '' ? brands.filter((brand: any) => brand.isActive) : brands
+                            .filter((brand: any) => brand.isActive && brand.name.toLowerCase().includes(brandInput.toLowerCase())))
+                            .map((brand: any) => {
                               const isSelected = form.getValues().brand === brand.name;
                               return (
                                 <div 
@@ -1621,7 +1624,7 @@ export default function Products() {
                             })}
                             
                           {/* Add new brand option */}
-                          {brandInput.trim() && !brands.some(brand => 
+                          {brandInput.trim() && !brands.some((brand: any) => 
                             brand.name.toLowerCase() === brandInput.toLowerCase()
                           ) && (
                             <div 
