@@ -175,18 +175,29 @@ export default function AddDiscountPage() {
 
   const createDiscountMutation = useMutation({
     mutationFn: async (data: ExtendedDiscountForm) => {
+      console.log("=== MUTATION DATA TRANSFORMATION ===");
+      console.log("Raw form data:", data);
+      
       // Transform the form data to match the API schema
-      const discountData: InsertDiscount = {
+      const startDateTime = data.startDate && data.startTime 
+        ? `${data.startDate}T${data.startTime}:00.000Z` 
+        : new Date().toISOString();
+      
+      const endDateTime = data.hasEndDate && data.endDate && data.endTime 
+        ? `${data.endDate}T${data.endTime}:00.000Z` 
+        : null;
+
+      const discountData = {
         code: data.code,
         name: data.name,
         description: data.description || null,
-        type: data.discountType, // "percentage" or "fixed_amount"
+        type: data.discountType, // "percentage" or "fixed_amount"  
         value: data.discountValue,
-        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumPurchaseAmount : null,
-        usageLimit: data.maxUses ? data.totalUsageLimit : null,
+        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumPurchaseAmount || null : null,
+        usageLimit: data.maxUses ? data.totalUsageLimit || null : null,
         isActive: data.isActive,
-        startsAt: new Date(`${data.startDate}T${data.startTime}`),
-        expiresAt: data.hasEndDate && data.endDate && data.endTime ? new Date(`${data.endDate}T${data.endTime}`) : null,
+        startsAt: startDateTime,
+        expiresAt: endDateTime,
         appliesTo: data.appliesTo === "specific_products" ? "specific_products" : "specific_collections",
         eligibleProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
@@ -197,6 +208,9 @@ export default function AddDiscountPage() {
         maximumDiscountAmount: null,
       };
 
+      console.log("Transformed discount data:", discountData);
+      console.log("StartsAt type:", typeof discountData.startsAt, discountData.startsAt);
+      
       return apiRequest("POST", "/api/discounts", discountData);
     },
     onSuccess: () => {
