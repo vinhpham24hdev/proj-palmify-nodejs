@@ -557,7 +557,22 @@ export default function Checkout() {
                         </div>
                         
                         {/* Price */}
-                        <p className="font-medium">${item.subtotal.toFixed(2)}</p>
+                        <div className="text-right">
+                          {item.product && item.product.comparePrice && item.product.comparePrice < item.product.price ? (
+                            <>
+                              <div className="font-medium">
+                                ${(item.product.comparePrice * item.quantity).toFixed(2)}
+                              </div>
+                              <div className="text-xs text-gray-500 line-through">
+                                ${(item.product.price * item.quantity).toFixed(2)}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="font-medium">
+                              ${item.subtotal.toFixed(2)}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
