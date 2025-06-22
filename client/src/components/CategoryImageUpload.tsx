@@ -46,7 +46,7 @@ export function CategoryImageUpload({
     setUploading(true);
     try {
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('image', file);
 
       const response = await fetch('/api/upload/category-image', {
         method: 'POST',
