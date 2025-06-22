@@ -102,7 +102,6 @@ export default function Products() {
 
   // State for brand management
   const [brandInput, setBrandInput] = useState("");
-  const [availableBrands, setAvailableBrands] = useState<string[]>(['Apple', 'Samsung', 'Nike', 'Adidas', 'Sony', 'LG', 'Canon', 'Dell']);
   const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
 
   // Fetch existing product data when editing
@@ -119,6 +118,11 @@ export default function Products() {
   // Fetch collections for dropdown
   const { data: collections = [], isLoading: isLoadingCollections } = useQuery<Array<{id: number, name: string}>>({
     queryKey: ['/api/collections'],
+  });
+
+  // Fetch brands for dropdown
+  const { data: brands = [], isLoading: isLoadingBrands } = useQuery<Array<{id: number, name: string, isActive: boolean}>>({
+    queryKey: ['/api/brands'],
   });
 
   // Create dynamic category-subcategory mapping from database categories
@@ -1588,17 +1592,17 @@ export default function Products() {
                       {showBrandSuggestions && (
                         <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
                           {/* Show all brands when input is empty or show filtered brands */}
-                          {(brandInput.trim() === '' ? availableBrands : availableBrands
-                            .filter(brand => brand.toLowerCase().includes(brandInput.toLowerCase())))
+                          {(brandInput.trim() === '' ? brands.filter(brand => brand.isActive) : brands
+                            .filter(brand => brand.isActive && brand.name.toLowerCase().includes(brandInput.toLowerCase())))
                             .map(brand => {
-                              const isSelected = form.getValues().brand === brand;
+                              const isSelected = form.getValues().brand === brand.name;
                               return (
                                 <div 
-                                  key={brand}
+                                  key={brand.id}
                                   className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
                                   onClick={() => {
-                                    form.setValue('brand', brand);
-                                    setBrandInput(brand);
+                                    form.setValue('brand', brand.name);
+                                    setBrandInput(brand.name);
                                     setShowBrandSuggestions(false);
                                   }}
                                 >
@@ -1611,24 +1615,20 @@ export default function Products() {
                                       </svg>
                                     )}
                                   </div>
-                                  {brand}
+                                  {brand.name}
                                 </div>
                               );
                             })}
                             
                           {/* Add new brand option */}
-                          {brandInput.trim() && !availableBrands.some(brand => 
-                            brand.toLowerCase() === brandInput.toLowerCase()
+                          {brandInput.trim() && !brands.some(brand => 
+                            brand.name.toLowerCase() === brandInput.toLowerCase()
                           ) && (
                             <div 
                               className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
                               onClick={() => {
-                                // Add the new brand to available brands
-                                setAvailableBrands([...availableBrands, brandInput]);
-                                
-                                // Set the brand value
+                                // Set the brand value (will need to be created in brand management)
                                 form.setValue('brand', brandInput);
-                                
                                 setBrandInput(brandInput);
                                 setShowBrandSuggestions(false);
                               }}
@@ -1636,7 +1636,7 @@ export default function Products() {
                               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                               </svg>
-                              Add "{brandInput}"
+                              Add "{brandInput}" (create in brand management)
                             </div>
                           )}
                         </div>
