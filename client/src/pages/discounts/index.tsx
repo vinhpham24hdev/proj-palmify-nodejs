@@ -283,7 +283,11 @@ export default function DiscountsPage() {
                     <TableCell>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-medium">{discount.name}</span>
+                          <Link href={`/discounts/${discount.id}`}>
+                            <span className="font-medium hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
+                              {discount.name}
+                            </span>
+                          </Link>
                           <Button
                             variant="ghost"
                             size="sm"

@@ -31,6 +31,7 @@ import MenuDetail from "@/pages/settings/menu/[id]";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
 import EditDiscount from "@/pages/discounts/edit";
+import ViewDiscount from "@/pages/discounts/view";
 import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import EditBannerSlide from "@/pages/banner-slides/edit";
@@ -89,6 +90,7 @@ function ProtectedAdminRoutes() {
         <Route path="/orders/:id" component={OrderDetail} />
         <Route path="/discounts" component={DiscountsPage} />
         <Route path="/discounts/add" component={AddDiscount} />
+        <Route path="/discounts/:id" component={ViewDiscount} />
         <Route path="/discounts/:id/edit" component={EditDiscount} />
         <Route path="/banner-slides" component={BannerSlidesPage} />
         <Route path="/banner-slides/add" component={AddBannerSlide} />
