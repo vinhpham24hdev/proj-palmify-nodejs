@@ -3,6 +3,7 @@ import {
   customers, Customer, InsertCustomer,
   products, Product, InsertProduct,
   categories, Category, InsertCategory,
+  brands, Brand, InsertBrand,
   collections, Collection, InsertCollection,
   shippingMethods, ShippingMethod, InsertShippingMethod,
   paymentMethods, PaymentMethod, InsertPaymentMethod,
@@ -68,6 +69,13 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined>;
   deleteCategory(id: number): Promise<boolean>;
+
+  // Brands
+  getBrands(): Promise<Brand[]>;
+  getBrand(id: number): Promise<Brand | undefined>;
+  createBrand(brand: InsertBrand): Promise<Brand>;
+  updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined>;
+  deleteBrand(id: number): Promise<boolean>;
 
   // Collections
   getCollections(): Promise<Collection[]>;

@@ -1908,6 +1908,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Brand routes
+  app.get("/api/brands", async (req: Request, res: Response) => {
+    try {
+      const brands = await storage.getBrands();
+      res.json(brands);
+    } catch (error) {
+      console.error("Error fetching brands:", error);
+      res.status(500).json({ message: "Failed to fetch brands" });
+    }
+  });
+
+  app.get("/api/brands/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const brand = await storage.getBrand(id);
+      
+      if (!brand) {
+        return res.status(404).json({ message: "Brand not found" });
+      }
+      
+      res.json(brand);
+    } catch (error) {
+      console.error("Error fetching brand:", error);
+      res.status(500).json({ message: "Failed to fetch brand" });
+    }
+  });
+
+  app.post("/api/brands", async (req: Request, res: Response) => {
+    try {
+      const validatedData = insertBrandSchema.parse(req.body);
+      const brand = await storage.createBrand(validatedData);
+      
+      await storage.logActivity({
+        type: "brand_created",
+        description: `Brand "${brand.name}" was created`,
+        metadata: { brandId: brand.id },
+        entityType: "brand",
+        entityId: brand.id
+      });
+      
+      res.status(201).json(brand);
+    } catch (error) {
+      handleZodError(error as ZodError, res);
+    }
+  });
+
+  app.patch("/api/brands/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertBrandSchema.partial().parse(req.body);
+      const brand = await storage.updateBrand(id, validatedData);
+      
+      if (!brand) {
+        return res.status(404).json({ message: "Brand not found" });
+      }
+      
+      await storage.logActivity({
+        type: "brand_updated",
+        description: `Brand "${brand.name}" was updated`,
+        metadata: { brandId: brand.id },
+        entityType: "brand",
+        entityId: brand.id
+      });
+      
+      res.json(brand);
+    } catch (error) {
+      handleZodError(error as ZodError, res);
+    }
+  });
+
+  app.delete("/api/brands/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const brand = await storage.getBrand(id);
+      
+      if (!brand) {
+        return res.status(404).json({ message: "Brand not found" });
+      }
+      
+      await storage.deleteBrand(id);
+      
+      await storage.logActivity({
+        type: "brand_deleted",
+        description: `Brand "${brand.name}" was deleted`,
+        metadata: { brandId: brand.id },
+        entityType: "brand",
+        entityId: id
+      });
+      
+      res.json({ message: "Brand deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting brand:", error);
+      res.status(500).json({ message: "Failed to delete brand" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
