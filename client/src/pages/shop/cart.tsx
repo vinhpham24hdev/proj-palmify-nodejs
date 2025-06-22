@@ -112,6 +112,7 @@ export default function ShopCart() {
         // Optimistically update to the new value
         queryClient.setQueryData([`/api/shop/cart/${customer.id}`], (old: CartItemWithProduct[] | undefined) => {
           if (!old) return old;
+          console.log('Updating cart item', itemId, 'from quantity', old.find(item => item.id === itemId)?.quantity, 'to', quantity);
           return old.map(item => 
             item.id === itemId ? { ...item, quantity } : item
           );
@@ -125,18 +126,16 @@ export default function ShopCart() {
       if (customer && context?.previousCart) {
         queryClient.setQueryData([`/api/shop/cart/${customer.id}`], context.previousCart);
       }
-    },
-    onSuccess: async () => {
-      if (customer) {
-        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
-      }
-    },
-    onError: () => {
       toast({
         title: "Error",
         description: "Failed to update item quantity",
         variant: "destructive",
       });
+    },
+    onSuccess: async () => {
+      if (customer) {
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      }
     },
   });
 
@@ -472,6 +471,13 @@ export default function ShopCart() {
 
                       {/* Price and Controls */}
                       <div className="col-span-3 text-right">
+                        {console.log('Item pricing:', { 
+                          id: item.id, 
+                          quantity: item.quantity, 
+                          price: item.product.price, 
+                          comparePrice: item.product.comparePrice,
+                          total: item.product.comparePrice ? item.product.comparePrice * item.quantity : item.product.price * item.quantity
+                        })}
                         {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
