@@ -1938,20 +1938,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/brands", async (req: Request, res: Response) => {
     try {
+      console.log("Brand creation request body:", req.body);
       const validatedData = insertBrandSchema.parse(req.body);
+      console.log("Validated data:", validatedData);
       const brand = await storage.createBrand(validatedData);
-      
-      await storage.logActivity({
-        type: "brand_created",
-        description: `Brand "${brand.name}" was created`,
-        metadata: { brandId: brand.id },
-        entityType: "brand",
-        entityId: brand.id
-      });
       
       res.status(201).json(brand);
     } catch (error) {
-      handleZodError(error as ZodError, res);
+      console.error("Brand creation error:", error);
+      if (error instanceof ZodError) {
+        return res.status(400).json({ 
+          message: "Validation error",
+          details: error.errors.map(e => `${e.path.join('.')}: ${e.message}`)
+        });
+      }
+      res.status(500).json({ message: "Failed to create brand" });
     }
   });
 
