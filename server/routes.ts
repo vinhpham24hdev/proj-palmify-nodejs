@@ -1966,14 +1966,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Brand not found" });
       }
       
-      await storage.logActivity({
-        type: "brand_updated",
-        description: `Brand "${brand.name}" was updated`,
-        metadata: { brandId: brand.id },
-        entityType: "brand",
-        entityId: brand.id
-      });
-      
       res.json(brand);
     } catch (error) {
       handleZodError(error as ZodError, res);
@@ -1990,14 +1982,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       await storage.deleteBrand(id);
-      
-      await storage.logActivity({
-        type: "brand_deleted",
-        description: `Brand "${brand.name}" was deleted`,
-        metadata: { brandId: brand.id },
-        entityType: "brand",
-        entityId: id
-      });
       
       res.json({ message: "Brand deleted successfully" });
     } catch (error) {
