@@ -4,7 +4,6 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
 import { uploadFile, getPublicUrl, deleteFile, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
-import { saveFileLocally, deleteFileLocally } from "./localStorage";
 import { 
   insertUserSchema, 
   insertCustomerSchema, 
@@ -535,32 +534,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size
       });
 
-      try {
-        // Try Supabase Storage first
-        const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
-        const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
+      const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
 
-        console.log('Supabase upload successful:', { filePath, publicUrl });
+      console.log('Supabase upload successful:', { filePath, publicUrl });
 
-        res.json({
-          message: "Brand logo uploaded successfully",
-          imageUrl: publicUrl,
-          filePath
-        });
-      } catch (supabaseError: any) {
-        console.log('Supabase upload failed, using local storage:', supabaseError.message);
-        
-        // Fallback to local storage
-        const fileUrl = await saveFileLocally('brands', req.file);
-
-        console.log('Local storage fallback successful:', { fileUrl });
-
-        res.json({
-          message: "Brand logo uploaded successfully (local storage)",
-          imageUrl: fileUrl,
-          filePath: fileUrl
-        });
-      }
+      res.json({
+        message: "Brand logo uploaded successfully",
+        imageUrl: publicUrl,
+        filePath
+      });
     } catch (error: any) {
       console.error('Brand logo upload error:', error);
       res.status(500).json({ message: `Failed to upload brand logo: ${error.message}` });

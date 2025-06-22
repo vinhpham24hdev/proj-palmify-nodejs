@@ -31,7 +31,10 @@ export async function uploadFile(
   file: any,
   folder?: string
 ): Promise<string> {
-  if (!supabase) {
+  // Use admin client for uploads to bypass RLS policies
+  const uploadClient = supabaseAdmin || supabase;
+  
+  if (!uploadClient) {
     throw new Error('Supabase Storage is not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.');
   }
 
@@ -39,7 +42,7 @@ export async function uploadFile(
   const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
   const filePath = folder ? `${folder}/${fileName}` : fileName;
 
-  const { data, error } = await supabase.storage
+  const { data, error } = await uploadClient.storage
     .from(bucket)
     .upload(filePath, file.buffer, {
       contentType: file.mimetype,
@@ -120,38 +123,5 @@ export async function initializeStorageBuckets(): Promise<void> {
     }
   }
 
-  // Set up storage policies using SQL
-  if (supabaseAdmin) {
-    try {
-      // Enable RLS and create policies for storage.objects
-      await supabaseAdmin.rpc('sql', {
-        query: `
-          -- Enable RLS on storage.objects if not already enabled
-          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-          
-          -- Create policy for public read access
-          DROP POLICY IF EXISTS "Public read access" ON storage.objects;
-          CREATE POLICY "Public read access" ON storage.objects FOR SELECT USING (true);
-          
-          -- Create policy for public upload access
-          DROP POLICY IF EXISTS "Public upload access" ON storage.objects;
-          CREATE POLICY "Public upload access" ON storage.objects FOR INSERT 
-          WITH CHECK (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
-          
-          -- Create policy for public update access
-          DROP POLICY IF EXISTS "Public update access" ON storage.objects;
-          CREATE POLICY "Public update access" ON storage.objects FOR UPDATE 
-          WITH CHECK (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
-          
-          -- Create policy for public delete access
-          DROP POLICY IF EXISTS "Public delete access" ON storage.objects;
-          CREATE POLICY "Public delete access" ON storage.objects FOR DELETE 
-          USING (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
-        `
-      });
-      console.log('Storage policies configured successfully');
-    } catch (error: any) {
-      console.warn('Warning: Could not set up storage policies via SQL:', error.message);
-    }
-  }
+  console.log('Supabase Storage buckets initialized successfully');
 }
