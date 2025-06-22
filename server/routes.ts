@@ -1131,30 +1131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Auth route (simplified for development)
-  app.post("/api/auth/login", async (req: Request, res: Response) => {
-    const { username, password } = req.body;
-    
-    try {
-      const user = await storage.getUserByUsername(username);
-      
-      if (!user || user.password !== password) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-      
-      res.json({
-        id: user.id,
-        username: user.username,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar
-      });
-      
-    } catch (error) {
-      res.status(500).json({ message: "Login failed" });
-    }
-  });
+  // Authentication is now handled by Supabase Auth on the frontend
 
   // Customer registration endpoint
   app.post("/api/shop/register", async (req: Request, res: Response) => {
