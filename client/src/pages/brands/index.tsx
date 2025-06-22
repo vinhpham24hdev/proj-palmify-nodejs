@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { z } from "zod";
@@ -15,6 +15,7 @@ import { Pencil, Trash, PlusCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
+import { ImageUpload } from "@/components/ImageUpload";
 
 // Define the brand schema
 const brandSchema = z.object({
@@ -40,8 +41,7 @@ export default function Brands() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [editBrand, setEditBrand] = useState<Brand | null>(null);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [currentImage, setCurrentImage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
 
@@ -74,7 +74,7 @@ export default function Brands() {
       });
       setIsOpen(false);
       form.reset();
-      setUploadedImage(null);
+      setCurrentImage(null);
     },
     onError: (error) => {
       toast({
@@ -100,7 +100,7 @@ export default function Brands() {
       setIsOpen(false);
       setEditBrand(null);
       form.reset();
-      setUploadedImage(null);
+      setCurrentImage(null);
     },
     onError: (error) => {
       toast({
@@ -134,19 +134,7 @@ export default function Brands() {
     },
   });
 
-  // Handle file upload
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const imageUrl = reader.result as string;
-        setUploadedImage(imageUrl);
-        form.setValue("imageUrl", imageUrl);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+
 
   // Handle form submission
   const onSubmit = (data: BrandFormValues) => {
@@ -160,7 +148,7 @@ export default function Brands() {
   // Handle edit brand
   const handleEdit = (brand: Brand) => {
     setEditBrand(brand);
-    setUploadedImage(brand.imageUrl || null);
+    setCurrentImage(brand.imageUrl || null);
     form.reset({
       name: brand.name,
       description: brand.description || "",
@@ -184,7 +172,7 @@ export default function Brands() {
       isActive: true,
       imageUrl: null,
     });
-    setUploadedImage(null);
+    setCurrentImage(null);
     setIsOpen(true);
   };
 
@@ -402,58 +390,18 @@ export default function Brands() {
                 name="imageUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Brand Image</FormLabel>
+                    <FormLabel>Brand Logo</FormLabel>
                     <FormControl>
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                          {uploadedImage ? (
-                            <div className="relative h-20 w-20">
-                              <img 
-                                src={uploadedImage} 
-                                alt="Brand preview"
-                                className="h-20 w-20 rounded-md object-cover border"
-                              />
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0"
-                                onClick={() => {
-                                  setUploadedImage(null);
-                                  form.setValue("imageUrl", null);
-                                }}
-                              >
-                                ×
-                              </Button>
-                            </div>
-                          ) : (
-                            <div className="h-20 w-20 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center border border-dashed">
-                              <svg className="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                              </svg>
-                            </div>
-                          )}
-                          <div className="flex-1">
-                            <input
-                              type="file"
-                              ref={fileInputRef}
-                              onChange={handleFileUpload}
-                              accept="image/*"
-                              className="hidden"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              onClick={() => fileInputRef.current?.click()}
-                            >
-                              Upload Image
-                            </Button>
-                            <p className="text-sm text-gray-500 mt-1">
-                              PNG, JPG up to 5MB
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <ImageUpload
+                        uploadEndpoint="/api/upload/brand-logo"
+                        currentImage={currentImage || field.value || ""}
+                        onImageUploaded={(imageUrl) => {
+                          setCurrentImage(imageUrl);
+                          field.onChange(imageUrl);
+                        }}
+                        placeholder="Upload brand logo"
+                        maxSizeMB={5}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
