@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useParams, useLocation } from "wouter";
@@ -11,8 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ArrowLeft, Search, Upload } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ProductImageUpload } from "@/components/ProductImageUpload";
 
 interface CollectionFormData {
   name: string;
@@ -36,13 +37,12 @@ export default function CollectionForm() {
   const { toast } = useToast();
   const params = useParams();
   const [, setLocation] = useLocation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const collectionId = params.id;
   const isEditing = Boolean(collectionId);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
-  const [uploadedImage, setUploadedImage] = useState<string>("");
+  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   const form = useForm<CollectionFormData>({
     defaultValues: {
@@ -81,7 +81,7 @@ export default function CollectionForm() {
         themeTemplate: "default",
         imageUrl: collection.imageUrl || ""
       });
-      setUploadedImage(collection.imageUrl || "");
+      setUploadedImages(collection.imageUrl ? [collection.imageUrl] : []);
     }
   }, [existingCollection, isEditing, form]);
 
@@ -91,7 +91,7 @@ export default function CollectionForm() {
       const payload = {
         name: data.name,
         description: data.description,
-        imageUrl: uploadedImage
+        imageUrl: uploadedImages[0] || null
       };
 
       if (isEditing) {
@@ -117,15 +117,8 @@ export default function CollectionForm() {
     }
   });
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setUploadedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
+  const handleImagesChange = (images: string[]) => {
+    setUploadedImages(images);
   };
 
   const handleSubmit = (data: CollectionFormData) => {
@@ -408,47 +401,15 @@ export default function CollectionForm() {
           {/* Image */}
           <Card>
             <CardHeader>
-              <CardTitle>Image</CardTitle>
+              <CardTitle>Collection Image</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {uploadedImage ? (
-                  <div className="relative">
-                    <img 
-                      src={uploadedImage} 
-                      alt="Collection" 
-                      className="w-full h-32 object-cover rounded-lg"
-                    />
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="absolute top-2 right-2"
-                      onClick={() => setUploadedImage("")}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="border-2 border-dashed rounded-lg p-6 text-center">
-                    <Button
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mb-2"
-                    >
-                      <Upload className="w-4 h-4 mr-2" />
-                      Add image
-                    </Button>
-                    <p className="text-sm text-muted-foreground">or drop an image to upload</p>
-                  </div>
-                )}
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageUpload}
-                />
-              </div>
+              <ProductImageUpload
+                images={uploadedImages}
+                onImagesChange={handleImagesChange}
+                maxImages={1}
+                bucketName="category-images"
+              />
             </CardContent>
           </Card>
 
