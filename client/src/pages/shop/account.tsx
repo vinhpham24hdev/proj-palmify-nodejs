@@ -288,7 +288,11 @@ export default function Account() {
                               {order.shippingAddress?.city || "No shipping address"}
                             </span>
                           </div>
-                          <Button variant="outline" size="sm">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setLocation(`/shop/order/${order.id}`)}
+                          >
                             View Details
                           </Button>
                         </div>
