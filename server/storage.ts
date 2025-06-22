@@ -1565,7 +1565,7 @@ export class DatabaseStorage implements IStorage {
       const cartProductIds = cartItems.map(item => item.productId);
       const productsData = await db.select().from(products).where(inArray(products.id, cartProductIds));
       
-      const hasEligibleProducts = products.some(product => 
+      const hasEligibleProducts = productsData.some(product => 
         product.collectionIds && eligibleCollectionIds.some(collectionId => 
           Array.isArray(product.collectionIds) 
             ? product.collectionIds.includes(collectionId)

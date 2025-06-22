@@ -1334,7 +1334,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Discount code is required" });
       }
       
-      const validation = await storage.validateDiscountCode(code, customerId, orderAmount);
+      // Get cart items for the customer to validate product-specific discounts
+      let cartItems = [];
+      if (customerId) {
+        cartItems = await storage.getCart(customerId);
+      }
+      
+      const validation = await storage.validateDiscountCode(code, customerId, orderAmount, cartItems);
       res.json(validation);
     } catch (error) {
       console.error("Error validating discount code:", error);
