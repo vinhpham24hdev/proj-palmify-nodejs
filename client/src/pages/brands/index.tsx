@@ -352,7 +352,7 @@ export default function Brands() {
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                             >
                               <Trash className="h-4 w-4" />
