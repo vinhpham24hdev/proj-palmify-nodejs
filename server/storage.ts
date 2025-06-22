@@ -24,7 +24,7 @@ import {
   menuItems, MenuItem, InsertMenuItem
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
@@ -1511,7 +1511,7 @@ export class DatabaseStorage implements IStorage {
     return (result.rowCount || 0) > 0;
   }
 
-  async validateDiscountCode(code: string, customerId?: number, orderAmount?: number): Promise<{ valid: boolean; discount?: Discount; error?: string }> {
+  async validateDiscountCode(code: string, customerId?: number, orderAmount?: number, cartItems?: any[]): Promise<{ valid: boolean; discount?: Discount; error?: string }> {
     const discount = await this.getDiscountByCode(code);
     
     if (!discount) {
@@ -1532,12 +1532,50 @@ export class DatabaseStorage implements IStorage {
       return { valid: false, error: "Discount code has expired" };
     }
 
-    if (discount.usageLimit && discount.usedCount >= discount.usageLimit) {
+    if (discount.usageLimit && discount.usedCount && discount.usedCount >= discount.usageLimit) {
       return { valid: false, error: "Discount code usage limit reached" };
     }
 
     if (discount.minimumOrderAmount && orderAmount !== undefined && orderAmount < discount.minimumOrderAmount) {
       return { valid: false, error: `Minimum order amount of $${discount.minimumOrderAmount} required` };
+    }
+
+    // Check product eligibility if discount applies to specific products
+    if (discount.appliesTo === "specific_products" && discount.eligibleProductIds && cartItems) {
+      const eligibleProductIds = Array.isArray(discount.eligibleProductIds) 
+        ? discount.eligibleProductIds 
+        : JSON.parse(discount.eligibleProductIds as string);
+      
+      const hasEligibleProducts = cartItems.some(item => 
+        eligibleProductIds.includes(item.productId)
+      );
+      
+      if (!hasEligibleProducts) {
+        return { valid: false, error: "This discount code doesn't apply to any items in your cart" };
+      }
+    }
+
+    // Check collection eligibility if discount applies to specific collections
+    if (discount.appliesTo === "specific_collections" && discount.eligibleCollectionIds && cartItems) {
+      const eligibleCollectionIds = Array.isArray(discount.eligibleCollectionIds) 
+        ? discount.eligibleCollectionIds 
+        : JSON.parse(discount.eligibleCollectionIds as string);
+      
+      // Get products in cart and check if any belong to eligible collections
+      const cartProductIds = cartItems.map(item => item.productId);
+      const productsData = await db.select().from(products).where(inArray(products.id, cartProductIds));
+      
+      const hasEligibleProducts = products.some(product => 
+        product.collectionIds && eligibleCollectionIds.some(collectionId => 
+          Array.isArray(product.collectionIds) 
+            ? product.collectionIds.includes(collectionId)
+            : JSON.parse(product.collectionIds as string).includes(collectionId)
+        )
+      );
+      
+      if (!hasEligibleProducts) {
+        return { valid: false, error: "This discount code doesn't apply to any items in your cart" };
+      }
     }
 
     if (discount.isFirstTimeCustomerOnly && customerId) {
