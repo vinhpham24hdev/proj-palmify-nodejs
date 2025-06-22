@@ -440,11 +440,7 @@ export default function ShopCart() {
                             : "No description available"
                           }
                         </p>
-                        {item.product.category && (
-                          <Badge variant="outline" className="mt-2">
-                            {item.product.category}
-                          </Badge>
-                        )}
+
                       </div>
 
                       {/* Quantity Column */}
