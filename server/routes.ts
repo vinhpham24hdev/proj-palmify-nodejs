@@ -3,7 +3,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
-import { uploadFile, getPublicUrl, deleteFile, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
+import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
 import { 
   insertUserSchema, 
   insertCustomerSchema, 
@@ -453,10 +453,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const productData = insertProductSchema.partial().parse(req.body);
-      const product = await storage.updateProduct(id, productData);
-      if (!product) {
+      
+      // Get current product to check for existing image
+      const currentProduct = await storage.getProduct(id);
+      if (!currentProduct) {
         return res.status(404).json({ message: "Product not found" });
       }
+      
+      // If updating image URL and there's an old image, delete it from storage
+      if (productData.imageUrl && currentProduct.imageUrl && 
+          productData.imageUrl !== currentProduct.imageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentProduct.imageUrl, STORAGE_BUCKETS.PRODUCTS);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.PRODUCTS, oldImagePath);
+            console.log('Deleted old product image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old product image:', deleteError);
+        }
+      }
+      
+      const product = await storage.updateProduct(id, productData);
       res.json(product);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -469,10 +487,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/products/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteProduct(id);
-      if (!success) {
+      
+      // Get product to check for existing image before deletion
+      const product = await storage.getProduct(id);
+      if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
+      
+      // Delete associated image from storage before deleting product
+      if (product.imageUrl) {
+        try {
+          const imagePath = extractFilePathFromUrl(product.imageUrl, STORAGE_BUCKETS.PRODUCTS);
+          if (imagePath) {
+            await deleteFile(STORAGE_BUCKETS.PRODUCTS, imagePath);
+            console.log('Deleted product image:', imagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete product image:', deleteError);
+        }
+      }
+      
+      const success = await storage.deleteProduct(id);
       res.status(204).end();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete product" });
@@ -630,10 +665,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!result.success) {
         return handleZodError(result.error, res);
       }
-      const category = await storage.updateCategory(id, result.data);
-      if (!category) {
+      
+      // Get current category to check for existing image
+      const currentCategory = await storage.getCategory(id);
+      if (!currentCategory) {
         return res.status(404).json({ message: "Category not found" });
       }
+      
+      // If updating image URL and there's an old image, delete it from storage
+      if (result.data.imageUrl && currentCategory.imageUrl && 
+          result.data.imageUrl !== currentCategory.imageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentCategory.imageUrl, STORAGE_BUCKETS.CATEGORIES);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.CATEGORIES, oldImagePath);
+            console.log('Deleted old category image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old category image:', deleteError);
+        }
+      }
+      
+      const category = await storage.updateCategory(id, result.data);
       res.json(category);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -646,10 +699,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/categories/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteCategory(id);
-      if (!success) {
+      
+      // Get category to check for existing image before deletion
+      const category = await storage.getCategory(id);
+      if (!category) {
         return res.status(404).json({ message: "Category not found" });
       }
+      
+      // Delete associated image from storage before deleting category
+      if (category.imageUrl) {
+        try {
+          const imagePath = extractFilePathFromUrl(category.imageUrl, STORAGE_BUCKETS.CATEGORIES);
+          if (imagePath) {
+            await deleteFile(STORAGE_BUCKETS.CATEGORIES, imagePath);
+            console.log('Deleted category image:', imagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete category image:', deleteError);
+        }
+      }
+      
+      const success = await storage.deleteCategory(id);
       res.status(204).end();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete category" });
@@ -1554,10 +1624,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const slideData = insertBannerSlideSchema.partial().parse(req.body);
+      
+      // Get current banner slide to check for existing images
+      const currentSlide = await storage.getBannerSlide(id);
+      if (!currentSlide) {
+        return res.status(404).json({ message: "Banner slide not found" });
+      }
+      
+      // If updating desktop image URL and there's an old image, delete it from storage
+      if (slideData.desktopImageUrl && currentSlide.desktopImageUrl && 
+          slideData.desktopImageUrl !== currentSlide.desktopImageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentSlide.desktopImageUrl, STORAGE_BUCKETS.BANNERS);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.BANNERS, oldImagePath);
+            console.log('Deleted old banner desktop image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old banner desktop image:', deleteError);
+        }
+      }
+      
+      // If updating mobile image URL and there's an old image, delete it from storage
+      if (slideData.mobileImageUrl && currentSlide.mobileImageUrl && 
+          slideData.mobileImageUrl !== currentSlide.mobileImageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentSlide.mobileImageUrl, STORAGE_BUCKETS.BANNERS);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.BANNERS, oldImagePath);
+            console.log('Deleted old banner mobile image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old banner mobile image:', deleteError);
+        }
+      }
+      
       const slide = await storage.updateBannerSlide(id, slideData);
       
       if (!slide) {
-        return res.status(404).json({ message: "Banner slide not found" });
+        return res.status(500).json({ message: "Failed to update banner slide" });
       }
       
       // Log activity
@@ -1585,6 +1690,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!slide) {
         return res.status(404).json({ message: "Banner slide not found" });
+      }
+      
+      // Delete associated images from storage before deleting banner slide
+      if (slide.desktopImageUrl) {
+        try {
+          const imagePath = extractFilePathFromUrl(slide.desktopImageUrl, STORAGE_BUCKETS.BANNERS);
+          if (imagePath) {
+            await deleteFile(STORAGE_BUCKETS.BANNERS, imagePath);
+            console.log('Deleted banner desktop image:', imagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete banner desktop image:', deleteError);
+        }
+      }
+      
+      if (slide.mobileImageUrl) {
+        try {
+          const imagePath = extractFilePathFromUrl(slide.mobileImageUrl, STORAGE_BUCKETS.BANNERS);
+          if (imagePath) {
+            await deleteFile(STORAGE_BUCKETS.BANNERS, imagePath);
+            console.log('Deleted banner mobile image:', imagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete banner mobile image:', deleteError);
+        }
       }
       
       const success = await storage.deleteBannerSlide(id);
@@ -2120,12 +2250,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertBrandSchema.partial().parse(req.body);
-      const brand = await storage.updateBrand(id, validatedData);
       
-      if (!brand) {
+      // Get current brand to check for existing image
+      const currentBrand = await storage.getBrand(id);
+      if (!currentBrand) {
         return res.status(404).json({ message: "Brand not found" });
       }
       
+      // If updating image URL and there's an old image, delete it from storage
+      if (validatedData.imageUrl && currentBrand.imageUrl && 
+          validatedData.imageUrl !== currentBrand.imageUrl) {
+        try {
+          const oldImagePath = extractFilePathFromUrl(currentBrand.imageUrl, STORAGE_BUCKETS.BRANDS);
+          if (oldImagePath) {
+            await deleteFile(STORAGE_BUCKETS.BRANDS, oldImagePath);
+            console.log('Deleted old brand image:', oldImagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete old brand image:', deleteError);
+          // Continue with update even if deletion fails
+        }
+      }
+      
+      const brand = await storage.updateBrand(id, validatedData);
       res.json(brand);
     } catch (error) {
       handleZodError(error as ZodError, res);
@@ -2139,6 +2286,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!brand) {
         return res.status(404).json({ message: "Brand not found" });
+      }
+      
+      // Delete associated image from storage before deleting brand
+      if (brand.imageUrl) {
+        try {
+          const imagePath = extractFilePathFromUrl(brand.imageUrl, STORAGE_BUCKETS.BRANDS);
+          if (imagePath) {
+            await deleteFile(STORAGE_BUCKETS.BRANDS, imagePath);
+            console.log('Deleted brand image:', imagePath);
+          }
+        } catch (deleteError) {
+          console.warn('Failed to delete brand image:', deleteError);
+          // Continue with brand deletion even if image deletion fails
+        }
       }
       
       await storage.deleteBrand(id);

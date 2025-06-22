@@ -227,6 +227,7 @@ export const categories = pgTable("categories", {
   description: text("description"),
   isActive: boolean("is_active").notNull().default(true),
   parentId: integer("parent_id"),
+  imageUrl: text("image_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

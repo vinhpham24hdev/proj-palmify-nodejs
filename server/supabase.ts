@@ -75,17 +75,32 @@ export function getPublicUrl(bucket: StorageBucket, path: string): string {
  * Delete file from Supabase Storage
  */
 export async function deleteFile(bucket: StorageBucket, path: string): Promise<void> {
-  if (!supabase) {
+  // Use admin client for deletion to bypass RLS policies
+  const deleteClient = supabaseAdmin || supabase;
+  
+  if (!deleteClient) {
     throw new Error('Supabase Storage is not configured');
   }
 
-  const { error } = await supabase.storage
+  const { error } = await deleteClient.storage
     .from(bucket)
     .remove([path]);
 
   if (error) {
     throw new Error(`Failed to delete file: ${error.message}`);
   }
+}
+
+/**
+ * Extract file path from Supabase Storage URL
+ */
+export function extractFilePathFromUrl(url: string, bucket: StorageBucket): string | null {
+  if (!url) return null;
+  
+  // Extract path from Supabase Storage URL
+  // Format: https://project.supabase.co/storage/v1/object/public/bucket-name/path
+  const match = url.match(`/storage/v1/object/public/${bucket}/(.+)$`);
+  return match ? match[1] : null;
 }
 
 /**
