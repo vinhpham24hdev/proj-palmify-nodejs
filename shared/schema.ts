@@ -347,6 +347,8 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
   appliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
+  startsAt: z.string().or(z.date()).transform((val) => new Date(val)),
+  expiresAt: z.string().or(z.date()).transform((val) => new Date(val)).nullable().optional(),
 });
 
 export type Discount = typeof discounts.$inferSelect;

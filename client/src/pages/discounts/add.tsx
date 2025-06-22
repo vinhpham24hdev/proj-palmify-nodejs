@@ -180,11 +180,11 @@ export default function AddDiscountPage() {
       
       // Transform the form data to match the API schema
       const startDateTime = data.startDate && data.startTime 
-        ? `${data.startDate}T${data.startTime}:00.000Z` 
-        : new Date().toISOString();
+        ? new Date(`${data.startDate}T${data.startTime}:00`) 
+        : new Date();
       
       const endDateTime = data.hasEndDate && data.endDate && data.endTime 
-        ? `${data.endDate}T${data.endTime}:00.000Z` 
+        ? new Date(`${data.endDate}T${data.endTime}:00`) 
         : null;
 
       const discountData = {
@@ -210,6 +210,7 @@ export default function AddDiscountPage() {
 
       console.log("Transformed discount data:", discountData);
       console.log("StartsAt type:", typeof discountData.startsAt, discountData.startsAt);
+      console.log("ExpiresAt:", discountData.expiresAt);
       
       return apiRequest("POST", "/api/discounts", discountData);
     },
