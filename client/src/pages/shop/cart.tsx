@@ -101,10 +101,34 @@ export default function ShopCart() {
         return { success: true };
       }
     },
+    onMutate: async ({ itemId, quantity }) => {
+      if (customer) {
+        // Cancel any outgoing refetches
+        await queryClient.cancelQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        
+        // Snapshot the previous value
+        const previousCart = queryClient.getQueryData([`/api/shop/cart/${customer.id}`]);
+        
+        // Optimistically update to the new value
+        queryClient.setQueryData([`/api/shop/cart/${customer.id}`], (old: CartItemWithProduct[] | undefined) => {
+          if (!old) return old;
+          return old.map(item => 
+            item.id === itemId ? { ...item, quantity } : item
+          );
+        });
+        
+        // Return a context object with the snapshotted value
+        return { previousCart };
+      }
+    },
+    onError: (err, variables, context) => {
+      if (customer && context?.previousCart) {
+        queryClient.setQueryData([`/api/shop/cart/${customer.id}`], context.previousCart);
+      }
+    },
     onSuccess: async () => {
       if (customer) {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
-        await refetchCart();
       }
     },
     onError: () => {
