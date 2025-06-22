@@ -111,7 +111,7 @@ export default function Products() {
   });
 
   // Fetch collections for dropdown
-  const { data: collections = [], isLoading: isLoadingCollections } = useQuery({
+  const { data: collections = [], isLoading: isLoadingCollections } = useQuery<Array<{id: number, name: string}>>({
     queryKey: ['/api/collections'],
   });
 
@@ -1631,7 +1631,7 @@ export default function Products() {
                         .map(collection => collection.trim())
                         .filter(Boolean)
                         .map(collection => {
-                          const collectionExists = collectionsData?.some(c => 
+                          const collectionExists = collections?.some(c => 
                             c.name.toLowerCase() === collection.toLowerCase()
                           );
                           
