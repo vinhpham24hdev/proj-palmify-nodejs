@@ -2,12 +2,12 @@ import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from "@shared/schema";
 
-// Use PostgreSQL database
-const connectionString = process.env.DATABASE_URL;
+// Use Supabase PostgreSQL exclusively
+const connectionString = process.env.SUPABASE_DATABASE_URL;
 
 if (!connectionString) {
   throw new Error(
-    "DATABASE_URL must be set. Please configure database connection.",
+    "SUPABASE_DATABASE_URL must be set. Please configure Supabase database connection.",
   );
 }
 
