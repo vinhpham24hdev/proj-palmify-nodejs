@@ -1112,7 +1112,7 @@ export class DatabaseStorage implements IStorage {
 
   // Categories
   async getCategories(): Promise<Category[]> {
-    return await db.select().from(categories).where(eq(categories.isActive, true));
+    return await db.select().from(categories);
   }
 
   async getCategory(id: number): Promise<Category | undefined> {

@@ -625,6 +625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const categories = await storage.getCategories();
       res.json(categories);
     } catch (error) {
+      console.error("Error fetching categories:", error);
       res.status(500).json({ message: "Failed to get categories" });
     }
   });
@@ -651,6 +652,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const category = await storage.createCategory(result.data);
       res.status(201).json(category);
     } catch (error) {
+      console.error("Error creating category:", error);
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
@@ -672,19 +674,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Category not found" });
       }
       
-      // If updating image URL and there's an old image, delete it from storage
-      if (result.data.imageUrl && currentCategory.imageUrl && 
-          result.data.imageUrl !== currentCategory.imageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentCategory.imageUrl, STORAGE_BUCKETS.CATEGORIES);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.CATEGORIES, oldImagePath);
-            console.log('Deleted old category image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old category image:', deleteError);
-        }
-      }
+      // Image deletion will be added when imageUrl field is restored to schema
       
       const category = await storage.updateCategory(id, result.data);
       res.json(category);
