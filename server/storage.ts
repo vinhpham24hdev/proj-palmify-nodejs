@@ -1,5 +1,5 @@
 import { 
-  users, User, InsertUser, UpsertUser,
+  profiles, Profile, InsertProfile,
   customers, Customer, InsertCustomer,
   products, Product, InsertProduct,
   categories, Category, InsertCategory,
@@ -29,16 +29,14 @@ import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
 export interface IStorage {
-  // Users (Admin users)
-  getUsers(): Promise<User[]>;
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-  updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined>;
-  deleteUser(id: string): Promise<boolean>;
-  upsertUser(user: UpsertUser): Promise<User>;
-  authenticateUser(username: string, password: string): Promise<User | undefined>;
+  // Profiles (Supabase Auth)
+  getProfiles(): Promise<Profile[]>;
+  getProfile(id: string): Promise<Profile | undefined>;
+  getProfileByEmail(email: string): Promise<Profile | undefined>;
+  createProfile(profile: InsertProfile & { id: string }): Promise<Profile>;
+  updateProfile(id: string, profileData: Partial<InsertProfile>): Promise<Profile | undefined>;
+  deleteProfile(id: string): Promise<boolean>;
+  upsertProfile(profile: InsertProfile & { id: string }): Promise<Profile>;
 
   // Customers
   getCustomers(): Promise<Customer[]>;
@@ -219,7 +217,7 @@ export interface TopProduct extends Product {
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User> = new Map();
+  private profiles: Map<string, Profile> = new Map();
   private customers: Map<number, Customer> = new Map();
   private products: Map<number, Product> = new Map();
   private categories: Map<number, Category> = new Map();
@@ -232,7 +230,7 @@ export class MemStorage implements IStorage {
   private customerTags: Map<number, CustomerTag> = new Map();
   private bannerSlides: Map<number, BannerSlide> = new Map();
 
-  private userCurrentId = 1;
+  private profileCurrentId = 1;
   private customerCurrentId = 1;
   private productCurrentId = 1;
   private categoryCurrentId = 1;

@@ -5,7 +5,7 @@ import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
 import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
 import { 
-  insertUserSchema, 
+  insertProfileSchema, 
   insertCustomerSchema, 
   insertProductSchema, 
   insertCategorySchema,
