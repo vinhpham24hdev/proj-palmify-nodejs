@@ -485,40 +485,53 @@ export class MemStorage implements IStorage {
     });
   }
 
-  // Users
-  async getUsers(): Promise<User[]> {
-    return Array.from(this.users.values());
+  // Profiles (Supabase Auth users)
+  async getProfiles(): Promise<Profile[]> {
+    return await db.select().from(profiles);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getProfile(id: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
+    return profile || undefined;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getProfileByEmail(email: string): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).where(eq(profiles.email, email));
+    return profile || undefined;
   }
 
-  async createUser(userData: InsertUser): Promise<User> {
-    const id = userData.id || String(this.userCurrentId++);
-    const now = new Date();
-    const user: User = { ...userData, id, createdAt: now, updatedAt: now };
-    this.users.set(id, user);
-    return user;
+  async createProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
+    const [profile] = await db.insert(profiles).values(profileData).returning();
+    return profile;
   }
 
-  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
-    const user = this.users.get(id);
-    if (!user) return undefined;
-
-    const updatedUser = { ...user, ...userData };
-    this.users.set(id, updatedUser);
-    return updatedUser;
+  async updateProfile(id: string, profileData: Partial<InsertProfile>): Promise<Profile | undefined> {
+    const [profile] = await db
+      .update(profiles)
+      .set({ ...profileData, updatedAt: new Date() })
+      .where(eq(profiles.id, id))
+      .returning();
+    return profile || undefined;
   }
 
-  async deleteUser(id: string): Promise<boolean> {
-    return this.users.delete(id);
+  async deleteProfile(id: string): Promise<boolean> {
+    const result = await db.delete(profiles).where(eq(profiles.id, id));
+    return result.rowCount > 0;
+  }
+
+  async upsertProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
+    const [profile] = await db
+      .insert(profiles)
+      .values(profileData)
+      .onConflictDoUpdate({
+        target: profiles.id,
+        set: {
+          ...profileData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return profile;
   }
 
   // Customers

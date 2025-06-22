@@ -1131,29 +1131,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Temporary admin login for development (will be replaced by Supabase Auth)
-  app.post("/api/auth/login", async (req: Request, res: Response) => {
-    const { username, password } = req.body;
-    
+  // Supabase Auth routes for profile management
+  app.get("/api/auth/profile", async (req: Request, res: Response) => {
     try {
-      // Simple hardcoded admin check for development
-      if (username === "admin" && password === "admin123") {
-        res.json({
-          user: {
-            id: 1,
-            username: "admin",
-            name: "Administrator",
-            email: "admin@example.com",
-            role: "admin",
-            avatar: null
-          }
-        });
-      } else {
-        res.status(401).json({ message: "Invalid credentials" });
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: 'Missing or invalid authorization header' });
       }
+
+      const token = authHeader.substring(7);
+      
+      // Import supabase client
+      const { createClient } = await import("@supabase/supabase-js");
+      const supabase = createClient(
+        process.env.SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      );
+      
+      const { data: { user }, error } = await supabase.auth.getUser(token);
+      
+      if (error || !user) {
+        return res.status(401).json({ error: 'Invalid token' });
+      }
+
+      // Get user profile
+      const profile = await storage.getProfile(user.id);
+      
+      res.json({
+        id: user.id,
+        email: user.email,
+        role: profile?.role || 'customer',
+        firstName: profile?.firstName,
+        lastName: profile?.lastName,
+        phone: profile?.phone
+      });
     } catch (error) {
-      console.error("Login error:", error);
-      res.status(500).json({ message: "Login failed" });
+      console.error('Profile error:', error);
+      res.status(500).json({ error: 'Failed to get profile' });
     }
   });
 

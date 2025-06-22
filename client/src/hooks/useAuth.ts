@@ -1,22 +1,64 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { User } from '@supabase/supabase-js';
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
+
+interface AuthUser extends User {
+  role?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+}
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+      if (session?.user) {
+        // Get user profile with role
+        supabase
+          .from('profiles')
+          .select('role, firstName, lastName, phone')
+          .eq('id', session.user.id)
+          .single()
+          .then(({ data: profile }) => {
+            setUser({
+              ...session.user,
+              role: profile?.role || 'customer',
+              firstName: profile?.firstName,
+              lastName: profile?.lastName,
+              phone: profile?.phone
+            });
+          });
+      } else {
+        setUser(null);
+      }
       setIsLoading(false);
     });
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null);
+      async (event, session) => {
+        if (session?.user) {
+          // Get user profile with role
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role, firstName, lastName, phone')
+            .eq('id', session.user.id)
+            .single();
+
+          setUser({
+            ...session.user,
+            role: profile?.role || 'customer',
+            firstName: profile?.firstName,
+            lastName: profile?.lastName,
+            phone: profile?.phone
+          });
+        } else {
+          setUser(null);
+        }
         setIsLoading(false);
       }
     );
