@@ -1,4 +1,4 @@
-import { useState, useRef, ChangeEvent, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { ProductImageUpload } from "@/components/ProductImageUpload";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@/types";
@@ -68,7 +69,6 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 
 export default function Products() {
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const params = useParams();
   const [, setLocation] = useLocation();
   const productId = params.id;
@@ -76,8 +76,6 @@ export default function Products() {
   
   // State for image management
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   
   // State for variant management
   const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
@@ -260,108 +258,16 @@ export default function Products() {
     }
   }, [form.watch("brand")]);
   
-  // Compress image function
-  const compressImage = (file: File, maxWidth: number = 1200, quality: number = 0.8): Promise<string> => {
-    return new Promise((resolve) => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      const img = new Image();
-      
-      img.onload = () => {
-        // Calculate new dimensions
-        let { width, height } = img;
-        if (width > maxWidth) {
-          height = (height * maxWidth) / width;
-          width = maxWidth;
-        }
-        
-        canvas.width = width;
-        canvas.height = height;
-        
-        // Draw and compress
-        ctx?.drawImage(img, 0, 0, width, height);
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
-        resolve(compressedDataUrl);
-      };
-      
-      img.src = URL.createObjectURL(file);
-    });
+
+
+  // Handle image uploads through ProductImageUpload component
+  const handleImagesChange = (images: string[]) => {
+    setUploadedImages(images);
+    form.setValue('imageGallery', images);
+    form.setValue('imageUrl', images.length > 0 ? images[0] : null);
   };
 
-  // Handle file uploads for product images
-  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    
-    setIsUploading(true);
-    setUploadProgress(0);
-    const files = Array.from(e.target.files);
-    const newImages: string[] = [];
-    
-    try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const compressedImage = await compressImage(file);
-        newImages.push(compressedImage);
-        
-        // Update progress
-        setUploadProgress(((i + 1) / files.length) * 100);
-      }
-      
-      setUploadedImages(prev => [...prev, ...newImages]);
-      form.setValue('imageGallery', [...uploadedImages, ...newImages]);
-    } catch (error) {
-      console.error('Error processing images:', error);
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
-    }
-    
-    // Clear the input so the same file can be selected again
-    e.target.value = '';
-  };
-  
-  // Remove an image from the uploaded images
-  const removeImage = (index: number) => {
-    const updatedImages = [...uploadedImages];
-    updatedImages.splice(index, 1);
-    setUploadedImages(updatedImages);
-    form.setValue('imageGallery', updatedImages);
-    
-    // If the removed image was set as main image, clear the main image
-    if (form.getValues().imageUrl === uploadedImages[index]) {
-      form.setValue('imageUrl', updatedImages.length > 0 ? updatedImages[0] : '');
-    }
-  };
 
-  // Handle drag and drop reordering
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    e.dataTransfer.setData('text/plain', index.toString());
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault();
-    const dragIndex = parseInt(e.dataTransfer.getData('text/plain'));
-    
-    if (dragIndex === dropIndex) return;
-    
-    const newImages = [...uploadedImages];
-    const draggedImage = newImages[dragIndex];
-    
-    // Remove the dragged image
-    newImages.splice(dragIndex, 1);
-    
-    // Insert at new position
-    newImages.splice(dropIndex, 0, draggedImage);
-    
-    setUploadedImages(newImages);
-    form.setValue('imageGallery', newImages);
-  };
 
   // Set variant image
   const setVariantImage = (variantIndex: number, imageUrl: string | null) => {
@@ -387,8 +293,8 @@ export default function Products() {
       setCurrentVariantIndex(variantIndex);
       setShowImageSelector(true);
     } else {
-      // Prompt to upload an image first
-      fileInputRef.current?.click();
+      // Prompt to upload an image first through the ProductImageUpload component
+      alert('Please upload product images first using the Media section above.');
     }
   };
 
@@ -622,18 +528,13 @@ export default function Products() {
           </Button>
           <Button 
             onClick={form.handleSubmit(onSubmit)}
-            disabled={saveProductMutation.isPending || isUploading}
+            disabled={saveProductMutation.isPending}
             className="min-w-[120px]"
           >
             {saveProductMutation.isPending ? (
               <div className="flex items-center gap-2">
                 <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full"></div>
                 <span>Saving...</span>
-              </div>
-            ) : isUploading ? (
-              <div className="flex items-center gap-2">
-                <div className="animate-pulse w-4 h-4 bg-current rounded-full"></div>
-                <span>Processing...</span>
               </div>
             ) : (
               "Save"
@@ -728,8 +629,8 @@ export default function Products() {
               </Button>
               <Button 
                 onClick={() => {
-                  fileInputRef.current?.click();
                   setShowImageSelector(false);
+                  alert('Please upload images using the Media section in the product form above.');
                 }}
               >
                 Upload New
@@ -791,107 +692,12 @@ export default function Products() {
                     </div>
                   </div>
                   
-                  <div>
-                    <Label>Media</Label>
-                    <div className="mt-1 border rounded-md border-dashed p-10 flex flex-col items-center justify-center text-center">
-                      <div className="space-x-2 mb-4">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="rounded-md px-4"
-                        >
-                          Upload new
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="rounded-md px-4"
-                        >
-                          Select existing
-                        </Button>
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          multiple
-                          accept="image/*"
-                          className="hidden"
-                          onChange={handleFileChange}
-                        />
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Accepts images, videos, or 3D models
-                      </p>
-                      {isUploading && (
-                        <div className="mt-3">
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="bg-primary h-2 rounded-full transition-all duration-300" 
-                              style={{ width: `${uploadProgress}%` }}
-                            />
-                          </div>
-                          <p className="text-xs text-center text-muted-foreground mt-1">
-                            Processing images... {Math.round(uploadProgress)}%
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {uploadedImages.length > 0 && (
-                      <div className="mt-4">
-                        <p className="text-sm text-muted-foreground mb-2">
-                          Drag images to reorder them. The first image will be the main product image.
-                        </p>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                          {uploadedImages.map((image, index) => (
-                            <div 
-                              key={index} 
-                              className="relative aspect-square rounded-md overflow-hidden border group cursor-move hover:border-primary transition-colors"
-                              draggable
-                              onDragStart={(e) => handleDragStart(e, index)}
-                              onDragOver={handleDragOver}
-                              onDrop={(e) => handleDrop(e, index)}
-                            >
-                              <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
-                              <div className="absolute top-2 left-2 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">
-                                {index + 1}
-                              </div>
-                              {index === 0 && (
-                                <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs px-1.5 py-0.5 rounded">
-                                  Main
-                                </div>
-                              )}
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => removeImage(index)}
-                                    className="bg-white rounded-full p-1.5 hover:bg-red-50"
-                                    title="Remove image"
-                                  >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="bg-white rounded-full p-1.5 hover:bg-gray-50"
-                                    title="Drag to reorder"
-                                  >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
-                                    </svg>
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <ProductImageUpload
+                    currentImages={uploadedImages}
+                    onImagesChange={handleImagesChange}
+                    disabled={saveProductMutation.isPending}
+                    maxImages={10}
+                  />
                   
                   <div>
                     <Label htmlFor="category">Category</Label>
