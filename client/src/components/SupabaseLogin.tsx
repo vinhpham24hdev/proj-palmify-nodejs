@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,30 +22,61 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  useEffect(() => {
+    // Listen for auth state changes to handle successful login
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        console.log('Auth state change in login component:', event, session?.user?.id);
+        
+        if (event === 'SIGNED_IN' && session?.user) {
+          console.log('User signed in successfully, stopping loading');
+          setIsLoading(false);
+          if (onSuccess) onSuccess();
+        } else if (event === 'SIGNED_OUT') {
+          setIsLoading(false);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, [onSuccess]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
 
     try {
+      console.log('Attempting sign in with:', formData.email);
+      
       // Sign in only
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email,
         password: formData.password,
       });
 
+      console.log('Sign in response:', { data, error });
+
       if (error) {
+        console.error('Sign in error:', error);
         setError(error.message);
+        setIsLoading(false);
       } else if (data.user) {
+        console.log('Sign in successful:', data.user);
         toast({
           title: "Welcome back",
           description: "You have successfully signed in.",
         });
-        if (onSuccess) onSuccess();
+        // Don't set loading to false here - let the auth state change handle it
+        // Don't call onSuccess here either - let the auth state change handle it
+      } else {
+        console.warn('No user returned from sign in');
+        setError("Sign in failed - no user returned");
+        setIsLoading(false);
       }
     } catch (error: any) {
+      console.error('Sign in exception:', error);
       setError(error.message || "An error occurred");
-    } finally {
       setIsLoading(false);
     }
   };
