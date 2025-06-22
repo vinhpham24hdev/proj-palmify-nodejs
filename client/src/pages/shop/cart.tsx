@@ -75,8 +75,10 @@ export default function ShopCart() {
     refetchOnWindowFocus: false,
   });
 
-  // Determine which cart items to use
-  const cartItems = customer ? authCartItems : guestCartItems;
+  // Determine which cart items to use and sort by ID to maintain order
+  const cartItems = customer ? 
+    [...authCartItems].sort((a, b) => a.id - b.id) : 
+    [...guestCartItems].sort((a, b) => a.id - b.id);
   const isLoading = customer ? isLoadingAuth : isLoadingGuest;
 
   // Update quantity for authenticated users
