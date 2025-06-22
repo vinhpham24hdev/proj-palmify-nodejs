@@ -14,7 +14,7 @@ export default function DiscountDetailPage() {
   const { toast } = useToast();
 
   const { data: discount, isLoading } = useQuery<Discount>({
-    queryKey: ["/api/discounts", id],
+    queryKey: [`/api/discounts/${id}`],
     enabled: !!id,
   });
 
