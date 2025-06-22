@@ -220,6 +220,20 @@ export default function ShopCart() {
     }, 0);
   };
 
+  const calculateProductDiscount = () => {
+    return cartItems.reduce((total, item) => {
+      if (item.product.comparePrice && item.product.comparePrice < item.product.price) {
+        const discountPerItem = item.product.price - item.product.comparePrice;
+        return total + (discountPerItem * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
+
+  const calculateTotalDiscount = () => {
+    return calculatePromoDiscount() + calculateProductDiscount();
+  };
+
   const handleApplyPromo = async () => {
     if (!promoCode.trim()) return;
     
@@ -587,17 +601,37 @@ export default function ShopCart() {
                     <span>${calculateTotal().toFixed(2)}</span>
                   </div>
                   
-                  {appliedPromos.length > 0 && (
-                    <div className="flex justify-between text-green-600 dark:text-green-400">
-                      <span>Promo Discount</span>
-                      <span>-${calculatePromoDiscount().toFixed(2)}</span>
-                    </div>
-                  )}
-                  
                   <div className="flex justify-between">
                     <span>Shipping</span>
                     <span>Free</span>
                   </div>
+                  
+                  {/* Total Discount Section */}
+                  {(calculateTotalDiscount() > 0) && (
+                    <>
+                      <Separator />
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+                          <span>Total Discount</span>
+                          <span>-${calculateTotalDiscount().toFixed(2)}</span>
+                        </div>
+                        
+                        {appliedPromos.length > 0 && (
+                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                            <span>• Coupon Discount</span>
+                            <span>-${calculatePromoDiscount().toFixed(2)}</span>
+                          </div>
+                        )}
+                        
+                        {calculateProductDiscount() > 0 && (
+                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                            <span>• Sale</span>
+                            <span>-${calculateProductDiscount().toFixed(2)}</span>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
                   
                   <Separator />
                   
