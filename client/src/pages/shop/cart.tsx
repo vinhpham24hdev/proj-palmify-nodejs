@@ -608,7 +608,6 @@ export default function ShopCart() {
                     <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
                       <div>
                         <div className="text-sm font-medium">Sale</div>
-                        <div className="text-xs text-blue-600 dark:text-blue-400">Maximum Benefits Applied</div>
                       </div>
                       <span className="text-sm text-blue-600 dark:text-blue-400">-${calculateProductDiscount().toFixed(2)}</span>
                     </div>
