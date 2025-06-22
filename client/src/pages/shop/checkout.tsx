@@ -534,11 +534,29 @@ export default function Checkout() {
                   {/* Cart Items */}
                   <div className="space-y-3">
                     {cartItemsWithProducts.map((item) => (
-                      <div key={item.id || item.productId} className="flex justify-between items-center">
+                      <div key={item.id || item.productId} className="flex items-center gap-3">
+                        {/* Product Image */}
+                        <div className="flex-shrink-0">
+                          {item.product?.imageUrl ? (
+                            <img
+                              src={item.product.imageUrl}
+                              alt={item.product.name}
+                              className="w-12 h-12 object-cover rounded-md"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 rounded-md flex items-center justify-center">
+                              <span className="text-xs text-gray-500">No Image</span>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Product Details */}
                         <div className="flex-1">
                           <p className="font-medium text-sm">{item.product?.name || "Unknown Product"}</p>
                           <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
                         </div>
+                        
+                        {/* Price */}
                         <p className="font-medium">${item.subtotal.toFixed(2)}</p>
                       </div>
                     ))}
