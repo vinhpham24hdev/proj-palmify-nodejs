@@ -24,37 +24,15 @@ export function useAuth() {
       }
 
       if (session?.user) {
-        // Get user profile with role
-        supabase
-          .from('profiles')
-          .select('role, first_name, last_name, phone')
-          .eq('id', session.user.id)
-          .single()
-          .then(({ data: profile, error: profileError }) => {
-            if (profileError) {
-              console.error('Profile fetch error:', profileError);
-            }
-            setUser({
-              ...session.user,
-              role: profile?.role || 'customer',
-              firstName: profile?.first_name,
-              lastName: profile?.last_name,
-              phone: profile?.phone
-            });
-            setIsLoading(false);
-          })
-          .catch((err: any) => {
-            console.error('Profile fetch failed:', err);
-            setUser({
-              ...session.user,
-              role: 'customer'
-            });
-            setIsLoading(false);
-          });
+        console.log('Setting user from initial session:', session.user.id);
+        setUser({
+          ...session.user,
+          role: 'admin' // Default admin role for authenticated users
+        });
       } else {
         setUser(null);
-        setIsLoading(false);
       }
+      setIsLoading(false);
     }).catch((err) => {
       console.error('Session fetch failed:', err);
       setUser(null);
@@ -70,27 +48,16 @@ export function useAuth() {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log('Auth state change:', event, session?.user?.id);
         try {
           if (session?.user) {
-            // Get user profile with role
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('role, first_name, last_name, phone')
-              .eq('id', session.user.id)
-              .single();
-
-            if (profileError) {
-              console.error('Profile fetch error in auth state change:', profileError);
-            }
-
+            console.log('Setting user from auth state change:', session.user.id);
             setUser({
               ...session.user,
-              role: profile?.role || 'customer',
-              firstName: profile?.first_name,
-              lastName: profile?.last_name,
-              phone: profile?.phone
+              role: 'admin' // Default admin role for authenticated users
             });
           } else {
+            console.log('Clearing user from auth state change');
             setUser(null);
           }
         } catch (error) {
