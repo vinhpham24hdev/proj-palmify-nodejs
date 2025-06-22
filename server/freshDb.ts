@@ -6,7 +6,7 @@ let freshPool: Pool | null = null;
 export function getFreshDbConnection(): Pool {
   if (!freshPool) {
     freshPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: process.env.SUPABASE_DATABASE_URL,
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 2000,
