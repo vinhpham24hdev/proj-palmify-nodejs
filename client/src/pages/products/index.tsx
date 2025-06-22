@@ -1559,9 +1559,7 @@ export default function Products() {
                           }
                         }}
                         onFocus={() => {
-                          if (collectionInput.trim()) {
-                            setShowCollectionSuggestions(true);
-                          }
+                          setShowCollectionSuggestions(true);
                         }}
                         onBlur={() => {
                           // Delay hiding suggestions to allow for clicks
@@ -1572,30 +1570,42 @@ export default function Products() {
                       />
                       
                       {showCollectionSuggestions && (
-                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg">
-                          {collections
-                            .filter((collection: any) => collection.name.toLowerCase().includes(collectionInput.toLowerCase()))
-                            .slice(0, 5)
-                            .map((collection: any) => (
-                              <div 
-                                key={collection.id}
-                                className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-                                onClick={() => {
-                                  const currentCollections = form.getValues().collections || '';
-                                  const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(Boolean);
-                                  
-                                  if (!collectionsArray.includes(collection.name)) {
-                                    const newCollections = [...collectionsArray, collection.name].join(', ');
-                                    form.setValue('collections', newCollections);
-                                  }
-                                  
-                                  setCollectionInput('');
-                                  setShowCollectionSuggestions(false);
-                                }}
-                              >
-                                {collection.name}
-                              </div>
-                            ))}
+                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
+                          {/* Show all collections when input is empty or show filtered collections */}
+                          {(collectionInput.trim() === '' ? collections : collections
+                            .filter((collection: any) => collection.name.toLowerCase().includes(collectionInput.toLowerCase())))
+                            .map((collection: any) => {
+                              const isSelected = (form.getValues().collections || '').split(',').map(c => c.trim()).includes(collection.name);
+                              return (
+                                <div 
+                                  key={collection.id}
+                                  className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                                  onClick={() => {
+                                    const currentCollections = form.getValues().collections || '';
+                                    const collectionsArray = currentCollections.split(',').map(c => c.trim()).filter(Boolean);
+                                    
+                                    if (!collectionsArray.includes(collection.name)) {
+                                      const newCollections = [...collectionsArray, collection.name].join(', ');
+                                      form.setValue('collections', newCollections);
+                                    }
+                                    
+                                    setCollectionInput('');
+                                    setShowCollectionSuggestions(false);
+                                  }}
+                                >
+                                  <div className={`w-4 h-4 rounded border mr-2 flex items-center justify-center ${
+                                    isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'
+                                  }`}>
+                                    {isSelected && (
+                                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                      </svg>
+                                    )}
+                                  </div>
+                                  {collection.name}
+                                </div>
+                              );
+                            })}
                             
                           {/* Add new collection option */}
                           {collectionInput.trim() && !collections.some((collection: any) => 
