@@ -180,8 +180,21 @@ export default function AddDiscountPage() {
   });
 
   const onSubmit = (data: ExtendedDiscountForm) => {
+    console.log("=== FORM SUBMISSION DEBUG ===");
     console.log("Form submission data:", data);
     console.log("Form validation errors:", form.formState.errors);
+    console.log("Form state isValid:", form.formState.isValid);
+    console.log("Form state isSubmitting:", form.formState.isSubmitting);
+    console.log("Mutation is pending:", createDiscountMutation.isPending);
+    
+    // Check for any missing required fields
+    const requiredFields = ['name', 'code', 'discountValue'];
+    const missingFields = requiredFields.filter(field => !data[field as keyof ExtendedDiscountForm]);
+    if (missingFields.length > 0) {
+      console.log("Missing required fields:", missingFields);
+    }
+    
+    console.log("Attempting to create discount...");
     createDiscountMutation.mutate(data);
   };
 
