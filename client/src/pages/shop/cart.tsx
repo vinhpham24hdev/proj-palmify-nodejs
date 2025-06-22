@@ -455,7 +455,7 @@ export default function ShopCart() {
                             </div>
                             <div className="text-sm space-x-2">
                               <span className="text-gray-900 dark:text-white font-medium">
-                                ${item.product.comparePrice.toFixed(2)} each
+                                ${item.product.comparePrice.toFixed(2)}
                               </span>
                               <span className="text-gray-500 line-through text-xs">
                                 ${item.product.price.toFixed(2)}
@@ -468,7 +468,7 @@ export default function ShopCart() {
                               ${(item.product.price * item.quantity).toFixed(2)}
                             </div>
                             <div className="text-sm text-gray-500">
-                              ${item.product.price.toFixed(2)} each
+                              ${item.product.price.toFixed(2)}
                             </div>
                           </>
                         )}
