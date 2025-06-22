@@ -32,6 +32,11 @@ export default function Checkout() {
   const queryClient = useQueryClient();
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
   
+  // Load applied promos from localStorage (synced from cart)
+  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
+    return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
+  });
+  
   const [formData, setFormData] = useState<CheckoutFormData>({
     firstName: "",
     lastName: "",
@@ -122,7 +127,20 @@ export default function Checkout() {
   const cartItemsWithProducts = getCartItemsWithProducts();
   const subtotal = cartItemsWithProducts.reduce((sum, item) => sum + item.subtotal, 0);
   const shipping = 0; // Free shipping
-  const total = subtotal + shipping;
+  
+  // Calculate promo discount
+  const calculatePromoDiscount = () => {
+    return appliedPromos.reduce((total, promo) => {
+      if (promo.type === 'percentage') {
+        return total + (subtotal * promo.discount / 100);
+      } else {
+        return total + promo.discount;
+      }
+    }, 0);
+  };
+  
+  const promoDiscount = calculatePromoDiscount();
+  const total = subtotal + shipping - promoDiscount;
 
   const handleInputChange = (field: keyof CheckoutFormData, value: string | boolean) => {
     setFormData(prev => ({
@@ -495,6 +513,14 @@ export default function Checkout() {
                       <span>Subtotal</span>
                       <span>${subtotal.toFixed(2)}</span>
                     </div>
+                    
+                    {appliedPromos.length > 0 && (
+                      <div className="flex justify-between text-green-600 dark:text-green-400">
+                        <span>Promo Discount</span>
+                        <span>-${promoDiscount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    
                     <div className="flex justify-between items-center">
                       <span className="flex items-center">
                         <Truck className="h-4 w-4 mr-1" />

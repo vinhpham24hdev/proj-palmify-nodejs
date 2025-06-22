@@ -28,7 +28,9 @@ export default function ShopCart() {
   const [guestCartItems, setGuestCartItems] = useState<CartItemWithProduct[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
   const [promoCode, setPromoCode] = useState("");
-  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>([]);
+  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
+    return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
+  });
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   
   // Get customer from localStorage
@@ -163,6 +165,9 @@ export default function ShopCart() {
       if (customer) {
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
       }
+      // Clear applied promos when cart is cleared
+      setAppliedPromos([]);
+      localStorage.setItem("appliedPromos", JSON.stringify([]));
       toast({
         title: "Cart Cleared",
         description: "All items have been removed from your cart",
@@ -228,7 +233,9 @@ export default function ShopCart() {
           type: response.discount.type === 'percentage' ? 'percentage' : 'fixed'
         };
         
-        setAppliedPromos(prev => [...prev, newPromo]);
+        const updatedPromos = [...appliedPromos, newPromo];
+        setAppliedPromos(updatedPromos);
+        localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
         setPromoCode("");
         toast({
           title: "Promo Code Applied",
@@ -253,10 +260,12 @@ export default function ShopCart() {
   };
 
   const handleRemovePromo = (promoId: string) => {
-    setAppliedPromos(prev => prev.filter(p => p.id !== promoId));
+    const updatedPromos = appliedPromos.filter(promo => promo.id !== promoId);
+    setAppliedPromos(updatedPromos);
+    localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
     toast({
       title: "Promo Removed",
-      description: "Promo code has been removed from your order.",
+      description: "Promo code has been removed from your cart.",
     });
   };
 
