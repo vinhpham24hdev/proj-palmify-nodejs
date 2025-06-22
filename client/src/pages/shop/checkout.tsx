@@ -128,19 +128,58 @@ export default function Checkout() {
   const subtotal = cartItemsWithProducts.reduce((sum, item) => sum + item.subtotal, 0);
   const shipping = 0; // Free shipping
   
-  // Calculate promo discount
+  // Calculate totals and discounts (matching cart page)
+  const calculateTotal = () => {
+    return cartItemsWithProducts.reduce((total, item) => {
+      if (item.product) {
+        const effectivePrice = item.product.comparePrice && item.product.comparePrice < item.product.price 
+          ? item.product.comparePrice 
+          : item.product.price;
+        return total + (effectivePrice * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
+
+  const calculateTotalItems = () => {
+    return cartItemsWithProducts.reduce((total, item) => total + item.quantity, 0);
+  };
+
   const calculatePromoDiscount = () => {
     return appliedPromos.reduce((total, promo) => {
       if (promo.type === 'percentage') {
-        return total + (subtotal * promo.discount / 100);
+        return total + (calculateTotal() * promo.discount / 100);
       } else {
         return total + promo.discount;
       }
     }, 0);
   };
+
+  const calculateProductDiscount = () => {
+    return cartItemsWithProducts.reduce((total, item) => {
+      if (item.product && item.product.comparePrice && item.product.comparePrice < item.product.price) {
+        const discountPerItem = item.product.price - item.product.comparePrice;
+        return total + (discountPerItem * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
+
+  const calculateTotalDiscount = () => {
+    return calculatePromoDiscount() + calculateProductDiscount();
+  };
+
+  const calculateTotalItemsValue = () => {
+    return cartItemsWithProducts.reduce((total, item) => {
+      if (item.product) {
+        return total + (item.product.price * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
   
   const promoDiscount = calculatePromoDiscount();
-  const total = subtotal + shipping - promoDiscount;
+  const total = calculateTotal() - promoDiscount;
 
   const handleInputChange = (field: keyof CheckoutFormData, value: string | boolean) => {
     setFormData(prev => ({
@@ -507,31 +546,55 @@ export default function Checkout() {
 
                   <Separator />
 
-                  {/* Order Totals */}
+                  {/* Order Totals - Matching Cart Page */}
                   <div className="space-y-2">
                     <div className="flex justify-between">
-                      <span>Subtotal</span>
-                      <span>${subtotal.toFixed(2)}</span>
+                      <span>Subtotal ({calculateTotalItems()} items)</span>
+                      <span>${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
                     </div>
                     
-                    {appliedPromos.length > 0 && (
-                      <div className="flex justify-between text-green-600 dark:text-green-400">
-                        <span>Promo Discount</span>
-                        <span>-${promoDiscount.toFixed(2)}</span>
-                      </div>
+                    <div className="flex justify-between">
+                      <span>Shipping</span>
+                      <span>Free</span>
+                    </div>
+                    
+                    {/* Total Items Value */}
+                    <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                      <span>Total Items Value</span>
+                      <span>${calculateTotalItemsValue().toFixed(2)}</span>
+                    </div>
+                    
+                    {/* Total Discount Section */}
+                    {(calculateTotalDiscount() > 0) && (
+                      <>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <span>Total Discount</span>
+                            <span>-${calculateTotalDiscount().toFixed(2)}</span>
+                          </div>
+                          
+                          {appliedPromos.length > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Coupon Discount</span>
+                              <span>-${calculatePromoDiscount().toFixed(2)}</span>
+                            </div>
+                          )}
+                          
+                          {calculateProductDiscount() > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Sale</span>
+                              <span>-${calculateProductDiscount().toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                     
-                    <div className="flex justify-between items-center">
-                      <span className="flex items-center">
-                        <Truck className="h-4 w-4 mr-1" />
-                        Shipping
-                      </span>
-                      <span className="text-green-600 font-medium">FREE</span>
-                    </div>
                     <Separator />
-                    <div className="flex justify-between font-bold text-lg">
-                      <span>Order Total</span>
-                      <span>${total.toFixed(2)}</span>
+                    
+                    <div className="flex justify-between text-lg font-semibold">
+                      <span>Total</span>
+                      <span>${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
                     </div>
                   </div>
 
