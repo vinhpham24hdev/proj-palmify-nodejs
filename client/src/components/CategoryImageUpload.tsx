@@ -57,8 +57,8 @@ export function CategoryImageUpload({
         throw new Error('Upload failed');
       }
 
-      const { url } = await response.json();
-      onImageChange(url);
+      const { imageUrl } = await response.json();
+      onImageChange(imageUrl);
       
       toast({
         title: "Success",
