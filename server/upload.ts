@@ -39,7 +39,7 @@ export const uploadMiddleware = {
   categoryImage: upload.single('image'),
   
   // Brand logo upload
-  brandLogo: upload.single('logo'),
+  brandLogo: upload.single('image'),
   
   // Banner image upload
   bannerImage: upload.single('image'),
