@@ -198,7 +198,12 @@ export default function ShopCart() {
   };
 
   const calculateTotal = () => {
-    return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+    return cartItems.reduce((total, item) => {
+      const effectivePrice = item.product.comparePrice && item.product.comparePrice < item.product.price 
+        ? item.product.comparePrice 
+        : item.product.price;
+      return total + (effectivePrice * item.quantity);
+    }, 0);
   };
 
   const calculateTotalItems = () => {
@@ -397,12 +402,30 @@ export default function ShopCart() {
 
                       {/* Price and Controls */}
                       <div className="text-right space-y-2">
-                        <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                          ${(item.product.price * item.quantity).toFixed(2)}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          ${item.product.price.toFixed(2)} each
-                        </div>
+                        {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
+                          <>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                              ${(item.product.comparePrice * item.quantity).toFixed(2)}
+                            </div>
+                            <div className="text-sm space-x-2">
+                              <span className="text-gray-900 dark:text-white font-medium">
+                                ${item.product.comparePrice.toFixed(2)} each
+                              </span>
+                              <span className="text-gray-500 line-through text-xs">
+                                ${item.product.price.toFixed(2)}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                              ${(item.product.price * item.quantity).toFixed(2)}
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              ${item.product.price.toFixed(2)} each
+                            </div>
+                          </>
+                        )}
                         
                         {/* Quantity Controls */}
                         <div className="flex items-center gap-2">
