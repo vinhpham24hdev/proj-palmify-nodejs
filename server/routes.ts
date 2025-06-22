@@ -535,16 +535,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         size: req.file.size
       });
 
-      // Use local file storage as fallback
-      const fileUrl = await saveFileLocally('brands', req.file);
+      try {
+        // Try Supabase Storage first
+        const filePath = await uploadFile(STORAGE_BUCKETS.BRANDS, req.file, 'brands');
+        const publicUrl = getPublicUrl(STORAGE_BUCKETS.BRANDS, filePath);
 
-      console.log('Upload successful:', { fileUrl });
+        console.log('Supabase upload successful:', { filePath, publicUrl });
 
-      res.json({
-        message: "Brand logo uploaded successfully",
-        imageUrl: fileUrl,
-        filePath: fileUrl
-      });
+        res.json({
+          message: "Brand logo uploaded successfully",
+          imageUrl: publicUrl,
+          filePath
+        });
+      } catch (supabaseError: any) {
+        console.log('Supabase upload failed, using local storage:', supabaseError.message);
+        
+        // Fallback to local storage
+        const fileUrl = await saveFileLocally('brands', req.file);
+
+        console.log('Local storage fallback successful:', { fileUrl });
+
+        res.json({
+          message: "Brand logo uploaded successfully (local storage)",
+          imageUrl: fileUrl,
+          filePath: fileUrl
+        });
+      }
     } catch (error: any) {
       console.error('Brand logo upload error:', error);
       res.status(500).json({ message: `Failed to upload brand logo: ${error.message}` });

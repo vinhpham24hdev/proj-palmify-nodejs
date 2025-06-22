@@ -7,6 +7,11 @@ export const supabase = isSupabaseStorageEnabled
   ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!)
   : null;
 
+// Admin client for bucket creation (uses service role key)
+export const supabaseAdmin = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
+  ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  : null;
+
 // Storage bucket names
 export const STORAGE_BUCKETS = {
   PRODUCTS: 'product-images',
@@ -84,7 +89,9 @@ export async function deleteFile(bucket: StorageBucket, path: string): Promise<v
  * Initialize storage buckets (run once during setup)
  */
 export async function initializeStorageBuckets(): Promise<void> {
-  if (!supabase) {
+  const adminClient = supabaseAdmin || supabase;
+  
+  if (!adminClient) {
     console.log('Supabase Storage not configured - skipping bucket initialization');
     return;
   }
@@ -92,15 +99,24 @@ export async function initializeStorageBuckets(): Promise<void> {
   const buckets = Object.values(STORAGE_BUCKETS);
   
   for (const bucketName of buckets) {
-    const { error } = await supabase.storage.createBucket(bucketName, {
-      public: true,
-      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-      fileSizeLimit: 5 * 1024 * 1024 // 5MB limit
-    });
+    // First, check if bucket exists
+    const { data: existingBuckets } = await adminClient.storage.listBuckets();
+    const bucketExists = existingBuckets?.some(bucket => bucket.name === bucketName);
+    
+    if (!bucketExists) {
+      const { error } = await adminClient.storage.createBucket(bucketName, {
+        public: true,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+        fileSizeLimit: 5 * 1024 * 1024 // 5MB limit
+      });
 
-    // Ignore error if bucket already exists
-    if (error && !error.message.includes('already exists')) {
-      console.warn(`Warning: Could not create bucket ${bucketName}:`, error.message);
+      if (error) {
+        console.warn(`Warning: Could not create bucket ${bucketName}:`, error.message);
+      } else {
+        console.log(`Successfully created bucket: ${bucketName}`);
+      }
+    } else {
+      console.log(`Bucket ${bucketName} already exists`);
     }
   }
 }
