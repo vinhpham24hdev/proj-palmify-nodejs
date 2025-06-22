@@ -288,9 +288,14 @@ export default function ProductDetail() {
                       </div>
                     </>
                   ) : (
-                    <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                      ${product.price.toFixed(2)}
-                    </span>
+                    <div className="flex flex-col">
+                      <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                        ${product.price.toFixed(2)}
+                      </span>
+                      <span className="text-sm text-blue-600 font-medium">
+                        Discounted Price
+                      </span>
+                    </div>
                   )}
                 </div>
                 <div className="flex items-center space-x-2">
