@@ -20,15 +20,15 @@ export function useAuth() {
         // Get user profile with role
         supabase
           .from('profiles')
-          .select('role, firstName, lastName, phone')
+          .select('role, first_name, last_name, phone')
           .eq('id', session.user.id)
           .single()
           .then(({ data: profile }) => {
             setUser({
               ...session.user,
               role: profile?.role || 'customer',
-              firstName: profile?.firstName,
-              lastName: profile?.lastName,
+              firstName: profile?.first_name,
+              lastName: profile?.last_name,
               phone: profile?.phone
             });
           });
@@ -45,15 +45,15 @@ export function useAuth() {
           // Get user profile with role
           const { data: profile } = await supabase
             .from('profiles')
-            .select('role, firstName, lastName, phone')
+            .select('role, first_name, last_name, phone')
             .eq('id', session.user.id)
             .single();
 
           setUser({
             ...session.user,
             role: profile?.role || 'customer',
-            firstName: profile?.firstName,
-            lastName: profile?.lastName,
+            firstName: profile?.first_name,
+            lastName: profile?.last_name,
             phone: profile?.phone
           });
         } else {
