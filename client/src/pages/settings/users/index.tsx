@@ -16,11 +16,14 @@ export default function SettingsUsers() {
     queryKey: ["/api/users"],
   });
 
-  const filteredUsers = users?.filter(user => 
-    user.name.toLowerCase().includes(search.toLowerCase()) ||
-    user.email.toLowerCase().includes(search.toLowerCase()) ||
-    user.username.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredUsers = users?.filter(user => {
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+    const email = user.email || '';
+    const searchLower = search.toLowerCase();
+    
+    return fullName.toLowerCase().includes(searchLower) ||
+           email.toLowerCase().includes(searchLower);
+  });
 
   const getRoleBadgeClass = (role: string) => {
     switch (role) {
@@ -84,9 +87,6 @@ export default function SettingsUsers() {
                     User
                   </th>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Username
-                  </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Email
                   </th>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -122,17 +122,15 @@ export default function SettingsUsers() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <UserAvatar 
-                            name={user.name} 
-                            avatarUrl={user.avatar} 
+                            name={`${user.firstName || ''} ${user.lastName || ''}`.trim()} 
                             className="h-10 w-10" 
                           />
                           <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{user.name}</div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {`${user.firstName || ''} ${user.lastName || ''}`.trim() || 'No name'}
+                            </div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <p className="text-sm text-gray-900 dark:text-gray-200">{user.username}</p>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <p className="text-sm text-gray-900 dark:text-gray-200">{user.email}</p>

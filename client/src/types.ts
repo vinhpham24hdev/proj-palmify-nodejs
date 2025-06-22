@@ -1,10 +1,12 @@
 export interface User {
-  id: number;
-  username: string;
-  name: string;
+  id: string;
   email: string;
   role: string;
-  avatar?: string;
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Customer {
