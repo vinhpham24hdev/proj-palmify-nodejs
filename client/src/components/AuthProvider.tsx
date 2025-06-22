@@ -1,21 +1,18 @@
 import { createContext, useContext, ReactNode } from "react";
-import { useAuthState } from "@/hooks/useAuth";
+import { useAuth as useSupabaseAuth } from "@/hooks/useAuth";
+import { supabase } from "@/lib/supabase";
 
 interface User {
   id: string;
-  username: string;
-  name: string;
   email: string;
-  role: string;
-  avatar?: string;
+  role?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (userData: User) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -33,10 +30,26 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const authState = useAuthState();
+  const { user: supabaseUser, isLoading, isAuthenticated } = useSupabaseAuth();
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  const user = supabaseUser ? {
+    id: supabaseUser.id,
+    email: supabaseUser.email || '',
+  } : null;
+
+  const value: AuthContextType = {
+    user,
+    isAuthenticated,
+    isLoading,
+    logout,
+  };
 
   return (
-    <AuthContext.Provider value={authState}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
