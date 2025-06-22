@@ -137,7 +137,11 @@ export default function Account() {
                   <div className="flex justify-between">
                     <span className="text-sm text-gray-600">Member Since</span>
                     <span className="font-medium">
-                      {customer.createdAt ? new Date(customer.createdAt).getFullYear() : "2024"}
+                      {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                      }) : "Unknown"}
                     </span>
                   </div>
                 </div>
