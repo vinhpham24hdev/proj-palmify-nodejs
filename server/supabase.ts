@@ -86,7 +86,7 @@ export async function deleteFile(bucket: StorageBucket, path: string): Promise<v
 }
 
 /**
- * Initialize storage buckets (run once during setup)
+ * Initialize storage buckets and policies (run once during setup)
  */
 export async function initializeStorageBuckets(): Promise<void> {
   const adminClient = supabaseAdmin || supabase;
@@ -117,6 +117,41 @@ export async function initializeStorageBuckets(): Promise<void> {
       }
     } else {
       console.log(`Bucket ${bucketName} already exists`);
+    }
+  }
+
+  // Set up storage policies using SQL
+  if (supabaseAdmin) {
+    try {
+      // Enable RLS and create policies for storage.objects
+      await supabaseAdmin.rpc('sql', {
+        query: `
+          -- Enable RLS on storage.objects if not already enabled
+          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+          
+          -- Create policy for public read access
+          DROP POLICY IF EXISTS "Public read access" ON storage.objects;
+          CREATE POLICY "Public read access" ON storage.objects FOR SELECT USING (true);
+          
+          -- Create policy for public upload access
+          DROP POLICY IF EXISTS "Public upload access" ON storage.objects;
+          CREATE POLICY "Public upload access" ON storage.objects FOR INSERT 
+          WITH CHECK (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
+          
+          -- Create policy for public update access
+          DROP POLICY IF EXISTS "Public update access" ON storage.objects;
+          CREATE POLICY "Public update access" ON storage.objects FOR UPDATE 
+          WITH CHECK (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
+          
+          -- Create policy for public delete access
+          DROP POLICY IF EXISTS "Public delete access" ON storage.objects;
+          CREATE POLICY "Public delete access" ON storage.objects FOR DELETE 
+          USING (bucket_id IN ('product-images', 'category-images', 'brand-logos', 'banner-images', 'user-avatars'));
+        `
+      });
+      console.log('Storage policies configured successfully');
+    } catch (error: any) {
+      console.warn('Warning: Could not set up storage policies via SQL:', error.message);
     }
   }
 }
