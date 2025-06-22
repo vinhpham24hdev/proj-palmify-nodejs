@@ -37,6 +37,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error('Supabase signOut error:', error);
+      // Even if signOut fails, clear local session storage
+      console.log('Clearing local storage due to signOut error');
+      localStorage.clear();
+      sessionStorage.clear();
     } else {
       console.log('Supabase signOut successful');
     }

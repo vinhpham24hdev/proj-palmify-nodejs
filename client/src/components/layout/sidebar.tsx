@@ -36,18 +36,22 @@ function LogoutButton() {
     try {
       console.log('Starting logout process');
       
-      // Clear client-side auth state (this will call supabase.auth.signOut())
+      // Clear all possible storage locations
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Clear Supabase auth
       await logout();
       
-      console.log('Logout completed, redirecting');
-      // Force a page reload to ensure complete state cleanup
-      window.location.href = '/';
+      console.log('Logout completed, forcing full reload');
+      // Force complete browser reload to clear all state
+      window.location.replace('/');
     } catch (error) {
       console.error('Logout error:', error);
-      // Force reload even if logout fails
-      window.location.href = '/';
-    } finally {
-      setIsLoggingOut(false);
+      // Still clear storage and reload even if logout fails
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.replace('/');
     }
   };
 

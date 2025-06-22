@@ -50,15 +50,15 @@ export function useAuth() {
       async (event, session) => {
         console.log('Auth state change:', event, session?.user?.id);
         try {
-          if (session?.user) {
+          if (event === 'SIGNED_OUT' || !session?.user) {
+            console.log('User signed out or session invalid, clearing user state');
+            setUser(null);
+          } else if (session?.user) {
             console.log('Setting user from auth state change:', session.user.id);
             setUser({
               ...session.user,
               role: 'admin' // Default admin role for authenticated users
             });
-          } else {
-            console.log('Clearing user from auth state change');
-            setUser(null);
           }
         } catch (error) {
           console.error('Error in auth state change:', error);
