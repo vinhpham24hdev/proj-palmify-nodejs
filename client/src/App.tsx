@@ -53,6 +53,8 @@ import NotFound from "@/pages/not-found";
 function ProtectedAdminRoutes() {
   const { isAuthenticated, isLoading } = useAuth();
 
+  console.log('ProtectedAdminRoutes render:', { isAuthenticated, isLoading });
+
   if (isLoading) {
     return (
       <div className="h-screen flex items-center justify-center">
