@@ -34,22 +34,18 @@ function LogoutButton() {
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
-      // Call server logout API
-      await fetch('/api/auth/logout', { 
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
+      console.log('Starting logout process');
       
-      // Clear client-side auth state
-      logout();
+      // Clear client-side auth state (this will call supabase.auth.signOut())
+      await logout();
       
-      // Redirect to login page
-      window.location.href = '/login';
+      console.log('Logout completed, redirecting');
+      // Force a page reload to ensure complete state cleanup
+      window.location.href = '/';
     } catch (error) {
       console.error('Logout error:', error);
-      // Still clear client state even if server call fails
-      logout();
-      window.location.href = '/login';
+      // Force reload even if logout fails
+      window.location.href = '/';
     } finally {
       setIsLoggingOut(false);
     }

@@ -33,7 +33,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const { user: supabaseUser, isLoading, isAuthenticated } = useSupabaseAuth();
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    console.log('AuthProvider logout called');
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Supabase signOut error:', error);
+    } else {
+      console.log('Supabase signOut successful');
+    }
   };
 
   const user = supabaseUser ? {
