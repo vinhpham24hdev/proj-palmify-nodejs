@@ -23,10 +23,9 @@ import {
   menus, Menu, InsertMenu,
   menuItems, MenuItem, InsertMenuItem
 } from "@shared/schema";
-import { db } from "./db";
+import { db, pool } from "./db";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import bcrypt from "bcrypt";
-import { Pool } from "pg";
 
 // Storage interface with CRUD methods
 export interface IStorage {
@@ -1111,28 +1110,86 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Categories
+  // Categories with image support
   async getCategories(): Promise<Category[]> {
-    return await db.select().from(categories).orderBy(categories.name);
+    const result = await pool.query(`
+      SELECT id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
+      FROM categories 
+      ORDER BY name
+    `);
+    return result.rows;
   }
 
   async getCategory(id: number): Promise<Category | undefined> {
-    const [category] = await db.select().from(categories).where(eq(categories.id, id));
-    return category || undefined;
+    const result = await pool.query(`
+      SELECT id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
+      FROM categories 
+      WHERE id = $1
+    `, [id]);
+    return result.rows[0] || undefined;
   }
 
   async createCategory(categoryData: InsertCategory): Promise<Category> {
-    const [category] = await db.insert(categories).values(categoryData).returning();
+    console.log("Creating category with data:", categoryData);
+    
+    const result = await pool.query(`
+      INSERT INTO categories (name, description, is_active, parent_id, image_url, created_at)
+      VALUES ($1, $2, $3, $4, $5, NOW())
+      RETURNING id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
+    `, [
+      categoryData.name,
+      categoryData.description || null,
+      categoryData.isActive ?? true,
+      categoryData.parentId || null,
+      categoryData.imageUrl || null
+    ]);
+    
+    const category = result.rows[0];
+    console.log("Category created:", category);
     return category;
   }
 
   async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
-    const [category] = await db.update(categories).set(categoryData).where(eq(categories.id, id)).returning();
-    return category || undefined;
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (categoryData.name !== undefined) {
+      updates.push(`name = $${paramIndex++}`);
+      values.push(categoryData.name);
+    }
+    if (categoryData.description !== undefined) {
+      updates.push(`description = $${paramIndex++}`);
+      values.push(categoryData.description);
+    }
+    if (categoryData.isActive !== undefined) {
+      updates.push(`is_active = $${paramIndex++}`);
+      values.push(categoryData.isActive);
+    }
+    if (categoryData.parentId !== undefined) {
+      updates.push(`parent_id = $${paramIndex++}`);
+      values.push(categoryData.parentId);
+    }
+    if (categoryData.imageUrl !== undefined) {
+      updates.push(`image_url = $${paramIndex++}`);
+      values.push(categoryData.imageUrl);
+    }
+
+    if (updates.length === 0) return undefined;
+
+    values.push(id);
+    const result = await pool.query(`
+      UPDATE categories 
+      SET ${updates.join(', ')}
+      WHERE id = $${paramIndex}
+      RETURNING id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
+    `, values);
+    
+    return result.rows[0] || undefined;
   }
 
   async deleteCategory(id: number): Promise<boolean> {
-    const result = await db.delete(categories).where(eq(categories.id, id));
+    const result = await pool.query('DELETE FROM categories WHERE id = $1', [id]);
     return result.rowCount > 0;
   }
 
