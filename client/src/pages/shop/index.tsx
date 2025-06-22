@@ -519,9 +519,25 @@ export default function Shop() {
                 
                 <CardContent className="pb-2">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-2xl font-bold text-primary">
-                      ${product.price.toFixed(2)}
-                    </span>
+                    <div className="flex flex-col">
+                      {product.comparePrice && product.comparePrice > product.price ? (
+                        <>
+                          <span className="text-2xl font-bold text-primary">
+                            ${product.price.toFixed(2)}
+                          </span>
+                          <span className="text-sm text-gray-500 line-through">
+                            ${product.comparePrice.toFixed(2)}
+                          </span>
+                          <span className="text-xs text-green-600 font-medium">
+                            Save ${(product.comparePrice - product.price).toFixed(2)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-2xl font-bold text-primary">
+                          ${product.price.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
                     {product.category && (
                       <Badge variant="outline">{product.category}</Badge>
                     )}
