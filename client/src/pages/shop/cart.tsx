@@ -384,9 +384,9 @@ export default function ShopCart() {
               {cartItems.map((item) => (
                 <Card key={item.id}>
                   <CardContent className="p-6">
-                    <div className="flex gap-4">
+                    <div className="grid grid-cols-12 gap-4 items-center">
                       {/* Product Image */}
-                      <div className="flex-shrink-0">
+                      <div className="col-span-2">
                         {item.product.imageUrl ? (
                           <img
                             src={item.product.imageUrl}
@@ -401,11 +401,11 @@ export default function ShopCart() {
                       </div>
 
                       {/* Product Details */}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-gray-900 dark:text-white truncate">
+                      <div className="col-span-4">
+                        <h3 className="font-semibold text-gray-900 dark:text-white">
                           {item.product.name}
                         </h3>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
                           {item.product.description ? 
                             item.product.description.replace(/<[^>]*>/g, '') 
                             : "No description available"
@@ -418,8 +418,32 @@ export default function ShopCart() {
                         )}
                       </div>
 
+                      {/* Quantity Column */}
+                      <div className="col-span-2 text-center">
+                        <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">Quantity</div>
+                        <div className="flex items-center justify-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
+                            disabled={item.quantity <= 1 || updateQuantityMutation.isPending}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="w-8 text-center font-medium">{item.quantity}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                            disabled={item.quantity >= item.product.stockQuantity || updateQuantityMutation.isPending}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+
                       {/* Price and Controls */}
-                      <div className="text-right space-y-2">
+                      <div className="col-span-3 text-right">
                         {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -444,28 +468,10 @@ export default function ShopCart() {
                             </div>
                           </>
                         )}
-                        
-                        {/* Quantity Controls */}
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                            disabled={item.quantity <= 1 || updateQuantityMutation.isPending}
-                          >
-                            <Minus className="h-3 w-3" />
-                          </Button>
-                          <span className="w-8 text-center">{item.quantity}</span>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                            disabled={item.quantity >= item.product.stockQuantity || updateQuantityMutation.isPending}
-                          >
-                            <Plus className="h-3 w-3" />
-                          </Button>
-                        </div>
-                        
+                      </div>
+
+                      {/* Remove Button */}
+                      <div className="col-span-1 text-center">
                         <Button
                           variant="outline"
                           size="sm"
