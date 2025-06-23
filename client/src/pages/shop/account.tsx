@@ -117,6 +117,54 @@ export default function ShopAccount() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Header Navigation */}
+      <header className="bg-white dark:bg-gray-800 shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-8">
+              <Button
+                variant="ghost"
+                onClick={() => setLocation("/shop")}
+                className="flex items-center font-semibold"
+              >
+                THE BODY SHOP
+              </Button>
+              
+              <nav className="hidden md:flex items-center space-x-6">
+                <Button variant="ghost" className="text-sm" onClick={() => setLocation("/shop")}>
+                  Shop
+                </Button>
+                <Button variant="ghost" className="text-sm">
+                  Our Values
+                </Button>
+                <Button variant="ghost" className="text-sm">
+                  Discover
+                </Button>
+                <Button variant="ghost" className="text-sm">
+                  Community
+                </Button>
+              </nav>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <span className="text-sm text-gray-600 dark:text-gray-300">
+                Welcome, {customer.name}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  localStorage.removeItem("customer");
+                  setLocation("/shop");
+                }}
+              >
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Breadcrumb */}
         <div className="flex items-center space-x-2 text-sm text-gray-600 mb-6">
