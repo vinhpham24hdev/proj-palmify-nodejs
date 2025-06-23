@@ -94,6 +94,25 @@ export const insertCartItemSchema = createInsertSchema(cartItems).omit({
   createdAt: true,
 });
 
+export type CartItem = typeof cartItems.$inferSelect;
+export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
+
+// Wishlist Schema
+export const wishlistItems = pgTable("wishlist_items", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  productId: integer("product_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWishlistItemSchema = createInsertSchema(wishlistItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type WishlistItem = typeof wishlistItems.$inferSelect;
+export type InsertWishlistItem = z.infer<typeof insertWishlistItemSchema>;
+
 // Product Schema
 export const products = pgTable("products", {
   id: serial("id").primaryKey(),
@@ -290,9 +309,6 @@ export const productCollections = pgTable("product_collections", {
   collectionId: integer("collection_id").references(() => collections.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow(),
 });
-
-export type CartItem = typeof cartItems.$inferSelect;
-export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
 
 // Tags Schema
 export const tags = pgTable("tags", {

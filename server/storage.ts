@@ -11,6 +11,7 @@ import {
   orderItems, OrderItem, InsertOrderItem,
   activities, Activity, InsertActivity,
   cartItems, CartItem, InsertCartItem,
+  wishlistItems, WishlistItem, InsertWishlistItem,
   tags, Tag, InsertTag,
   customerTags, CustomerTag, InsertCustomerTag,
   discounts, Discount, InsertDiscount,
@@ -62,6 +63,13 @@ export interface IStorage {
   updateCartItem(id: number, quantity: number): Promise<CartItem | undefined>;
   removeFromCart(id: number): Promise<boolean>;
   clearCart(customerId: string): Promise<boolean>;
+
+  // Wishlist
+  getWishlistItems(customerId: string): Promise<WishlistItem[]>;
+  addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem>;
+  removeFromWishlist(id: number): Promise<boolean>;
+  clearWishlist(customerId: string): Promise<boolean>;
+  isInWishlist(customerId: string, productId: number): Promise<boolean>;
 
   // Products
   getProducts(): Promise<Product[]>;
