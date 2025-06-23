@@ -83,7 +83,7 @@ export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 // Shopping Cart Schema
 export const cartItems = pgTable("cart_items", {
   id: serial("id").primaryKey(),
-  customerId: integer("customer_id").notNull(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   productId: integer("product_id").notNull(),
   quantity: integer("quantity").notNull().default(1),
   createdAt: timestamp("created_at").defaultNow(),
@@ -154,7 +154,7 @@ export const insertPaymentMethodSchema = createInsertSchema(paymentMethods).omit
 // Order Schema
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
-  customerId: integer("customer_id").notNull(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   orderNumber: text("order_number").notNull().unique(),
   status: text("status").notNull().default("pending"),
   fulfillmentStatus: text("fulfillment_status").notNull().default("unfulfilled"),
@@ -205,9 +205,6 @@ export const insertActivitySchema = createInsertSchema(activities).omit({
   id: true,
   createdAt: true,
 });
-
-export type Customer = typeof customers.$inferSelect;
-export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;
@@ -313,7 +310,7 @@ export type InsertTag = z.infer<typeof insertTagSchema>;
 // Customer Tags junction table
 export const customerTags = pgTable("customer_tags", {
   id: serial("id").primaryKey(),
-  customerId: integer("customer_id").references(() => customers.id, { onDelete: "cascade" }),
+  customerId: text("customer_id").references(() => customers.id, { onDelete: "cascade" }),
   tagId: integer("tag_id").references(() => tags.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -368,7 +365,7 @@ export const discountUsages = pgTable("discount_usages", {
   id: serial("id").primaryKey(),
   discountId: integer("discount_id").references(() => discounts.id, { onDelete: "cascade" }),
   orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
-  customerId: integer("customer_id").references(() => customers.id),
+  customerId: text("customer_id").references(() => customers.id),
   discountAmount: doublePrecision("discount_amount").notNull(),
   usedAt: timestamp("used_at").defaultNow(),
 });
@@ -428,7 +425,7 @@ export type InsertMembershipLevel = z.infer<typeof insertMembershipLevelSchema>;
 // Customer Membership Schema
 export const customerMemberships = pgTable("customer_memberships", {
   id: serial("id").primaryKey(),
-  customerId: integer("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   membershipLevelId: integer("membership_level_id").notNull().references(() => membershipLevels.id, { onDelete: "cascade" }),
   totalSpent: doublePrecision("total_spent").notNull().default(0),
   expirationDate: timestamp("expiration_date"),
