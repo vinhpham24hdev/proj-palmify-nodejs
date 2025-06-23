@@ -1234,6 +1234,23 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  app.put("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const shippingMethodData = insertShippingMethodSchema.parse(req.body);
+      const shippingMethod = await storage.updateShippingMethod(id, shippingMethodData);
+      if (!shippingMethod) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.json(shippingMethod);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update shipping method" });
+    }
+  });
+
   app.delete("/api/shipping-methods/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
