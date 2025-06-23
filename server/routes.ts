@@ -1455,69 +1455,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Utility route to populate order items for existing orders
-  app.post("/api/orders/populate-items", async (req: Request, res: Response) => {
-    try {
-      const orders = await storage.getOrders();
-      const products = await storage.getProducts();
-      
-      if (products.length === 0) {
-        return res.status(400).json({ message: "No products available to add to orders" });
-      }
 
-      let ordersUpdated = 0;
-      let itemsAdded = 0;
-
-      for (const order of orders) {
-        const existingItems = await storage.getOrderItems(order.id);
-        if (existingItems.length > 0) {
-          continue; // Skip orders that already have items
-        }
-
-        // Add 1-3 random products to each order
-        const numItems = Math.floor(Math.random() * 3) + 1;
-        let orderSubtotal = 0;
-
-        for (let i = 0; i < numItems; i++) {
-          const randomProduct = products[Math.floor(Math.random() * products.length)];
-          const quantity = Math.floor(Math.random() * 3) + 1;
-          const unitPrice = randomProduct.price;
-          const totalPrice = unitPrice * quantity;
-          
-          orderSubtotal += totalPrice;
-
-          await storage.createOrderItem({
-            orderId: order.id,
-            productId: randomProduct.id,
-            quantity: quantity,
-            unitPrice: unitPrice,
-            totalPrice: totalPrice
-          });
-          
-          itemsAdded++;
-        }
-
-        // Update order total (subtotal + shipping)
-        const shippingCost = 10;
-        const newTotal = orderSubtotal + shippingCost;
-        
-        await storage.updateOrder(order.id, {
-          totalAmount: newTotal
-        });
-        
-        ordersUpdated++;
-      }
-
-      res.json({ 
-        message: "Order items populated successfully", 
-        ordersUpdated, 
-        itemsAdded 
-      });
-    } catch (error) {
-      console.error("Error populating order items:", error);
-      res.status(500).json({ message: "Failed to populate order items" });
-    }
-  });
 
   // Supabase Auth routes for profile management
   app.get("/api/auth/profile", async (req: Request, res: Response) => {
