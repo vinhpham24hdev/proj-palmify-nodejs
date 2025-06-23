@@ -1625,23 +1625,98 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer registration endpoint
+  // Customer registration endpoint (for mobile app)
   app.post("/api/shop/register", async (req: Request, res: Response) => {
     try {
-      const validatedData = insertCustomerSchema.parse(req.body);
+      const {
+        firstName,
+        lastName,
+        email,
+        password,
+        ageGroup,
+        languagePreference,
+        birthMonth,
+        birthDay,
+        gender,
+        referrer,
+        termsAccepted,
+        privacyPolicyAccepted,
+        dataCollectionConsent,
+        marketingConsent,
+        emailNotifications,
+        mobileAppPush
+      } = req.body;
+
+      // Validate required fields
+      if (!firstName || !lastName || !email || !password) {
+        return res.status(400).json({ 
+          message: "Missing required fields: firstName, lastName, email, password" 
+        });
+      }
+
+      if (!termsAccepted) {
+        return res.status(400).json({ 
+          message: "Terms and conditions must be accepted" 
+        });
+      }
+
+      // Check if customer already exists
+      const existingCustomer = await storage.getCustomerByEmail(email);
+      if (existingCustomer) {
+        return res.status(409).json({ 
+          message: "Customer with this email already exists" 
+        });
+      }
+
+      // Hash password
+      const bcrypt = await import('bcrypt');
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Prepare customer data
+      const customerData = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        name: `${firstName.trim()} ${lastName.trim()}`,
+        email: email.toLowerCase().trim(),
+        password: hashedPassword,
+        ageGroup: ageGroup || null,
+        languagePreference: languagePreference || "en",
+        birthMonth: birthMonth || null,
+        birthDay: birthDay || null,
+        gender: gender || null,
+        referrer: referrer || null,
+        termsAccepted: termsAccepted || false,
+        privacyPolicyAccepted: privacyPolicyAccepted || false,
+        dataCollectionConsent: dataCollectionConsent || false,
+        marketingConsent: marketingConsent || false,
+        emailNotifications: emailNotifications || false,
+        mobileAppPush: mobileAppPush || false,
+        isActive: true
+      };
+
+      const validatedData = insertCustomerSchema.parse(customerData);
       const customer = await storage.createCustomer(validatedData);
       
+      // Log registration activity
+      await storage.createActivity({
+        type: "customer_registered",
+        description: `New customer registered: ${customer.email}`,
+        entityId: customer.id,
+        entityType: "customer"
+      });
+
       res.status(201).json({ 
         message: "Registration successful",
         customer: {
           id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
           name: customer.name,
           email: customer.email,
-          phone: customer.phone,
-          address: customer.address,
-          city: customer.city,
-          state: customer.state,
-          zipCode: customer.zipCode,
+          ageGroup: customer.ageGroup,
+          languagePreference: customer.languagePreference,
+          gender: customer.gender,
+          marketingConsent: customer.marketingConsent,
           createdAt: customer.createdAt
         }
       });
@@ -1651,6 +1726,78 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       console.error("Registration error:", error);
       res.status(500).json({ message: "Registration failed" });
+    }
+  });
+
+  // Check email availability (for mobile app)
+  app.post("/api/shop/check-email", async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      const existingCustomer = await storage.getCustomerByEmail(email.toLowerCase().trim());
+      
+      res.json({
+        available: !existingCustomer,
+        message: existingCustomer ? "Email already registered" : "Email available"
+      });
+    } catch (error) {
+      console.error("Email check error:", error);
+      res.status(500).json({ message: "Failed to check email availability" });
+    }
+  });
+
+  // Get registration form options (for mobile app dropdowns)
+  app.get("/api/shop/registration-options", async (req: Request, res: Response) => {
+    try {
+      res.json({
+        ageGroups: [
+          { value: "under-18", label: "Under 18" },
+          { value: "18-24", label: "18-24" },
+          { value: "25-34", label: "25-34" },
+          { value: "35-44", label: "35-44" },
+          { value: "45-54", label: "45-54" },
+          { value: "55-64", label: "55-64" },
+          { value: "65-plus", label: "65+" }
+        ],
+        languages: [
+          { value: "en", label: "English" },
+          { value: "es", label: "Spanish" },
+          { value: "fr", label: "French" },
+          { value: "de", label: "German" },
+          { value: "it", label: "Italian" },
+          { value: "pt", label: "Portuguese" },
+          { value: "ja", label: "Japanese" },
+          { value: "ko", label: "Korean" },
+          { value: "zh", label: "Chinese" }
+        ],
+        genders: [
+          { value: "male", label: "Male" },
+          { value: "female", label: "Female" },
+          { value: "non-binary", label: "Non-binary" },
+          { value: "prefer-not-to-say", label: "Prefer not to say" }
+        ],
+        months: [
+          { value: "01", label: "January" },
+          { value: "02", label: "February" },
+          { value: "03", label: "March" },
+          { value: "04", label: "April" },
+          { value: "05", label: "May" },
+          { value: "06", label: "June" },
+          { value: "07", label: "July" },
+          { value: "08", label: "August" },
+          { value: "09", label: "September" },
+          { value: "10", label: "October" },
+          { value: "11", label: "November" },
+          { value: "12", label: "December" }
+        ]
+      });
+    } catch (error) {
+      console.error("Registration options error:", error);
+      res.status(500).json({ message: "Failed to get registration options" });
     }
   });
 

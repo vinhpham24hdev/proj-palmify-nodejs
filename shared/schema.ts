@@ -39,6 +39,8 @@ export type InsertProfile = z.infer<typeof insertProfileSchema>;
 // Customer Schema (for shop customers who register and purchase)
 export const customers = pgTable("customers", {
   id: serial("id").primaryKey(),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   password: text("password").notNull(),
@@ -50,9 +52,17 @@ export const customers = pgTable("customers", {
   zipCode: text("zip_code"),
   birthMonth: text("birth_month"),
   birthDay: text("birth_day"),
+  birthYear: text("birth_year"),
+  ageGroup: text("age_group"),
   gender: text("gender"),
+  languagePreference: text("language_preference").default("en"),
   referrer: text("referrer"),
   marketingConsent: boolean("marketing_consent").notNull().default(false),
+  termsAccepted: boolean("terms_accepted").notNull().default(false),
+  privacyPolicyAccepted: boolean("privacy_policy_accepted").notNull().default(false),
+  dataCollectionConsent: boolean("data_collection_consent").notNull().default(false),
+  emailNotifications: boolean("email_notifications").notNull().default(false),
+  mobileAppPush: boolean("mobile_app_push").notNull().default(false),
   totalSpent: doublePrecision("total_spent").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -61,7 +71,14 @@ export const customers = pgTable("customers", {
 export const insertCustomerSchema = createInsertSchema(customers).omit({
   id: true,
   createdAt: true,
+}).extend({
+  ageGroup: z.enum(["under-18", "18-24", "25-34", "35-44", "45-54", "55-64", "65-plus"]).optional(),
+  gender: z.enum(["male", "female", "non-binary", "prefer-not-to-say"]).optional(),
+  languagePreference: z.enum(["en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh"]).optional(),
 });
+
+export type Customer = typeof customers.$inferSelect;
+export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 
 // Shopping Cart Schema
 export const cartItems = pgTable("cart_items", {
