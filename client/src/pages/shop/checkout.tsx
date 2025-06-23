@@ -582,7 +582,7 @@ export default function Checkout() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Subtotal ({calculateTotalItems()} items)</span>
-                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                      <span>HK${calculateTotal().toFixed(2)}</span>
                     </div>
                     
                     <div className="flex justify-between">
