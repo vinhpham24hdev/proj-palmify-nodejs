@@ -200,7 +200,26 @@ export default function ApiDocsPage() {
               <Separator />
 
               <div>
-                <h4 className="font-medium mb-2">Filter by collection</h4>
+                <h4 className="font-medium mb-2">Filter by collection ID</h4>
+                <div className="relative">
+                  <pre className="text-xs bg-gray-50 dark:bg-gray-900 p-3 rounded overflow-x-auto">
+                    <code>{`curl -X GET "${window.location.origin}/api/products?collectionId=2"`}</code>
+                  </pre>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="absolute top-1 right-1"
+                    onClick={() => copyToClipboard(`curl -X GET "${window.location.origin}/api/products?collectionId=2"`)}
+                  >
+                    <Copy className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h4 className="font-medium mb-2">Filter by collection name</h4>
                 <div className="relative">
                   <pre className="text-xs bg-gray-50 dark:bg-gray-900 p-3 rounded overflow-x-auto">
                     <code>{`curl -X GET "${window.location.origin}/api/products?collection=Summer"`}</code>

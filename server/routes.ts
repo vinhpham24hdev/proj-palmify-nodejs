@@ -717,12 +717,19 @@ Full OpenAPI JSON specification available at: /api/spec
   // Product routes
   app.get("/api/products", async (req: Request, res: Response) => {
     try {
-      const { collection } = req.query;
+      const { collection, collectionId } = req.query;
       
-      if (collection) {
-        // Get products by collection
-        const products = await storage.getProductsByCollection(collection as string);
+      if (collectionId) {
+        // Get products by collection ID
+        const products = await storage.getProductsByCollection(parseInt(collectionId as string));
         res.json(products);
+      } else if (collection) {
+        // Get products by collection name (backward compatibility)
+        const products = await storage.getProducts();
+        const filteredProducts = products.filter(product => 
+          product.collections && product.collections.includes(collection as string)
+        );
+        res.json(filteredProducts);
       } else {
         // Get all products
         const products = await storage.getProducts();
