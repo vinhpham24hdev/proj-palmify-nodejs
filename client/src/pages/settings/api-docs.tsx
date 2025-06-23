@@ -121,11 +121,11 @@ export default function ApiDocsPage() {
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2 p-3 bg-gray-50 dark:bg-gray-900 rounded-lg font-mono text-sm">
-                <code>http://localhost:5000</code>
+                <code>{window.location.origin}</code>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => copyToClipboard('http://localhost:5000')}
+                  onClick={() => copyToClipboard(window.location.origin)}
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
@@ -184,13 +184,13 @@ export default function ApiDocsPage() {
                 <h4 className="font-medium mb-2">Get all products</h4>
                 <div className="relative">
                   <pre className="text-xs bg-gray-50 dark:bg-gray-900 p-3 rounded overflow-x-auto">
-                    <code>{`curl -X GET "http://localhost:5000/api/products"`}</code>
+                    <code>{`curl -X GET "${window.location.origin}/api/products"`}</code>
                   </pre>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="absolute top-1 right-1"
-                    onClick={() => copyToClipboard(`curl -X GET "http://localhost:5000/api/products"`)}
+                    onClick={() => copyToClipboard(`curl -X GET "${window.location.origin}/api/products"`)}
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
@@ -203,13 +203,13 @@ export default function ApiDocsPage() {
                 <h4 className="font-medium mb-2">Filter by collection</h4>
                 <div className="relative">
                   <pre className="text-xs bg-gray-50 dark:bg-gray-900 p-3 rounded overflow-x-auto">
-                    <code>{`curl -X GET "http://localhost:5000/api/products?collection=Summer"`}</code>
+                    <code>{`curl -X GET "${window.location.origin}/api/products?collection=Summer"`}</code>
                   </pre>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="absolute top-1 right-1"
-                    onClick={() => copyToClipboard(`curl -X GET "http://localhost:5000/api/products?collection=Summer"`)}
+                    onClick={() => copyToClipboard(`curl -X GET "${window.location.origin}/api/products?collection=Summer"`)}
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
@@ -222,13 +222,13 @@ export default function ApiDocsPage() {
                 <h4 className="font-medium mb-2">Get all collections</h4>
                 <div className="relative">
                   <pre className="text-xs bg-gray-50 dark:bg-gray-900 p-3 rounded overflow-x-auto">
-                    <code>{`curl -X GET "http://localhost:5000/api/collections"`}</code>
+                    <code>{`curl -X GET "${window.location.origin}/api/collections"`}</code>
                   </pre>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="absolute top-1 right-1"
-                    onClick={() => copyToClipboard(`curl -X GET "http://localhost:5000/api/collections"`)}
+                    onClick={() => copyToClipboard(`curl -X GET "${window.location.origin}/api/collections"`)}
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
