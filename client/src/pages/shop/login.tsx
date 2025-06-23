@@ -20,15 +20,16 @@ export default function ShopLogin() {
     setIsLoading(true);
 
     try {
-      const response = await apiRequest("POST", "/api/shop/login", {
+      const data = await apiRequest("POST", "/api/shop/login", {
         email,
         password,
       });
       
-      const data = await response.json();
-      
       if (data.customer) {
         localStorage.setItem("customer", JSON.stringify(data.customer));
+        if (data.auth) {
+          localStorage.setItem("auth", JSON.stringify(data.auth));
+        }
         toast({
           title: "Login Successful",
           description: `Welcome back, ${data.customer.name}!`,
@@ -36,6 +37,7 @@ export default function ShopLogin() {
         window.location.href = "/shop/cart";
       }
     } catch (error) {
+      console.error("Login error:", error);
       toast({
         title: "Login Failed",
         description: "Invalid email or password. Please try again.",
