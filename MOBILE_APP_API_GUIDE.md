@@ -167,17 +167,14 @@ Authenticates existing customers using Supabase Auth and returns JWT tokens with
 ```
 
 ### 3. Get User Profile
-**Endpoint:** `GET /api/shop/profile/:userId`
+**Endpoint:** `GET /api/shop/profile`
 
-Retrieves customer profile information by user ID. Requires JWT authentication.
+Retrieves the authenticated customer's profile information using the JWT token. Secure endpoint that only returns the authenticated user's own data.
 
 **Headers:**
 ```
 Authorization: Bearer {access_token}
 ```
-
-**Parameters:**
-- `userId` (string): The customer's UUID
 
 **Response (Success - 200):**
 ```json
@@ -349,7 +346,7 @@ Content-Type: application/json
 
 ### 3. Access Protected Profile
 ```bash
-GET /api/shop/profile/{userId}
+GET /api/shop/profile
 Authorization: Bearer {access_token}
 ```
 
@@ -370,8 +367,9 @@ Content-Type: application/json
 ✅ **Secure Login**: Returns JWT access and refresh tokens  
 ✅ **Protected Endpoints**: JWT token verification middleware  
 ✅ **Token Refresh**: Automatic token renewal system  
-✅ **Profile Access**: Authenticated customer data retrieval  
+✅ **Secure Profile Access**: Uses JWT token user ID, prevents unauthorized access  
 ✅ **Schema Validation**: Proper data type validation for all fields  
+✅ **Security Fixed**: Profile endpoint no longer accepts userId parameter  
 
 ## Mobile App Integration Notes
 

@@ -2010,20 +2010,12 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Get customer profile endpoint (for mobile app) - Protected
-  app.get("/api/shop/profile/:userId", verifySupabaseToken, async (req: any, res: Response) => {
+  app.get("/api/shop/profile", verifySupabaseToken, async (req: any, res: Response) => {
     try {
-      const { userId } = req.params;
-      
-      if (!userId) {
-        return res.status(400).json({ message: "User ID is required" });
-      }
+      // Use authenticated user ID from JWT token
+      const userId = req.user.id;
 
-      // Verify user can only access their own profile
-      if (req.user.id !== userId) {
-        return res.status(403).json({ message: "Access denied" });
-      }
-
-      // Get customer data directly from database using customer ID
+      // Get customer data directly from database using authenticated user's ID
       const customer = await storage.getCustomerById(userId);
       
       if (!customer) {
