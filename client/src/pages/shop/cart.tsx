@@ -718,7 +718,7 @@ export default function ShopCart() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span>Subtotal ({calculateTotalItems()} items)</span>
-                    <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                    <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   
                   <div className="flex justify-between">
