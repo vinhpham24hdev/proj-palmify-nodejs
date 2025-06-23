@@ -273,25 +273,25 @@ export default function ProductDetail() {
               
               <div className="flex items-center space-x-4 mb-4">
                 <div className="flex flex-col">
-                  {product.comparePrice && product.comparePrice < product.price ? (
+                  {product.comparePrice && product.comparePrice > product.price ? (
                     <>
                       <div className="flex items-center space-x-3">
                         <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                          ${product.comparePrice.toFixed(2)}
+                          HK${product.price.toFixed(2)}
                         </span>
                         <span className="text-lg text-gray-500 line-through">
-                          ${product.price.toFixed(2)}
+                          HK${product.comparePrice.toFixed(2)}
                         </span>
                       </div>
                       <div className="flex items-center space-x-2 mt-1">
                         <Badge variant="destructive" className="text-xs">
-                          Save ${(product.price - product.comparePrice).toFixed(2)}
+                          Save HK${(product.comparePrice - product.price).toFixed(2)}
                         </Badge>
                       </div>
                     </>
                   ) : (
                     <span className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                      ${product.price.toFixed(2)}
+                      HK${product.price.toFixed(2)}
                     </span>
                   )}
                 </div>
