@@ -34,12 +34,33 @@ const migrations = [
       -- Customers table (Supabase Auth compatible)
       CREATE TABLE IF NOT EXISTS customers (
         id TEXT PRIMARY KEY,
-        email VARCHAR(255) UNIQUE NOT NULL,
-        name VARCHAR(255),
-        phone VARCHAR(50),
+        first_name TEXT NOT NULL,
+        last_name TEXT NOT NULL,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        phone TEXT,
         address TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        city TEXT,
+        state TEXT,
+        country TEXT,
+        zip_code TEXT,
+        birth_month INTEGER,
+        birth_day INTEGER,
+        birth_year INTEGER,
+        age_group TEXT,
+        gender TEXT,
+        language_preference TEXT DEFAULT 'en',
+        referrer TEXT,
+        marketing_consent BOOLEAN NOT NULL DEFAULT false,
+        terms_accepted BOOLEAN NOT NULL DEFAULT false,
+        privacy_policy_accepted BOOLEAN NOT NULL DEFAULT false,
+        data_collection_consent BOOLEAN NOT NULL DEFAULT false,
+        email_notifications BOOLEAN NOT NULL DEFAULT false,
+        mobile_app_push BOOLEAN NOT NULL DEFAULT false,
+        total_spent DECIMAL(10,2) NOT NULL DEFAULT 0,
+        is_active BOOLEAN NOT NULL DEFAULT true,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       -- Categories table
