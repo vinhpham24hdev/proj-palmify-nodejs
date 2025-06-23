@@ -976,12 +976,31 @@ export class DatabaseStorage implements IStorage {
     return profile || undefined;
   }
 
-  async createProfile(profileData: InsertProfile): Promise<Profile> {
+  async createProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
     const [profile] = await db.insert(profiles).values({
       ...profileData,
       createdAt: new Date(),
       updatedAt: new Date(),
     }).returning();
+    return profile;
+  }
+
+  async upsertProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
+    const [profile] = await db
+      .insert(profiles)
+      .values({
+        ...profileData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: profiles.id,
+        set: {
+          ...profileData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
     return profile;
   }
 

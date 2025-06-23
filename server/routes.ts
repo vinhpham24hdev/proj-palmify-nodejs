@@ -239,15 +239,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: "Failed to create user account" });
       }
 
-      // Create profile in database
-      const profile = await storage.createProfile({
+      // Create or update profile in database
+      const profile = await storage.upsertProfile({
         id: authUser.user.id,
         email,
         firstName,
         lastName,
         role,
         phone: phone || null
-      } as any);
+      });
 
       res.status(201).json({
         ...profile,
