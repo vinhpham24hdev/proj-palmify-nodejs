@@ -85,6 +85,11 @@ export const navigationConfig: NavSection[] = [
         title: "Membership Levels",
         href: "/membership-levels",
         icon: "vip-crown-line"
+      },
+      {
+        title: "Reward Points",
+        href: "/reward-points",
+        icon: "gift-line"
       }
     ]
   },

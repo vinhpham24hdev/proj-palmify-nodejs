@@ -2141,6 +2141,24 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Reward Points Settings methods
+  async getRewardPointsSettings(): Promise<RewardPointsSettings[]> {
+    return await db.select().from(rewardPointsSettings);
+  }
+
+  async createRewardPointsSettings(settingsData: InsertRewardPointsSettings): Promise<RewardPointsSettings> {
+    const [settings] = await db.insert(rewardPointsSettings).values(settingsData).returning();
+    return settings;
+  }
+
+  async updateRewardPointsSettings(id: number, settingsData: Partial<InsertRewardPointsSettings>): Promise<RewardPointsSettings | undefined> {
+    const [settings] = await db.update(rewardPointsSettings)
+      .set({ ...settingsData, updatedAt: new Date() })
+      .where(eq(rewardPointsSettings.id, id))
+      .returning();
+    return settings;
+  }
+
   // Menu methods
   async getMenus(): Promise<Menu[]> {
     return await db.select().from(menus);
