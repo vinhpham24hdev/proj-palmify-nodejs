@@ -1,5 +1,16 @@
 # Mobile App Customer Registration API Guide
 
+## Enhanced Supabase Auth Integration
+
+The registration API now provides complete Supabase Auth integration, creating both database records and authentication users for seamless mobile app experiences. Each registered user receives a unique Supabase user ID that serves as the primary key across all systems, ensuring data consistency and security.
+
+### Features
+- **Supabase Auth User Creation** - Secure authentication with UUID-based IDs
+- **Database Customer Records** - Linked to Supabase user via UUID
+- **Profile Record Creation** - For authentication consistency
+- **Activity Logging** - For admin tracking and analytics
+- **Comprehensive Field Support** - Demographic info, preferences, and consent tracking
+
 ## Base URL
 ```
 https://fb317e01-dcdc-4043-ad6e-1b53612054c4-00-1i1wpm7t77z71.riker.replit.dev

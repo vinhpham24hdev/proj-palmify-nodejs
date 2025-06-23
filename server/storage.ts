@@ -49,6 +49,7 @@ export interface IStorage {
   getCustomer(id: number): Promise<Customer | undefined>;
   getCustomerByEmail(email: string): Promise<Customer | undefined>;
   createCustomer(customer: InsertCustomer): Promise<Customer>;
+  createCustomerWithId(id: string, customer: InsertCustomer): Promise<Customer>;
   updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined>;
   deleteCustomer(id: number): Promise<boolean>;
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
@@ -586,6 +587,15 @@ export class MemStorage implements IStorage {
     return customer;
   }
 
+  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
+    // For MemStorage, convert string ID to number for consistency
+    const numericId = parseInt(id.replace(/\D/g, '')) || this.customerCurrentId++;
+    const now = new Date();
+    const customer: Customer = { ...customerData, id: numericId, createdAt: now };
+    this.customers.set(numericId, customer);
+    return customer;
+  }
+
   async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
     const customer = this.customers.get(id);
     if (!customer) return undefined;
@@ -1076,6 +1086,11 @@ export class DatabaseStorage implements IStorage {
 
   async createCustomer(customerData: InsertCustomer): Promise<Customer> {
     const [customer] = await db.insert(customers).values(customerData).returning();
+    return customer;
+  }
+
+  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
+    const [customer] = await db.insert(customers).values({ id, ...customerData }).returning();
     return customer;
   }
 

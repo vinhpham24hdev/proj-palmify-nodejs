@@ -38,7 +38,7 @@ export type InsertProfile = z.infer<typeof insertProfileSchema>;
 
 // Customer Schema (for shop customers who register and purchase)
 export const customers = pgTable("customers", {
-  id: serial("id").primaryKey(),
+  id: text("id").primaryKey(), // Use text for Supabase Auth UUID
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   name: text("name").notNull(),
@@ -195,7 +195,7 @@ export const activities = pgTable("activities", {
   id: serial("id").primaryKey(),
   type: text("type").notNull(),
   description: text("description").notNull(),
-  entityId: integer("entity_id"),
+  entityId: text("entity_id"),
   entityType: text("entity_type"),
   metadata: json("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
