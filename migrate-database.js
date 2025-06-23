@@ -78,7 +78,6 @@ const migrations = [
         name TEXT NOT NULL,
         description TEXT,
         image_url TEXT,
-        logo_url TEXT,
         is_active BOOLEAN NOT NULL DEFAULT true,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
@@ -471,10 +470,10 @@ const migrations = [
   },
   {
     id: '005_fix_brands_table_structure',
-    description: 'Add missing logo_url column to brands table',
+    description: 'Remove unnecessary logo_url column from brands table',
     sql: `
       ALTER TABLE brands 
-      ADD COLUMN IF NOT EXISTS logo_url TEXT;
+      DROP COLUMN IF EXISTS logo_url;
     `
   },
 
