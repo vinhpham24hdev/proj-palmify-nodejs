@@ -129,7 +129,16 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
-- June 23, 2025. Initial setup
+- June 23, 2025: Complete dashboard security implementation - Customer accounts blocked from accessing admin overview page, all dashboard routes protected
+- June 23, 2025: Fixed shop login functionality - Created working test customer account with proper Supabase Auth integration
+- June 23, 2025: Initial setup
+
+## Test Credentials
+**Working Customer Account for Login Testing:**
+- Email: testcustomer@example.com
+- Password: password123
+
+This account has both Supabase Auth and database records, allowing successful login through /shop/login.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
