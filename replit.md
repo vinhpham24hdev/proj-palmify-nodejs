@@ -1,0 +1,135 @@
+# E-commerce Platform
+
+## Overview
+
+This is a comprehensive e-commerce platform built with React (frontend) and Express.js (backend), utilizing Supabase for authentication and PostgreSQL for data storage. The application provides both an admin portal for managing the business and a customer-facing shop interface.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Routing**: Wouter for client-side routing
+- **State Management**: TanStack Query for server state management
+- **UI Framework**: Tailwind CSS with shadcn/ui components
+- **Authentication**: Supabase Auth integration
+- **Build Tool**: Vite for fast development and optimized builds
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **Database ORM**: Drizzle ORM for type-safe database interactions
+- **Authentication**: Supabase Auth with JWT token validation
+- **File Storage**: Supabase Storage for image uploads
+- **API Design**: RESTful API with comprehensive CRUD operations
+
+### Database Design
+- **Primary Database**: Supabase PostgreSQL
+- **Schema Management**: Drizzle migrations with incremental updates
+- **Security**: Row Level Security (RLS) policies enabled
+- **Tables**: 25+ tables covering users, products, orders, customers, etc.
+
+## Key Components
+
+### Authentication System
+- **Provider**: Supabase Auth for secure user management
+- **Token Management**: JWT tokens with automatic refresh
+- **Role-Based Access**: Admin, staff, and customer roles
+- **Session Storage**: PostgreSQL-based session management
+
+### Product Management
+- **Catalog**: Products with categories, brands, and collections
+- **Inventory**: Stock tracking and management
+- **Images**: Supabase Storage integration for product images
+- **Pricing**: Support for regular and compare-at pricing
+
+### Order Management
+- **Cart System**: Persistent cart with guest and authenticated users
+- **Checkout**: Multi-step checkout process
+- **Order Tracking**: Comprehensive order status management
+- **Payment Integration**: Ready for Stripe integration
+
+### Customer Management
+- **Registration**: Customer account creation with profile management
+- **Membership**: Tiered membership levels with benefits
+- **Analytics**: Customer behavior and purchase tracking
+
+### File Upload System
+- **Storage Provider**: Supabase Storage buckets
+- **File Types**: Images with validation and optimization
+- **Fallback**: Local storage fallback when Supabase not configured
+- **Security**: Public read access with controlled write permissions
+
+## Data Flow
+
+### Authentication Flow
+1. User signs in through Supabase Auth
+2. JWT token issued and stored in local storage
+3. Token included in API requests via Authorization header
+4. Backend validates token and extracts user information
+5. Role-based access control applied to protected routes
+
+### Product Data Flow
+1. Admin creates/updates products through admin interface
+2. Product data stored in PostgreSQL with Drizzle ORM
+3. Images uploaded to Supabase Storage with public URLs
+4. Customer-facing shop displays products with proper filtering
+5. Cart and wishlist operations update user-specific data
+
+### Order Processing Flow
+1. Customer adds items to cart (guest or authenticated)
+2. Checkout process collects shipping and payment information
+3. Order created with associated order items
+4. Inventory updated and order status tracked
+5. Email notifications sent (when configured)
+
+## External Dependencies
+
+### Core Services
+- **Supabase**: Authentication, PostgreSQL database, and file storage
+- **Stripe**: Payment processing (integration ready)
+- **Email Service**: Ready for integration with SendGrid or similar
+
+### Development Tools
+- **Drizzle Kit**: Database schema management and migrations
+- **TypeScript**: Type safety across frontend and backend
+- **ESBuild**: Fast production builds
+- **Tailwind CSS**: Utility-first styling framework
+
+### Environment Variables
+```
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+SUPABASE_DATABASE_URL=postgresql://postgres:password@host:port/database
+SESSION_SECRET=your-session-secret
+```
+
+## Deployment Strategy
+
+### Database Setup
+- **Migration System**: Automated database migrations on deployment
+- **Seeding**: Default admin user and sample data creation
+- **Security**: Row Level Security policies automatically applied
+
+### Build Process
+1. Frontend built with Vite for optimized assets
+2. Backend compiled with ESBuild for Node.js execution
+3. Static assets served from Express.js
+4. Database migrations run automatically on startup
+
+### Hosting Options
+- **Replit**: Native support with automatic deployment
+- **Vercel/Netlify**: Frontend deployment with serverless functions
+- **Railway/Render**: Full-stack deployment with PostgreSQL
+- **Docker**: Containerized deployment with included Dockerfile
+
+### Production Configuration
+- SSL/TLS termination at load balancer level
+- Environment-specific configuration management
+- Health checks and monitoring endpoints
+- Graceful shutdown handling
+
+## Changelog
+- June 23, 2025. Initial setup
+
+## User Preferences
+Preferred communication style: Simple, everyday language.
