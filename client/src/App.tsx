@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/components/AuthProvider";
+import { CustomerRouteProtection } from "@/components/CustomerRouteProtection";
 import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
@@ -122,24 +123,26 @@ function ProtectedAdminRoutes() {
 
 function Router() {
   return (
-    <Switch>
-      {/* Shop routes (no admin layout) */}
-      <Route path="/shop" component={Shop} />
-      <Route path="/shop/login" component={ShopLogin} />
-      <Route path="/shop/register" component={ShopRegister} />
-      <Route path="/shop/cart" component={ShopCart} />
-      <Route path="/shop/wishlist" component={ShopWishlist} />
-      <Route path="/shop/checkout" component={ShopCheckout} />
-      <Route path="/shop/account" component={ShopAccount} />
-      <Route path="/shop/order/:id" component={ShopOrderDetail} />
-      <Route path="/shop/product/:id" component={ProductDetail} />
-      
-      {/* Admin login route */}
-      <Route path="/admin/login" component={AdminLogin} />
-      
-      {/* Protected admin routes */}
-      <Route component={ProtectedAdminRoutes} />
-    </Switch>
+    <CustomerRouteProtection>
+      <Switch>
+        {/* Shop routes (no admin layout) */}
+        <Route path="/shop" component={Shop} />
+        <Route path="/shop/login" component={ShopLogin} />
+        <Route path="/shop/register" component={ShopRegister} />
+        <Route path="/shop/cart" component={ShopCart} />
+        <Route path="/shop/wishlist" component={ShopWishlist} />
+        <Route path="/shop/checkout" component={ShopCheckout} />
+        <Route path="/shop/account" component={ShopAccount} />
+        <Route path="/shop/order/:id" component={ShopOrderDetail} />
+        <Route path="/shop/product/:id" component={ProductDetail} />
+        
+        {/* Admin login route */}
+        <Route path="/admin/login" component={AdminLogin} />
+        
+        {/* Protected admin routes */}
+        <Route component={ProtectedAdminRoutes} />
+      </Switch>
+    </CustomerRouteProtection>
   );
 }
 
