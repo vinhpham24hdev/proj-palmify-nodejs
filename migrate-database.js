@@ -75,10 +75,11 @@ const migrations = [
       -- Brands table
       CREATE TABLE IF NOT EXISTS brands (
         id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
+        name TEXT NOT NULL,
         description TEXT,
+        image_url TEXT,
         logo_url TEXT,
-        is_active BOOLEAN DEFAULT true,
+        is_active BOOLEAN NOT NULL DEFAULT true,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
@@ -468,7 +469,14 @@ const migrations = [
     `,
     customHandler: true
   },
-
+  {
+    id: '005_fix_brands_table_structure',
+    description: 'Add missing logo_url column to brands table',
+    sql: `
+      ALTER TABLE brands 
+      ADD COLUMN IF NOT EXISTS logo_url TEXT;
+    `
+  },
 
 ];
 
