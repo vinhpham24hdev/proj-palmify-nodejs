@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { getAuthHeaders, handleAuthError } from "./auth";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -12,10 +13,10 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<any> {
-  const sessionId = localStorage.getItem('sessionId');
+  const authHeaders = await getAuthHeaders();
   const headers: Record<string, string> = {
     ...(data ? { "Content-Type": "application/json" } : {}),
-    ...(sessionId ? { "x-session-id": sessionId } : {}),
+    ...authHeaders,
   };
 
   const res = await fetch(url, {
@@ -41,9 +42,9 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const sessionId = localStorage.getItem('sessionId');
+    const authHeaders = await getAuthHeaders();
     const headers: Record<string, string> = {
-      ...(sessionId ? { "x-session-id": sessionId } : {}),
+      ...authHeaders,
     };
 
     const res = await fetch(queryKey[0] as string, {
@@ -70,6 +71,9 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false,
+      onError: (error: any) => {
+        handleAuthError(error);
+      },
     },
   },
 });
