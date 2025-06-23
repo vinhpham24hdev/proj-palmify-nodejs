@@ -658,7 +658,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/customers", async (req: Request, res: Response) => {
+  app.post("/api/customers", adminAuth, async (req: Request, res: Response) => {
     try {
       const customerData = insertCustomerSchema.parse(req.body);
       const customer = await storage.createCustomer(customerData);
@@ -681,7 +681,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.patch("/api/customers/:id", async (req: Request, res: Response) => {
+  app.patch("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const customerData = insertCustomerSchema.partial().parse(req.body);
@@ -698,7 +698,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/customers/:id", async (req: Request, res: Response) => {
+  app.delete("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteCustomer(id);
@@ -836,7 +836,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/products/:id", async (req: Request, res: Response) => {
+  app.delete("/api/products/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       
@@ -867,7 +867,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Image Upload Routes
-  app.post("/api/upload/product-image", uploadMiddleware.productImage, async (req: Request, res: Response) => {
+  app.post("/api/upload/product-image", adminAuth, uploadMiddleware.productImage, async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
@@ -1311,7 +1311,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/payment-methods", async (req: Request, res: Response) => {
+  app.post("/api/payment-methods", adminAuth, async (req: Request, res: Response) => {
     try {
       const paymentMethodData = insertPaymentMethodSchema.parse(req.body);
       const paymentMethod = await storage.createPaymentMethod(paymentMethodData);
@@ -1324,7 +1324,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.patch("/api/payment-methods/:id", async (req: Request, res: Response) => {
+  app.patch("/api/payment-methods/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const paymentMethodData = insertPaymentMethodSchema.partial().parse(req.body);
@@ -1341,7 +1341,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/payment-methods/:id", async (req: Request, res: Response) => {
+  app.delete("/api/payment-methods/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deletePaymentMethod(id);
