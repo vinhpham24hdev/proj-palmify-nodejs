@@ -570,10 +570,10 @@ async function createAdminUserInSupabase() {
       email_confirm: true,
       user_metadata: {
         name: 'Admin User',
-        role: 'admin'
+        role: 'system_admin'
       },
       app_metadata: {
-        role: 'admin'
+        role: 'system_admin'
       }
     });
     
