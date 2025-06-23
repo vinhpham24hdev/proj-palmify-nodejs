@@ -3,7 +3,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
-import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets } from "./supabase";
+import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets, supabaseAdmin } from "./supabase";
 import { 
   insertProfileSchema, 
   insertCustomerSchema, 
@@ -26,6 +26,29 @@ import {
   insertMenuItemSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
+import { z } from "zod";
+
+// Helper function to generate random password for new users
+function generateRandomPassword(): string {
+  const length = 12;
+  const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+  let password = "";
+  for (let i = 0; i < length; i++) {
+    password += charset.charAt(Math.floor(Math.random() * charset.length));
+  }
+  return password;
+}
+
+// User creation schema for admin interface
+const createUserSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  role: z.enum(["admin"], {
+    required_error: "Please select a role",
+  }),
+  phone: z.string().optional(),
+});
 
 // Simplified authentication middleware for development
 const requireAuth = (req: any, res: Response, next: any) => {
@@ -180,36 +203,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
-      // Check if current user has permission to create users with this role
-      const currentUser = req.user as any;
-      const requestedRole = req.body.role;
+      const userData = createUserSchema.parse(req.body);
+      const { email, firstName, lastName, role, phone } = userData;
       
-      // Only system_admin can create other system_admin users
-      if (requestedRole === 'system_admin' && currentUser.role !== 'system_admin') {
-        return res.status(403).json({ message: "Insufficient permissions to create system admin users" });
-      }
-      
-      // Check for duplicate username or email
-      const existingUserByUsername = await storage.getUserByUsername(req.body.username);
-      if (existingUserByUsername) {
-        return res.status(400).json({ message: "Username already exists" });
-      }
-      
-      const existingUserByEmail = await storage.getUserByEmail(req.body.email);
-      if (existingUserByEmail) {
-        return res.status(400).json({ message: "Email already exists" });
+      // Check if user already exists
+      const existingProfile = await storage.getProfileByEmail(email);
+      if (existingProfile) {
+        return res.status(400).json({ message: "User with this email already exists" });
       }
 
-      const userData = insertUserSchema.parse(req.body);
-      const user = await storage.createUser(userData);
-      
-      // Remove password from response for security
-      const { password, ...safeUser } = user;
-      res.status(201).json(safeUser);
+      // Generate random password for new user
+      const password = generateRandomPassword();
+
+      // Check if Supabase Admin is available
+      if (!supabaseAdmin) {
+        return res.status(500).json({ message: "Authentication service not configured" });
+      }
+
+      // Create user through Supabase Auth Admin API
+      const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: {
+          firstName,
+          lastName,
+          role
+        }
+      });
+
+      if (authError || !authUser.user) {
+        console.error('Supabase auth user creation error:', authError);
+        return res.status(500).json({ message: "Failed to create user account" });
+      }
+
+      // Create profile in database
+      const profile = await storage.createProfile({
+        id: authUser.user.id,
+        email,
+        firstName,
+        lastName,
+        role,
+        phone: phone || null
+      } as any);
+
+      res.status(201).json({
+        ...profile,
+        temporaryPassword: password // Send password to admin so they can share with user
+      });
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
+      console.error('User creation error:', error);
       res.status(500).json({ message: "Failed to create user" });
     }
   });
