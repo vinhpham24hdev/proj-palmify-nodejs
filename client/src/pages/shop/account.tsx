@@ -111,13 +111,26 @@ export default function ShopAccount() {
   const tierInfo = customerMembership?.membershipLevel?.name ? `${customerMembership.membershipLevel.name} Member` : "Tiers Info";
   const tierStatus = "Permanent";
   
-  // Calculate next tier target based on current membership
+  // Calculate next tier target and remaining amount needed
   let nextTierTarget = 0;
-  if (customerMembership?.membershipLevel?.maxSpendAmount && 
-      (customer.totalSpent || 0) < customerMembership.membershipLevel.maxSpendAmount) {
-    nextTierTarget = customerMembership.membershipLevel.maxSpendAmount;
-  } else if (!customerMembership?.membershipLevel && (customer.totalSpent || 0) < 6000) {
-    nextTierTarget = 6000; // Default first tier threshold
+  let remainingToSpend = 0;
+  let nextTierName = "";
+  
+  const currentSpent = customer.totalSpent || 0;
+  
+  if (membershipTier === "CLUB" && currentSpent < 6000) {
+    nextTierTarget = 6000;
+    remainingToSpend = 6000 - currentSpent;
+    nextTierName = "FAN";
+  } else if (membershipTier === "FAN" && currentSpent < 15000) {
+    nextTierTarget = 15000;
+    remainingToSpend = 15000 - currentSpent;
+    nextTierName = "VIP";
+  } else if (membershipTier === "CLUB" && currentSpent < 15000) {
+    // If customer skipped FAN tier, show VIP target
+    nextTierTarget = 15000;
+    remainingToSpend = 15000 - currentSpent;
+    nextTierName = "VIP";
   }
 
   return (
@@ -240,9 +253,9 @@ export default function ShopAccount() {
                         <p className="text-2xl font-bold">{formatCurrency(customer.totalSpent || 0)}</p>
                         <ChevronRight className="h-5 w-5 ml-2 text-gray-400" />
                       </div>
-                      {nextTierTarget > 0 && (
+                      {remainingToSpend > 0 && (
                         <p className="text-sm text-gray-600 mt-2">
-                          Spend HK${nextTierTarget}.00 more by 2026/06/01 to upgrade to {nextTierTarget === 6000 ? 'FAN' : 'VIP'}
+                          Spend HK${remainingToSpend.toFixed(2)} more by 2026/06/01 to upgrade to {nextTierName}
                         </p>
                       )}
                     </div>
