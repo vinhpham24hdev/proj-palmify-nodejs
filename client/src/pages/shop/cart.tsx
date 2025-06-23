@@ -640,20 +640,20 @@ export default function ShopCart() {
                         {item.product.comparePrice && item.product.comparePrice > item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                              HK${(item.product.price * item.quantity).toFixed(2)}
+                              {currentRegion.currency}{(item.product.price * item.quantity).toFixed(2)}
                             </div>
 
                             <div className="text-xs text-gray-500 mt-1 line-through">
-                              HK${(item.product.comparePrice * item.quantity).toFixed(2)}
+                              {currentRegion.currency}{(item.product.comparePrice * item.quantity).toFixed(2)}
                             </div>
                             
                             <div className="text-xs text-green-600 dark:text-green-400 mt-1">
-                              Save HK${((item.product.comparePrice - item.product.price) * item.quantity).toFixed(2)}
+                              Save {currentRegion.currency}{((item.product.comparePrice - item.product.price) * item.quantity).toFixed(2)}
                             </div>
                           </>
                         ) : (
                           <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                            HK${(item.product.price * item.quantity).toFixed(2)}
+                            {currentRegion.currency}{(item.product.price * item.quantity).toFixed(2)}
                           </div>
                         )}
                       </div>
@@ -736,7 +736,7 @@ export default function ShopCart() {
                               {promo.name}
                             </Badge>
                             <span className="text-sm text-green-600 dark:text-green-400">
-                              -{promo.type === 'percentage' ? `${promo.discount}%` : `$${promo.discount.toFixed(2)}`}
+                              -{promo.type === 'percentage' ? `${promo.discount}%` : `${currentRegion.currency}${promo.discount.toFixed(2)}`}
                             </span>
                           </div>
                           <Button
@@ -807,13 +807,13 @@ export default function ShopCart() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span>Subtotal ({calculateTotalItems()} items)</span>
-                    <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
+                    <span>{currentRegion.currency}{calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   
                   <div className="flex justify-between">
                     <span>Shipping</span>
                     <span className={calculateShippingInfo().qualifiesForFreeShipping ? "text-green-600 dark:text-green-400" : ""}>
-                      {calculateShippingInfo().qualifiesForFreeShipping ? "Free" : "HK$50.00"}
+                      {calculateShippingInfo().qualifiesForFreeShipping ? "Free" : `${currentRegion.currency}50.00`}
                     </span>
                   </div>
                   
@@ -823,20 +823,20 @@ export default function ShopCart() {
                       <div className="space-y-1">
                         <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
                           <span>Total Discount</span>
-                          <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
+                          <span>-{currentRegion.currency}{calculateTotalDiscount().toFixed(2)}</span>
                         </div>
                         
                         {appliedPromos.length > 0 && (
                           <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                             <span>• Coupon Discount</span>
-                            <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
+                            <span>-{currentRegion.currency}{calculatePromoDiscount().toFixed(2)}</span>
                           </div>
                         )}
                         
                         {calculateProductDiscount() > 0 && (
                           <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                             <span>• Sale</span>
-                            <span>-HK${calculateProductDiscount().toFixed(2)}</span>
+                            <span>-{currentRegion.currency}{calculateProductDiscount().toFixed(2)}</span>
                           </div>
                         )}
                       </div>
@@ -847,7 +847,7 @@ export default function ShopCart() {
                   
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>HK${(calculateTotal() - calculatePromoDiscount() + (!calculateShippingInfo().qualifiesForFreeShipping ? 50 : 0)).toFixed(2)}</span>
+                    <span>{currentRegion.currency}{(calculateTotal() - calculatePromoDiscount() + (!calculateShippingInfo().qualifiesForFreeShipping ? 50 : 0)).toFixed(2)}</span>
                   </div>
                   
                   <Button 
