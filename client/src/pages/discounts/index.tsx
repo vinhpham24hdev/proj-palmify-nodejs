@@ -171,14 +171,15 @@ export default function Discounts() {
     setEditingDiscount(discount);
     editForm.reset({
       code: discount.code,
+      name: discount.name,
       description: discount.description || "",
       type: discount.type as "percentage" | "fixed_amount" | "free_shipping",
       value: discount.value,
-      minimumAmount: discount.minimumAmount || 0,
-      maximumDiscount: discount.maximumDiscount || undefined,
+      minimumOrderAmount: discount.minimumOrderAmount || 0,
+      maximumDiscountAmount: discount.maximumDiscountAmount || undefined,
       usageLimit: discount.usageLimit || undefined,
-      validFrom: discount.validFrom ? new Date(discount.validFrom).toISOString().split('T')[0] : "",
-      validUntil: discount.validUntil ? new Date(discount.validUntil).toISOString().split('T')[0] : "",
+      startsAt: discount.startsAt ? new Date(discount.startsAt).toISOString().split('T')[0] : "",
+      expiresAt: discount.expiresAt ? new Date(discount.expiresAt).toISOString().split('T')[0] : "",
       isActive: discount.isActive,
     });
     setEditDialogOpen(true);
@@ -359,7 +360,7 @@ export default function Discounts() {
                         <div className="grid grid-cols-2 gap-4">
                           <FormField
                             control={form.control}
-                            name="maximumDiscount"
+                            name="maximumDiscountAmount"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Max Discount (HK$)</FormLabel>
@@ -397,7 +398,7 @@ export default function Discounts() {
                         <div className="grid grid-cols-2 gap-4">
                           <FormField
                             control={form.control}
-                            name="validFrom"
+                            name="startsAt"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Valid From</FormLabel>
@@ -413,7 +414,7 @@ export default function Discounts() {
                           />
                           <FormField
                             control={form.control}
-                            name="validUntil"
+                            name="expiresAt"
                             render={({ field }) => (
                               <FormItem>
                                 <FormLabel>Valid Until</FormLabel>
@@ -553,7 +554,7 @@ export default function Discounts() {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <span className="text-sm text-gray-500 dark:text-gray-400">
-                              {discount.minimumAmount ? formatCurrency(discount.minimumAmount) : "—"}
+                              {discount.minimumOrderAmount ? formatCurrency(discount.minimumOrderAmount) : "—"}
                             </span>
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
@@ -629,6 +630,19 @@ export default function Discounts() {
                 />
                 <FormField
                   control={editForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Discount Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Free Shipping Offer" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={editForm.control}
                   name="description"
                   render={({ field }) => (
                     <FormItem>
@@ -689,7 +703,7 @@ export default function Discounts() {
                   />
                   <FormField
                     control={editForm.control}
-                    name="minimumAmount"
+                    name="minimumOrderAmount"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Minimum Order (HK$)</FormLabel>
