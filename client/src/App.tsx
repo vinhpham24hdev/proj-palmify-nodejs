@@ -99,6 +99,7 @@ function ProtectedAdminRoutes() {
         <Route path="/banner-slides/add" component={AddBannerSlide} />
         <Route path="/banner-slides/edit/:id" component={EditBannerSlide} />
         <Route path="/membership-levels" component={MembershipLevelsPage} />
+        <Route path="/reward-points" component={RewardPointsSettings} />
         <Route path="/settings" component={Settings} />
         <Route path="/settings/users" component={SettingsUsers} />
         <Route path="/settings/users/add" component={AddUser} />

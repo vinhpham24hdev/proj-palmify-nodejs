@@ -18,6 +18,7 @@ import {
   bannerSlides, BannerSlide, InsertBannerSlide,
   membershipLevels, MembershipLevel, InsertMembershipLevel,
   customerMemberships, CustomerMembership, InsertCustomerMembership,
+  rewardPointsSettings, RewardPointsSettings, InsertRewardPointsSettings,
   membershipReminders, MembershipReminder, InsertMembershipReminder,
   membershipSettings, MembershipSettings, InsertMembershipSettings,
   menus, Menu, InsertMenu,
@@ -189,6 +190,11 @@ export interface IStorage {
   getMembershipSettings(): Promise<MembershipSettings | undefined>;
   updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings>;
   recalculateAllMembershipLevels(): Promise<void>;
+
+  // Reward Points Settings
+  getRewardPointsSettings(): Promise<RewardPointsSettings[]>;
+  createRewardPointsSettings(data: InsertRewardPointsSettings): Promise<RewardPointsSettings>;
+  updateRewardPointsSettings(id: number, data: Partial<InsertRewardPointsSettings>): Promise<RewardPointsSettings | undefined>;
 
   // Menus
   getMenus(): Promise<Menu[]>;
