@@ -301,6 +301,9 @@ export default function ShippingMethods() {
                           <Skeleton className="h-5 w-40" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
+                          <Skeleton className="h-5 w-24" />
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
                           <Skeleton className="h-5 w-20" />
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -330,6 +333,9 @@ export default function ShippingMethods() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-500 dark:text-gray-400">{method.description || "—"}</p>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <p className="text-sm text-gray-500 dark:text-gray-400">{method.region || "Hong Kong"}</p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{formatCurrency(method.price)}</p>
