@@ -21,6 +21,7 @@ export default function ShopRegister() {
     birthMonth: "",
     birthDay: "",
     gender: "",
+    ageGroup: "",
     referrer: "",
   });
   const [agreeToTerms, setAgreeToTerms] = useState(false);
@@ -64,6 +65,11 @@ export default function ShopRegister() {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         name: `${formData.firstName} ${formData.lastName}`.trim(),
+        // Convert birth month/day to numbers if provided
+        birthMonth: formData.birthMonth ? parseInt(formData.birthMonth) : undefined,
+        birthDay: formData.birthDay ? parseInt(formData.birthDay) : undefined,
+        // Ensure ageGroup has a default value if not selected
+        ageGroup: formData.ageGroup || '25-34',
         marketingConsent,
         termsAccepted: agreeToTerms,
       };
@@ -236,6 +242,25 @@ export default function ShopRegister() {
                     <SelectItem value="female">Female</SelectItem>
                     <SelectItem value="other">Other</SelectItem>
                     <SelectItem value="prefer-not-to-say">Prefer not to say</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Age Group */}
+              <div className="space-y-2">
+                <Label htmlFor="ageGroup">Age Group</Label>
+                <Select value={formData.ageGroup} onValueChange={(value) => handleInputChange("ageGroup", value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select age group" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="under-18">Under 18</SelectItem>
+                    <SelectItem value="18-24">18-24</SelectItem>
+                    <SelectItem value="25-34">25-34</SelectItem>
+                    <SelectItem value="35-44">35-44</SelectItem>
+                    <SelectItem value="45-54">45-54</SelectItem>
+                    <SelectItem value="55-64">55-64</SelectItem>
+                    <SelectItem value="65-plus">65+</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
