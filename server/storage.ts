@@ -1851,13 +1851,13 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(customerMemberships);
   }
 
-  async getCustomerMembership(customerId: number): Promise<CustomerMembership | undefined> {
+  async getCustomerMembership(customerId: string): Promise<CustomerMembership | undefined> {
     const [membership] = await db.select().from(customerMemberships)
       .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
     return membership;
   }
 
-  async getCustomerMembershipWithLevel(customerId: number): Promise<(CustomerMembership & { membershipLevel: MembershipLevel }) | undefined> {
+  async getCustomerMembershipWithLevel(customerId: string): Promise<(CustomerMembership & { membershipLevel: MembershipLevel }) | undefined> {
     const result = await db.select({
       id: customerMemberships.id,
       customerId: customerMemberships.customerId,
@@ -1878,7 +1878,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     // If no membership exists, create one based on customer's current spending
-    const customer = await this.getCustomer(customerId);
+    const customer = await this.getCustomerById(customerId);
     if (!customer) {
       return undefined;
     }

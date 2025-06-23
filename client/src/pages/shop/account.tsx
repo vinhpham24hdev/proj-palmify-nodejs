@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,12 @@ export default function ShopAccount() {
     }
   };
 
+  // Fetch customer's membership information
+  const { data: customerMembership } = useQuery<any>({
+    queryKey: [`/api/customer-memberships/${customer?.id}`],
+    enabled: !!customer,
+  });
+
   if (!customer) {
     return <div>Loading...</div>;
   }
@@ -99,20 +106,18 @@ export default function ShopAccount() {
   // Calculate points (example: 1 point per HK$ spent)
   const points = Math.floor(customer.totalSpent || 0);
   
-  // Determine membership tier based on spending
-  let membershipTier = "CLUB";
-  let tierInfo = "Tiers Info";
-  let tierStatus = "Permanent";
-  let nextTierTarget = 6000;
+  // Use actual membership data from database, with fallback
+  const membershipTier = customerMembership?.membershipLevel?.name || "CLUB";
+  const tierInfo = customerMembership?.membershipLevel?.name ? `${customerMembership.membershipLevel.name} Member` : "Tiers Info";
+  const tierStatus = "Permanent";
   
-  if ((customer.totalSpent || 0) >= 15000) {
-    membershipTier = "VIP";
-    tierInfo = "VIP Member";
-    nextTierTarget = 0;
-  } else if ((customer.totalSpent || 0) >= 6000) {
-    membershipTier = "FAN";
-    tierInfo = "FAN Member";
-    nextTierTarget = 15000;
+  // Calculate next tier target based on current membership
+  let nextTierTarget = 0;
+  if (customerMembership?.membershipLevel?.maxSpendAmount && 
+      (customer.totalSpent || 0) < customerMembership.membershipLevel.maxSpendAmount) {
+    nextTierTarget = customerMembership.membershipLevel.maxSpendAmount;
+  } else if (!customerMembership?.membershipLevel && (customer.totalSpent || 0) < 6000) {
+    nextTierTarget = 6000; // Default first tier threshold
   }
 
   return (
