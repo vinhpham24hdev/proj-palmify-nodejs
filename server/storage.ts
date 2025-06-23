@@ -24,7 +24,7 @@ import {
   menuItems, MenuItem, InsertMenuItem
 } from "@shared/schema";
 import { db, pool } from "./db";
-import { eq, and, sql, inArray } from "drizzle-orm";
+import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
