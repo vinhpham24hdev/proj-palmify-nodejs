@@ -28,6 +28,8 @@ import {
 import { ZodError } from "zod";
 import { z } from "zod";
 
+
+
 // Helper function to generate random password for new users
 function generateRandomPassword(): string {
   const length = 12;
@@ -44,7 +46,7 @@ const createUserSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  role: z.enum(["admin"], {
+  role: z.enum(["staff", "admin", "system_admin"], {
     required_error: "Please select a role",
   }),
   phone: z.string().optional(),
