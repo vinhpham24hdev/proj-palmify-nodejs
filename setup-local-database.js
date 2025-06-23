@@ -30,9 +30,9 @@ async function setupCompleteDatabase() {
     console.log('🏗️  Creating tables...');
     await createTables();
     
-    // Step 3: Insert sample data
-    console.log('📊 Adding sample data...');
-    await insertSampleData();
+    // Step 3: Create admin user only
+    console.log('👤 Creating admin user...');
+    await createAdminUser();
     
     // Step 4: Enable Row Level Security
     console.log('🔒 Enabling security policies...');
@@ -327,100 +327,14 @@ async function createTables() {
   await pool.query(createTablesSQL);
 }
 
-async function insertSampleData() {
-  // Insert sample categories
-  await pool.query(`
-    INSERT INTO categories (name, description) VALUES
-    ('Face', 'Facial cosmetics and skincare'),
-    ('Eyes', 'Eye makeup and treatments'),
-    ('Lips', 'Lipsticks, glosses, and lip care'),
-    ('Nails', 'Nail polish and nail care'),
-    ('Skincare', 'Skincare and beauty treatments');
-  `);
-
-  // Insert sample brands
-  await pool.query(`
-    INSERT INTO brands (name, description, logo_url) VALUES
-    ('Luxe Beauty', 'Premium luxury cosmetics', 'https://example.com/luxe-logo.png'),
-    ('Natural Glow', 'Organic and natural beauty products', 'https://example.com/natural-logo.png'),
-    ('Urban Chic', 'Modern urban beauty essentials', 'https://example.com/urban-logo.png'),
-    ('Classic Beauty', 'Timeless beauty classics', 'https://example.com/classic-logo.png'),
-    ('Radiant Co', 'Radiant beauty solutions', 'https://example.com/radiant-logo.png');
-  `);
-
-  // Insert sample collections
-  await pool.query(`
-    INSERT INTO collections (name, description) VALUES
-    ('Summer Collection', 'Bright and vibrant summer looks'),
-    ('Evening Elegance', 'Sophisticated evening makeup'),
-    ('Natural Beauty', 'Minimalist natural looks'),
-    ('Bold & Beautiful', 'Statement makeup pieces');
-  `);
-
-  // Insert sample products with Supabase storage URLs
-  await pool.query(`
-    INSERT INTO products (name, description, price, sku, stock_quantity, category_id, brand_id, image_url) VALUES
-    ('Luminous Foundation', 'Full coverage liquid foundation with SPF 30', 45.99, 'LUX-FOUND-001', 50, 1, 1, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/2-luminous-foundation.jpg'),
-    ('Rose Gold Lipstick', 'Creamy matte lipstick in rose gold shade', 28.99, 'LUX-LIP-001', 75, 3, 1, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/3-rose-gold-lipstick.jpg'),
-    ('Volumizing Mascara', 'Waterproof mascara for dramatic lashes', 24.99, 'LUX-MASC-001', 100, 2, 1, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/4-volumizing-mascara.jpg'),
-    ('Glow Highlighter Palette', '4-shade highlighter palette for radiant glow', 32.99, 'LUX-HIGH-001', 60, 1, 1, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/5-glow-highlighter-palette.jpg'),
-    ('Berry Blush Compact', 'Natural berry blush for healthy glow', 22.99, 'NAT-BLUSH-001', 80, 1, 2, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/8-berry-blush-compact.jpg'),
-    ('Vitamin C Serum', 'Anti-aging vitamin C serum', 39.99, 'NAT-SER-001', 40, 5, 2, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/9-vitamin-c-serum.jpg'),
-    ('Gel Nail Polish Set', '12-piece gel nail polish collection', 49.99, 'URB-NAIL-001', 30, 4, 3, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/11-gel-nail-polish-set.jpg'),
-    ('Lip Gloss Trio', 'Set of 3 glossy lip colors', 18.99, 'URB-LIP-001', 90, 3, 3, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/13-lip-gloss-trio.jpg'),
-    ('Setting Powder Compact', 'Translucent setting powder', 26.99, 'CLA-POW-001', 70, 1, 4, 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/14-setting-powder-compact.jpg');
-  `);
-
-  // Insert admin customer
+async function createAdminUser() {
+  // Insert admin customer only
   await pool.query(`
     INSERT INTO customers (id, email, name, phone, address) VALUES
     ('4640f156-6c67-4c0f-a4fe-3f099aec8f4e', 'admin@example.com', 'Admin User', '+1-555-0123', '123 Admin Street, Admin City, AC 12345');
   `);
 
-  // Insert sample shipping methods
-  await pool.query(`
-    INSERT INTO shipping_methods (name, description, price) VALUES
-    ('Standard Shipping', 'Delivery in 5-7 business days', 5.99),
-    ('Express Shipping', 'Delivery in 2-3 business days', 12.99),
-    ('Overnight Shipping', 'Next day delivery', 24.99),
-    ('Free Shipping', 'Free delivery on orders over $50', 0.00);
-  `);
-
-  // Insert sample payment methods
-  await pool.query(`
-    INSERT INTO payment_methods (name, description) VALUES
-    ('Credit Card', 'Visa, MasterCard, American Express'),
-    ('PayPal', 'Pay with your PayPal account'),
-    ('Apple Pay', 'Pay with Touch ID or Face ID'),
-    ('Google Pay', 'Pay with your Google account');
-  `);
-
-  // Insert membership levels
-  await pool.query(`
-    INSERT INTO membership_levels (name, description, min_spending, discount_percentage) VALUES
-    ('Bronze', 'Entry level membership', 0, 5),
-    ('Silver', 'Mid-tier membership with better rewards', 100, 10),
-    ('Gold', 'Premium membership with exclusive benefits', 500, 15),
-    ('Platinum', 'Elite membership with maximum benefits', 1000, 20);
-  `);
-
-  // Insert sample banner slides
-  await pool.query(`
-    INSERT INTO banner_slides (title, subtitle, image_url, link_url, sort_order) VALUES
-    ('Summer Collection', 'Discover our vibrant summer makeup looks', 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/our-picks-1.jpg', '/collections/summer', 1),
-    ('New Arrivals', 'Fresh beauty essentials just for you', 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/our-picks-3.jpg', '/products', 2),
-    ('Free Shipping', 'On orders over $50 - Limited time offer', 'https://ugsnxvjpojlmbjhwgzhm.supabase.co/storage/v1/object/public/product-images/our-picks-4.jpg', '/shop', 3);
-  `);
-
-  // Insert activities
-  await pool.query(`
-    INSERT INTO activities (type, description) VALUES
-    ('product_created', 'New product "Luminous Foundation" added to catalog'),
-    ('order_received', 'New order #ORD-2024-001 received'),
-    ('customer_registered', 'New customer registration: admin@example.com');
-  `);
-
-  console.log('✅ Sample data inserted successfully');
+  console.log('✅ Admin user created successfully');
 }
 
 async function enableRLS() {
@@ -514,14 +428,12 @@ async function verifySetup() {
     WHERE schemaname = 'public' AND rowsecurity = true
   `);
 
-  // Check sample data
-  const productResult = await pool.query('SELECT COUNT(*) as product_count FROM products');
+  // Check admin user
   const customerResult = await pool.query('SELECT COUNT(*) as customer_count FROM customers');
 
   console.log(`📊 Tables created: ${tableResult.rows[0].table_count}`);
   console.log(`🔒 Tables with RLS: ${rlsResult.rows[0].rls_enabled_count}`);
-  console.log(`📦 Products: ${productResult.rows[0].product_count}`);
-  console.log(`👥 Customers: ${customerResult.rows[0].customer_count}`);
+  console.log(`👤 Admin user: ${customerResult.rows[0].customer_count}`);
 }
 
 // Run the setup
