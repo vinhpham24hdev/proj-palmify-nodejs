@@ -36,9 +36,8 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
       });
     }
 
-    // For now, default authenticated users to admin role
-    // In production, you would manage user roles through the admin interface
-    let userRole = 'admin';
+    // Default to customer role for security
+    let userRole = 'customer';
     
     try {
       const { data: profile } = await supabase
@@ -47,13 +46,14 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
         .eq('id', user.id)
         .maybeSingle();
       
-      if (profile) {
-        userRole = profile.role || 'admin';
+      if (profile && profile.role) {
+        userRole = profile.role;
+        console.log('User role from profile:', userRole);
       } else {
-        console.log('No profile found for user, using default admin role:', user.id);
+        console.log('No profile found for user, defaulting to customer role:', user.id);
       }
     } catch (error) {
-      console.log('Profile lookup failed, using default admin role:', error);
+      console.log('Profile lookup failed, defaulting to customer role:', error);
     }
 
     // Set user information in request object
