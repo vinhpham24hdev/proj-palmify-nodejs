@@ -319,55 +319,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(openApiSpec);
   });
 
-  // Swagger UI endpoint for viewing API documentation
-  app.get("/api/docs", (req: Request, res: Response) => {
-    const swaggerUI = `
-<!DOCTYPE html>
-<html>
-<head>
-    <title>API Documentation</title>
-    <link rel="stylesheet" type="text/css" href="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui.css" />
-    <style>
-        html {
-            box-sizing: border-box;
-            overflow: -moz-scrollbars-vertical;
-            overflow-y: scroll;
-        }
-        *, *:before, *:after {
-            box-sizing: inherit;
-        }
-        body {
-            margin:0;
-            background: #fafafa;
-        }
-    </style>
-</head>
-<body>
-    <div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-bundle.js"></script>
-    <script src="https://unpkg.com/swagger-ui-dist@3.52.5/swagger-ui-standalone-preset.js"></script>
-    <script>
-        window.onload = function() {
-            const ui = SwaggerUIBundle({
-                url: '/api/spec',
-                dom_id: '#swagger-ui',
-                deepLinking: true,
-                presets: [
-                    SwaggerUIBundle.presets.apis,
-                    SwaggerUIStandalonePreset
-                ],
-                plugins: [
-                    SwaggerUIBundle.plugins.DownloadUrl
-                ],
-                layout: "StandaloneLayout"
-            });
-        }
-    </script>
-</body>
-</html>`;
+  // Simple API documentation endpoint
+  app.get("/api/documentation", (req: Request, res: Response) => {
+    const documentation = `
+=== E-COMMERCE API DOCUMENTATION ===
+
+BASE URL: http://localhost:5000
+
+PRODUCTS API:
+=============
+
+GET /api/products
+- Description: Get all products
+- Query Parameters:
+  * collection (optional): Filter by collection name
+- Response: Array of product objects
+
+POST /api/products
+- Description: Create a new product
+- Request Body: {
+    "name": "string",
+    "description": "string", 
+    "price": "number",
+    "sku": "string",
+    "collections": ["string"]
+  }
+- Response: Created product object
+
+GET /api/products/{id}
+- Description: Get specific product by ID
+- Parameters: id (number)
+- Response: Product object
+
+COLLECTIONS API:
+===============
+
+GET /api/collections
+- Description: Get all collections with product counts
+- Response: Array of collection objects
+
+POST /api/collections
+- Description: Create a new collection
+- Request Body: {
+    "name": "string",
+    "description": "string"
+  }
+- Response: Created collection object
+
+GET /api/collections/{id}
+- Description: Get specific collection by ID
+- Parameters: id (number)
+- Response: Collection object
+
+EXAMPLES:
+=========
+
+Get all products:
+curl -X GET "http://localhost:5000/api/products"
+
+Filter products by collection:
+curl -X GET "http://localhost:5000/api/products?collection=Summer"
+
+Create a product:
+curl -X POST "http://localhost:5000/api/products" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Test Product","price":29.99,"sku":"TEST001"}'
+
+Get all collections:
+curl -X GET "http://localhost:5000/api/collections"
+
+Create a collection:
+curl -X POST "http://localhost:5000/api/collections" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"New Collection","description":"A test collection"}'
+
+Full OpenAPI JSON specification available at: /api/spec
+`;
     
-    res.setHeader('Content-Type', 'text/html');
-    res.send(swaggerUI);
+    res.setHeader('Content-Type', 'text/plain');
+    res.send(documentation);
   });
 
   // Authentication routes (Supabase Auth handles authentication)
