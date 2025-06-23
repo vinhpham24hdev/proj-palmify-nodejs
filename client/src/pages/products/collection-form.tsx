@@ -31,6 +31,7 @@ interface Product {
   sku: string;
   price: number;
   imageUrl?: string;
+  collections?: string;
 }
 
 export default function CollectionForm() {
@@ -68,6 +69,13 @@ export default function CollectionForm() {
     select: (data: Product[]) => data || []
   });
 
+  // Fetch products in this collection when editing
+  const { data: collectionProducts = [] } = useQuery({
+    queryKey: [`/api/products?collectionId=${collectionId}`],
+    enabled: isEditing && Boolean(collectionId),
+    select: (data: Product[]) => data || []
+  });
+
   // Populate form when editing
   useEffect(() => {
     if (existingCollection && isEditing) {
@@ -85,6 +93,13 @@ export default function CollectionForm() {
     }
   }, [existingCollection, isEditing, form]);
 
+  // Set selected products when collection products are loaded
+  useEffect(() => {
+    if (collectionProducts.length > 0 && isEditing) {
+      setSelectedProducts(collectionProducts.map(p => p.id));
+    }
+  }, [collectionProducts, isEditing]);
+
   // Save collection mutation
   const saveCollectionMutation = useMutation({
     mutationFn: async (data: CollectionFormData) => {
@@ -94,14 +109,57 @@ export default function CollectionForm() {
         imageUrl: uploadedImages[0] || null
       };
 
+      let collection;
       if (isEditing) {
-        return await apiRequest("PATCH", `/api/collections/${collectionId}`, payload);
+        collection = await apiRequest("PATCH", `/api/collections/${collectionId}`, payload);
       } else {
-        return await apiRequest("POST", "/api/collections", payload);
+        collection = await apiRequest("POST", "/api/collections", payload);
       }
+
+      // Update products with collection assignment
+      const collectionName = data.name;
+      
+      // First, remove collection from all products that had it but are no longer selected
+      if (isEditing) {
+        const currentlyAssigned = collectionProducts.map(p => p.id);
+        const toRemove = currentlyAssigned.filter(id => !selectedProducts.includes(id));
+        
+        for (const productId of toRemove) {
+          const product = products.find(p => p.id === productId);
+          if (product && product.collections) {
+            const updatedCollections = product.collections
+              .split(',')
+              .map((c: string) => c.trim())
+              .filter((c: string) => c !== collectionName)
+              .join(',');
+            
+            await apiRequest("PATCH", `/api/products/${productId}`, {
+              collections: updatedCollections || null
+            });
+          }
+        }
+      }
+
+      // Then, add collection to selected products
+      for (const productId of selectedProducts) {
+        const product = products.find(p => p.id === productId);
+        if (product) {
+          const existingCollections = product.collections ? product.collections.split(',').map((c: string) => c.trim()).filter(Boolean) : [];
+          
+          if (!existingCollections.includes(collectionName)) {
+            const updatedCollections = [...existingCollections, collectionName].join(',');
+            await apiRequest("PATCH", `/api/products/${productId}`, {
+              collections: updatedCollections
+            });
+          }
+        }
+      }
+
+      return collection;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       toast({
         title: "Success",
         description: isEditing ? "Collection updated successfully" : "Collection created successfully"
