@@ -194,9 +194,16 @@ const migrations = [
         name VARCHAR(255) NOT NULL,
         description TEXT,
         min_spend_amount DECIMAL(10,2) DEFAULT 0,
+        max_spend_amount DECIMAL(10,2),
         discount_percentage DECIMAL(5,2) DEFAULT 0,
+        color VARCHAR(7) DEFAULT '#6B7280',
+        icon VARCHAR(50) DEFAULT 'Star',
+        benefits JSON,
+        card_image_url TEXT,
         is_active BOOLEAN DEFAULT true,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        sort_order INTEGER DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       -- Customer Memberships table
@@ -429,11 +436,37 @@ const migrations = [
     id: '004_create_admin_user',
     description: 'Create admin user in Supabase Auth and database',
     sql: `
-      INSERT INTO customers (id, email, name, phone, address) 
-      VALUES ('4640f156-6c67-4c0f-a4fe-3f099aec8f4e', 'admin@example.com', 'Admin User', '+1-555-0123', '123 Admin Street, Admin City, AC 12345')
+      INSERT INTO customers (id, first_name, last_name, name, email, password, phone, address, city, state, country, zip_code) 
+      VALUES ('4640f156-6c67-4c0f-a4fe-3f099aec8f4e', 'Admin', 'User', 'Admin User', 'admin@example.com', 'hashed_password', '+1-555-0123', '123 Admin Street', 'Admin City', 'AC', 'USA', '12345')
       ON CONFLICT (id) DO NOTHING;
     `,
     customHandler: true
+  },
+  {
+    id: '005_add_membership_level_columns',
+    description: 'Add missing columns to membership_levels table',
+    sql: `
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS max_spend_amount DECIMAL(10,2);
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS color VARCHAR(7) DEFAULT '#6B7280';
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS icon VARCHAR(50) DEFAULT 'Star';
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS benefits JSON;
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS card_image_url TEXT;
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0;
+      
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+    `
   },
 
 ];
@@ -452,6 +485,23 @@ async function runMigrations() {
     let migrationsRun = 0;
     for (const migration of migrations) {
       if (!appliedMigrations.includes(migration.id)) {
+        // Skip initial schema if tables already exist
+        if (migration.id === '001_initial_schema') {
+          const { rows } = await pool.query(`
+            SELECT COUNT(*) as table_count 
+            FROM information_schema.tables 
+            WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+          `);
+          if (parseInt(rows[0].table_count) > 5) {
+            console.log(`⏭️  Skipping initial schema migration - tables already exist`);
+            await pool.query(
+              `INSERT INTO ${MIGRATIONS_TABLE} (id, description) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`,
+              [migration.id, migration.description]
+            );
+            continue;
+          }
+        }
+        
         console.log(`📝 Applying migration: ${migration.id} - ${migration.description}`);
         if (migration.customHandler) {
           await runCustomMigration(migration);
