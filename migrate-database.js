@@ -432,6 +432,19 @@ const migrations = [
       ON CONFLICT (id) DO NOTHING;
     `,
     customHandler: true
+  },
+  {
+    id: '005_add_fulfillment_status',
+    description: 'Add fulfillment_status column to order_items table',
+    sql: `
+      ALTER TABLE order_items 
+      ADD COLUMN IF NOT EXISTS fulfillment_status VARCHAR(50) DEFAULT 'pending';
+      
+      -- Update existing records to have default status
+      UPDATE order_items 
+      SET fulfillment_status = 'pending' 
+      WHERE fulfillment_status IS NULL;
+    `
   }
 ];
 
