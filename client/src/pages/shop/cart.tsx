@@ -393,6 +393,46 @@ export default function ShopCart() {
         </div>
       </header>
 
+      {/* Free Shipping Calculator */}
+      {cartItems.length > 0 && (
+        <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-b">
+          <div className="max-w-4xl mx-auto p-4">
+            {calculateShippingInfo().qualifiesForFreeShipping ? (
+              <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-green-400">
+                <Truck className="h-5 w-5" />
+                <span className="font-medium">🎉 You qualify for FREE UK Delivery!</span>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm font-medium text-gray-900 dark:text-white">
+                      Spend HK${calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE UK Delivery
+                    </span>
+                  </div>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">
+                    HK${calculateShippingInfo().currentTotal.toFixed(2)} / HK${FREE_SHIPPING_THRESHOLD.toFixed(2)}
+                  </span>
+                </div>
+                
+                {/* Progress Bar */}
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div 
+                    className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${calculateShippingInfo().progressPercentage}%` }}
+                  ></div>
+                </div>
+                
+                <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                  {calculateShippingInfo().progressPercentage.toFixed(0)}% complete
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8">
         {cartItems.length === 0 ? (
           <Card className="text-center py-12">
@@ -489,16 +529,16 @@ export default function ShopCart() {
                         {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                              ${(item.product.comparePrice * item.quantity).toFixed(2)}
+                              HK${(item.product.comparePrice * item.quantity).toFixed(2)}
                             </div>
 
                             <div className="text-xs text-gray-500 mt-1 line-through">
-                              ${(item.product.price * item.quantity).toFixed(2)}
+                              HK${(item.product.price * item.quantity).toFixed(2)}
                             </div>
                           </>
                         ) : (
                           <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                            ${(item.product.price * item.quantity).toFixed(2)}
+                            HK${(item.product.price * item.quantity).toFixed(2)}
                           </div>
                         )}
                       </div>
@@ -640,18 +680,20 @@ export default function ShopCart() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span>Subtotal ({calculateTotalItems()} items)</span>
-                    <span>${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                    <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
                   </div>
                   
                   <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span>Free</span>
+                    <span className={calculateShippingInfo().qualifiesForFreeShipping ? "text-green-600 dark:text-green-400" : ""}>
+                      {calculateShippingInfo().qualifiesForFreeShipping ? "Free" : "HK$50.00"}
+                    </span>
                   </div>
                   
                   {/* Total Items Value */}
                   <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
                     <span>Total Items Value</span>
-                    <span>${calculateTotalItemsValue().toFixed(2)}</span>
+                    <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   
                   {/* Total Discount Section */}
@@ -660,20 +702,20 @@ export default function ShopCart() {
                       <div className="space-y-1">
                         <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
                           <span>Total Discount</span>
-                          <span>-${calculateTotalDiscount().toFixed(2)}</span>
+                          <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
                         </div>
                         
                         {appliedPromos.length > 0 && (
                           <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                             <span>• Coupon Discount</span>
-                            <span>-${calculatePromoDiscount().toFixed(2)}</span>
+                            <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
                           </div>
                         )}
                         
                         {calculateProductDiscount() > 0 && (
                           <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                             <span>• Sale</span>
-                            <span>-${calculateProductDiscount().toFixed(2)}</span>
+                            <span>-HK${calculateProductDiscount().toFixed(2)}</span>
                           </div>
                         )}
                       </div>
@@ -684,7 +726,7 @@ export default function ShopCart() {
                   
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
+                    <span>HK${(calculateTotal() - calculatePromoDiscount() + (!calculateShippingInfo().qualifiesForFreeShipping ? 50 : 0)).toFixed(2)}</span>
                   </div>
                   
                   <Button 
