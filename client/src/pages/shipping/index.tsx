@@ -31,9 +31,23 @@ type ShippingMethodForm = z.infer<typeof shippingMethodSchema>;
 export default function ShippingMethods() {
   const [search, setSearch] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingMethod, setEditingMethod] = useState<ShippingMethod | null>(null);
   const { toast } = useToast();
 
   const form = useForm<ShippingMethodForm>({
+    resolver: zodResolver(shippingMethodSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      price: 0,
+      estimatedDeliveryDays: 1,
+      region: "Hong Kong",
+      isActive: true,
+    },
+  });
+
+  const editForm = useForm<ShippingMethodForm>({
     resolver: zodResolver(shippingMethodSchema),
     defaultValues: {
       name: "",
@@ -96,8 +110,50 @@ export default function ShippingMethods() {
     (method.description && method.description.toLowerCase().includes(search.toLowerCase()))
   );
 
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: ShippingMethodForm }) => {
+      return apiRequest("PUT", `/api/shipping-methods/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shipping-methods"] });
+      toast({
+        title: "Shipping method updated",
+        description: "Shipping method has been updated successfully",
+      });
+      editForm.reset();
+      setEditDialogOpen(false);
+      setEditingMethod(null);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update shipping method",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = (data: ShippingMethodForm) => {
     createMutation.mutate(data);
+  };
+
+  const onEditSubmit = (data: ShippingMethodForm) => {
+    if (editingMethod) {
+      updateMutation.mutate({ id: editingMethod.id, data });
+    }
+  };
+
+  const handleEdit = (method: ShippingMethod) => {
+    setEditingMethod(method);
+    editForm.reset({
+      name: method.name,
+      description: method.description || "",
+      price: method.price,
+      estimatedDeliveryDays: method.estimatedDeliveryDays || 1,
+      region: (method as any).region || "Hong Kong",
+      isActive: method.isActive,
+    });
+    setEditDialogOpen(true);
   };
 
   const formatCurrency = (amount: number) => {
@@ -361,7 +417,11 @@ export default function ShippingMethods() {
                             >
                               <i className={`ri-${method.isActive ? 'eye-off-line' : 'eye-line'} text-gray-500 dark:text-gray-400`}></i>
                             </Button>
-                            <Button variant="ghost" size="icon">
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => handleEdit(method)}
+                            >
                               <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
                             <Button variant="ghost" size="icon">
@@ -383,6 +443,145 @@ export default function ShippingMethods() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Edit Shipping Method Dialog */}
+        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Edit Shipping Method</DialogTitle>
+              <DialogDescription>
+                Update the shipping method details including pricing and delivery information.
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...editForm}>
+              <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+                <FormField
+                  control={editForm.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Standard Delivery" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={editForm.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Delivery within 3-5 business days" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={editForm.control}
+                  name="region"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Region</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a region" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="UK">UK</SelectItem>
+                          <SelectItem value="Europe">Europe</SelectItem>
+                          <SelectItem value="North America">North America</SelectItem>
+                          <SelectItem value="Asia Pacific">Asia Pacific</SelectItem>
+                          <SelectItem value="Rest of World">Rest of World</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={editForm.control}
+                    name="price"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Price (HK$)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="0.00" 
+                            {...field}
+                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editForm.control}
+                    name="estimatedDeliveryDays"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Delivery Days</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="number" 
+                            placeholder="1" 
+                            {...field}
+                            onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={editForm.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Active</FormLabel>
+                        <div className="text-sm text-muted-foreground">
+                          Enable this shipping method for customers
+                        </div>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end space-x-2">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => setEditDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={updateMutation.isPending}>
+                    {updateMutation.isPending ? "Updating..." : "Update Method"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </main>
     </>
   );
