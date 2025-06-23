@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck } from "lucide-react";
 import { Product } from "@shared/schema";
 
 interface CartItem {
@@ -265,6 +265,23 @@ export default function ShopCart() {
 
   const calculateTotalItemsValue = () => {
     return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+  };
+
+  // Free shipping configuration
+  const FREE_SHIPPING_THRESHOLD = 500; // HK$500
+  
+  const calculateShippingInfo = () => {
+    const currentTotal = calculateTotal();
+    const amountNeeded = FREE_SHIPPING_THRESHOLD - currentTotal;
+    const qualifiesForFreeShipping = currentTotal >= FREE_SHIPPING_THRESHOLD;
+    const progressPercentage = Math.min((currentTotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
+    
+    return {
+      qualifiesForFreeShipping,
+      amountNeeded: Math.max(amountNeeded, 0),
+      progressPercentage,
+      currentTotal
+    };
   };
 
   const handleApplyPromo = async () => {
