@@ -290,7 +290,12 @@ export default function ShopCart() {
   };
 
   const calculateTotalItemsValue = () => {
-    return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+    const total = cartItems.reduce((total, item) => {
+      console.log(`Item: ${item.product.name}, Price: ${item.product.price}, Quantity: ${item.quantity}, Subtotal: ${item.product.price * item.quantity}`);
+      return total + (item.product.price * item.quantity);
+    }, 0);
+    console.log(`Total Items Value: ${total}`);
+    return total;
   };
 
   // Free shipping configuration
