@@ -7,10 +7,17 @@
  */
 
 import { Pool } from 'pg';
+import { createClient } from '@supabase/supabase-js';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
+
+// Initialize Supabase client for admin operations
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 // Migration tracking table
 const MIGRATIONS_TABLE = 'schema_migrations';
@@ -415,12 +422,13 @@ const migrations = [
   },
   {
     id: '004_create_admin_user',
-    description: 'Create admin user if not exists',
+    description: 'Create admin user in Supabase Auth and database',
     sql: `
       INSERT INTO customers (id, email, name, phone, address) 
       VALUES ('4640f156-6c67-4c0f-a4fe-3f099aec8f4e', 'admin@example.com', 'Admin User', '+1-555-0123', '123 Admin Street, Admin City, AC 12345')
       ON CONFLICT (id) DO NOTHING;
-    `
+    `,
+    customHandler: true
   }
 ];
 
@@ -439,7 +447,11 @@ async function runMigrations() {
     for (const migration of migrations) {
       if (!appliedMigrations.includes(migration.id)) {
         console.log(`📝 Applying migration: ${migration.id} - ${migration.description}`);
-        await runMigration(migration);
+        if (migration.customHandler) {
+          await runCustomMigration(migration);
+        } else {
+          await runMigration(migration);
+        }
         migrationsRun++;
       } else {
         console.log(`✅ Migration already applied: ${migration.id}`);
@@ -498,6 +510,81 @@ async function runMigration(migration) {
     throw error;
   } finally {
     client.release();
+  }
+}
+
+async function runCustomMigration(migration) {
+  const client = await pool.connect();
+  
+  try {
+    await client.query('BEGIN');
+    
+    // Handle custom migration logic
+    if (migration.id === '004_create_admin_user') {
+      await createAdminUserInSupabase();
+      
+      // Run the SQL part
+      await client.query(migration.sql);
+    }
+    
+    // Record the migration
+    await client.query(
+      `INSERT INTO ${MIGRATIONS_TABLE} (id, description) VALUES ($1, $2)`,
+      [migration.id, migration.description]
+    );
+    
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function createAdminUserInSupabase() {
+  console.log('👤 Creating admin user in Supabase Auth...');
+  
+  const adminUserId = '4640f156-6c67-4c0f-a4fe-3f099aec8f4e';
+  const adminEmail = 'admin@example.com';
+  const adminPassword = 'admin123456';
+  
+  try {
+    // Check if user already exists
+    const { data: existingUser } = await supabase.auth.admin.getUserById(adminUserId);
+    
+    if (existingUser.user) {
+      console.log('✅ Admin user already exists in Supabase Auth');
+      return;
+    }
+  } catch (error) {
+    // User doesn't exist, continue with creation
+  }
+  
+  try {
+    // Create user in Supabase Auth
+    const { data, error } = await supabase.auth.admin.createUser({
+      user_id: adminUserId,
+      email: adminEmail,
+      password: adminPassword,
+      email_confirm: true,
+      user_metadata: {
+        name: 'Admin User',
+        role: 'admin'
+      },
+      app_metadata: {
+        role: 'admin'
+      }
+    });
+    
+    if (error) {
+      throw error;
+    }
+    
+    console.log('✅ Admin user created in Supabase Auth');
+  } catch (error) {
+    console.error('❌ Failed to create admin user in Supabase:', error.message);
+    throw error;
   }
 }
 
