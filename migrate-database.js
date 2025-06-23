@@ -337,7 +337,10 @@ const migrations = [
       CREATE OR REPLACE FUNCTION is_admin()
       RETURNS BOOLEAN AS $$
       BEGIN
-          RETURN COALESCE((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false);
+          RETURN COALESCE(
+              (auth.jwt() -> 'app_metadata' ->> 'role') IN ('admin', 'system_admin'),
+              false
+          );
       END;
       $$ LANGUAGE plpgsql SECURITY DEFINER;
 
