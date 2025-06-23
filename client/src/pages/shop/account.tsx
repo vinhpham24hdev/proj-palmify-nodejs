@@ -84,6 +84,12 @@ export default function ShopAccount() {
     enabled: !!customer,
   });
 
+  // Fetch all membership levels from database
+  const { data: membershipLevels } = useQuery<any[]>({
+    queryKey: ['/api/membership-levels'],
+    enabled: true,
+  });
+
   if (!customer) {
     return <div>Loading...</div>;
   }
@@ -107,30 +113,41 @@ export default function ShopAccount() {
   const points = Math.floor(customer.totalSpent || 0);
   
   // Use actual membership data from database, with fallback
-  const membershipTier = customerMembership?.membershipLevel?.name || "CLUB";
+  const membershipTier = customerMembership?.membershipLevel?.name || "Bronze";
   const tierInfo = customerMembership?.membershipLevel?.name ? `${customerMembership.membershipLevel.name} Member` : "Tiers Info";
   const tierStatus = "Permanent";
   
-  // Calculate next tier target and remaining amount needed
+  // Calculate next tier target and remaining amount needed based on database membership levels
   let nextTierTarget = 0;
   let remainingToSpend = 0;
   let nextTierName = "";
   
   const currentSpent = customer.totalSpent || 0;
   
-  if (membershipTier === "CLUB" && currentSpent < 6000) {
-    nextTierTarget = 6000;
-    remainingToSpend = 6000 - currentSpent;
-    nextTierName = "FAN";
-  } else if (membershipTier === "FAN" && currentSpent < 15000) {
-    nextTierTarget = 15000;
-    remainingToSpend = 15000 - currentSpent;
-    nextTierName = "VIP";
-  } else if (membershipTier === "CLUB" && currentSpent < 15000) {
-    // If customer skipped FAN tier, show VIP target
-    nextTierTarget = 15000;
-    remainingToSpend = 15000 - currentSpent;
-    nextTierName = "VIP";
+  if (membershipLevels && membershipLevels.length > 0) {
+    // Sort membership levels by minimum spend amount
+    const sortedLevels = membershipLevels.sort((a, b) => a.minSpendAmount - b.minSpendAmount);
+    
+    // Find next tier based on current spending
+    for (let i = 0; i < sortedLevels.length; i++) {
+      const level = sortedLevels[i];
+      
+      if (currentSpent < level.minSpendAmount) {
+        nextTierTarget = level.minSpendAmount;
+        remainingToSpend = level.minSpendAmount - currentSpent;
+        nextTierName = level.name;
+        break;
+      } else if (level.maxSpendAmount && currentSpent <= level.maxSpendAmount) {
+        // Customer is in current tier, show next tier
+        if (i + 1 < sortedLevels.length) {
+          const nextLevel = sortedLevels[i + 1];
+          nextTierTarget = nextLevel.minSpendAmount;
+          remainingToSpend = nextLevel.minSpendAmount - currentSpent;
+          nextTierName = nextLevel.name;
+        }
+        break;
+      }
+    }
   }
 
   return (
