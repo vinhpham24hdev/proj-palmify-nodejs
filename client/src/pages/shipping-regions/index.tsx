@@ -126,6 +126,87 @@ const SHIPPING_REGIONS = [
 
 export default function ShippingRegions() {
   const [search, setSearch] = useState('');
+  const [editingRegion, setEditingRegion] = useState<ShippingRegion | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [regionToDelete, setRegionToDelete] = useState<ShippingRegion | null>(null);
+  const { toast } = useToast();
+
+  // Form for editing regions
+  const form = useForm<RegionFormData>({
+    resolver: zodResolver(regionFormSchema),
+    defaultValues: {
+      name: '',
+      currency: '',
+      flag: '',
+      freeShippingThreshold: 0,
+      countries: '',
+      isActive: true,
+    },
+  });
+
+  // Open edit dialog and populate form
+  const handleEditRegion = (region: ShippingRegion) => {
+    setEditingRegion(region);
+    form.reset({
+      name: region.name,
+      currency: region.currency,
+      flag: region.flag,
+      freeShippingThreshold: region.freeShippingThreshold,
+      countries: region.countries.join(', '),
+      isActive: region.isActive,
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  // Handle form submission
+  const onSubmit = (data: RegionFormData) => {
+    const countriesArray = data.countries.split(',').map(c => c.trim()).filter(c => c);
+    
+    // Update the region in localStorage (simulating save)
+    const regions = [...SHIPPING_REGIONS];
+    const index = regions.findIndex(r => r.id === editingRegion?.id);
+    if (index !== -1) {
+      regions[index] = {
+        ...regions[index],
+        name: data.name,
+        currency: data.currency,
+        flag: data.flag,
+        freeShippingThreshold: data.freeShippingThreshold,
+        countries: countriesArray,
+        isActive: data.isActive,
+      };
+      
+      // In a real app, you would save to the backend here
+      toast({
+        title: "Region updated",
+        description: `${data.name} region has been updated successfully.`,
+      });
+    }
+
+    setIsEditDialogOpen(false);
+    setEditingRegion(null);
+    form.reset();
+  };
+
+  // Handle delete region
+  const handleDeleteRegion = (region: ShippingRegion) => {
+    setRegionToDelete(region);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (regionToDelete) {
+      // In a real app, you would delete from the backend here
+      toast({
+        title: "Region deleted",
+        description: `${regionToDelete.name} region has been deleted.`,
+        variant: "destructive",
+      });
+    }
+    setIsDeleteDialogOpen(false);
+    setRegionToDelete(null);
+  };
 
   // Filter regions based on search
   const filteredRegions = SHIPPING_REGIONS.filter(region =>
@@ -229,16 +310,33 @@ export default function ShippingRegions() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <Link href={`/shipping/${region.id}`}>
-                          <Button 
+                        <div className="flex items-center gap-2">
+                          <Link href={`/shipping/${region.id}`}>
+                            <Button 
+                              size="sm"
+                              variant={region.isActive ? "default" : "outline"}
+                              disabled={!region.isActive}
+                            >
+                              <i className="ri-truck-line mr-2"></i>
+                              {region.isActive ? 'Manage' : 'Coming Soon'}
+                            </Button>
+                          </Link>
+                          <Button
                             size="sm"
-                            variant={region.isActive ? "default" : "outline"}
-                            disabled={!region.isActive}
+                            variant="outline"
+                            onClick={() => handleEditRegion(region)}
                           >
-                            <i className="ri-truck-line mr-2"></i>
-                            {region.isActive ? 'Manage' : 'Coming Soon'}
+                            <i className="ri-edit-line"></i>
                           </Button>
-                        </Link>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDeleteRegion(region)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <i className="ri-delete-bin-line"></i>
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -323,6 +421,162 @@ export default function ShippingRegions() {
           </Card>
         </div>
       </main>
+
+      {/* Edit Region Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Edit Region</DialogTitle>
+            <DialogDescription>
+              Update the shipping region details and configuration.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Region Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="e.g., Hong Kong" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Currency</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., HKD" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="flag"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Flag Emoji</FormLabel>
+                      <FormControl>
+                        <Input placeholder="🇭🇰" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="freeShippingThreshold"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Free Shipping Threshold</FormLabel>
+                    <FormControl>
+                      <Input 
+                        type="number" 
+                        placeholder="500" 
+                        {...field}
+                        onChange={e => field.onChange(Number(e.target.value))}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="countries"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Countries</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Hong Kong, Macau (comma-separated)"
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                      <FormLabel>Active Status</FormLabel>
+                      <div className="text-sm text-muted-foreground">
+                        Enable shipping for this region
+                      </div>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditDialogOpen(false);
+                    setEditingRegion(null);
+                    form.reset();
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit">Save Changes</Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Region</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{regionToDelete?.name}"? This action cannot be undone
+              and will remove all associated shipping methods.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setRegionToDelete(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Delete Region
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
