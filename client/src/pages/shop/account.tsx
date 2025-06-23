@@ -1,115 +1,308 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, User, Package, MapPin, CreditCard, Settings } from "lucide-react";
+import { 
+  User, 
+  Package, 
+  Heart, 
+  CreditCard,
+  Calendar,
+  ChevronRight
+} from "lucide-react";
 import { useLocation } from "wouter";
 
-export default function Account() {
+interface Customer {
+  id: string;
+  name: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  zipCode?: string;
+  totalSpent?: number;
+  isActive?: boolean;
+  createdAt?: string;
+  ageGroup?: string;
+  membershipLevel?: string;
+}
+
+interface Order {
+  id: number;
+  customerId: string;
+  total: number;
+  status: string;
+  createdAt: string;
+  items?: any[];
+}
+
+export default function ShopAccount() {
   const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const [customer, setCustomer] = useState(JSON.parse(localStorage.getItem("customer") || "null"));
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch complete customer data if createdAt is missing
-  const { data: completeCustomer } = useQuery<any>({
-    queryKey: [`/api/customers/${customer?.id}`],
-    enabled: !!customer && !customer.createdAt,
-  });
-
-  // Update customer data if we got complete data from server
   useEffect(() => {
-    if (completeCustomer && !customer.createdAt) {
-      const updatedCustomer = { ...customer, ...completeCustomer };
-      setCustomer(updatedCustomer);
-      localStorage.setItem("customer", JSON.stringify(updatedCustomer));
+    const customerData = localStorage.getItem("customer");
+    if (!customerData) {
+      setLocation("/shop/login");
+      return;
     }
-  }, [completeCustomer, customer]);
 
-  const [profileData, setProfileData] = useState({
-    name: customer?.name || "",
-    email: customer?.email || "",
-    phone: customer?.phone || "",
-    address: customer?.address || "",
-    city: customer?.city || "",
-    state: customer?.state || "",
-    zipCode: customer?.zipCode || ""
-  });
-
-  // Get customer orders
-  const { data: orders = [], isLoading: ordersLoading } = useQuery<any[]>({
-    queryKey: [`/api/orders/customer/${customer?.id}`],
-    enabled: !!customer,
-  });
-
-  // Redirect if not logged in
-  useEffect(() => {
-    if (!customer) {
-      toast({
-        title: "Access Denied",
-        description: "Please login to access your account.",
-        variant: "destructive",
-      });
+    try {
+      const parsedCustomer = JSON.parse(customerData);
+      setCustomer(parsedCustomer);
+      fetchOrders(parsedCustomer.id);
+    } catch (error) {
+      console.error("Error parsing customer data:", error);
       setLocation("/shop/login");
     }
-  }, [customer, setLocation, toast]);
+  }, [setLocation]);
 
-  if (!customer) {
-    return null;
-  }
-
-  const handleProfileUpdate = () => {
-    // For now, just show a toast. In a real app, this would make an API call
-    toast({
-      title: "Profile Updated",
-      description: "Your profile information has been saved.",
-    });
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "completed":
-        return "bg-green-100 text-green-800";
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "processing":
-        return "bg-blue-100 text-blue-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+  const fetchOrders = async (customerId: string) => {
+    try {
+      const response = await fetch(`/api/orders/customer/${customerId}`);
+      if (response.ok) {
+        const orderData = await response.json();
+        setOrders(orderData);
+      }
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+    } finally {
+      setIsLoading(false);
     }
   };
+
+  if (!customer) {
+    return <div>Loading...</div>;
+  }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('en-HK', {
+      style: 'currency',
+      currency: 'HKD'
+    }).format(amount);
+  };
+
+  // Calculate order statistics
+  const awaitingShipment = orders.filter(order => order.status === 'pending' || order.status === 'processing').length;
+  const shipped = orders.filter(order => order.status === 'shipped').length;
+  const readyForPickup = orders.filter(order => order.status === 'ready_for_pickup').length;
+
+  // Generate member ID (simplified)
+  const memberId = `HKM${customer.id.replace(/-/g, '').substring(0, 10).toUpperCase()}`;
+  
+  // Calculate points (example: 1 point per HK$ spent)
+  const points = Math.floor(customer.totalSpent || 0);
+  
+  // Determine membership tier based on spending
+  let membershipTier = "CLUB";
+  let tierInfo = "Tiers Info";
+  let tierStatus = "Permanent";
+  let nextTierTarget = 6000;
+  
+  if ((customer.totalSpent || 0) >= 15000) {
+    membershipTier = "VIP";
+    tierInfo = "VIP Member";
+    nextTierTarget = 0;
+  } else if ((customer.totalSpent || 0) >= 6000) {
+    membershipTier = "FAN";
+    tierInfo = "FAN Member";
+    nextTierTarget = 15000;
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <Button
-                variant="ghost"
-                onClick={() => setLocation("/shop")}
-                className="flex items-center"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Shop
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Breadcrumb */}
+        <div className="flex items-center space-x-2 text-sm text-gray-600 mb-6">
+          <Button variant="link" className="p-0 h-auto" onClick={() => setLocation("/shop")}>
+            Home
+          </Button>
+          <ChevronRight className="h-4 w-4" />
+          <span>My Account</span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Sidebar Navigation */}
+          <div className="lg:col-span-1">
+            <div className="space-y-1">
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                My Reward Points
               </Button>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My Account</h1>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Redeem With Points
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Upload Receipt for Rewards
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Personal Information
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Membership Policy
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Membership Tiers Info
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Notification related settings
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Change Password
+              </Button>
+              <Button variant="ghost" className="w-full justify-start text-left font-normal text-gray-700">
+                Membership Terms and Conditions
+              </Button>
             </div>
-            
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600 dark:text-gray-300">
-                Welcome, {customer.name}
-              </span>
+          </div>
+
+          {/* Main Content Area */}
+          <div className="lg:col-span-3 space-y-6">
+            {/* User Profile Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2">
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <h2 className="text-2xl font-bold mb-2">{customer.name}</h2>
+                        <div className="flex items-center space-x-4">
+                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                            {membershipTier}
+                          </Badge>
+                          <span className="text-sm text-gray-600">{tierInfo}</span>
+                        </div>
+                        <p className="text-sm text-gray-500 mt-1">{tierStatus}</p>
+                      </div>
+                    </div>
+
+                    <div className="border rounded-lg p-4 bg-gray-50">
+                      <h3 className="font-semibold mb-2">{membershipTier} Accumulated purchases</h3>
+                      <div className="flex items-center">
+                        <p className="text-2xl font-bold">{formatCurrency(customer.totalSpent || 0)}</p>
+                        <ChevronRight className="h-5 w-5 ml-2 text-gray-400" />
+                      </div>
+                      {nextTierTarget > 0 && (
+                        <p className="text-sm text-gray-600 mt-2">
+                          Spend HK${nextTierTarget}.00 more by 2026/06/01 to upgrade to {nextTierTarget === 6000 ? 'FAN' : 'VIP'}
+                        </p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="lg:col-span-1">
+                <Card className="h-full">
+                  <CardContent className="p-6 flex items-center justify-center">
+                    <div className="w-48 h-32 bg-gradient-to-r from-teal-600 to-teal-800 rounded-lg text-white p-4 relative overflow-hidden">
+                      <div className="absolute top-2 right-2 text-xs opacity-75">THE BODY SHOP</div>
+                      <div className="absolute bottom-2 left-4">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <div className="w-6 h-6 bg-white rounded-full flex items-center justify-center">
+                            <span className="text-teal-600 text-xs font-bold">B</span>
+                          </div>
+                          <span className="text-xs">{customer.id.substring(0, 3).toUpperCase()}</span>
+                        </div>
+                      </div>
+                      <div className="absolute top-8 right-4">
+                        <div className="w-8 h-8 border-2 border-white rounded-full"></div>
+                      </div>
+                      <div className="absolute bottom-8 right-4">
+                        <div className="w-4 h-6 bg-white opacity-75"></div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            {/* Order Status */}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+              <div className="lg:col-span-3">
+                <Card>
+                  <CardContent className="p-6">
+                    <div className="grid grid-cols-3 gap-4 text-center">
+                      <div>
+                        <div className="text-3xl font-bold">{awaitingShipment}</div>
+                        <div className="text-sm text-gray-600">Awaiting shipment</div>
+                      </div>
+                      <div>
+                        <div className="text-3xl font-bold">{shipped}</div>
+                        <div className="text-sm text-gray-600">Shipped</div>
+                      </div>
+                      <div>
+                        <div className="text-3xl font-bold">{readyForPickup}</div>
+                        <div className="text-sm text-gray-600">Ready for pickup</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+              <div className="lg:col-span-1">
+                <Button 
+                  className="w-full h-full bg-teal-700 hover:bg-teal-800 text-white"
+                  onClick={() => setLocation("/shop/orders")}
+                >
+                  View Orders
+                </Button>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardContent className="p-6 text-center">
+                  <Calendar className="h-8 w-8 mx-auto mb-3 text-gray-600" />
+                  <h3 className="font-semibold">Personal Information</h3>
+                </CardContent>
+              </Card>
+              
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardContent className="p-6 text-center">
+                  <CreditCard className="h-8 w-8 mx-auto mb-3 text-gray-600" />
+                  <h3 className="font-semibold">My Coupon</h3>
+                </CardContent>
+              </Card>
+              
+              <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <CardContent className="p-6 text-center relative">
+                  <Heart className="h-8 w-8 mx-auto mb-3 text-gray-600" />
+                  <h3 className="font-semibold">My Wishlist</h3>
+                  <div className="absolute top-4 right-4 w-3 h-3 bg-red-500 rounded-full"></div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Points Section */}
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-lg">My points</h3>
+                    <div className="flex items-center space-x-2">
+                      <span className="text-2xl font-bold text-red-500">{points}</span>
+                      <ChevronRight className="h-5 w-5 text-gray-400" />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Member ID */}
+            <div className="text-center">
+              <p className="text-sm text-gray-600">Brand Member ID: {memberId}</p>
+            </div>
+
+            {/* Logout Button */}
+            <div className="text-center pt-4">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={() => {
                   localStorage.removeItem("customer");
                   setLocation("/shop");
@@ -118,209 +311,6 @@ export default function Account() {
                 Logout
               </Button>
             </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <User className="h-5 w-5 mr-2" />
-                  Account Overview
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-center">
-                  <div className="w-20 h-20 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <User className="h-10 w-10 text-white" />
-                  </div>
-                  <h3 className="font-semibold text-lg">{customer.name}</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">{customer.email}</p>
-                </div>
-                
-                <Separator />
-                
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Total Orders</span>
-                    <span className="font-medium">{orders.length}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Member Since</span>
-                    <span className="font-medium">
-                      {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                      }) : "Unknown"}
-                    </span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Profile Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Settings className="h-5 w-5 mr-2" />
-                  Profile Information
-                </CardTitle>
-                <CardDescription>
-                  Update your personal information and contact details
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input
-                      id="name"
-                      value={profileData.name}
-                      onChange={(e) => setProfileData({...profileData, name: e.target.value})}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={profileData.email}
-                      onChange={(e) => setProfileData({...profileData, email: e.target.value})}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="phone">Phone</Label>
-                    <Input
-                      id="phone"
-                      value={profileData.phone}
-                      onChange={(e) => setProfileData({...profileData, phone: e.target.value})}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="address">Address</Label>
-                    <Input
-                      id="address"
-                      value={profileData.address}
-                      onChange={(e) => setProfileData({...profileData, address: e.target.value})}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <Label htmlFor="city">City</Label>
-                    <Input
-                      id="city"
-                      value={profileData.city}
-                      onChange={(e) => setProfileData({...profileData, city: e.target.value})}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="state">State</Label>
-                    <Input
-                      id="state"
-                      value={profileData.state}
-                      onChange={(e) => setProfileData({...profileData, state: e.target.value})}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="zipCode">Zip Code</Label>
-                    <Input
-                      id="zipCode"
-                      value={profileData.zipCode}
-                      onChange={(e) => setProfileData({...profileData, zipCode: e.target.value})}
-                    />
-                  </div>
-                </div>
-
-                <Button onClick={handleProfileUpdate}>
-                  Update Profile
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Order History */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <Package className="h-5 w-5 mr-2" />
-                  Order History
-                </CardTitle>
-                <CardDescription>
-                  View your recent orders and their status
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {ordersLoading ? (
-                  <div className="space-y-4">
-                    {[...Array(3)].map((_, i) => (
-                      <div key={i} className="animate-pulse">
-                        <div className="h-20 bg-gray-200 rounded"></div>
-                      </div>
-                    ))}
-                  </div>
-                ) : orders.length === 0 ? (
-                  <div className="text-center py-8">
-                    <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-500">No orders found</p>
-                    <p className="text-sm text-gray-400 mb-4">Start shopping to see your orders here</p>
-                    <Button onClick={() => setLocation("/shop")}>
-                      Browse Products
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {orders.map((order) => (
-                      <div key={order.id} className="border rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <div>
-                            <h4 className="font-medium">Order #{order.orderNumber || order.id}</h4>
-                            <p className="text-sm text-gray-600">
-                              {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "Unknown date"}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <Badge className={getStatusColor(order.status)}>
-                              {order.status || "Pending"}
-                            </Badge>
-                            <p className="text-sm font-medium mt-1">
-                              ${order.totalAmount?.toFixed(2) || "0.00"}
-                            </p>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center text-sm text-gray-600">
-                            <MapPin className="h-4 w-4 mr-1" />
-                            <span>
-                              {order.shippingAddress?.city || "No shipping address"}
-                            </span>
-                          </div>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => setLocation(`/shop/order/${order.id}`)}
-                          >
-                            View Details
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
           </div>
         </div>
       </div>
