@@ -36,6 +36,7 @@ import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import EditBannerSlide from "@/pages/banner-slides/edit";
 import MembershipLevelsPage from "@/pages/membership-levels";
+import RewardPointsSettings from "@/pages/reward-points";
 import AdminLogin from "@/pages/admin/login";
 import AdminSettings from "@/pages/admin/settings";
 import SystemHealth from "@/pages/admin/system-health";
