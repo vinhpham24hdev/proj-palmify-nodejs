@@ -723,7 +723,7 @@ export default function Discounts() {
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={editForm.control}
-                    name="maximumDiscount"
+                    name="maximumDiscountAmount"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Max Discount (HK$)</FormLabel>
@@ -761,7 +761,7 @@ export default function Discounts() {
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={editForm.control}
-                    name="validFrom"
+                    name="startsAt"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Valid From</FormLabel>
@@ -777,7 +777,7 @@ export default function Discounts() {
                   />
                   <FormField
                     control={editForm.control}
-                    name="validUntil"
+                    name="expiresAt"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Valid Until</FormLabel>
