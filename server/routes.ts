@@ -435,8 +435,8 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Dashboard routes
-  app.get("/api/dashboard/stats", async (req: Request, res: Response) => {
+  // Dashboard routes (Admin only)
+  app.get("/api/dashboard/stats", adminAuth, async (req: Request, res: Response) => {
     try {
       const stats = await storage.getDashboardStats();
       res.json(stats);
@@ -445,7 +445,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/dashboard/recent-orders", async (req: Request, res: Response) => {
+  app.get("/api/dashboard/recent-orders", adminAuth, async (req: Request, res: Response) => {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
       const orders = await storage.getRecentOrders(limit);
@@ -455,7 +455,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/dashboard/top-products", async (req: Request, res: Response) => {
+  app.get("/api/dashboard/top-products", adminAuth, async (req: Request, res: Response) => {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
       const products = await storage.getTopProducts(limit);
@@ -465,7 +465,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/dashboard/low-stock", async (req: Request, res: Response) => {
+  app.get("/api/dashboard/low-stock", adminAuth, async (req: Request, res: Response) => {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
       const products = await storage.getLowStockProducts(limit);
@@ -475,7 +475,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/activities", async (req: Request, res: Response) => {
+  app.get("/api/activities", adminAuth, async (req: Request, res: Response) => {
     try {
       const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
       const activities = await storage.getActivities(limit);
