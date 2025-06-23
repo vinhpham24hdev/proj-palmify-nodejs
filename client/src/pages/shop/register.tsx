@@ -56,13 +56,16 @@ export default function ShopRegister() {
     setIsLoading(true);
 
     try {
-      const { confirmPassword, firstName, lastName, ...registrationData } = formData;
+      const { confirmPassword, ...registrationData } = formData;
       
-      // Combine first and last name for the API
+      // Send firstName and lastName as separate fields (required by API)
       const dataToSend = {
         ...registrationData,
-        name: `${firstName} ${lastName}`.trim(),
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
         marketingConsent,
+        termsAccepted: agreeToTerms,
       };
       
       const data = await apiRequest("POST", "/api/shop/register", dataToSend);
