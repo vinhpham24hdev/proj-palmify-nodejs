@@ -552,14 +552,18 @@ export default function ShopCart() {
 
                       {/* Price and Controls */}
                       <div className="col-span-3 text-right">
-                        {item.product.comparePrice && item.product.comparePrice < item.product.price ? (
+                        {item.product.comparePrice && item.product.comparePrice > item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                              HK${(item.product.comparePrice * item.quantity).toFixed(2)}
+                              HK${(item.product.price * item.quantity).toFixed(2)}
                             </div>
 
                             <div className="text-xs text-gray-500 mt-1 line-through">
-                              HK${(item.product.price * item.quantity).toFixed(2)}
+                              HK${(item.product.comparePrice * item.quantity).toFixed(2)}
+                            </div>
+                            
+                            <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+                              Save HK${((item.product.comparePrice - item.product.price) * item.quantity).toFixed(2)}
                             </div>
                           </>
                         ) : (
