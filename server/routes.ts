@@ -712,7 +712,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Product routes
-  app.get("/api/products", async (req: Request, res: Response) => {
+  app.get("/api/products", adminAuth, async (req: Request, res: Response) => {
     try {
       const { collection, collectionId } = req.query;
       
@@ -738,7 +738,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/products/:id", async (req: Request, res: Response) => {
+  app.get("/api/products/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const product = await storage.getProduct(id);
@@ -1100,7 +1100,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Collections routes
-  app.get("/api/collections", async (req: Request, res: Response) => {
+  app.get("/api/collections", adminAuth, async (req: Request, res: Response) => {
     try {
       const collectionsData = await storage.getCollections();
       // Add product count for each collection
@@ -1115,7 +1115,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/collections/:id", async (req: Request, res: Response) => {
+  app.get("/api/collections/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const collection = await storage.getCollection(id);
@@ -3142,7 +3142,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Brand routes
-  app.get("/api/brands", async (req: Request, res: Response) => {
+  app.get("/api/brands", adminAuth, async (req: Request, res: Response) => {
     try {
       const brands = await storage.getBrands();
       res.json(brands);
@@ -3152,7 +3152,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/brands/:id", async (req: Request, res: Response) => {
+  app.get("/api/brands/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const brand = await storage.getBrand(id);
