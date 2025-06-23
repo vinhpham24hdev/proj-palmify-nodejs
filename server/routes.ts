@@ -2302,34 +2302,6 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.put("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const discountData = insertDiscountSchema.parse(req.body);
-      const discount = await storage.updateDiscount(id, discountData);
-      
-      if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "discount_updated",
-        description: `Updated discount "${discount.name}"`,
-        entityId: discount.id,
-        entityType: "discount"
-      });
-      
-      res.json(discount);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error updating discount:", error);
-      res.status(500).json({ message: "Failed to update discount" });
-    }
-  });
-
   app.delete("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
