@@ -468,6 +468,35 @@ const migrations = [
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
     `
   },
+  {
+    id: '006_add_menu_columns',
+    description: 'Add missing columns to menus and menu_items tables',
+    sql: `
+      ALTER TABLE menus 
+      ADD COLUMN IF NOT EXISTS handle VARCHAR(255) UNIQUE;
+      
+      ALTER TABLE menus 
+      ADD COLUMN IF NOT EXISTS description TEXT;
+      
+      ALTER TABLE menus 
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+      
+      ALTER TABLE menu_items 
+      ADD COLUMN IF NOT EXISTS open_in_new_tab BOOLEAN DEFAULT false;
+      
+      ALTER TABLE menu_items 
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+      
+      -- Generate handles for existing menus without handles
+      UPDATE menus 
+      SET handle = LOWER(REPLACE(name, ' ', '-')) 
+      WHERE handle IS NULL;
+      
+      -- Make handle NOT NULL after setting values
+      ALTER TABLE menus 
+      ALTER COLUMN handle SET NOT NULL;
+    `
+  },
 
 ];
 
