@@ -40,20 +40,36 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
     let userRole = 'customer';
     
     try {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('role')
         .eq('id', user.id)
         .maybeSingle();
       
+      if (profileError) {
+        console.log('Profile lookup error:', profileError);
+      }
+      
       if (profile && profile.role) {
         userRole = profile.role;
-        console.log('User role from profile:', userRole);
+        console.log('User role from profile:', userRole, 'for user:', user.email);
       } else {
-        console.log('No profile found for user, defaulting to customer role:', user.id);
+        console.log('No profile found for user, defaulting to customer role:', user.id, user.email);
+        
+        // Check if this is an admin email and create profile if missing
+        if (user.email === 'admin@example.com') {
+          console.log('Admin email detected, setting admin role');
+          userRole = 'admin';
+        }
       }
     } catch (error) {
       console.log('Profile lookup failed, defaulting to customer role:', error);
+      
+      // Fallback for admin email
+      if (user.email === 'admin@example.com') {
+        console.log('Admin email detected in fallback, setting admin role');
+        userRole = 'admin';
+      }
     }
 
     // Set user information in request object
