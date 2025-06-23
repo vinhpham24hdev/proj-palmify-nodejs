@@ -30,6 +30,29 @@ const regionFormSchema = z.object({
 
 type RegionFormData = z.infer<typeof regionFormSchema>;
 
+// Common currencies for the dropdown
+const CURRENCIES = [
+  { value: 'USD', label: 'USD - US Dollar' },
+  { value: 'EUR', label: 'EUR - Euro' },
+  { value: 'GBP', label: 'GBP - British Pound' },
+  { value: 'HKD', label: 'HKD - Hong Kong Dollar' },
+  { value: 'SGD', label: 'SGD - Singapore Dollar' },
+  { value: 'AUD', label: 'AUD - Australian Dollar' },
+  { value: 'CAD', label: 'CAD - Canadian Dollar' },
+  { value: 'JPY', label: 'JPY - Japanese Yen' },
+  { value: 'CNY', label: 'CNY - Chinese Yuan' },
+  { value: 'CHF', label: 'CHF - Swiss Franc' },
+  { value: 'SEK', label: 'SEK - Swedish Krona' },
+  { value: 'NOK', label: 'NOK - Norwegian Krone' },
+  { value: 'DKK', label: 'DKK - Danish Krone' },
+  { value: 'PLN', label: 'PLN - Polish Zloty' },
+  { value: 'CZK', label: 'CZK - Czech Koruna' },
+  { value: 'HUF', label: 'HUF - Hungarian Forint' },
+  { value: 'RON', label: 'RON - Romanian Leu' },
+  { value: 'BGN', label: 'BGN - Bulgarian Lev' },
+  { value: 'HRK', label: 'HRK - Croatian Kuna' },
+];
+
 // Define shipping regions with comprehensive data
 const SHIPPING_REGIONS = [
   {
@@ -454,9 +477,20 @@ export default function ShippingRegions() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Currency</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., HKD" {...field} />
-                      </FormControl>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select currency" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {CURRENCIES.map((currency) => (
+                            <SelectItem key={currency.value} value={currency.value}>
+                              {currency.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}
