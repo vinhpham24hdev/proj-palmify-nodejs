@@ -3,7 +3,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { uploadMiddleware } from "./upload";
-import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets, supabaseAdmin } from "./supabase";
+import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets, supabase, supabaseAdmin } from "./supabase";
 import { 
   insertProfileSchema, 
   insertCustomerSchema, 
@@ -1876,7 +1876,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer login endpoint
+  // Customer login endpoint (Direct authentication for mobile app)
   app.post("/api/shop/login", async (req: Request, res: Response) => {
     try {
       const { email, password } = req.body;
@@ -1885,29 +1885,109 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(400).json({ message: "Email and password required" });
       }
 
-      const customer = await storage.authenticateCustomer(email, password);
+      // Authenticate using stored customer credentials
+      const customer = await storage.authenticateCustomer(email.toLowerCase().trim(), password);
       
       if (!customer) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
+      // Generate a simple session token for mobile app use
+      const sessionToken = Buffer.from(`${customer.id}:${Date.now()}`).toString('base64');
+
       res.json({ 
         message: "Login successful",
         customer: {
           id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
           name: customer.name,
           email: customer.email,
           phone: customer.phone,
           address: customer.address,
           city: customer.city,
           state: customer.state,
+          country: customer.country,
           zipCode: customer.zipCode,
+          birthMonth: customer.birthMonth,
+          birthDay: customer.birthDay,
+          birthYear: customer.birthYear,
+          ageGroup: customer.ageGroup,
+          gender: customer.gender,
+          languagePreference: customer.languagePreference,
+          referrer: customer.referrer,
+          marketingConsent: customer.marketingConsent,
+          termsAccepted: customer.termsAccepted,
+          privacyPolicyAccepted: customer.privacyPolicyAccepted,
+          dataCollectionConsent: customer.dataCollectionConsent,
+          emailNotifications: customer.emailNotifications,
+          mobileAppPush: customer.mobileAppPush,
+          totalSpent: customer.totalSpent,
+          isActive: customer.isActive,
           createdAt: customer.createdAt
+        },
+        auth: {
+          sessionToken: sessionToken,
+          userId: customer.id,
+          expiresAt: Date.now() + (24 * 60 * 60 * 1000) // 24 hours
         }
       });
     } catch (error) {
       console.error("Login error:", error);
       res.status(500).json({ message: "Login failed" });
+    }
+  });
+
+  // Get customer profile endpoint (for mobile app)
+  app.get("/api/shop/profile/:userId", async (req: Request, res: Response) => {
+    try {
+      const { userId } = req.params;
+      
+      if (!userId) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
+
+      // Get customer data directly from database using customer ID
+      const customer = await storage.getCustomerById(userId);
+      
+      if (!customer) {
+        return res.status(404).json({ message: "Customer profile not found" });
+      }
+
+      res.json({
+        customer: {
+          id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          country: customer.country,
+          zipCode: customer.zipCode,
+          birthMonth: customer.birthMonth,
+          birthDay: customer.birthDay,
+          birthYear: customer.birthYear,
+          ageGroup: customer.ageGroup,
+          gender: customer.gender,
+          languagePreference: customer.languagePreference,
+          referrer: customer.referrer,
+          marketingConsent: customer.marketingConsent,
+          termsAccepted: customer.termsAccepted,
+          privacyPolicyAccepted: customer.privacyPolicyAccepted,
+          dataCollectionConsent: customer.dataCollectionConsent,
+          emailNotifications: customer.emailNotifications,
+          mobileAppPush: customer.mobileAppPush,
+          totalSpent: customer.totalSpent,
+          isActive: customer.isActive,
+          createdAt: customer.createdAt
+        }
+      });
+    } catch (error) {
+      console.error("Profile fetch error:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
     }
   });
 
