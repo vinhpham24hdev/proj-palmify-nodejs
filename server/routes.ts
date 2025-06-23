@@ -191,15 +191,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = req.params.id;
-      const user = await storage.getUser(id);
+      console.log("Fetching user with ID:", id);
+      const user = await storage.getProfile(id);
+      console.log("User found:", user);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      // Remove password from response for security
-      const { password, ...safeUser } = user;
-      res.json(safeUser);
+      res.json(user);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get user" });
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to get user", error: error.message });
     }
   });
 
