@@ -445,6 +445,26 @@ const migrations = [
       SET fulfillment_status = 'pending' 
       WHERE fulfillment_status IS NULL;
     `
+  },
+  {
+    id: '006_fix_membership_levels_column',
+    description: 'Fix membership_levels table column name',
+    sql: `
+      -- Check if min_spending column exists and rename if needed
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'membership_levels' 
+                   AND column_name = 'min_spending') THEN
+          ALTER TABLE membership_levels 
+          RENAME COLUMN min_spending TO min_spend_amount;
+        END IF;
+      END $$;
+      
+      -- Add the column if it doesn't exist at all
+      ALTER TABLE membership_levels 
+      ADD COLUMN IF NOT EXISTS min_spend_amount DECIMAL(10,2) DEFAULT 0;
+    `
   }
 ];
 
