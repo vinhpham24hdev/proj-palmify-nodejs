@@ -636,7 +636,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Customer routes
-  app.get("/api/customers", async (req: Request, res: Response) => {
+  app.get("/api/customers", adminAuth, async (req: Request, res: Response) => {
     try {
       const customers = await storage.getCustomers();
       res.json(customers);
@@ -645,7 +645,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/customers/:id", async (req: Request, res: Response) => {
+  app.get("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const customer = await storage.getCustomer(id);
@@ -1014,7 +1014,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
   
-  app.post("/api/categories", async (req: Request, res: Response) => {
+  app.post("/api/categories", adminAuth, async (req: Request, res: Response) => {
     try {
       const result = insertCategorySchema.safeParse(req.body);
       if (!result.success) {
@@ -1031,7 +1031,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
   
-  app.patch("/api/categories/:id", async (req: Request, res: Response) => {
+  app.patch("/api/categories/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const result = insertCategorySchema.partial().safeParse(req.body);
