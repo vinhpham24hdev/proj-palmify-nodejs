@@ -2037,7 +2037,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Shopping cart routes
   app.get("/api/shop/cart/:customerId", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.customerId);
+      const customerId = req.params.customerId; // Customer ID is a UUID string
       const cartItems = await storage.getCartItems(customerId);
       
       // Get product details for each cart item
@@ -2109,7 +2109,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.delete("/api/shop/cart/clear/:customerId", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.customerId);
+      const customerId = req.params.customerId; // Customer ID is a UUID string
       await storage.clearCart(customerId);
       res.json({ message: "Cart cleared" });
     } catch (error) {

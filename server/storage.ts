@@ -56,11 +56,11 @@ export interface IStorage {
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
 
   // Shopping Cart
-  getCartItems(customerId: number): Promise<CartItem[]>;
+  getCartItems(customerId: string): Promise<CartItem[]>;
   addToCart(cartItem: InsertCartItem): Promise<CartItem>;
   updateCartItem(id: number, quantity: number): Promise<CartItem | undefined>;
   removeFromCart(id: number): Promise<boolean>;
-  clearCart(customerId: number): Promise<boolean>;
+  clearCart(customerId: string): Promise<boolean>;
 
   // Products
   getProducts(): Promise<Product[]>;
@@ -1123,7 +1123,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Shopping Cart
-  async getCartItems(customerId: number): Promise<CartItem[]> {
+  async getCartItems(customerId: string): Promise<CartItem[]> {
     return await db.select().from(cartItems).where(eq(cartItems.customerId, customerId));
   }
 
@@ -1163,7 +1163,7 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  async clearCart(customerId: number): Promise<boolean> {
+  async clearCart(customerId: string): Promise<boolean> {
     const result = await db.delete(cartItems).where(eq(cartItems.customerId, customerId));
     return result.rowCount >= 0;
   }
