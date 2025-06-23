@@ -107,7 +107,7 @@ export default function Checkout() {
         return {
           ...cartItem,
           product,
-          subtotal: product ? product.price * cartItem.quantity : 0
+          subtotal: product ? (product.comparePrice && product.comparePrice > product.price ? product.price : product.price) * cartItem.quantity : 0
         };
       });
     } else {
@@ -118,7 +118,7 @@ export default function Checkout() {
         return {
           ...cartItem,
           product,
-          subtotal: product ? product.price * cartItem.quantity : 0
+          subtotal: product ? (product.comparePrice && product.comparePrice > product.price ? product.price : product.price) * cartItem.quantity : 0
         };
       });
     }
@@ -132,8 +132,8 @@ export default function Checkout() {
   const calculateTotal = () => {
     return cartItemsWithProducts.reduce((total, item) => {
       if (item.product) {
-        const effectivePrice = item.product.comparePrice && item.product.comparePrice < item.product.price 
-          ? item.product.comparePrice 
+        const effectivePrice = item.product.comparePrice && item.product.comparePrice > item.product.price 
+          ? item.product.price 
           : item.product.price;
         return total + (effectivePrice * item.quantity);
       }
@@ -157,8 +157,8 @@ export default function Checkout() {
 
   const calculateProductDiscount = () => {
     return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product && item.product.comparePrice && item.product.comparePrice < item.product.price) {
-        const discountPerItem = item.product.price - item.product.comparePrice;
+      if (item.product && item.product.comparePrice && item.product.comparePrice > item.product.price) {
+        const discountPerItem = item.product.comparePrice - item.product.price;
         return total + (discountPerItem * item.quantity);
       }
       return total;
@@ -557,18 +557,18 @@ export default function Checkout() {
                         
                         {/* Price */}
                         <div className="text-right">
-                          {item.product && item.product.comparePrice && item.product.comparePrice < item.product.price ? (
+                          {item.product && item.product.comparePrice && item.product.comparePrice > item.product.price ? (
                             <>
                               <div className="font-medium">
-                                ${(item.product.comparePrice * item.quantity).toFixed(2)}
+                                HK${(item.product.price * item.quantity).toFixed(2)}
                               </div>
                               <div className="text-xs text-gray-500 line-through">
-                                ${(item.product.price * item.quantity).toFixed(2)}
+                                HK${(item.product.comparePrice * item.quantity).toFixed(2)}
                               </div>
                             </>
                           ) : (
                             <div className="font-medium">
-                              ${item.subtotal.toFixed(2)}
+                              HK${item.subtotal.toFixed(2)}
                             </div>
                           )}
                         </div>
@@ -582,7 +582,7 @@ export default function Checkout() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Subtotal ({calculateTotalItems()} items)</span>
-                      <span>${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
                     </div>
                     
                     <div className="flex justify-between">
@@ -593,7 +593,7 @@ export default function Checkout() {
                     {/* Total Items Value */}
                     <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
                       <span>Total Items Value</span>
-                      <span>${calculateTotalItemsValue().toFixed(2)}</span>
+                      <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
                     </div>
                     
                     {/* Total Discount Section */}
@@ -602,20 +602,20 @@ export default function Checkout() {
                         <div className="space-y-1">
                           <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
                             <span>Total Discount</span>
-                            <span>-${calculateTotalDiscount().toFixed(2)}</span>
+                            <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
                           </div>
                           
                           {appliedPromos.length > 0 && (
                             <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                               <span>• Coupon Discount</span>
-                              <span>-${calculatePromoDiscount().toFixed(2)}</span>
+                              <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
                             </div>
                           )}
                           
                           {calculateProductDiscount() > 0 && (
                             <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
                               <span>• Sale</span>
-                              <span>-${calculateProductDiscount().toFixed(2)}</span>
+                              <span>-HK${calculateProductDiscount().toFixed(2)}</span>
                             </div>
                           )}
                         </div>
@@ -626,7 +626,7 @@ export default function Checkout() {
                     
                     <div className="flex justify-between text-lg font-semibold">
                       <span>Total</span>
-                      <span>${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
+                      <span>HK${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
                     </div>
                   </div>
 
