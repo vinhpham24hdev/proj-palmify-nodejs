@@ -18,6 +18,8 @@ import Collections from "./pages/products/collections";
 import CollectionForm from "./pages/products/collection-form";
 import Inventory from "./pages/products/inventory";
 import ShippingMethods from "@/pages/shipping";
+import ShippingRegions from "@/pages/shipping-regions";
+import RegionShippingMethods from "@/pages/shipping/[regionId]";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
@@ -89,6 +91,8 @@ function ProtectedAdminRoutes() {
         <Route path="/products/categories" component={Categories} />
         <Route path="/brands" component={Brands} />
         <Route path="/products/inventory" component={Inventory} />
+        <Route path="/shipping-regions" component={ShippingRegions} />
+        <Route path="/shipping/:regionId" component={RegionShippingMethods} />
         <Route path="/shipping" component={ShippingMethods} />
         <Route path="/payment" component={PaymentMethods} />
         <Route path="/orders" component={Orders} />
