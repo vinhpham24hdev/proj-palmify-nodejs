@@ -3038,6 +3038,68 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Wishlist routes
+  app.get("/api/wishlist/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.customerId;
+      const wishlistItems = await storage.getWishlistItems(customerId);
+      res.json(wishlistItems);
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+      res.status(500).json({ message: "Failed to fetch wishlist" });
+    }
+  });
+
+  app.post("/api/wishlist", async (req: Request, res: Response) => {
+    try {
+      const wishlistData = req.body;
+      const wishlistItem = await storage.addToWishlist(wishlistData);
+      res.json(wishlistItem);
+    } catch (error) {
+      console.error("Error adding to wishlist:", error);
+      res.status(500).json({ message: "Failed to add to wishlist" });
+    }
+  });
+
+  app.delete("/api/wishlist/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.removeFromWishlist(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Wishlist item not found" });
+      }
+      
+      res.json({ message: "Item removed from wishlist" });
+    } catch (error) {
+      console.error("Error removing from wishlist:", error);
+      res.status(500).json({ message: "Failed to remove from wishlist" });
+    }
+  });
+
+  app.delete("/api/wishlist/clear/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.customerId;
+      const success = await storage.clearWishlist(customerId);
+      res.json({ success });
+    } catch (error) {
+      console.error("Error clearing wishlist:", error);
+      res.status(500).json({ message: "Failed to clear wishlist" });
+    }
+  });
+
+  app.get("/api/wishlist/check/:customerId/:productId", async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.customerId;
+      const productId = parseInt(req.params.productId);
+      const isInWishlist = await storage.isInWishlist(customerId, productId);
+      res.json({ isInWishlist });
+    } catch (error) {
+      console.error("Error checking wishlist:", error);
+      res.status(500).json({ message: "Failed to check wishlist" });
+    }
+  });
+
   // Brand routes
   app.get("/api/brands", async (req: Request, res: Response) => {
     try {

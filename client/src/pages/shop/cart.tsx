@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart } from "lucide-react";
 import { Product } from "@shared/schema";
 
 interface CartItem {
@@ -172,6 +172,32 @@ export default function ShopCart() {
       toast({
         title: "Error",
         description: "Failed to remove item from cart",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Save to wishlist
+  const saveToWishlistMutation = useMutation({
+    mutationFn: async ({ productId }: { productId: number }) => {
+      if (!customer) {
+        throw new Error("Please log in to save items to wishlist");
+      }
+      return await apiRequest("POST", "/api/wishlist", {
+        customerId: customer.id,
+        productId
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Saved to Wishlist",
+        description: "Item has been saved to your wishlist",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save to wishlist",
         variant: "destructive",
       });
     },
@@ -543,14 +569,26 @@ export default function ShopCart() {
                         )}
                       </div>
 
-                      {/* Remove Button */}
-                      <div className="col-span-1 text-center">
+                      {/* Action Buttons */}
+                      <div className="col-span-1 text-center space-y-2">
+                        {customer && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => saveToWishlistMutation.mutate({ productId: item.product.id })}
+                            disabled={saveToWishlistMutation.isPending}
+                            className="text-pink-600 hover:text-pink-700 mb-2 w-full"
+                            title="Save to Wishlist"
+                          >
+                            <Heart className="h-3 w-3" />
+                          </Button>
+                        )}
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleRemoveItem(item.id)}
                           disabled={removeItemMutation.isPending}
-                          className="text-red-600 hover:text-red-700"
+                          className="text-red-600 hover:text-red-700 w-full"
                         >
                           <Trash2 className="h-3 w-3" />
                         </Button>

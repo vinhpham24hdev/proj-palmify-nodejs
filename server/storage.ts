@@ -2225,6 +2225,32 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(menuItems).where(eq(menuItems.id, id));
     return result.rowCount ? result.rowCount > 0 : false;
   }
+
+  // Wishlist methods
+  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
+    return await db.select().from(wishlistItems).where(eq(wishlistItems.customerId, customerId));
+  }
+
+  async addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem> {
+    const [item] = await db.insert(wishlistItems).values(wishlistItem).returning();
+    return item;
+  }
+
+  async removeFromWishlist(id: number): Promise<boolean> {
+    const result = await db.delete(wishlistItems).where(eq(wishlistItems.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  async clearWishlist(customerId: string): Promise<boolean> {
+    const result = await db.delete(wishlistItems).where(eq(wishlistItems.customerId, customerId));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
+    const [item] = await db.select().from(wishlistItems)
+      .where(and(eq(wishlistItems.customerId, customerId), eq(wishlistItems.productId, productId)));
+    return !!item;
+  }
 }
 
 export const storage = new DatabaseStorage();
