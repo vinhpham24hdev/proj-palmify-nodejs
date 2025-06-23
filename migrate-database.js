@@ -240,9 +240,12 @@ const migrations = [
       CREATE TABLE IF NOT EXISTS menus (
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
+        handle VARCHAR(255) NOT NULL UNIQUE,
+        description TEXT,
         location VARCHAR(100),
         is_active BOOLEAN DEFAULT true,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       -- Menu Items table
@@ -250,11 +253,13 @@ const migrations = [
         id SERIAL PRIMARY KEY,
         menu_id INTEGER REFERENCES menus(id) ON DELETE CASCADE,
         title VARCHAR(255) NOT NULL,
-        url VARCHAR(500),
+        url VARCHAR(500) NOT NULL,
         sort_order INTEGER DEFAULT 0,
-        parent_id INTEGER REFERENCES menu_items(id),
+        parent_id INTEGER REFERENCES menu_items(id) ON DELETE CASCADE,
         is_active BOOLEAN DEFAULT true,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        open_in_new_tab BOOLEAN DEFAULT false,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
       -- Profiles table (for additional user data)
@@ -442,61 +447,7 @@ const migrations = [
     `,
     customHandler: true
   },
-  {
-    id: '005_add_membership_level_columns',
-    description: 'Add missing columns to membership_levels table',
-    sql: `
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS max_spend_amount DECIMAL(10,2);
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS color VARCHAR(7) DEFAULT '#6B7280';
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS icon VARCHAR(50) DEFAULT 'Star';
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS benefits JSON;
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS card_image_url TEXT;
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0;
-      
-      ALTER TABLE membership_levels 
-      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-    `
-  },
-  {
-    id: '006_add_menu_columns',
-    description: 'Add missing columns to menus and menu_items tables',
-    sql: `
-      ALTER TABLE menus 
-      ADD COLUMN IF NOT EXISTS handle VARCHAR(255) UNIQUE;
-      
-      ALTER TABLE menus 
-      ADD COLUMN IF NOT EXISTS description TEXT;
-      
-      ALTER TABLE menus 
-      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      
-      ALTER TABLE menu_items 
-      ADD COLUMN IF NOT EXISTS open_in_new_tab BOOLEAN DEFAULT false;
-      
-      ALTER TABLE menu_items 
-      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-      
-      -- Generate handles for existing menus without handles
-      UPDATE menus 
-      SET handle = LOWER(REPLACE(name, ' ', '-')) 
-      WHERE handle IS NULL;
-      
-      -- Make handle NOT NULL after setting values
-      ALTER TABLE menus 
-      ALTER COLUMN handle SET NOT NULL;
-    `
-  },
+
 
 ];
 
