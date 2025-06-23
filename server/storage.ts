@@ -88,6 +88,8 @@ export interface IStorage {
   createCollection(collection: InsertCollection): Promise<Collection>;
   updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined>;
   deleteCollection(id: number): Promise<boolean>;
+  getProductsInCollection(collectionId: number): Promise<Product[]>;
+  removeCollectionFromProducts(collectionName: string): Promise<void>;
 
   // Shipping Methods
   getShippingMethods(): Promise<ShippingMethod[]>;
@@ -1344,6 +1346,33 @@ export class DatabaseStorage implements IStorage {
   async deleteCollection(id: number): Promise<boolean> {
     const result = await db.delete(collections).where(eq(collections.id, id));
     return result.rowCount > 0;
+  }
+
+  async getProductsInCollection(collectionId: number): Promise<Product[]> {
+    return this.getProductsByCollection(collectionId);
+  }
+
+  async removeCollectionFromProducts(collectionName: string): Promise<void> {
+    // Get all products that have this collection
+    const allProducts = await db.select().from(products);
+    
+    for (const product of allProducts) {
+      if (product.collections && typeof product.collections === 'string' && product.collections.includes(collectionName)) {
+        // Remove the collection from the product's collections string
+        const updatedCollections = product.collections
+          .split(',')
+          .map(c => c.trim())
+          .filter(c => c !== collectionName)
+          .join(',');
+        
+        await db.update(products)
+          .set({ 
+            collections: updatedCollections || null,
+            updatedAt: new Date() 
+          })
+          .where(eq(products.id, product.id));
+      }
+    }
   }
 
   // Shipping Methods

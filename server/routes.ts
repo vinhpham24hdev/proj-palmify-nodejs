@@ -1143,12 +1143,40 @@ Full OpenAPI JSON specification available at: /api/spec
   app.delete("/api/collections/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
+      const { force } = req.query;
+      
+      // Get the collection first to check if it exists
+      const collection = await storage.getCollection(id);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      
+      // Check if collection has products
+      const productsInCollection = await storage.getProductsInCollection(id);
+      
+      if (productsInCollection.length > 0 && force !== 'true') {
+        return res.status(400).json({ 
+          message: "Cannot delete collection with products", 
+          details: `Collection "${collection.name}" contains ${productsInCollection.length} product(s)`,
+          productsCount: productsInCollection.length,
+          products: productsInCollection.map(p => ({ id: p.id, name: p.name })),
+          suggestion: "Remove products from collection or use force=true to remove collection from all products"
+        });
+      }
+      
+      // If force=true, remove collection from all products before deletion
+      if (force === 'true') {
+        await storage.removeCollectionFromProducts(collection.name);
+      }
+      
       const success = await storage.deleteCollection(id);
       if (!success) {
         return res.status(404).json({ message: "Collection not found" });
       }
+      
       res.status(204).end();
     } catch (error) {
+      console.error("Error deleting collection:", error);
       res.status(500).json({ message: "Failed to delete collection" });
     }
   });
