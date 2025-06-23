@@ -52,18 +52,15 @@ const createUserSchema = z.object({
   phone: z.string().optional(),
 });
 
-// Simplified authentication middleware for development
-const requireAuth = (req: any, res: Response, next: any) => {
-  console.log('Auth middleware called for:', req.path);
-  req.user = {
-    id: '4640f156-6c67-4c0f-a4fe-3f099aec8f4e',
-    email: 'admin@example.com',
-    role: 'admin'
-  };
-  next();
-};
-
-const adminAuth = requireAuth;
+// Import enhanced authentication middleware
+import { 
+  requireAuth, 
+  adminAuth, 
+  staffAuth, 
+  requireResourcePermission, 
+  auditLog,
+  AuthenticatedRequest 
+} from './middleware/adminAuth';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files from local storage
@@ -754,7 +751,11 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/products", async (req: Request, res: Response) => {
+  app.post("/api/products", 
+    adminAuth, 
+    requireResourcePermission('products', 'create'),
+    auditLog('create', 'product'),
+    async (req: AuthenticatedRequest, res: Response) => {
     try {
       const productData = insertProductSchema.parse(req.body);
       const product = await storage.createProduct(productData);
@@ -762,10 +763,14 @@ Full OpenAPI JSON specification available at: /api/spec
       // Create activity for new product
       await storage.createActivity({
         type: "product_created",
-        description: `New product added: ${productData.name}`,
+        description: `New product added: ${productData.name} by ${req.user?.email}`,
         entityId: product.id,
         entityType: "product",
-        metadata: { productId: product.id }
+        metadata: { 
+          productId: product.id,
+          createdBy: req.user?.id,
+          createdByEmail: req.user?.email
+        }
       });
       
       res.status(201).json(product);
@@ -777,7 +782,11 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.patch("/api/products/:id", async (req: Request, res: Response) => {
+  app.patch("/api/products/:id", 
+    adminAuth, 
+    requireResourcePermission('products', 'update'),
+    auditLog('update', 'product'),
+    async (req: AuthenticatedRequest, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const productData = insertProductSchema.partial().parse(req.body);
@@ -803,6 +812,21 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       
       const product = await storage.updateProduct(id, productData);
+      
+      // Create activity for product update
+      await storage.createActivity({
+        type: "product_updated",
+        description: `Product updated: ${currentProduct.name} by ${req.user?.email}`,
+        entityId: id,
+        entityType: "product",
+        metadata: { 
+          productId: id,
+          updatedBy: req.user?.id,
+          updatedByEmail: req.user?.email,
+          changes: Object.keys(productData)
+        }
+      });
+      
       res.json(product);
     } catch (error) {
       if (error instanceof ZodError) {
