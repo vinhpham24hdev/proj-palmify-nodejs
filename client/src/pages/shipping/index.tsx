@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { ShippingMethod } from "@/types";
@@ -21,6 +22,7 @@ const shippingMethodSchema = z.object({
   description: z.string().optional(),
   price: z.coerce.number().min(0, "Price must be 0 or greater"),
   estimatedDeliveryDays: z.coerce.number().min(1, "Delivery days must be at least 1").optional(),
+  region: z.string().min(1, "Region is required"),
   isActive: z.boolean().default(true),
 });
 
@@ -38,6 +40,7 @@ export default function ShippingMethods() {
       description: "",
       price: 0,
       estimatedDeliveryDays: 1,
+      region: "Hong Kong",
       isActive: true,
     },
   });
@@ -135,6 +138,9 @@ export default function ShippingMethods() {
                 <DialogContent className="sm:max-w-[425px]">
                   <DialogHeader>
                     <DialogTitle>Add New Shipping Method</DialogTitle>
+                    <DialogDescription>
+                      Create a new shipping method with pricing and delivery information for your store.
+                    </DialogDescription>
                   </DialogHeader>
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -196,6 +202,44 @@ export default function ShippingMethods() {
                       
                       <FormField
                         control={form.control}
+                        name="region"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Region</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select a region" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Hong Kong">Hong Kong</SelectItem>
+                                <SelectItem value="Mainland China">Mainland China</SelectItem>
+                                <SelectItem value="Macau">Macau</SelectItem>
+                                <SelectItem value="Taiwan">Taiwan</SelectItem>
+                                <SelectItem value="Singapore">Singapore</SelectItem>
+                                <SelectItem value="Malaysia">Malaysia</SelectItem>
+                                <SelectItem value="Thailand">Thailand</SelectItem>
+                                <SelectItem value="Philippines">Philippines</SelectItem>
+                                <SelectItem value="Indonesia">Indonesia</SelectItem>
+                                <SelectItem value="Vietnam">Vietnam</SelectItem>
+                                <SelectItem value="South Korea">South Korea</SelectItem>
+                                <SelectItem value="Japan">Japan</SelectItem>
+                                <SelectItem value="Australia">Australia</SelectItem>
+                                <SelectItem value="New Zealand">New Zealand</SelectItem>
+                                <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                                <SelectItem value="United States">United States</SelectItem>
+                                <SelectItem value="Canada">Canada</SelectItem>
+                                <SelectItem value="Other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
                         name="isActive"
                         render={({ field }) => (
                           <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
@@ -239,6 +283,7 @@ export default function ShippingMethods() {
                   <tr>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Name</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Description</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Region</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Price</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Delivery Time</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Status</th>

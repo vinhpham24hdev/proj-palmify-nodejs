@@ -151,6 +151,7 @@ export const shippingMethods = pgTable("shipping_methods", {
   description: text("description"),
   price: doublePrecision("price").notNull(),
   estimatedDeliveryDays: integer("estimated_delivery_days"),
+  region: text("region").notNull().default("Hong Kong"),
   isActive: boolean("is_active").notNull().default(true),
 });
 
