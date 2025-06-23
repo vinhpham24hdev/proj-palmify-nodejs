@@ -1004,6 +1004,11 @@ export class DatabaseStorage implements IStorage {
     return profile;
   }
 
+  async deleteProfile(id: string): Promise<boolean> {
+    const result = await db.delete(profiles).where(eq(profiles.id, id));
+    return result.rowCount !== null && result.rowCount > 0;
+  }
+
   async createUser(userData: InsertUser): Promise<User> {
     // Generate unique ID and hash password
     const id = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;

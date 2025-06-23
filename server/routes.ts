@@ -295,8 +295,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const id = req.params.id;
       const currentUser = req.user as any;
       
-      // Only system_admin can delete users, and cannot delete themselves
-      if (currentUser.role !== 'system_admin') {
+      // Admin and system_admin can delete users, but cannot delete themselves
+      if (!['admin', 'system_admin'].includes(currentUser.role)) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
       
@@ -304,12 +304,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
       
-      const success = await storage.deleteUser(id);
+      // First delete from Supabase Auth using admin client
+      if (supabaseAdmin) {
+        const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id);
+        if (authError) {
+          console.error("Error deleting from Supabase Auth:", authError);
+          // Continue with profile deletion even if auth deletion fails
+        }
+      }
+      
+      // Delete profile from database
+      const success = await storage.deleteProfile(id);
       if (!success) {
         return res.status(404).json({ message: "User not found" });
       }
       res.status(204).end();
     } catch (error) {
+      console.error("Error deleting user:", error);
       res.status(500).json({ message: "Failed to delete user" });
     }
   });

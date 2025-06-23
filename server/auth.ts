@@ -27,9 +27,9 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
 export const requireRole = (allowedRoles: string[]) => {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     // Apply requireAuth first
-    await requireAuth(req, res, () => {
+    requireAuth(req, res, () => {
       // Check role - since we're using admin by default, this will pass
-      if (!req.user.role || !allowedRoles.includes(req.user.role)) {
+      if (!req.user?.role || !allowedRoles.includes(req.user.role)) {
         return res.status(403).json({ message: 'Insufficient permissions' });
       }
       next();
