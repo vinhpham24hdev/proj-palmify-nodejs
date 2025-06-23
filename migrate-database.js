@@ -121,7 +121,9 @@ const migrations = [
         order_id INTEGER REFERENCES orders(id) ON DELETE CASCADE,
         product_id INTEGER REFERENCES products(id),
         quantity INTEGER NOT NULL,
-        price DECIMAL(10,2) NOT NULL,
+        unit_price DECIMAL(10,2) NOT NULL,
+        total_price DECIMAL(10,2) NOT NULL,
+        fulfillment_status VARCHAR(50) DEFAULT 'pending',
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
 
@@ -464,6 +466,50 @@ const migrations = [
       -- Add the column if it doesn't exist at all
       ALTER TABLE membership_levels 
       ADD COLUMN IF NOT EXISTS min_spend_amount DECIMAL(10,2) DEFAULT 0;
+    `
+  },
+  {
+    id: '007_fix_order_items_structure',
+    description: 'Fix order_items table structure to match schema',
+    sql: `
+      -- Add missing columns to order_items if they don't exist
+      ALTER TABLE order_items 
+      ADD COLUMN IF NOT EXISTS unit_price DECIMAL(10,2);
+      
+      ALTER TABLE order_items 
+      ADD COLUMN IF NOT EXISTS total_price DECIMAL(10,2);
+      
+      -- Copy data from price column to unit_price if price exists
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = 'order_items' 
+                   AND column_name = 'price') THEN
+          UPDATE order_items 
+          SET unit_price = price 
+          WHERE unit_price IS NULL;
+          
+          UPDATE order_items 
+          SET total_price = price * quantity 
+          WHERE total_price IS NULL;
+        END IF;
+      END $$;
+      
+      -- Set default values for any remaining NULL values
+      UPDATE order_items 
+      SET unit_price = 0 
+      WHERE unit_price IS NULL;
+      
+      UPDATE order_items 
+      SET total_price = 0 
+      WHERE total_price IS NULL;
+      
+      -- Make columns NOT NULL after setting values
+      ALTER TABLE order_items 
+      ALTER COLUMN unit_price SET NOT NULL;
+      
+      ALTER TABLE order_items 
+      ALTER COLUMN total_price SET NOT NULL;
     `
   }
 ];

@@ -184,10 +184,13 @@ export const orderItems = pgTable("order_items", {
   quantity: integer("quantity").notNull(),
   unitPrice: doublePrecision("unit_price").notNull(),
   totalPrice: doublePrecision("total_price").notNull(),
+  fulfillmentStatus: text("fulfillment_status").default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const insertOrderItemSchema = createInsertSchema(orderItems).omit({
   id: true,
+  createdAt: true,
 });
 
 // Activity Schema
