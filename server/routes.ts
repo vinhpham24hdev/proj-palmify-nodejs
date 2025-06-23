@@ -1876,7 +1876,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer login endpoint (Direct authentication for mobile app)
+  // Customer login endpoint (Supabase Auth for mobile app)
   app.post("/api/shop/login", async (req: Request, res: Response) => {
     try {
       const { email, password } = req.body;
@@ -1885,15 +1885,22 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(400).json({ message: "Email and password required" });
       }
 
-      // Authenticate using stored customer credentials
-      const customer = await storage.authenticateCustomer(email.toLowerCase().trim(), password);
-      
-      if (!customer) {
+      // Authenticate with Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: email.toLowerCase().trim(),
+        password
+      });
+
+      if (authError || !authData.user || !authData.session) {
         return res.status(401).json({ message: "Invalid credentials" });
       }
 
-      // Generate a simple session token for mobile app use
-      const sessionToken = Buffer.from(`${customer.id}:${Date.now()}`).toString('base64');
+      // Get customer data from database using auth user ID
+      const customer = await storage.getCustomerById(authData.user.id);
+      
+      if (!customer) {
+        return res.status(404).json({ message: "Customer profile not found" });
+      }
 
       res.json({ 
         message: "Login successful",
@@ -1927,9 +1934,17 @@ Full OpenAPI JSON specification available at: /api/spec
           createdAt: customer.createdAt
         },
         auth: {
-          sessionToken: sessionToken,
-          userId: customer.id,
-          expiresAt: Date.now() + (24 * 60 * 60 * 1000) // 24 hours
+          access_token: authData.session.access_token,
+          refresh_token: authData.session.refresh_token,
+          expires_at: authData.session.expires_at,
+          expires_in: authData.session.expires_in,
+          token_type: authData.session.token_type,
+          user: {
+            id: authData.user.id,
+            email: authData.user.email,
+            email_confirmed_at: authData.user.email_confirmed_at,
+            last_sign_in_at: authData.user.last_sign_in_at
+          }
         }
       });
     } catch (error) {
@@ -1938,13 +1953,74 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Get customer profile endpoint (for mobile app)
-  app.get("/api/shop/profile/:userId", async (req: Request, res: Response) => {
+  // Middleware to verify Supabase JWT token
+  const verifySupabaseToken = async (req: any, res: Response, next: any) => {
+    try {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: "No authorization token provided" });
+      }
+
+      const token = authHeader.substring(7);
+      const { data: user, error } = await supabase.auth.getUser(token);
+
+      if (error || !user.user) {
+        return res.status(401).json({ message: "Invalid or expired token" });
+      }
+
+      req.user = user.user;
+      next();
+    } catch (error) {
+      console.error("Token verification error:", error);
+      res.status(401).json({ message: "Token verification failed" });
+    }
+  };
+
+  // Token refresh endpoint (for mobile app)
+  app.post("/api/shop/refresh-token", async (req: Request, res: Response) => {
+    try {
+      const { refresh_token } = req.body;
+      
+      if (!refresh_token) {
+        return res.status(400).json({ message: "Refresh token is required" });
+      }
+
+      const { data: authData, error: authError } = await supabase.auth.refreshSession({
+        refresh_token
+      });
+
+      if (authError || !authData.session) {
+        return res.status(401).json({ message: "Invalid or expired refresh token" });
+      }
+
+      res.json({
+        message: "Token refreshed successfully",
+        auth: {
+          access_token: authData.session.access_token,
+          refresh_token: authData.session.refresh_token,
+          expires_at: authData.session.expires_at,
+          expires_in: authData.session.expires_in,
+          token_type: authData.session.token_type
+        }
+      });
+    } catch (error) {
+      console.error("Token refresh error:", error);
+      res.status(500).json({ message: "Token refresh failed" });
+    }
+  });
+
+  // Get customer profile endpoint (for mobile app) - Protected
+  app.get("/api/shop/profile/:userId", verifySupabaseToken, async (req: any, res: Response) => {
     try {
       const { userId } = req.params;
       
       if (!userId) {
         return res.status(400).json({ message: "User ID is required" });
+      }
+
+      // Verify user can only access their own profile
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "Access denied" });
       }
 
       // Get customer data directly from database using customer ID

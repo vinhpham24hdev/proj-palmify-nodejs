@@ -9,10 +9,18 @@ https://your-replit-domain.replit.dev
 
 ## Authentication System Overview
 
-The mobile authentication system provides three core endpoints for complete user management:
+The mobile authentication system now uses **Supabase Auth with JWT tokens** for secure authentication. This provides:
+
 - **Registration**: Create new customer accounts with Supabase Auth integration
-- **Sign In**: Authenticate existing customers and return access tokens  
-- **Profile**: Retrieve customer profile information by user ID
+- **Sign In**: Authenticate existing customers and return JWT access/refresh tokens
+- **Profile**: Retrieve customer profile information with JWT token verification
+- **Token Refresh**: Refresh expired access tokens using refresh tokens
+
+### Authentication Flow
+1. Register or sign in to receive JWT tokens from Supabase Auth
+2. Include access token in `Authorization: Bearer {token}` headers
+3. Refresh tokens when they expire (1 hour lifespan)
+4. Access protected endpoints with valid tokens
 
 ## API Endpoints
 
@@ -99,7 +107,7 @@ Creates a new customer account with Supabase Auth integration.
 ### 2. User Sign In
 **Endpoint:** `POST /api/shop/login`
 
-Authenticates existing customers using database authentication and returns customer data.
+Authenticates existing customers using Supabase Auth and returns JWT tokens with customer data.
 
 **Request Body:**
 ```json
@@ -141,6 +149,19 @@ Authenticates existing customers using database authentication and returns custo
     "totalSpent": 0,
     "isActive": true,
     "createdAt": "2024-01-01T00:00:00.000Z"
+  },
+  "auth": {
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refresh_token": "refresh_token_string",
+    "expires_at": 1640995200,
+    "expires_in": 3600,
+    "token_type": "bearer",
+    "user": {
+      "id": "uuid-auth-user-id",
+      "email": "user@example.com",
+      "email_confirmed_at": "2024-01-01T00:00:00.000Z",
+      "last_sign_in_at": "2024-01-01T00:00:00.000Z"
+    }
   }
 }
 ```
@@ -148,7 +169,12 @@ Authenticates existing customers using database authentication and returns custo
 ### 3. Get User Profile
 **Endpoint:** `GET /api/shop/profile/:userId`
 
-Retrieves customer profile information by user ID.
+Retrieves customer profile information by user ID. Requires JWT authentication.
+
+**Headers:**
+```
+Authorization: Bearer {access_token}
+```
 
 **Parameters:**
 - `userId` (string): The customer's UUID
@@ -184,6 +210,32 @@ Retrieves customer profile information by user ID.
     "totalSpent": 0,
     "isActive": true,
     "createdAt": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### 4. Token Refresh
+**Endpoint:** `POST /api/shop/refresh-token`
+
+Refreshes an expired access token using a valid refresh token.
+
+**Request Body:**
+```json
+{
+  "refresh_token": "refresh_token_string"
+}
+```
+
+**Response (Success - 200):**
+```json
+{
+  "message": "Token refreshed successfully",
+  "auth": {
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refresh_token": "new_refresh_token_string",
+    "expires_at": 1640998800,
+    "expires_in": 3600,
+    "token_type": "bearer"
   }
 }
 ```
