@@ -150,75 +150,81 @@ export default function ShippingRegions() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRegions.map((region) => (
-                <Card key={region.id} className="relative overflow-hidden hover:shadow-md transition-shadow">
-                  <CardContent className="p-6">
-                    {/* Status indicator */}
-                    <div className="absolute top-4 right-4">
-                      <div className={`w-3 h-3 rounded-full ${region.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></div>
-                    </div>
-
-                    {/* Region header */}
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="text-3xl">{region.flag}</div>
-                      <div>
-                        <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100">
-                          {region.name}
-                        </h3>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {region.countries.length} {region.countries.length === 1 ? 'country' : 'countries'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Region details */}
-                    <div className="space-y-3 mb-4">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Currency:</span>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-800">
+                  <tr>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Region</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Currency</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Free Shipping</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Countries</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Methods</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Status</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                  {filteredRegions.map((region) => (
+                    <tr key={region.id} className="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="flex items-center">
+                          <div className="text-2xl mr-3">{region.flag}</div>
+                          <div>
+                            <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {region.name}
+                            </div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                              {region.countries.length} {region.countries.length === 1 ? 'country' : 'countries'}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <Badge variant="secondary">{region.currency}</Badge>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Free shipping:</span>
-                        <span className="text-sm font-medium">{region.currency}{region.freeShippingThreshold.toLocaleString()}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">Shipping methods:</span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className="text-sm font-medium text-gray-900 dark:text-gray-200">
+                          {region.currency}{region.freeShippingThreshold.toLocaleString()}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-wrap gap-1">
+                          {region.countries.slice(0, 2).map((country) => (
+                            <Badge key={country} variant="outline" className="text-xs">
+                              {country}
+                            </Badge>
+                          ))}
+                          {region.countries.length > 2 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{region.countries.length - 2} more
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
                         <Badge variant="outline">{region.methodsCount} methods</Badge>
-                      </div>
-                    </div>
-
-                    {/* Countries list */}
-                    <div className="mb-4">
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Coverage:</p>
-                      <div className="flex flex-wrap gap-1">
-                        {region.countries.slice(0, 3).map((country) => (
-                          <Badge key={country} variant="outline" className="text-xs">
-                            {country}
-                          </Badge>
-                        ))}
-                        {region.countries.length > 3 && (
-                          <Badge variant="outline" className="text-xs">
-                            +{region.countries.length - 3} more
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Action button */}
-                    <Link href={`/shipping/${region.id}`}>
-                      <Button 
-                        className="w-full" 
-                        variant={region.isActive ? "default" : "outline"}
-                        disabled={!region.isActive}
-                      >
-                        <i className="ri-truck-line mr-2"></i>
-                        {region.isActive ? 'Manage Shipping Methods' : 'Coming Soon'}
-                      </Button>
-                    </Link>
-                  </CardContent>
-                </Card>
-              ))}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-2 py-1 text-xs rounded-full ${region.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}`}>
+                          {region.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <Link href={`/shipping/${region.id}`}>
+                          <Button 
+                            size="sm"
+                            variant={region.isActive ? "default" : "outline"}
+                            disabled={!region.isActive}
+                          >
+                            <i className="ri-truck-line mr-2"></i>
+                            {region.isActive ? 'Manage' : 'Coming Soon'}
+                          </Button>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
 
             {filteredRegions.length === 0 && (
