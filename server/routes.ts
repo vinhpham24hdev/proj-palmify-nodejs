@@ -404,8 +404,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Product routes
   app.get("/api/products", async (req: Request, res: Response) => {
     try {
-      const products = await storage.getProducts();
-      res.json(products);
+      const { collection } = req.query;
+      
+      if (collection) {
+        // Get products by collection
+        const products = await storage.getProductsByCollection(collection as string);
+        res.json(products);
+      } else {
+        // Get all products
+        const products = await storage.getProducts();
+        res.json(products);
+      }
     } catch (error) {
       res.status(500).json({ message: "Failed to get products" });
     }
