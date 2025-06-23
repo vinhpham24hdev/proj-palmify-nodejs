@@ -33,6 +33,23 @@ export default function ShopCart() {
     return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
   });
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    return localStorage.getItem("selectedRegion") || "HK";
+  });
+  const [showRegionSelector, setShowRegionSelector] = useState(false);
+  
+  // Available regions with their details
+  const regions = [
+    { code: "HK", name: "Hong Kong", flag: "🇭🇰", currency: "HK$", freeShippingThreshold: 500 },
+    { code: "US", name: "United States", flag: "🇺🇸", currency: "US$", freeShippingThreshold: 75 },
+    { code: "UK", name: "United Kingdom", flag: "🇬🇧", currency: "£", freeShippingThreshold: 50 },
+    { code: "AU", name: "Australia", flag: "🇦🇺", currency: "AU$", freeShippingThreshold: 100 },
+    { code: "CA", name: "Canada", flag: "🇨🇦", currency: "CA$", freeShippingThreshold: 100 },
+    { code: "SG", name: "Singapore", flag: "🇸🇬", currency: "S$", freeShippingThreshold: 80 },
+    { code: "CL", name: "Chile", flag: "🇨🇱", currency: "CLP$", freeShippingThreshold: 50000 },
+  ];
+  
+  const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0];
   
   // Get customer from localStorage
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
@@ -253,6 +270,16 @@ export default function ShopCart() {
     }
   };
 
+  const handleRegionChange = (regionCode: string) => {
+    setSelectedRegion(regionCode);
+    localStorage.setItem("selectedRegion", regionCode);
+    setShowRegionSelector(false);
+    toast({
+      title: "Region Updated",
+      description: `Switched to ${regions.find(r => r.code === regionCode)?.name}`,
+    });
+  };
+
   const calculateTotal = () => {
     return cartItems.reduce((total, item) => {
       const effectivePrice = item.product.comparePrice && item.product.comparePrice > item.product.price 
@@ -294,8 +321,8 @@ export default function ShopCart() {
     return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
   };
 
-  // Free shipping configuration
-  const FREE_SHIPPING_THRESHOLD = 500; // HK$500
+  // Free shipping configuration based on selected region
+  const FREE_SHIPPING_THRESHOLD = currentRegion.freeShippingThreshold;
   
   const calculateShippingInfo = () => {
     const currentTotal = calculateTotal();
@@ -420,6 +447,63 @@ export default function ShopCart() {
         </div>
       </header>
 
+      {/* Region Selector */}
+      <div className="bg-gray-100 dark:bg-gray-800 border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <MapPin className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+              <span className="text-sm font-medium text-gray-900 dark:text-white">
+                {currentRegion.flag} Shipping to {currentRegion.name.toUpperCase()}
+              </span>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setShowRegionSelector(!showRegionSelector)}
+                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 p-1"
+              >
+                Change
+              </Button>
+            </div>
+          </div>
+          
+          {/* Region Selector Dropdown */}
+          {showRegionSelector && (
+            <div className="mt-3 p-4 bg-white dark:bg-gray-700 rounded-lg shadow-lg border">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Select your shipping destination:</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {regions.map((region) => (
+                  <Button
+                    key={region.code}
+                    variant={selectedRegion === region.code ? "default" : "ghost"}
+                    className="justify-start h-auto p-3"
+                    onClick={() => handleRegionChange(region.code)}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <span className="text-lg">{region.flag}</span>
+                      <div className="text-left">
+                        <div className="font-medium">{region.name}</div>
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          Free shipping over {region.currency}{region.freeShippingThreshold}
+                        </div>
+                      </div>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setShowRegionSelector(false)}
+                className="mt-3 w-full"
+              >
+                Close
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Free Shipping Calculator */}
       {cartItems.length > 0 && (
         <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-b">
@@ -427,7 +511,7 @@ export default function ShopCart() {
             {calculateShippingInfo().qualifiesForFreeShipping ? (
               <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-green-400">
                 <Truck className="h-5 w-5" />
-                <span className="font-medium">🎉 You qualify for FREE UK Delivery!</span>
+                <span className="font-medium">🎉 You qualify for FREE {currentRegion.name} Delivery!</span>
               </div>
             ) : (
               <div className="space-y-3">
@@ -435,11 +519,11 @@ export default function ShopCart() {
                   <div className="flex items-center space-x-2">
                     <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <span className="text-sm font-medium text-gray-900 dark:text-white">
-                      Spend HK${calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE UK Delivery
+                      Spend {currentRegion.currency}{calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE {currentRegion.name} Delivery
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    HK${calculateShippingInfo().currentTotal.toFixed(2)} / HK${FREE_SHIPPING_THRESHOLD.toFixed(2)}
+                    {currentRegion.currency}{calculateShippingInfo().currentTotal.toFixed(2)} / {currentRegion.currency}{FREE_SHIPPING_THRESHOLD.toFixed(2)}
                   </span>
                 </div>
                 
