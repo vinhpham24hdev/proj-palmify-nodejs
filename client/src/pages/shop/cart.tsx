@@ -290,12 +290,7 @@ export default function ShopCart() {
   };
 
   const calculateTotalItemsValue = () => {
-    const total = cartItems.reduce((total, item) => {
-      console.log(`Item: ${item.product.name}, Price: ${item.product.price}, Quantity: ${item.quantity}, Subtotal: ${item.product.price * item.quantity}`);
-      return total + (item.product.price * item.quantity);
-    }, 0);
-    console.log(`Total Items Value: ${total}`);
-    return total;
+    return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
   };
 
   // Free shipping configuration
@@ -731,12 +726,6 @@ export default function ShopCart() {
                     <span className={calculateShippingInfo().qualifiesForFreeShipping ? "text-green-600 dark:text-green-400" : ""}>
                       {calculateShippingInfo().qualifiesForFreeShipping ? "Free" : "HK$50.00"}
                     </span>
-                  </div>
-                  
-                  {/* Total Items Value */}
-                  <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                    <span>Total Items Value</span>
-                    <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   
                   {/* Total Discount Section */}
