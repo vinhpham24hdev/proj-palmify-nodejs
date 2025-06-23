@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,7 +19,9 @@ const userFormSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  role: z.literal("admin"),
+  role: z.enum(["staff", "admin", "system_admin"], {
+    required_error: "Please select a role",
+  }),
   phone: z.string().optional(),
 });
 
@@ -37,7 +40,6 @@ export default function AddUser() {
       email: "",
       firstName: "",
       lastName: "",
-      role: "admin",
       phone: "",
     },
   });
@@ -259,10 +261,28 @@ export default function AddUser() {
                 )}
               />
 
-              <div>
-                <Label className="font-medium">Role</Label>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Administrator</p>
-              </div>
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="system_admin">System Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <Alert>
                 <Shield className="h-4 w-4" />
