@@ -736,6 +736,7 @@ Full OpenAPI JSON specification available at: /api/spec
         res.json(products);
       }
     } catch (error) {
+      console.error("Error in /api/products:", error);
       res.status(500).json({ message: "Failed to get products" });
     }
   });

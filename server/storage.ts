@@ -1156,16 +1156,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProductsByCollection(collectionId: number): Promise<Product[]> {
-    const productList = await db.select().from(products).where(and(
-      eq(products.isActive, true),
-      isNotNull(products.collections)
-    ));
-    
-    return productList.filter(product => {
-      if (!product.collections) return false;
-      const collections = Array.isArray(product.collections) ? product.collections : [product.collections];
-      return collections.includes(collectionId.toString());
-    });
+    try {
+      // First get the collection name by ID
+      const [collection] = await db.select().from(collections).where(eq(collections.id, collectionId));
+      if (!collection) {
+        return [];
+      }
+
+      // Then find products that have this collection name in their collections field
+      const productList = await db.select().from(products).where(and(
+        eq(products.isActive, true),
+        isNotNull(products.collections)
+      ));
+      
+      return productList.filter(product => {
+        if (!product.collections) return false;
+        // Handle both string and array formats
+        if (typeof product.collections === 'string') {
+          return product.collections.includes(collection.name);
+        }
+        if (Array.isArray(product.collections)) {
+          return product.collections.includes(collection.name);
+        }
+        return false;
+      });
+    } catch (error) {
+      console.error('Error in getProductsByCollection:', error);
+      return [];
+    }
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
