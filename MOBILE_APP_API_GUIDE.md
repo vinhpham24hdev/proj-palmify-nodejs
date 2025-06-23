@@ -314,6 +314,73 @@ Refreshes an expired access token using a valid refresh token.
 - `emailNotifications`: Boolean (default: true)
 - `mobileAppPush`: Boolean (default: true)
 
+## Complete Authentication Flow Example
+
+Here's how to implement the full authentication cycle in your mobile app:
+
+### 1. Register New User
+```bash
+POST /api/shop/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "securepass123",
+  "firstName": "John",
+  "lastName": "Doe",
+  "name": "John Doe",
+  "ageGroup": "25-34",
+  "gender": "male",
+  "termsAccepted": true,
+  "privacyPolicyAccepted": true
+}
+```
+
+### 2. Sign In for JWT Tokens
+```bash
+POST /api/shop/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "securepass123"
+}
+```
+
+### 3. Access Protected Profile
+```bash
+GET /api/shop/profile/{userId}
+Authorization: Bearer {access_token}
+```
+
+### 4. Refresh Expired Tokens
+```bash
+POST /api/shop/refresh-token
+Content-Type: application/json
+
+{
+  "refresh_token": "{refresh_token}"
+}
+```
+
+## Implementation Status ✅
+
+✅ **Supabase Auth Integration**: Complete JWT token authentication  
+✅ **User Registration**: Creates Supabase Auth user + customer profile  
+✅ **Secure Login**: Returns JWT access and refresh tokens  
+✅ **Protected Endpoints**: JWT token verification middleware  
+✅ **Token Refresh**: Automatic token renewal system  
+✅ **Profile Access**: Authenticated customer data retrieval  
+✅ **Schema Validation**: Proper data type validation for all fields  
+
+## Mobile App Integration Notes
+
+- Access tokens expire in 1 hour (3600 seconds)
+- Refresh tokens are long-lived for seamless user experience
+- Store tokens securely using your platform's secure storage
+- Implement automatic token refresh before expiration
+- Handle 401 Unauthorized responses by refreshing tokens
+
 ## Authentication Flow
 
 ### Current Implementation Status
