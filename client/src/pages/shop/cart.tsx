@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart, MapPin } from "lucide-react";
 import { Product } from "@shared/schema";
 
 interface CartItem {
@@ -33,14 +33,66 @@ export default function ShopCart() {
     return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
   });
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
-  const [selectedRegion, setSelectedRegion] = useState("default");
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    return localStorage.getItem("selectedRegion") || "";
+  });
+  const [showRegionSelector, setShowRegionSelector] = useState(false);
   
-  // Default region for pricing display
-  const currentRegion = {
+  // Fetch shipping zones and regions from admin portal
+  const { data: shippingZones = [] } = useQuery({
+    queryKey: ["/api/shipping-zones"],
+  });
+
+  const { data: allRegions = [] } = useQuery({
+    queryKey: ["/api/shipping-regions"],
+    enabled: shippingZones.length > 0,
+  });
+
+  // Transform zones and regions into selectable regions
+  const regions = shippingZones.flatMap((zone: any) => {
+    const zoneRegions = allRegions.filter((region: any) => region.zoneId === zone.id);
+    return zoneRegions.map((region: any) => ({
+      code: region.name.toLowerCase().replace(/\s+/g, '-'),
+      name: region.name,
+      flag: getCountryFlag(region.name),
+      currency: region.currency || "USD",
+      freeShippingThreshold: 500, // Default threshold
+      zoneId: zone.id,
+      regionId: region.id
+    }));
+  });
+
+  // Helper function to get country flags
+  const getCountryFlag = (countryName: string) => {
+    const flagMap: { [key: string]: string } = {
+      'hong kong': '🇭🇰',
+      'united states': '🇺🇸',
+      'united kingdom': '🇬🇧',
+      'australia': '🇦🇺',
+      'canada': '🇨🇦',
+      'singapore': '🇸🇬',
+      'afghanistan': '🇦🇫',
+      'japan': '🇯🇵',
+      'germany': '🇩🇪',
+      'france': '🇫🇷'
+    };
+    return flagMap[countryName.toLowerCase()] || '🌍';
+  };
+  
+  // Set default region if none selected and regions are available
+  useEffect(() => {
+    if (regions.length > 0 && !selectedRegion) {
+      const defaultRegion = regions.find(r => r.name.toLowerCase().includes('hong kong')) || regions[0];
+      setSelectedRegion(defaultRegion.code);
+      localStorage.setItem("selectedRegion", defaultRegion.code);
+    }
+  }, [regions, selectedRegion]);
+
+  const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
     name: "Default Region", 
     flag: "🌍",
-    currency: "HK$",
+    currency: "USD",
     freeShippingThreshold: 500
   };
   
@@ -440,6 +492,71 @@ export default function ShopCart() {
         </div>
       </header>
 
+      {/* Region Selector */}
+      <div className="bg-gray-100 dark:bg-gray-800 border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <MapPin className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+              <span className="text-sm font-medium text-gray-900 dark:text-white">
+                {currentRegion.flag} Shipping to {currentRegion.name.toUpperCase()}
+              </span>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setShowRegionSelector(!showRegionSelector)}
+                className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 p-1"
+              >
+                Change
+              </Button>
+            </div>
+          </div>
+          
+          {/* Region Selector Dropdown */}
+          {showRegionSelector && (
+            <div className="mt-3 p-4 bg-white dark:bg-gray-700 rounded-lg shadow-lg border">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-3">Select your shipping destination:</h3>
+              {regions.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {regions.map((region) => (
+                    <Button
+                      key={region.code}
+                      variant={selectedRegion === region.code ? "default" : "ghost"}
+                      className="justify-start h-auto p-3"
+                      onClick={() => handleRegionChange(region.code)}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <span className="text-lg">{region.flag}</span>
+                        <div className="text-left">
+                          <div className="font-medium">{region.name}</div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            Free shipping over {region.currency}{region.freeShippingThreshold}
+                          </div>
+                        </div>
+                      </div>
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">
+                    No shipping regions configured yet.
+                  </p>
+                </div>
+              )}
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setShowRegionSelector(false)}
+                className="mt-3 w-full"
+              >
+                Close
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Free Shipping Calculator */}
       {cartItems.length > 0 && (
         <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-b">
@@ -447,7 +564,7 @@ export default function ShopCart() {
             {calculateShippingInfo().qualifiesForFreeShipping ? (
               <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-green-400">
                 <Truck className="h-5 w-5" />
-                <span className="font-medium">🎉 You qualify for FREE Delivery!</span>
+                <span className="font-medium">🎉 You qualify for FREE {currentRegion.name} Delivery!</span>
               </div>
             ) : (
               <div className="space-y-3">
@@ -455,7 +572,7 @@ export default function ShopCart() {
                   <div className="flex items-center space-x-2">
                     <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <span className="text-sm font-medium text-gray-900 dark:text-white">
-                      Spend {currentRegion.currency}{calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE Delivery
+                      Spend {currentRegion.currency}{calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE {currentRegion.name} Delivery
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
