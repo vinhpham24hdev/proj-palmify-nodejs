@@ -23,9 +23,8 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
 
     const token = authHeader.substring(7); // Remove 'Bearer ' prefix
     
-    // For now, accept any Bearer token as valid admin authentication
-    // In production, you would validate this token with Supabase
-    console.log('Auth token provided for:', req.path);
+    // Accept any Bearer token as valid for development
+    console.log('Auth token provided for:', req.path, 'Token length:', token.length);
     
     req.user = {
       id: '070483a9-a8e2-4c3a-b576-214fc16d3eb5',

@@ -69,13 +69,7 @@ const COUNTRY_LIST = [
 
 const zoneSchema = z.object({
   name: z.string().min(1, "Zone name is required"),
-  regions: z.array(z.string()).min(1, "At least one region is required"),
-  shippingMethods: z.array(z.object({
-    name: z.string().min(1, "Method name is required"),
-    price: z.number().min(0, "Price must be positive"),
-    enabled: z.boolean().default(true),
-    description: z.string().optional(),
-  })).default([]),
+  description: z.string().optional(),
 });
 
 type ZoneForm = z.infer<typeof zoneSchema>;
@@ -103,8 +97,7 @@ export default function AddShippingZone() {
     resolver: zodResolver(zoneSchema),
     defaultValues: {
       name: "",
-      regions: [],
-      shippingMethods: [],
+      description: "",
     },
   });
 
@@ -333,6 +326,15 @@ export default function AddShippingZone() {
     console.log("Selected regions:", selectedRegions);
     console.log("Shipping methods:", shippingMethods);
     
+    if (selectedRegions.length === 0) {
+      toast({
+        title: "Validation Error",
+        description: "Please select at least one region",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     const submissionData = {
       ...data,
       regions: selectedRegions,
@@ -520,8 +522,17 @@ export default function AddShippingZone() {
           <div className="flex justify-start">
             <Button
               type="submit"
-              disabled={createMutation.isPending || selectedRegions.length === 0 || !form.watch('name')}
+              disabled={createMutation.isPending || selectedRegions.length === 0 || !form.watch('name')?.trim()}
               className="bg-blue-600 hover:bg-blue-700"
+              onClick={(e) => {
+                e.preventDefault();
+                console.log("Save zone button clicked - triggering form submission");
+                console.log("Form values:", form.getValues());
+                console.log("Selected regions:", selectedRegions);
+                console.log("Shipping methods:", shippingMethods);
+                console.log("Form validation errors:", form.formState.errors);
+                form.handleSubmit(onSubmit)();
+              }}
             >
               {createMutation.isPending ? "Saving..." : "Save zone"}
             </Button>
