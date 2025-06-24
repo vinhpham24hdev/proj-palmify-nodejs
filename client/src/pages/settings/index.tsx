@@ -15,7 +15,7 @@ export default function Settings() {
       ),
       title: 'General',
       description: 'Configure and update your store details',
-      href: '/settings/general'
+      href: '/admin/settings/general'
     },
     {
       id: 'menu',

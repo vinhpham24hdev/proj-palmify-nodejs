@@ -30,6 +30,7 @@ import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import Settings from "@/pages/settings";
+import GeneralSettings from "@/pages/settings/general";
 import SettingsUsers from "@/pages/settings/users";
 import AddUser from "@/pages/settings/users/add";
 import ApiDocs from "@/pages/settings/api-docs";
@@ -127,6 +128,7 @@ function AdminRoutes() {
         <Route path="/admin/settings/users" component={SettingsUsers} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
+        <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
         {/* Shipping zones - specific routes first */}
