@@ -76,9 +76,27 @@ export default function Checkout() {
     enabled: cartItems.length > 0,
   });
 
-  // Get shipping zones with regions and methods for shipping calculation
+  // Get shipping zones with their regions and methods for shipping calculation
   const { data: shippingZones = [] } = useQuery<any[]>({
     queryKey: ["/api/shipping-zones"],
+  });
+
+  const { data: shippingData = {} } = useQuery({
+    queryKey: ["/api/shipping-zones", "with-details"],
+    queryFn: async () => {
+      const zones = await fetch("/api/shipping-zones").then(r => r.json());
+      const zonesWithDetails = await Promise.all(
+        zones.map(async (zone: any) => {
+          const [regions, methods] = await Promise.all([
+            fetch(`/api/shipping-zones/${zone.id}/regions`).then(r => r.json()),
+            fetch(`/api/shipping-zones/${zone.id}/methods`).then(r => r.json())
+          ]);
+          return { ...zone, regions, methods };
+        })
+      );
+      return zonesWithDetails;
+    },
+    enabled: shippingZones.length > 0,
   });
 
   // Get customer details for pre-filling form
@@ -163,14 +181,15 @@ export default function Checkout() {
     }, 0);
   };
 
-  // Calculate shipping cost based on selected country
+  // Calculate shipping cost based on selected country and configured shipping zones
   const calculateShippingCost = (): number => {
-    if (!formData.country || !shippingZones || shippingZones.length === 0) {
-      return 0; // Default to free shipping if no country selected or zones loaded
+    if (!formData.country || !shippingData || shippingData.length === 0) {
+      return 0; // Default to free shipping if no country selected or zones not loaded
     }
 
     // Convert country code to full country name for matching
     const countryMap: { [key: string]: string } = {
+      'AF': 'Afghanistan',
       'HK': 'Hong Kong',
       'US': 'United States', 
       'CA': 'Canada',
@@ -191,16 +210,26 @@ export default function Checkout() {
     
     const selectedCountry = countryMap[formData.country] || formData.country;
 
-    // For now, return a simple flat rate based on country until zones are properly loaded
-    if (formData.country === 'HK') {
-      return 0; // Free shipping for Hong Kong
-    } else if (['US', 'CA', 'GB', 'AU'].includes(formData.country)) {
-      return 25; // Higher shipping for distant countries
-    } else if (['CN', 'SG', 'MY', 'TH', 'KR', 'TW', 'PH', 'VN', 'ID', 'IN'].includes(formData.country)) {
-      return 15; // Medium shipping for Asia
-    } else {
-      return 20; // Default international shipping
+    // Find shipping zone that covers the selected country
+    for (const zone of shippingData) {
+      if (zone.regions && zone.regions.some((region: any) => 
+        region.countries && region.countries.includes(selectedCountry)
+      )) {
+        // Get active shipping methods for this zone
+        const activeMethods = zone.methods?.filter((method: any) => method.isActive) || [];
+        
+        if (activeMethods.length > 0) {
+          // Find the cheapest shipping method
+          const cheapestMethod = activeMethods.reduce((prev: any, curr: any) => 
+            (curr.price || 0) < (prev.price || 0) ? curr : prev
+          );
+          return cheapestMethod.price || 0;
+        }
+      }
     }
+
+    // Default shipping cost if no zone found for the country
+    return 15; // Default shipping cost
   };
 
   const shippingCost = calculateShippingCost();
