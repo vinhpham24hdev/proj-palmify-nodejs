@@ -6,7 +6,7 @@ export const navigationConfig: NavSection[] = [
     items: [
       {
         title: "Overview",
-        href: "/",
+        href: "/admin",
         icon: "dashboard-line"
       }
     ]
@@ -16,91 +16,91 @@ export const navigationConfig: NavSection[] = [
     items: [
       {
         title: "Customers",
-        href: "/customers",
+        href: "/admin/customers",
         icon: "user-line"
       },
       {
         title: "Users",
-        href: "/users",
+        href: "/admin/settings/users",
         icon: "team-line"
       },
       {
         title: "Products",
-        href: "/products",
+        href: "/admin/products",
         icon: "shopping-bag-line",
         children: [
           {
             title: "All Products",
-            href: "/products",
+            href: "/admin/products",
             icon: "shopping-bag-line"
           },
           {
             title: "Collections",
-            href: "/products/collections",
+            href: "/admin/products/collections",
             icon: "stack-line"
           },
           {
             title: "Categories",
-            href: "/products/categories",
+            href: "/admin/products/categories",
             icon: "folder-line"
           },
           {
             title: "Brands",
-            href: "/brands",
+            href: "/admin/brands",
             icon: "award-line"
           },
           {
             title: "Inventory",
-            href: "/products/inventory",
+            href: "/admin/products/inventory",
             icon: "database-line"
           }
         ]
       },
       {
         title: "Shipping",
-        href: "/shipping-regions",
+        href: "/admin/shipping-regions",
         icon: "truck-line",
         children: [
           {
             title: "Shipping Regions",
-            href: "/shipping-regions",
+            href: "/admin/shipping-regions",
             icon: "global-line"
           },
           {
             title: "All Methods",
-            href: "/shipping",
+            href: "/admin/shipping",
             icon: "truck-line"
           }
         ]
       },
       {
         title: "Payment Methods",
-        href: "/payment",
+        href: "/admin/payment",
         icon: "bank-card-line"
       },
       {
         title: "Orders",
-        href: "/orders",
+        href: "/admin/orders",
         icon: "file-list-3-line"
       },
       {
         title: "Discounts",
-        href: "/discounts",
+        href: "/admin/discounts",
         icon: "coupon-line"
       },
       {
         title: "Banner Slides",
-        href: "/banner-slides",
+        href: "/admin/banner-slides",
         icon: "image-line"
       },
       {
         title: "Membership Levels",
-        href: "/membership-levels",
+        href: "/admin/membership-levels",
         icon: "vip-crown-line"
       },
       {
         title: "Reward Points",
-        href: "/reward-points",
+        href: "/admin/reward-points",
         icon: "gift-line"
       }
     ]
@@ -110,12 +110,12 @@ export const navigationConfig: NavSection[] = [
     items: [
       {
         title: "Sales",
-        href: "/reports/sales",
+        href: "/admin/reports/sales",
         icon: "bar-chart-box-line"
       },
       {
         title: "Inventory",
-        href: "/reports/inventory",
+        href: "/admin/reports/inventory",
         icon: "stack-line"
       }
     ]
@@ -125,7 +125,7 @@ export const navigationConfig: NavSection[] = [
     items: [
       {
         title: "API Documentation",
-        href: "/settings/api-docs",
+        href: "/admin/settings/api-docs",
         icon: "code-line"
       }
     ]
