@@ -299,13 +299,21 @@ export default function Checkout() {
   // Place order mutation
   const placeOrderMutation = useMutation({
     mutationFn: async () => {
+      // Generate unique order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
       const orderData = {
-        customerId: customer?.id || null,
-        items: cartItemsWithProducts.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.product?.price || 0
-        })),
+        customerId: customer?.id || `guest-${Date.now()}`,
+        orderNumber,
+        status: "pending",
+        fulfillmentStatus: "unfulfilled",
+        subtotalAmount: calculateTotal(),
+        discountAmount: calculateTotalDiscount(),
+        shippingAmount: shippingCost,
+        taxAmount: 0,
+        totalAmount: calculateFinalTotal(),
+        shippingMethodId: 1, // Default shipping method ID
+        paymentMethodId: 1, // Default payment method ID
         shippingAddress: {
           firstName: formData.firstName,
           lastName: formData.lastName,
@@ -315,20 +323,50 @@ export default function Checkout() {
           state: formData.state,
           country: formData.country,
           zipCode: formData.zipCode,
-          phone: formData.phone
+          phone: formData.phone,
+          email: formData.email
         },
-        email: formData.email,
-        paymentMethod: formData.paymentMethod,
-        subtotal: calculateTotal(),
-        shipping: shippingCost,
-        total: calculateFinalTotal(),
-        appliedPromos
+        billingAddress: {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          address: formData.address,
+          apartment: formData.apartment,
+          city: formData.city,
+          state: formData.state,
+          country: formData.country,
+          zipCode: formData.zipCode,
+          phone: formData.phone,
+          email: formData.email
+        }
       };
 
-      return apiRequest("/api/orders", {
+      const response = await apiRequest("/api/orders", {
         method: "POST",
         body: JSON.stringify(orderData),
+        headers: {
+          "Content-Type": "application/json",
+        },
       });
+
+      // Create order items
+      const order = response;
+      for (const item of cartItemsWithProducts) {
+        await apiRequest(`/api/orders/${order.id}/items`, {
+          method: "POST",
+          body: JSON.stringify({
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.product?.price || 0,
+            totalPrice: (item.product?.price || 0) * item.quantity,
+            fulfillmentStatus: "pending"
+          }),
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+      }
+
+      return order;
     },
     onSuccess: (order) => {
       // Clear cart and redirect to success page
