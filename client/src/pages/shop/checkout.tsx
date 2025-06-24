@@ -183,9 +183,8 @@ export default function Checkout() {
 
   // Calculate final order total including shipping
   const calculateFinalTotal = () => {
-    const subtotal = calculateTotal();
-    const promoDiscount = calculatePromoDiscount();
-    const finalTotal = subtotal + shippingCost - promoDiscount;
+    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
+    const finalTotal = subtotal + shippingCost;
     return finalTotal;
   };
 
@@ -274,7 +273,9 @@ export default function Checkout() {
   const calculateTotalItemsValue = () => {
     return cartItemsWithProducts.reduce((total, item) => {
       if (item.product) {
-        return total + (item.product.price * item.quantity);
+        // Use comparePrice if available (original price), otherwise use current price
+        const originalPrice = item.product.comparePrice || item.product.price;
+        return total + (originalPrice * item.quantity);
       }
       return total;
     }, 0);
@@ -900,7 +901,7 @@ export default function Checkout() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Subtotal ({calculateTotalItems()} items)</span>
-                      <span>HK${calculateTotal().toFixed(2)}</span>
+                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
                     </div>
                     
                     <div className="flex justify-between">
