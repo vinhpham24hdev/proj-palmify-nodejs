@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Plus, Search, Globe, Settings, MapPin } from "lucide-react";
+import { Plus, Search, Globe, Settings, MapPin, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -81,15 +81,28 @@ export default function ShippingZones() {
     },
   });
 
-  const toggleStatusMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: number, isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/shipping-zones/${id}`, { isActive });
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<ZoneForm> }) => {
+      return apiRequest("PATCH", `/api/shipping-zones/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/shipping-zones"] });
       toast({
-        title: "Status updated",
-        description: "Zone status has been updated successfully",
+        title: "Zone updated",
+        description: "Shipping zone has been updated successfully",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest("DELETE", `/api/shipping-zones/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shipping-zones"] });
+      toast({
+        title: "Zone deleted",
+        description: "Shipping zone has been deleted successfully",
       });
     },
   });
@@ -101,6 +114,10 @@ export default function ShippingZones() {
 
   const onSubmit = (data: ZoneForm) => {
     createMutation.mutate(data);
+  };
+
+  const toggleZoneStatus = (id: number, isActive: boolean) => {
+    updateMutation.mutate({ id, data: { isActive } });
   };
 
   if (isLoading) {
@@ -226,14 +243,20 @@ export default function ShippingZones() {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={zone.isActive}
-                  onCheckedChange={(checked) =>
-                    toggleStatusMutation.mutate({ id: zone.id, isActive: checked })
-                  }
-                  disabled={toggleStatusMutation.isPending}
+                  onCheckedChange={(checked) => toggleZoneStatus(zone.id, checked)}
+                  disabled={updateMutation.isPending}
                 />
                 <Badge variant={zone.isActive ? "default" : "secondary"}>
                   {zone.isActive ? "Active" : "Inactive"}
                 </Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteMutation.mutate(zone.id)}
+                  disabled={deleteMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             </div>
 
@@ -244,13 +267,13 @@ export default function ShippingZones() {
             )}
 
             <div className="flex gap-2">
-              <Link href={`/shipping-zones/${zone.id}/regions`}>
+              <Link href={`/admin/shipping-zones/${zone.id}/regions`}>
                 <Button variant="outline" size="sm" className="flex-1">
                   <MapPin className="mr-2 h-4 w-4" />
                   Regions
                 </Button>
               </Link>
-              <Link href={`/shipping-zones/${zone.id}/methods`}>
+              <Link href={`/admin/shipping-zones/${zone.id}/methods`}>
                 <Button variant="outline" size="sm" className="flex-1">
                   <Settings className="mr-2 h-4 w-4" />
                   Methods

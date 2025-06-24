@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "wouter";
-import { ArrowLeft, Plus, Search, Truck, DollarSign, Calendar } from "lucide-react";
+import { ArrowLeft, Plus, Search, Truck, DollarSign, Calendar, Trash2 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -95,15 +95,28 @@ export default function ZoneMethods() {
     },
   });
 
-  const toggleStatusMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: number, isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/shipping-methods/${id}`, { isActive });
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<MethodForm> }) => {
+      return apiRequest("PATCH", `/api/shipping-methods/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/methods`] });
       toast({
-        title: "Status updated",
-        description: "Shipping method status has been updated",
+        title: "Method updated",
+        description: "Shipping method has been updated successfully",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (methodId: number) => {
+      return apiRequest("DELETE", `/api/shipping-methods/${methodId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/methods`] });
+      toast({
+        title: "Method deleted",
+        description: "Shipping method has been removed from the zone",
       });
     },
   });
@@ -117,6 +130,10 @@ export default function ZoneMethods() {
     createMutation.mutate(data);
   };
 
+  const toggleMethodStatus = (id: number, isActive: boolean) => {
+    updateMutation.mutate({ id, data: { isActive } });
+  };
+
   if (isLoading) {
     return <div className="flex justify-center p-8">Loading shipping methods...</div>;
   }
@@ -124,7 +141,7 @@ export default function ZoneMethods() {
   return (
     <div className="container mx-auto py-6">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/shipping-zones">
+        <Link href="/admin/shipping-zones">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Zones
@@ -318,14 +335,20 @@ export default function ZoneMethods() {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={method.isActive}
-                  onCheckedChange={(checked) =>
-                    toggleStatusMutation.mutate({ id: method.id, isActive: checked })
-                  }
-                  disabled={toggleStatusMutation.isPending}
+                  onCheckedChange={(checked) => toggleMethodStatus(method.id, checked)}
+                  disabled={updateMutation.isPending}
                 />
                 <Badge variant={method.isActive ? "default" : "secondary"}>
                   {method.isActive ? "Active" : "Inactive"}
                 </Badge>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteMutation.mutate(method.id)}
+                  disabled={deleteMutation.isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             </div>
 

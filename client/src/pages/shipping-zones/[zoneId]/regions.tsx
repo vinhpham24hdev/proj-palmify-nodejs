@@ -120,15 +120,15 @@ export default function ZoneRegions() {
     },
   });
 
-  const toggleStatusMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: number, isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/shipping-regions/${id}`, { isActive });
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number, data: Partial<RegionForm> }) => {
+      return apiRequest("PATCH", `/api/shipping-regions/${id}`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/regions`] });
       toast({
-        title: "Status updated",
-        description: "Region status has been updated",
+        title: "Region updated",
+        description: "Region has been updated successfully",
       });
     },
   });
@@ -170,6 +170,10 @@ export default function ZoneRegions() {
     setSelectedCountries(selectedCountries.filter(c => c !== country));
   };
 
+  const toggleRegionStatus = (id: number, isActive: boolean) => {
+    updateMutation.mutate({ id, data: { isActive } });
+  };
+
   if (isLoading) {
     return <div className="flex justify-center p-8">Loading regions...</div>;
   }
@@ -177,7 +181,7 @@ export default function ZoneRegions() {
   return (
     <div className="container mx-auto py-6">
       <div className="flex items-center gap-4 mb-6">
-        <Link href="/shipping-zones">
+        <Link href="/admin/shipping-zones">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Zones
@@ -351,10 +355,8 @@ export default function ZoneRegions() {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={region.isActive}
-                  onCheckedChange={(checked) =>
-                    toggleStatusMutation.mutate({ id: region.id, isActive: checked })
-                  }
-                  disabled={toggleStatusMutation.isPending}
+                  onCheckedChange={(checked) => toggleRegionStatus(region.id, checked)}
+                  disabled={updateMutation.isPending}
                 />
                 <Badge variant={region.isActive ? "default" : "secondary"}>
                   {region.isActive ? "Active" : "Inactive"}
