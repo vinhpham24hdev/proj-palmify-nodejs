@@ -6,7 +6,7 @@ export default function LoginPage() {
 
   const handleLoginSuccess = () => {
     // Redirect to admin dashboard after successful login
-    setLocation("/");
+    setLocation("/admin");
   };
 
   return <SupabaseLogin onSuccess={handleLoginSuccess} />;
