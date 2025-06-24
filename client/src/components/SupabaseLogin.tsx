@@ -68,6 +68,18 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
         setIsLoading(false);
       } else if (data.user) {
         console.log('Sign in successful:', data.user);
+        
+        // Check if this is an admin email for admin login
+        const isAdminEmail = data.user.email === 'admin@example.com';
+        if (!isAdminEmail) {
+          console.log('Non-admin user attempting admin login, blocking access');
+          setError("Access denied. Only administrators can access this area.");
+          // Sign out the non-admin user
+          await supabase.auth.signOut();
+          setIsLoading(false);
+          return;
+        }
+        
         toast({
           title: "Welcome back",
           description: "You have successfully signed in.",
@@ -101,8 +113,11 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
             <User className="h-6 w-6 text-blue-600 dark:text-blue-400" />
           </div>
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-white">
-            Sign in to admin panel
+            Administrator Login
           </h2>
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            Admin access only - Administrators only
+          </p>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
             Access the admin dashboard
           </p>
