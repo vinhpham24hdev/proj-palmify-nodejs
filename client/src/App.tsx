@@ -66,30 +66,54 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
+        {/* Exact match for admin root */}
         <Route path="/admin" component={Dashboard} />
-        <Route path="/admin/customers" component={Customers} />
+        
+        {/* Customer management */}
         <Route path="/admin/customers/add" component={AddCustomer} />
-        <Route path="/admin/products" component={ProductListing} />
+        <Route path="/admin/customers" component={Customers} />
+        
+        {/* Product management - more specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
         <Route path="/admin/products/collections" component={Collections} />
         <Route path="/admin/products/categories" component={Categories} />
-        <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/products/inventory" component={Inventory} />
+        <Route path="/admin/products" component={ProductListing} />
+        
+        {/* Other management */}
+        <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/shipping-regions" component={ShippingRegions} />
         <Route path="/admin/shipping" component={ShippingMethods} />
         <Route path="/admin/payment" component={PaymentMethods} />
         <Route path="/admin/orders" component={Orders} />
-        <Route path="/admin/discounts" component={DiscountsPage} />
+        
+        {/* Discounts */}
         <Route path="/admin/discounts/add" component={AddDiscount} />
-        <Route path="/admin/banner-slides" component={BannerSlidesPage} />
+        <Route path="/admin/discounts" component={DiscountsPage} />
+        
+        {/* Banner slides */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
+        <Route path="/admin/banner-slides" component={BannerSlidesPage} />
+        
+        {/* Membership and rewards */}
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        <Route path="/admin/settings" component={Settings} />
-        <Route path="/admin/settings/users" component={SettingsUsers} />
+        
+        {/* Settings - more specific routes first */}
         <Route path="/admin/settings/users/add" component={AddUser} />
+        <Route path="/admin/settings/users" component={SettingsUsers} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
+        <Route path="/admin/settings" component={Settings} />
+        
+        {/* System health route */}
+        <Route path="/admin/system-health" component={Dashboard} />
+        
+        {/* Report routes - using Dashboard as placeholder for now */}
+        <Route path="/admin/reports/sales" component={Dashboard} />
+        <Route path="/admin/reports/inventory" component={Dashboard} />
+        
+        {/* 404 fallback */}
         <Route component={NotFound} />
       </Switch>
     </Layout>
