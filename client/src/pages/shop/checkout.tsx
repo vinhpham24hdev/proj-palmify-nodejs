@@ -58,23 +58,6 @@ export default function Checkout() {
     shippingMethod: "free" // Default to free shipping
   });
 
-  // Credit card form state
-  const [cardData, setCardData] = useState({
-    cardNumber: "",
-    expiryDate: "",
-    securityCode: "",
-    nameOnCard: "",
-    useBillingAddress: true
-  });
-
-  // Card validation errors
-  const [cardErrors, setCardErrors] = useState({
-    cardNumber: "",
-    expiryDate: "",
-    securityCode: "",
-    nameOnCard: ""
-  });
-
   // Get cart items
   const getGuestCart = () => {
     return JSON.parse(localStorage.getItem("guestCart") || "[]");
@@ -274,44 +257,6 @@ export default function Checkout() {
     setFormData(prev => ({
       ...prev,
       [field]: value
-    }));
-  };
-
-  // Simplified card input handlers
-  const handleCardChange = (field: string, value: string) => {
-    console.log("Card change triggered:", field, value);
-    let formattedValue = value;
-
-    switch (field) {
-      case "cardNumber":
-        // Format card number with spaces
-        formattedValue = value.replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
-        if (formattedValue.length > 19) formattedValue = formattedValue.slice(0, 19);
-        break;
-      
-      case "expiryDate":
-        // Format MM/YY
-        const digits = value.replace(/\D/g, "");
-        if (digits.length >= 2) {
-          formattedValue = digits.slice(0, 2) + "/" + digits.slice(2, 4);
-        } else {
-          formattedValue = digits;
-        }
-        break;
-      
-      case "securityCode":
-        formattedValue = value.replace(/\D/g, "").slice(0, 4);
-        break;
-      
-      case "nameOnCard":
-        formattedValue = value;
-        break;
-    }
-
-    console.log("Setting card data:", field, formattedValue);
-    setCardData(prev => ({
-      ...prev,
-      [field]: formattedValue
     }));
   };
 
@@ -758,15 +703,9 @@ export default function Checkout() {
                   <div className="p-4 space-y-4 bg-gray-50">
                     {/* Card Number */}
                     <div className="relative">
-                      <input
-                        type="text"
+                      <Input
                         placeholder="Card number"
-                        value={cardData.cardNumber || ""}
-                        onChange={(e) => {
-                          console.log("Direct input onChange:", e.target.value);
-                          handleCardChange("cardNumber", e.target.value);
-                        }}
-                        className="w-full h-12 px-3 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="h-12 border-gray-300 pr-10"
                       />
                       <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -777,28 +716,14 @@ export default function Checkout() {
 
                     {/* Expiry and Security Code */}
                     <div className="grid grid-cols-2 gap-4">
-                      <input
-                        type="text"
+                      <Input
                         placeholder="Expiration date (MM / YY)"
-                        value={cardData.expiryDate || ""}
-                        onChange={(e) => {
-                          console.log("Direct expiry onChange:", e.target.value);
-                          handleCardChange("expiryDate", e.target.value);
-                        }}
-                        maxLength={5}
-                        className="w-full h-12 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="h-12 border-gray-300"
                       />
                       <div className="relative">
-                        <input
-                          type="text"
+                        <Input
                           placeholder="Security code"
-                          value={cardData.securityCode || ""}
-                          onChange={(e) => {
-                            console.log("Direct security onChange:", e.target.value);
-                            handleCardChange("securityCode", e.target.value);
-                          }}
-                          maxLength={4}
-                          className="w-full h-12 px-3 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="h-12 border-gray-300 pr-10"
                         />
                         <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                           <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -811,15 +736,9 @@ export default function Checkout() {
                     </div>
 
                     {/* Name on Card */}
-                    <input
-                      type="text"
+                    <Input
                       placeholder="Name on card"
-                      value={cardData.nameOnCard || ""}
-                      onChange={(e) => {
-                        console.log("Direct name onChange:", e.target.value);
-                        handleCardChange("nameOnCard", e.target.value);
-                      }}
-                      className="w-full h-12 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="h-12 border-gray-300"
                     />
 
                     {/* Use Shipping Address Checkbox */}
