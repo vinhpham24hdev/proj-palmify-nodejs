@@ -400,16 +400,17 @@ export default function ShopCart() {
   const FREE_SHIPPING_THRESHOLD = currentRegion.freeShippingThreshold;
   
   const calculateShippingInfo = () => {
-    const currentTotal = calculateTotal();
-    const amountNeeded = FREE_SHIPPING_THRESHOLD - currentTotal;
-    const qualifiesForFreeShipping = currentTotal >= FREE_SHIPPING_THRESHOLD;
-    const progressPercentage = Math.min((currentTotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
+    // Use subtotal (current total after discounts) for free shipping calculation
+    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
+    const amountNeeded = FREE_SHIPPING_THRESHOLD - subtotal;
+    const qualifiesForFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
+    const progressPercentage = Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
     
     return {
       qualifiesForFreeShipping,
       amountNeeded: Math.max(amountNeeded, 0),
       progressPercentage,
-      currentTotal
+      currentTotal: subtotal
     };
   };
 
