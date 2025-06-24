@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, ShoppingCart, Star, Heart, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ShoppingCart, Star, Heart, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { Product, Category, BannerSlide } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useShopAuth } from "@/hooks/useShopAuth";
 
 export default function Shop() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -19,9 +20,7 @@ export default function Shop() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  // Get customer from localStorage
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
+  const { customer, isAuthenticated, logout } = useShopAuth();
 
   const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/shop/products"],
@@ -244,11 +243,9 @@ export default function Shop() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      localStorage.removeItem("customer");
-                      window.location.reload();
-                    }}
+                    onClick={logout}
                   >
+                    <LogOut className="w-4 h-4 mr-2" />
                     Logout
                   </Button>
                 </div>

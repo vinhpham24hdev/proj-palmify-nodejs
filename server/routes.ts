@@ -1932,6 +1932,18 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Customer logout endpoint
+  app.post("/api/shop/logout", async (req: Request, res: Response) => {
+    try {
+      // Clear any server-side session data if needed
+      // For now, we'll just return success since auth is handled client-side
+      res.json({ message: "Logout successful" });
+    } catch (error) {
+      console.error("Logout error:", error);
+      res.status(500).json({ message: "Logout failed" });
+    }
+  });
+
   // Middleware to verify Supabase JWT token
   const verifySupabaseToken = async (req: any, res: Response, next: any) => {
     try {
