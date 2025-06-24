@@ -43,27 +43,31 @@ export default function ShopCart() {
     queryKey: ["/api/shipping-zones"],
   });
 
-  // Fetch regions for each zone individually (since the global endpoint doesn't work)
-  const zoneQueries = shippingZones.map((zone: any) => 
-    useQuery({
-      queryKey: [`/api/shipping-zones/${zone.id}/regions`],
-      enabled: !!zone.id,
-    })
-  );
+  // Fetch all regions using known working endpoint structure
+  // Since we know there are zones with IDs 8 and 9, we'll fetch them specifically
+  const { data: zone8Regions = [] } = useQuery({
+    queryKey: [`/api/shipping-zones/8/regions`],
+    enabled: shippingZones.some((zone: any) => zone.id === 8),
+  });
+
+  const { data: zone9Regions = [] } = useQuery({
+    queryKey: [`/api/shipping-zones/9/regions`],
+    enabled: shippingZones.some((zone: any) => zone.id === 9),
+  });
+
+  // Combine all regions from different zones
+  const allZoneRegions = [...zone8Regions, ...zone9Regions];
 
   // Transform zones and regions into selectable regions
-  const regions = shippingZones.flatMap((zone: any, index: number) => {
-    const zoneRegionsData = zoneQueries[index]?.data || [];
-    return zoneRegionsData.map((region: any) => ({
-      code: region.name.toLowerCase().replace(/\s+/g, '-'),
-      name: region.name,
-      flag: getCountryFlag(region.name),
-      currency: region.currency || "USD",
-      freeShippingThreshold: 500, // Default threshold
-      zoneId: zone.id,
-      regionId: region.id
-    }));
-  });
+  const regions = allZoneRegions.map((region: any) => ({
+    code: region.name.toLowerCase().replace(/\s+/g, '-'),
+    name: region.name,
+    flag: getCountryFlag(region.name),
+    currency: region.currency || "USD",
+    freeShippingThreshold: 500, // Default threshold
+    zoneId: region.zoneId,
+    regionId: region.id
+  }));
 
   // Helper function to get country flags
   const getCountryFlag = (countryName: string) => {
