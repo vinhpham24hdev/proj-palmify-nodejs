@@ -47,7 +47,7 @@ export default function Checkout() {
     apartment: "",
     city: "",
     state: "",
-    country: "NL",
+    country: "HK",
     zipCode: "",
     phone: "",
     email: customer?.email || "",
@@ -496,14 +496,14 @@ export default function Checkout() {
                   {/* Postal Code and City - Dynamic labels based on country */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      placeholder={formData.country === "Hong Kong" ? "City" : "Postal code"}
+                      placeholder={formData.country === "HK" ? "City" : "Postal code"}
                       value={formData.zipCode}
                       onChange={(e) => handleInputChange("zipCode", e.target.value)}
                       required
                       className="h-12 border-gray-300"
                     />
                     <Input
-                      placeholder={formData.country === "Hong Kong" ? "Region" : "City"}
+                      placeholder={formData.country === "HK" ? "Region" : "City"}
                       value={formData.city}
                       onChange={(e) => handleInputChange("city", e.target.value)}
                       required
