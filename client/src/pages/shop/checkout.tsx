@@ -81,7 +81,7 @@ export default function Checkout() {
     queryKey: ["/api/shipping-zones"],
   });
 
-  const { data: shippingData = {} } = useQuery({
+  const { data: shippingData = [] } = useQuery({
     queryKey: ["/api/shipping-zones", "with-details"],
     queryFn: async () => {
       const zones = await fetch("/api/shipping-zones").then(r => r.json());
