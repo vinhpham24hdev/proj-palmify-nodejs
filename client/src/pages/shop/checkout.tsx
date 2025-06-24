@@ -263,7 +263,7 @@ export default function Checkout() {
     if (!formData.firstName) newErrors.firstName = "First name is required";
     if (!formData.lastName) newErrors.lastName = "Last name is required";
     if (!formData.address) newErrors.address = "Address is required";
-    if (!formData.city) newErrors.city = formData.country === "HK" ? "Region is required" : "City is required";
+    if (!formData.city) newErrors.city = "City is required";
     if (!formData.phone) newErrors.phone = "Phone number is required";
     if (!formData.country) newErrors.country = "Country is required";
     
@@ -563,7 +563,7 @@ export default function Checkout() {
                   {/* Postal Code and City - Dynamic labels based on country */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      placeholder={formData.country === "HK" ? "Region" : "Postal code"}
+                      placeholder={formData.country === "HK" ? "City" : "Postal code"}
                       value={formData.zipCode}
                       onChange={(e) => handleInputChange("zipCode", e.target.value)}
                       required={formData.country !== "HK"}
@@ -578,7 +578,7 @@ export default function Checkout() {
                       {formData.country === "HK" ? (
                         <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)} required>
                           <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
-                            <SelectValue placeholder="Region" />
+                            <SelectValue placeholder="City" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Hong Kong Island">Hong Kong Island</SelectItem>
@@ -597,7 +597,7 @@ export default function Checkout() {
                       )}
                       {errors.city && showErrors && (
                         <div className="text-red-500 text-sm mt-1">
-                          {formData.country === 'HK' ? 'Select a region' : 'Enter a city'}
+                          {formData.country === 'HK' ? 'Select a city' : 'Enter a city'}
                         </div>
                       )}
                     </div>
