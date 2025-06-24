@@ -46,6 +46,7 @@ import ShopCart from "@/pages/shop/cart";
 import ShopWishlist from "@/pages/shop/wishlist";
 import ShopCheckout from "@/pages/shop/checkout";
 import ShopAccount from "@/pages/shop/account";
+import ShopOrderConfirmation from "@/pages/shop/order-confirmation";
 
 function AdminWrapper({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -168,6 +169,7 @@ function Router() {
       <Route path="/shop/cart" component={ShopCart} />
       <Route path="/shop/wishlist" component={ShopWishlist} />
       <Route path="/shop/checkout" component={ShopCheckout} />
+      <Route path="/shop/orders/:orderId" component={ShopOrderConfirmation} />
       <Route path="/shop/account" component={ShopAccount} />
       <Route path="/shop" component={Shop} />
       
