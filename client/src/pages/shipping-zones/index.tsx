@@ -17,25 +17,28 @@ import type { ShippingZone, ShippingRegion, ShippingMethod } from "@shared/schem
 
 // Regions Section Component
 function RegionsSection({ zones }: { zones: ShippingZone[] }) {
-  const { data: allRegions = [] } = useQuery<ShippingRegion[]>({
-    queryKey: ["/api/shipping-regions"],
-  });
+  // Fetch regions and methods for each zone individually since the global endpoints may not work
+  const zoneQueries = zones.map(zone => ({
+    zone,
+    regionsQuery: useQuery<ShippingRegion[]>({
+      queryKey: [`/api/shipping-zones/${zone.id}/regions`],
+    }),
+    methodsQuery: useQuery<ShippingMethod[]>({
+      queryKey: [`/api/shipping-zones/${zone.id}/methods`],
+    })
+  }));
 
-  const { data: allMethods = [] } = useQuery<ShippingMethod[]>({
-    queryKey: ["/api/shipping-methods"],
-  });
-
-  // Group regions by zone
-  const regionsByZone = zones.reduce((acc, zone) => {
-    const zoneRegions = allRegions.filter(region => region.zoneId === zone.id);
-    const zoneMethods = allMethods.filter(method => method.zoneId === zone.id);
-    if (zoneRegions.length > 0) {
-      acc[zone.id] = {
-        zone,
-        regions: zoneRegions,
-        methods: zoneMethods
-      };
-    }
+  // Create regionsByZone object from individual queries
+  const regionsByZone = zoneQueries.reduce((acc, { zone, regionsQuery, methodsQuery }) => {
+    const zoneRegions = regionsQuery.data || [];
+    const zoneMethods = methodsQuery.data || [];
+    
+    acc[zone.id] = {
+      zone,
+      regions: zoneRegions,
+      methods: zoneMethods
+    };
+    
     return acc;
   }, {} as Record<number, { zone: ShippingZone; regions: ShippingRegion[]; methods: ShippingMethod[] }>);
 
@@ -55,16 +58,16 @@ function RegionsSection({ zones }: { zones: ShippingZone[] }) {
     return flagMap[countryName.toLowerCase()] || '🌍';
   };
 
-  if (Object.keys(regionsByZone).length === 0) {
+  if (zones.length === 0) {
     return (
       <Card>
         <CardContent className="p-6 text-center">
           <MapPin className="mx-auto h-12 w-12 text-gray-400 mb-4" />
           <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-            No regions configured
+            No shipping zones found
           </h3>
           <p className="text-gray-500 dark:text-gray-400">
-            Add regions to your shipping zones to see them here.
+            Create shipping zones first to see their regions here.
           </p>
         </CardContent>
       </Card>
@@ -88,15 +91,21 @@ function RegionsSection({ zones }: { zones: ShippingZone[] }) {
                 Regions ({regions.length})
               </div>
               <div className="space-y-1">
-                {regions.map((region) => (
-                  <div key={region.id} className="flex items-center gap-2 text-sm">
-                    <span className="text-lg">{getCountryFlag(region.name)}</span>
-                    <span className="text-gray-600 dark:text-gray-400">{region.name}</span>
-                    <Badge variant={region.isActive ? "default" : "secondary"} className="text-xs">
-                      {region.isActive ? "Active" : "Inactive"}
-                    </Badge>
+                {regions.length > 0 ? (
+                  regions.map((region) => (
+                    <div key={region.id} className="flex items-center gap-2 text-sm">
+                      <span className="text-lg">{getCountryFlag(region.name)}</span>
+                      <span className="text-gray-600 dark:text-gray-400">{region.name}</span>
+                      <Badge variant={region.isActive ? "default" : "secondary"} className="text-xs">
+                        {region.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-sm text-gray-500 dark:text-gray-400 italic">
+                    No regions configured for this zone
                   </div>
-                ))}
+                )}
               </div>
             </div>
 
@@ -106,15 +115,21 @@ function RegionsSection({ zones }: { zones: ShippingZone[] }) {
                 Shipping Methods ({methods.length})
               </div>
               <div className="space-y-1">
-                {methods.map((method) => (
-                  <div key={method.id} className="flex items-center gap-2 text-sm">
-                    <Package className="h-3 w-3 text-gray-400" />
-                    <span className="text-gray-600 dark:text-gray-400">{method.name}</span>
-                    <span className="text-xs text-gray-500">
-                      ${method.price.toFixed(2)}
-                    </span>
+                {methods.length > 0 ? (
+                  methods.map((method) => (
+                    <div key={method.id} className="flex items-center gap-2 text-sm">
+                      <Package className="h-3 w-3 text-gray-400" />
+                      <span className="text-gray-600 dark:text-gray-400">{method.name}</span>
+                      <span className="text-xs text-gray-500">
+                        ${method.price.toFixed(2)}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-sm text-gray-500 dark:text-gray-400 italic">
+                    No shipping methods configured
                   </div>
-                ))}
+                )}
               </div>
             </div>
 
