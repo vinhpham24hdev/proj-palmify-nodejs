@@ -28,11 +28,36 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 const COUNTRY_LIST = [
-  "United States", "Canada", "United Kingdom", "Australia", "Germany", 
-  "France", "Japan", "Singapore", "Hong Kong", "South Korea", "Taiwan",
-  "India", "Brazil", "Mexico", "Italy", "Spain", "Netherlands", "Sweden",
-  "Norway", "Denmark", "Finland", "Belgium", "Switzerland", "Austria",
-  "New Zealand", "Ireland", "Portugal", "Greece", "Poland", "Czech Republic"
+  "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Argentina", "Armenia", "Australia", "Austria", "Azerbaijan",
+  "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia",
+  "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi",
+  "Cambodia", "Cameroon", "Canada", "Cape Verde", "Central African Republic", "Chad", "Chile", "China", "Colombia",
+  "Comoros", "Congo", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czech Republic",
+  "Denmark", "Djibouti", "Dominica", "Dominican Republic",
+  "East Timor", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Ethiopia",
+  "Fiji", "Finland", "France",
+  "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea", "Guinea-Bissau", "Guyana",
+  "Haiti", "Honduras", "Hong Kong", "Hungary",
+  "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland", "Israel", "Italy",
+  "Jamaica", "Japan", "Jordan",
+  "Kazakhstan", "Kenya", "Kiribati", "North Korea", "South Korea", "Kuwait", "Kyrgyzstan",
+  "Laos", "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg",
+  "Macedonia", "Madagascar", "Malawi", "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania",
+  "Mauritius", "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar",
+  "Namibia", "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua", "Niger", "Nigeria", "Norway",
+  "Oman",
+  "Pakistan", "Palau", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal",
+  "Qatar",
+  "Romania", "Russia", "Rwanda",
+  "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa", "San Marino", "Saudi Arabia",
+  "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore", "Slovakia", "Slovenia", "Solomon Islands", "Somalia",
+  "South Africa", "Spain", "Sri Lanka", "Sudan", "Suriname", "Swaziland", "Sweden", "Switzerland", "Syria",
+  "Taiwan", "Tajikistan", "Tanzania", "Thailand", "Togo", "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey",
+  "Turkmenistan", "Tuvalu",
+  "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom", "United States", "Uruguay", "Uzbekistan",
+  "Vanuatu", "Vatican City", "Venezuela", "Vietnam",
+  "Yemen",
+  "Zambia", "Zimbabwe"
 ];
 
 const zoneSchema = z.object({
@@ -51,7 +76,6 @@ type ZoneForm = z.infer<typeof zoneSchema>;
 export default function AddShippingZone() {
   const [, setLocation] = useLocation();
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
-  const [regionFilter, setRegionFilter] = useState("");
   const [shippingMethods, setShippingMethods] = useState<Array<{
     id: string;
     name: string;
@@ -163,10 +187,7 @@ export default function AddShippingZone() {
     });
   };
 
-  const filteredRegions = COUNTRY_LIST.filter(country =>
-    country.toLowerCase().includes(regionFilter.toLowerCase()) &&
-    !selectedRegions.includes(country)
-  );
+
 
   return (
     <div className="container mx-auto py-6 max-w-4xl">
@@ -215,13 +236,19 @@ export default function AddShippingZone() {
             </p>
             
             <div className="space-y-4">
-              <div className="relative">
-                <Input
-                  placeholder="Start typing to filter zones"
-                  value={regionFilter}
-                  onChange={(e) => setRegionFilter(e.target.value)}
-                  className="max-w-md"
-                />
+              <div className="max-w-md">
+                <Select onValueChange={(value) => addRegion(value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a country or region" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {COUNTRY_LIST.filter(country => !selectedRegions.includes(country)).map(country => (
+                      <SelectItem key={country} value={country}>
+                        {country}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               
               <Button 
@@ -231,25 +258,6 @@ export default function AddShippingZone() {
               >
                 Limit to specific ZIP/postcodes
               </Button>
-
-              {/* Filtered regions dropdown */}
-              {regionFilter && filteredRegions.length > 0 && (
-                <div className="border rounded-lg max-w-md max-h-48 overflow-y-auto">
-                  {filteredRegions.slice(0, 10).map(region => (
-                    <button
-                      key={region}
-                      type="button"
-                      onClick={() => {
-                        addRegion(region);
-                        setRegionFilter("");
-                      }}
-                      className="w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 border-b last:border-b-0"
-                    >
-                      {region}
-                    </button>
-                  ))}
-                </div>
-              )}
 
               {/* Selected regions */}
               {selectedRegions.length > 0 && (
