@@ -1,17 +1,136 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Search, Globe } from "lucide-react";
+import { Search, Globe, MapPin, Package } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 import type { ShippingZone, ShippingRegion, ShippingMethod } from "@shared/schema";
 
 
+
+// Regions Section Component
+function RegionsSection({ zones }: { zones: ShippingZone[] }) {
+  const { data: allRegions = [] } = useQuery<ShippingRegion[]>({
+    queryKey: ["/api/shipping-regions"],
+  });
+
+  const { data: allMethods = [] } = useQuery<ShippingMethod[]>({
+    queryKey: ["/api/shipping-methods"],
+  });
+
+  // Group regions by zone
+  const regionsByZone = zones.reduce((acc, zone) => {
+    const zoneRegions = allRegions.filter(region => region.zoneId === zone.id);
+    const zoneMethods = allMethods.filter(method => method.zoneId === zone.id);
+    if (zoneRegions.length > 0) {
+      acc[zone.id] = {
+        zone,
+        regions: zoneRegions,
+        methods: zoneMethods
+      };
+    }
+    return acc;
+  }, {} as Record<number, { zone: ShippingZone; regions: ShippingRegion[]; methods: ShippingMethod[] }>);
+
+  const getCountryFlag = (countryName: string) => {
+    const flagMap: { [key: string]: string } = {
+      'hong kong': '🇭🇰',
+      'united states': '🇺🇸',
+      'united kingdom': '🇬🇧',
+      'australia': '🇦🇺',
+      'canada': '🇨🇦',
+      'singapore': '🇸🇬',
+      'afghanistan': '🇦🇫',
+      'japan': '🇯🇵',
+      'germany': '🇩🇪',
+      'france': '🇫🇷'
+    };
+    return flagMap[countryName.toLowerCase()] || '🌍';
+  };
+
+  if (Object.keys(regionsByZone).length === 0) {
+    return (
+      <Card>
+        <CardContent className="p-6 text-center">
+          <MapPin className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+            No regions configured
+          </h3>
+          <p className="text-gray-500 dark:text-gray-400">
+            Add regions to your shipping zones to see them here.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {Object.values(regionsByZone).map(({ zone, regions, methods }) => (
+        <Card key={zone.id}>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Globe className="h-4 w-4" />
+              {zone.name}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {/* Regions */}
+            <div>
+              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Regions ({regions.length})
+              </div>
+              <div className="space-y-1">
+                {regions.map((region) => (
+                  <div key={region.id} className="flex items-center gap-2 text-sm">
+                    <span className="text-lg">{getCountryFlag(region.name)}</span>
+                    <span className="text-gray-600 dark:text-gray-400">{region.name}</span>
+                    <Badge variant={region.isActive ? "default" : "secondary"} className="text-xs">
+                      {region.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Methods */}
+            <div>
+              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Shipping Methods ({methods.length})
+              </div>
+              <div className="space-y-1">
+                {methods.map((method) => (
+                  <div key={method.id} className="flex items-center gap-2 text-sm">
+                    <Package className="h-3 w-3 text-gray-400" />
+                    <span className="text-gray-600 dark:text-gray-400">{method.name}</span>
+                    <span className="text-xs text-gray-500">
+                      ${method.price.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Action */}
+            <div className="pt-2 border-t">
+              <Link href={`/admin/shipping-zones/${zone.id}/regions`}>
+                <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-900 w-full">
+                  Manage Regions
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 // Component for individual shipping zone row
 function ShippingZoneRow({ 
@@ -215,6 +334,12 @@ export default function ShippingZones() {
             className="pl-8"
           />
         </div>
+      </div>
+
+      {/* Regions Section */}
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold mb-4">Regions</h2>
+        <RegionsSection zones={filteredZones} />
       </div>
 
       {/* Shipping Zones Table */}
