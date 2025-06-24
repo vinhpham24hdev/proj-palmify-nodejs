@@ -575,12 +575,22 @@ export default function Checkout() {
                         if (formData.city) {
                           return (
                             <div className="space-y-2">
+                              {/* Free Shipping Option */}
+                              <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
+                                <div>
+                                  <p className="font-medium">Free Shipping</p>
+                                  <p className="text-xs text-gray-500">5-7 business days</p>
+                                </div>
+                                <p className="font-medium">Free</p>
+                              </div>
+                              
+                              {/* Standard Shipping Option */}
                               <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
                                 <div>
                                   <p className="font-medium">Standard Shipping</p>
-                                  <p className="text-xs text-gray-500">5-7 business days</p>
+                                  <p className="text-xs text-gray-500">3-5 business days</p>
                                 </div>
-                                <p className="font-medium">HK${shippingCost.toFixed(2)}</p>
+                                <p className="font-medium">HK$10.00</p>
                               </div>
                             </div>
                           );
