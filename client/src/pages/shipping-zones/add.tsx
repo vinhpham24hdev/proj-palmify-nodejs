@@ -282,6 +282,11 @@ export default function AddShippingZone() {
       enabled: method.enabled,
     };
 
+    // Parse flat rate tax status from description
+    if (type === 'flat') {
+      data.taxStatus = method.description?.includes('(taxable)') ? 'taxable' : 'none';
+    }
+
     // Parse free shipping requirements from description
     if (type === 'free') {
       if (method.description?.includes('over $')) {
@@ -697,22 +702,122 @@ export default function AddShippingZone() {
                 </div>
               )}
 
-              {/* Flat Rate Price */}
+              {/* Flat Rate Configuration */}
               {showMethodForm.type === 'flat' && (
-                <div>
-                  <label className="block text-sm font-medium mb-2">Price</label>
-                  <div className="flex items-center">
-                    <span className="mr-2">$</span>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={showMethodForm.data.price || ""}
-                      onChange={(e) => setShowMethodForm(prev => ({
+                <div className="space-y-6">
+                  {/* Tax Status */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Tax status</label>
+                    <Select 
+                      value={showMethodForm.data.taxStatus || "taxable"}
+                      onValueChange={(value) => setShowMethodForm(prev => ({
                         ...prev,
-                        data: { ...prev.data, price: parseFloat(e.target.value) || 0 }
+                        data: { ...prev.data, taxStatus: value }
                       }))}
-                      placeholder="0.00"
-                    />
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="taxable">✓ Taxable</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Cost */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="block text-sm font-medium">Cost</label>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="h-4 w-4 text-gray-400 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="max-w-xs">
+                              Enter the shipping cost that will be charged to customers
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                    <div className="flex items-center">
+                      <span className="mr-2">$</span>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={showMethodForm.data.price || ""}
+                        onChange={(e) => setShowMethodForm(prev => ({
+                          ...prev,
+                          data: { ...prev.data, price: parseFloat(e.target.value) || 0 }
+                        }))}
+                        placeholder="0"
+                        className="max-w-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Add shipping class costs */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMethodForm(prev => ({
+                        ...prev,
+                        data: { 
+                          ...prev.data, 
+                          showShippingClasses: !prev.data.showShippingClasses 
+                        }
+                      }))}
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                    >
+                      Add shipping class costs
+                    </button>
+                    {showMethodForm.data.showShippingClasses && (
+                      <div className="mt-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                          Set different shipping rates for products in specific shipping classes.
+                        </p>
+                        <div className="space-y-3">
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Shipping Class</label>
+                              <Select defaultValue="default">
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="default">Default</SelectItem>
+                                  <SelectItem value="heavy">Heavy Items</SelectItem>
+                                  <SelectItem value="fragile">Fragile Items</SelectItem>
+                                  <SelectItem value="oversized">Oversized</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium mb-1">Cost</label>
+                              <div className="flex items-center">
+                                <span className="mr-2">$</span>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="0.00"
+                                  className="w-full"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm"
+                            className="w-full"
+                          >
+                            Add Another Class
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
