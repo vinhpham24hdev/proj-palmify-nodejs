@@ -569,19 +569,44 @@ export default function Checkout() {
                 {/* Shipping methods will be dynamically populated based on address */}
                 <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                   <div className="text-sm text-gray-500">
-                    {formData.address && formData.city && formData.country ? (
-                      <div className="space-y-2">
-                        <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
-                          <div>
-                            <p className="font-medium">Standard Shipping</p>
-                            <p className="text-xs text-gray-500">5-7 business days</p>
+                    {(() => {
+                      // For Hong Kong: show shipping methods only after region is selected
+                      if (formData.country === "HK") {
+                        if (formData.city) {
+                          return (
+                            <div className="space-y-2">
+                              <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
+                                <div>
+                                  <p className="font-medium">Standard Shipping</p>
+                                  <p className="text-xs text-gray-500">5-7 business days</p>
+                                </div>
+                                <p className="font-medium">HK${shippingCost.toFixed(2)}</p>
+                              </div>
+                            </div>
+                          );
+                        } else {
+                          return "Please select your region to see available shipping methods.";
+                        }
+                      }
+                      
+                      // For other countries: show shipping methods after country is selected
+                      if (formData.country && formData.country !== "HK") {
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
+                              <div>
+                                <p className="font-medium">Standard Shipping</p>
+                                <p className="text-xs text-gray-500">5-7 business days</p>
+                              </div>
+                              <p className="font-medium">HK${shippingCost.toFixed(2)}</p>
+                            </div>
                           </div>
-                          <p className="font-medium">${shippingCost.toFixed(2)}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      "Please enter your shipping address to see available shipping methods."
-                    )}
+                        );
+                      }
+                      
+                      // Default message when no country is selected
+                      return "Please select your country/region to see available shipping methods.";
+                    })()}
                   </div>
                 </div>
               </div>

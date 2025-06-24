@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Conditional shipping method display - Hong Kong shows shipping after region selection, other countries show shipping after country selection with appropriate messaging
 - June 24, 2025: ✅ COMPLETED: Added subtotal calculation to checkout order summary - Displays subtotal as Total Items Value minus Total Discount for clear order breakdown
 - June 24, 2025: ✅ COMPLETED: Hong Kong region dropdown implementation - Added region selector with Hong Kong Island, Kowloon, and New Territories options when Hong Kong is selected as country
 - June 24, 2025: ✅ COMPLETED: Dynamic address field labels for Hong Kong - Updated checkout form to display "City" and "Region" fields when Hong Kong is selected, instead of "Postal code" and "City" for better local addressing
