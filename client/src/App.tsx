@@ -61,8 +61,9 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
     return <Redirect to="/admin/login" />;
   }
 
-  // Check if user is an admin by email
-  const isAdminUser = user.email === 'admin@example.com';
+  // Check if user has admin role from metadata
+  const userRole = user.role || user.user_metadata?.role;
+  const isAdminUser = userRole === 'admin' || userRole === 'system_admin' || user.email === 'admin@example.com' || user.email === 'superadmin@example.com';
   if (!isAdminUser) {
     return <Redirect to="/shop" />;
   }
@@ -136,7 +137,7 @@ function AdminRoutes() {
         
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
-        <Route path="/admin/shipping-regions" component={ShippingRegions} />
+
         <Route path="/admin/shipping" component={ShippingMethods} />
         <Route path="/admin/payment" component={PaymentMethods} />
         <Route path="/admin/orders" component={Orders} />
