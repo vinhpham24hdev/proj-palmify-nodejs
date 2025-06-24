@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, ShoppingCart, Star, Heart, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { Search, ShoppingCart, Star, Heart, ChevronLeft, ChevronRight, LogOut, Globe } from "lucide-react";
 import { Product, Category, BannerSlide } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -18,9 +18,23 @@ export default function Shop() {
   const [sortBy, setSortBy] = useState<string>("name");
   const [cartCount, setCartCount] = useState(0);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [selectedCurrency, setSelectedCurrency] = useState("HKD");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { customer, isAuthenticated, logout } = useShopAuth();
+
+  const currencies = [
+    { code: "HKD", name: "Hong Kong", symbol: "$", flag: "🇭🇰" },
+    { code: "USD", name: "United States", symbol: "$", flag: "🇺🇸" },
+    { code: "GBP", name: "United Kingdom", symbol: "£", flag: "🇬🇧" },
+    { code: "EUR", name: "Europe", symbol: "€", flag: "🇪🇺" },
+    { code: "AUD", name: "Australia", symbol: "A$", flag: "🇦🇺" },
+    { code: "CAD", name: "Canada", symbol: "C$", flag: "🇨🇦" },
+    { code: "SGD", name: "Singapore", symbol: "S$", flag: "🇸🇬" },
+    { code: "JPY", name: "Japan", symbol: "¥", flag: "🇯🇵" }
+  ];
+
+  const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0];
 
   const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/shop/products"],
@@ -209,10 +223,46 @@ export default function Shop() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">E-Shop</h1>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">OLIVE YOUNG</h1>
+            </div>
+            
+            {/* Search Bar */}
+            <div className="hidden md:flex flex-1 max-w-lg mx-8">
+              <div className="relative w-full">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  type="text"
+                  placeholder="Search for a product or brand..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 pr-4 py-2 w-full rounded-full border-gray-300 focus:border-black focus:ring-black"
+                />
+              </div>
             </div>
             
             <div className="flex items-center space-x-4">
+              {/* Currency Selector */}
+              <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                <SelectTrigger className="w-auto border-none shadow-none bg-transparent hover:bg-gray-100 dark:hover:bg-gray-700">
+                  <div className="flex items-center space-x-1">
+                    <span className="text-lg">{currentCurrency.flag}</span>
+                    <SelectValue>
+                      Eng ({currentCurrency.symbol})
+                    </SelectValue>
+                  </div>
+                </SelectTrigger>
+                <SelectContent>
+                  {currencies.map((currency) => (
+                    <SelectItem key={currency.code} value={currency.code}>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-lg">{currency.flag}</span>
+                        <span>{currency.name} ({currency.symbol})</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Button
                 variant="outline"
                 size="sm"
