@@ -277,16 +277,13 @@ export default function Checkout() {
     }));
   };
 
-  // Card input handlers with validation
+  // Simplified card input handlers
   const handleCardChange = (field: string, value: string) => {
-    console.log("Card change:", field, value); // Debug log
-    
     let formattedValue = value;
-    let error = "";
 
     switch (field) {
       case "cardNumber":
-        // Remove non-digits and format with spaces
+        // Format card number with spaces
         formattedValue = value.replace(/\D/g, "").replace(/(\d{4})(?=\d)/g, "$1 ").trim();
         if (formattedValue.length > 19) formattedValue = formattedValue.slice(0, 19);
         break;
@@ -306,18 +303,13 @@ export default function Checkout() {
         break;
       
       case "nameOnCard":
-        formattedValue = value; // Allow any text for name
+        formattedValue = value;
         break;
     }
 
     setCardData(prev => ({
       ...prev,
       [field]: formattedValue
-    }));
-
-    setCardErrors(prev => ({
-      ...prev,
-      [field]: error
     }));
   };
 
@@ -764,46 +756,38 @@ export default function Checkout() {
                   <div className="p-4 space-y-4 bg-gray-50">
                     {/* Card Number */}
                     <div className="relative">
-                      <input
+                      <Input
                         type="text"
                         placeholder="Card number"
-                        value={cardData.cardNumber || ""}
+                        value={cardData.cardNumber}
                         onChange={(e) => handleCardChange("cardNumber", e.target.value)}
-                        className={`w-full h-12 px-3 pr-10 border rounded-md ${cardErrors.cardNumber ? "border-red-500" : "border-gray-300"} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                        className="h-12 pr-10 border-gray-300"
                       />
                       <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                         </svg>
                       </div>
-                      {cardErrors.cardNumber && (
-                        <p className="text-red-500 text-sm mt-1">{cardErrors.cardNumber}</p>
-                      )}
                     </div>
 
                     {/* Expiry and Security Code */}
                     <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <input
-                          type="text"
-                          placeholder="Expiration date (MM / YY)"
-                          value={cardData.expiryDate || ""}
-                          onChange={(e) => handleCardChange("expiryDate", e.target.value)}
-                          maxLength={5}
-                          className={`w-full h-12 px-3 border rounded-md ${cardErrors.expiryDate ? "border-red-500" : "border-gray-300"} focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                        />
-                        {cardErrors.expiryDate && (
-                          <p className="text-red-500 text-sm mt-1">{cardErrors.expiryDate}</p>
-                        )}
-                      </div>
+                      <Input
+                        type="text"
+                        placeholder="Expiration date (MM / YY)"
+                        value={cardData.expiryDate}
+                        onChange={(e) => handleCardChange("expiryDate", e.target.value)}
+                        maxLength={5}
+                        className="h-12 border-gray-300"
+                      />
                       <div className="relative">
-                        <input
+                        <Input
                           type="text"
                           placeholder="Security code"
-                          value={cardData.securityCode || ""}
+                          value={cardData.securityCode}
                           onChange={(e) => handleCardChange("securityCode", e.target.value)}
                           maxLength={4}
-                          className={`w-full h-12 px-3 pr-10 border rounded-md ${cardErrors.securityCode ? "border-red-500" : "border-gray-300"} focus:outline-none focus:ring-2 focus:ring-blue-500`}
+                          className="h-12 pr-10 border-gray-300"
                         />
                         <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                           <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -812,42 +796,27 @@ export default function Checkout() {
                             <path d="M12 17h.01"/>
                           </svg>
                         </div>
-                        {cardErrors.securityCode && (
-                          <p className="text-red-500 text-sm mt-1">{cardErrors.securityCode}</p>
-                        )}
                       </div>
                     </div>
 
                     {/* Name on Card */}
-                    <div>
-                      <input
-                        type="text"
-                        placeholder="Name on card"
-                        value={cardData.nameOnCard || ""}
-                        onChange={(e) => handleCardChange("nameOnCard", e.target.value)}
-                        className={`w-full h-12 px-3 border rounded-md ${cardErrors.nameOnCard ? "border-red-500" : "border-gray-300"} focus:outline-none focus:ring-2 focus:ring-blue-500`}
-                      />
-                      {cardErrors.nameOnCard && (
-                        <p className="text-red-500 text-sm mt-1">{cardErrors.nameOnCard}</p>
-                      )}
-                    </div>
+                    <Input
+                      type="text"
+                      placeholder="Name on card"
+                      value={cardData.nameOnCard}
+                      onChange={(e) => handleCardChange("nameOnCard", e.target.value)}
+                      className="h-12 border-gray-300"
+                    />
 
                     {/* Use Shipping Address Checkbox */}
-                    <label className="flex items-center space-x-2 cursor-pointer">
-                      <div 
-                        className={`w-4 h-4 rounded-sm flex items-center justify-center transition-colors ${
-                          cardData.useBillingAddress ? "bg-black" : "border border-gray-300 bg-white"
-                        }`}
-                        onClick={() => setCardData(prev => ({ ...prev, useBillingAddress: !prev.useBillingAddress }))}
-                      >
-                        {cardData.useBillingAddress && (
-                          <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <polyline points="20,6 9,17 4,12"/>
-                          </svg>
-                        )}
+                    <div className="flex items-center space-x-2">
+                      <div className="w-4 h-4 bg-black rounded-sm flex items-center justify-center">
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <polyline points="20,6 9,17 4,12"/>
+                        </svg>
                       </div>
                       <span className="text-sm">Use shipping address as billing address</span>
-                    </label>
+                    </div>
                   </div>
 
                   {/* PayPal Option */}
