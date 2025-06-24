@@ -55,24 +55,17 @@ export default function ShopCart() {
     return flagMap[countryName.toLowerCase()] || '🌍';
   };
   
-  // Fetch shipping zones from admin portal
+  // Fetch store settings from Settings > General
+  const { data: storeSettings } = useQuery({
+    queryKey: ["/api/store-settings"],
+  });
+
+  // Fetch shipping zones for free shipping logic
   const { data: shippingZones = [] } = useQuery({
     queryKey: ["/api/shipping-zones"],
   });
 
-  // Fetch all regions using known working endpoint structure
-  // Since we know there are zones with IDs 8 and 9, we'll fetch them specifically
-  const { data: zone8Regions = [] } = useQuery({
-    queryKey: [`/api/shipping-zones/8/regions`],
-    enabled: shippingZones.some((zone: any) => zone.id === 8),
-  });
-
-  const { data: zone9Regions = [] } = useQuery({
-    queryKey: [`/api/shipping-zones/9/regions`],
-    enabled: shippingZones.some((zone: any) => zone.id === 9),
-  });
-
-  // Fetch shipping methods for each zone to check for free shipping availability
+  // Fetch shipping methods for free shipping availability check
   const { data: zone8Methods = [] } = useQuery({
     queryKey: [`/api/shipping-zones/8/methods`],
     enabled: shippingZones.some((zone: any) => zone.id === 8),
@@ -83,26 +76,32 @@ export default function ShopCart() {
     enabled: shippingZones.some((zone: any) => zone.id === 9),
   });
 
-  // Combine all regions from different zones
-  const allZoneRegions = [...zone8Regions, ...zone9Regions];
-
-  // Helper function to check if a zone has free shipping methods
-  const zoneHasFreeShipping = (zoneId: number) => {
+  // Helper function to check if a country has free shipping available
+  const countryHasFreeShipping = (countryName: string) => {
+    // Map countries to zones for free shipping check
+    const countryToZoneMap: { [key: string]: number } = {
+      'Hong Kong': 8,
+      'United Kingdom': 9,
+      'United States': 8,
+      'Australia': 8
+    };
+    
+    const zoneId = countryToZoneMap[countryName];
+    if (!zoneId) return false;
+    
     const methods = zoneId === 8 ? zone8Methods : zone9Methods;
     return methods.some((method: any) => method.price === 0 || method.name.toLowerCase().includes('free'));
   };
 
-  // Transform zones and regions into selectable regions
-  const regions = allZoneRegions.map((region: any) => ({
-    code: region.name.toLowerCase().replace(/\s+/g, '-'),
-    name: region.name,
-    flag: getCountryFlag(region.name),
-    currency: region.currency || "USD",
+  // Transform store settings into selectable regions
+  const regions = storeSettings?.sellingCountries?.map((country: string) => ({
+    code: country.toLowerCase().replace(/\s+/g, '-'),
+    name: country,
+    flag: getCountryFlag(country),
+    currency: storeSettings.currency || "USD",
     freeShippingThreshold: 500, // Default threshold
-    zoneId: region.zoneId,
-    regionId: region.id,
-    hasFreeShipping: zoneHasFreeShipping(region.zoneId)
-  }));
+    hasFreeShipping: countryHasFreeShipping(country)
+  })) || [];
   
   // Set default region if none selected and regions are available
   useEffect(() => {

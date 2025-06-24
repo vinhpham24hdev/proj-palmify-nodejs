@@ -2991,6 +2991,33 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Store Settings routes
+  app.get("/api/store-settings", async (req: Request, res: Response) => {
+    try {
+      // Return default store settings based on Settings > General configuration
+      const storeSettings = {
+        addressLine1: "九龍九龍灣宏開道",
+        addressLine2: "13號9樓01室", 
+        city: "Hong Kong",
+        countryState: "Hong Kong — Kowloon",
+        postcode: "0000000",
+        sellingLocation: "specific",
+        sellingCountries: ["Hong Kong", "United Kingdom", "United States", "Australia"],
+        shippingLocation: "specific",
+        shippingCountries: ["Hong Kong", "United Kingdom"],
+        currency: "USD",
+        currencyPosition: "left",
+        thousandSeparator: ",",
+        decimalSeparator: ".",
+        numberOfDecimals: 2
+      };
+      res.json(storeSettings);
+    } catch (error) {
+      console.error("Error fetching store settings:", error);
+      res.status(500).json({ message: "Failed to fetch store settings" });
+    }
+  });
+
   // Reset all membership levels manually
   app.post("/api/membership-levels/reset", requireAuth, async (req: Request, res: Response) => {
     try {
