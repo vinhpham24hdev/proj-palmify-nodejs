@@ -40,6 +40,9 @@ export default function Checkout() {
   const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
     return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
   });
+
+  const [errors, setErrors] = useState<{[key: string]: string}>({});
+  const [showErrors, setShowErrors] = useState(false);
   
   const [formData, setFormData] = useState<CheckoutFormData>({
     firstName: "",
@@ -253,11 +256,44 @@ export default function Checkout() {
     return finalTotal;
   };
 
+  const validateForm = () => {
+    const newErrors: {[key: string]: string} = {};
+    
+    if (!formData.email) newErrors.email = "Email is required";
+    if (!formData.firstName) newErrors.firstName = "First name is required";
+    if (!formData.lastName) newErrors.lastName = "Last name is required";
+    if (!formData.address) newErrors.address = "Address is required";
+    if (!formData.city) newErrors.city = "City is required";
+    if (!formData.phone) newErrors.phone = "Phone number is required";
+    if (!formData.country) newErrors.country = "Country is required";
+    
+    // Hong Kong specific validation
+    if (formData.country === "HK" && !formData.state) {
+      newErrors.state = "Region is required";
+    }
+    
+    // Other countries postal code validation
+    if (formData.country !== "HK" && !formData.zipCode) {
+      newErrors.zipCode = "Postal code is required";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleInputChange = (field: keyof CheckoutFormData, value: any) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
+    
+    // Clear error for this field when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({
+        ...prev,
+        [field]: ""
+      }));
+    }
   };
 
   // Place order mutation
