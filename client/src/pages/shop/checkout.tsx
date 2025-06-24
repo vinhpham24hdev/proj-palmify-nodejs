@@ -567,8 +567,8 @@ export default function Checkout() {
                 </p>
                 
                 {/* Shipping methods will be dynamically populated based on address */}
-                <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                  <div className="text-sm text-gray-500">
+                <div className="border border-gray-300 rounded-lg p-4 bg-gray-100">
+                  <div className="text-sm text-gray-700">
                     {(() => {
                       // For Hong Kong: show shipping methods only after region is selected
                       if (formData.country === "HK") {
