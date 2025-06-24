@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -248,6 +249,7 @@ function ShippingZoneRow({
 
 export default function ShippingZones() {
   const [search, setSearch] = useState("");
+  const [activeTab, setActiveTab] = useState("zones");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -324,115 +326,122 @@ export default function ShippingZones() {
 
       </div>
 
-      <div className="flex items-center gap-4 mb-6">
-        <div className="relative flex-1">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search zones..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-8"
-          />
-        </div>
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="zones">Shipping Zones</TabsTrigger>
+          <TabsTrigger value="regions">Regions</TabsTrigger>
+        </TabsList>
 
-      {/* Regions Section */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold mb-4">Regions</h2>
-        <RegionsSection zones={filteredZones} />
-      </div>
-
-      {/* Shipping Zones Table */}
-      <div className="bg-white dark:bg-gray-800 border rounded-lg overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50 dark:bg-gray-700">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                Zone name
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                Region(s)
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                Shipping method(s)
-              </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-600">
-            {filteredZones.map((zone) => (
-              <ShippingZoneRow
-                key={zone.id}
-                zone={zone}
-                onToggleStatus={toggleZoneStatus}
-                onDelete={(id) => deleteMutation.mutate(id)}
-                isUpdating={updateMutation.isPending}
-                isDeleting={deleteMutation.isPending}
+        <TabsContent value="zones" className="space-y-6">
+          <div className="flex items-center gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search zones..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-8"
               />
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </div>
+          </div>
 
-      {filteredZones.length === 0 && (
-        <div className="bg-white dark:bg-gray-800 border rounded-lg p-12 text-center">
-          <Globe className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-            No shipping zones found
-          </h3>
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
-            {search ? "No zones match your search criteria." : "Get started by creating your first shipping zone."}
-          </p>
-          {!search && (
-            <Link href="/admin/shipping-zones/add">
-              <Button variant="outline">
-                Add zone
-              </Button>
-            </Link>
-          )}
-        </div>
-      )}
+          {/* Shipping Zones Table */}
+          <div className="bg-white dark:bg-gray-800 border rounded-lg overflow-hidden">
+            <table className="w-full">
+              <thead className="bg-gray-50 dark:bg-gray-700">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Zone name
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Region(s)
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Shipping method(s)
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-600">
+                {filteredZones.map((zone) => (
+                  <ShippingZoneRow
+                    key={zone.id}
+                    zone={zone}
+                    onToggleStatus={toggleZoneStatus}
+                    onDelete={(id) => deleteMutation.mutate(id)}
+                    isUpdating={updateMutation.isPending}
+                    isDeleting={deleteMutation.isPending}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      {/* Rest of the world zone */}
-      {filteredZones.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 border rounded-lg overflow-hidden mt-6">
-          <table className="w-full">
-            <tbody>
-              <tr className="border-t">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
-                    <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center">
-                      <Globe className="h-5 w-5 text-gray-400" />
-                    </div>
-                    <div className="ml-4">
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                        Rest of the world
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
-                    An optional zone you can use to set the shipping method(s) available to any regions that have not been listed above.
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    Not configured
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-900">
-                    Edit
+          {filteredZones.length === 0 && (
+            <div className="bg-white dark:bg-gray-800 border rounded-lg p-12 text-center">
+              <Globe className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                No shipping zones found
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400 mb-4">
+                {search ? "No zones match your search criteria." : "Get started by creating your first shipping zone."}
+              </p>
+              {!search && (
+                <Link href="/admin/shipping-zones/add">
+                  <Button variant="outline">
+                    Add zone
                   </Button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
+                </Link>
+              )}
+            </div>
+          )}
+
+          {/* Rest of the world zone */}
+          {filteredZones.length > 0 && (
+            <div className="bg-white dark:bg-gray-800 border rounded-lg overflow-hidden mt-6">
+              <table className="w-full">
+                <tbody>
+                  <tr className="border-t">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center">
+                        <div className="flex-shrink-0 h-10 w-10 flex items-center justify-center">
+                          <Globe className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <div className="ml-4">
+                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                            Rest of the world
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-600 dark:text-gray-400">
+                        An optional zone you can use to set the shipping method(s) available to any regions that have not been listed above.
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm text-gray-500 dark:text-gray-400">
+                        Not configured
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-900">
+                        Edit
+                      </Button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="regions" className="space-y-6">
+          <RegionsSection zones={filteredZones} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
