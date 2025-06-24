@@ -264,31 +264,45 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>${order.subtotalAmount.toFixed(2)}</span>
-              </div>
-              {order.discountAmount > 0 && (
-                <div className="flex justify-between text-red-600">
-                  <span>Discount</span>
-                  <span>-${order.discountAmount.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span>Shipping</span>
-                <span>${order.shippingAmount.toFixed(2)}</span>
-              </div>
-              {order.taxAmount > 0 && (
-                <div className="flex justify-between">
-                  <span>Tax</span>
-                  <span>${order.taxAmount.toFixed(2)}</span>
-                </div>
-              )}
-              <Separator />
-              <div className="flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span>${order.totalAmount.toFixed(2)}</span>
-              </div>
+              {/* Calculate item total from order items */}
+              {(() => {
+                const itemTotal = orderItems?.reduce((sum, item) => sum + item.totalPrice, 0) || 0;
+                const originalTotal = itemTotal + order.discountAmount;
+                
+                return (
+                  <>
+                    <div className="flex justify-between text-gray-600">
+                      <span>Items Total ({orderItems?.length || 0} items)</span>
+                      <span>${originalTotal.toFixed(2)}</span>
+                    </div>
+                    {order.discountAmount > 0 && (
+                      <div className="flex justify-between text-red-600">
+                        <span>Discount</span>
+                        <span>-${order.discountAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span>Subtotal</span>
+                      <span>${order.subtotalAmount.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Shipping</span>
+                      <span>${order.shippingAmount.toFixed(2)}</span>
+                    </div>
+                    {order.taxAmount > 0 && (
+                      <div className="flex justify-between">
+                        <span>Tax</span>
+                        <span>${order.taxAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <Separator />
+                    <div className="flex justify-between font-bold text-lg">
+                      <span>Total</span>
+                      <span>${order.totalAmount.toFixed(2)}</span>
+                    </div>
+                  </>
+                );
+              })()}
             </CardContent>
           </Card>
 
