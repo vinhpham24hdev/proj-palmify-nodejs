@@ -16,6 +16,7 @@ import Categories from "@/pages/products/categories";
 import Brands from "@/pages/brands";
 import Inventory from "@/pages/products/inventory";
 import ShippingZones from "@/pages/shipping-zones/index";
+import AddShippingZone from "@/pages/shipping-zones/add";
 import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
 import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
 import ShippingRegions from "@/pages/shipping-regions";
@@ -128,6 +129,7 @@ function AdminRoutes() {
         <Route path="/admin/settings" component={Settings} />
         
         {/* Shipping zones - specific routes first */}
+        <Route path="/admin/shipping-zones/add" component={AddShippingZone} />
         <Route path="/admin/shipping-zones/:zoneId/regions" component={ZoneRegions} />
         <Route path="/admin/shipping-zones/:zoneId/methods" component={ZoneMethods} />
         <Route path="/admin/shipping-zones" component={ShippingZones} />

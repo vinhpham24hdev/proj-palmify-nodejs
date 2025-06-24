@@ -1,44 +1,17 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { Plus, Search, Globe, Settings, MapPin, Trash2 } from "lucide-react";
+import { Search, Globe } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 
 import type { ShippingZone, ShippingRegion, ShippingMethod } from "@shared/schema";
 
-const zoneSchema = z.object({
-  name: z.string().min(1, "Zone name is required"),
-  description: z.string().optional(),
-  isActive: z.boolean().default(true),
-});
 
-type ZoneForm = z.infer<typeof zoneSchema>;
 
 // Component for individual shipping zone row
 function ShippingZoneRow({ 
@@ -156,47 +129,15 @@ function ShippingZoneRow({
 
 export default function ShippingZones() {
   const [search, setSearch] = useState("");
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
-
-  const form = useForm<ZoneForm>({
-    resolver: zodResolver(zoneSchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      isActive: true,
-    },
-  });
 
   const { data: zones = [], isLoading } = useQuery<ShippingZone[]>({
     queryKey: ["/api/shipping-zones"],
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (data: ZoneForm) => {
-      return apiRequest("POST", "/api/shipping-zones", data);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/shipping-zones"] });
-      toast({
-        title: "Zone created",
-        description: "New shipping zone has been created successfully",
-      });
-      setIsDialogOpen(false);
-      form.reset();
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to create shipping zone",
-        variant: "destructive",
-      });
-    },
-  });
-
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number, data: Partial<ZoneForm> }) => {
+    mutationFn: async ({ id, data }: { id: number, data: { isActive: boolean } }) => {
       return apiRequest("PATCH", `/api/shipping-zones/${id}`, data);
     },
     onSuccess: () => {
@@ -225,10 +166,6 @@ export default function ShippingZones() {
     zone.name.toLowerCase().includes(search.toLowerCase()) ||
     (zone.description && zone.description.toLowerCase().includes(search.toLowerCase()))
   );
-
-  const onSubmit = (data: ZoneForm) => {
-    createMutation.mutate(data);
-  };
 
   const toggleZoneStatus = (id: number, isActive: boolean) => {
     updateMutation.mutate({ id, data: { isActive } });
@@ -260,86 +197,12 @@ export default function ShippingZones() {
           </div>
         </div>
 
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline">
-              Add zone
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New Shipping Zone</DialogTitle>
-              <DialogDescription>
-                Create a new shipping zone to group regions and manage shipping methods
-              </DialogDescription>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Zone Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., North America, Europe, Asia Pacific" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Optional description for this zone"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="isActive"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Active</FormLabel>
-                        <div className="text-sm text-muted-foreground">
-                          Enable this zone for shipping calculations
-                        </div>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <div className="flex justify-end gap-3">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setIsDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={createMutation.isPending}>
-                    {createMutation.isPending ? "Creating..." : "Create Zone"}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        <Link href="/admin/shipping-zones/add">
+          <Button variant="outline">
+            Add zone
+          </Button>
+        </Link>
+
       </div>
 
       <div className="flex items-center gap-4 mb-6">
@@ -398,9 +261,11 @@ export default function ShippingZones() {
             {search ? "No zones match your search criteria." : "Get started by creating your first shipping zone."}
           </p>
           {!search && (
-            <Button variant="outline" onClick={() => setIsDialogOpen(true)}>
-              Add zone
-            </Button>
+            <Link href="/admin/shipping-zones/add">
+              <Button variant="outline">
+                Add zone
+              </Button>
+            </Link>
           )}
         </div>
       )}
