@@ -31,7 +31,12 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
         if (event === 'SIGNED_IN' && session?.user) {
           console.log('User signed in successfully, stopping loading');
           setIsLoading(false);
-          if (onSuccess) onSuccess();
+          if (onSuccess) {
+            console.log('Calling onSuccess callback');
+            onSuccess();
+          } else {
+            console.log('No onSuccess callback provided');
+          }
         } else if (event === 'SIGNED_OUT') {
           setIsLoading(false);
         }
