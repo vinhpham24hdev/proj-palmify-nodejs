@@ -57,6 +57,11 @@ export const navigationConfig: NavSection[] = [
         ]
       },
       {
+        title: "Shipping Zones",
+        href: "/admin/shipping-zones",
+        icon: "global-line"
+      },
+      {
         title: "Shipping",
         href: "/admin/shipping-regions",
         icon: "truck-line",
@@ -64,7 +69,7 @@ export const navigationConfig: NavSection[] = [
           {
             title: "Shipping Regions",
             href: "/admin/shipping-regions",
-            icon: "global-line"
+            icon: "map-pin-line"
           },
           {
             title: "All Methods",

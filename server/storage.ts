@@ -5,6 +5,8 @@ import {
   categories, Category, InsertCategory,
   brands, Brand, InsertBrand,
   collections, Collection, InsertCollection,
+  shippingZones, ShippingZone, InsertShippingZone,
+  shippingRegions, ShippingRegion, InsertShippingRegion,
   shippingMethods, ShippingMethod, InsertShippingMethod,
   paymentMethods, PaymentMethod, InsertPaymentMethod,
   orders, Order, InsertOrder,
