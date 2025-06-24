@@ -194,11 +194,40 @@ export default function AddShippingZone() {
       name: showMethodForm.data.name || "",
       price: showMethodForm.data.price || 0,
       enabled: true,
-      description: showMethodForm.data.description || "",
+      description: generateMethodDescription(),
     };
 
     setShippingMethods([...shippingMethods, newMethod]);
     setShowMethodForm({ type: null, data: {} });
+    
+    toast({
+      title: "Shipping method added",
+      description: `${newMethod.name} has been added to this zone`,
+    });
+  };
+
+  const generateMethodDescription = () => {
+    const { type, data } = showMethodForm;
+    
+    if (type === 'free') {
+      if (data.requirement === 'no_requirement') {
+        return "Free shipping for all orders";
+      } else if (data.requirement === 'minimum_amount') {
+        return `Free shipping on orders over $${data.minimumAmount || 0}`;
+      } else if (data.requirement === 'coupon') {
+        return "Free shipping with valid coupon";
+      } else if (data.requirement === 'minimum_amount_or_coupon') {
+        return `Free shipping on orders over $${data.minimumAmount || 0} or with coupon`;
+      } else if (data.requirement === 'minimum_amount_and_coupon') {
+        return `Free shipping on orders over $${data.minimumAmount || 0} with coupon`;
+      }
+    } else if (type === 'flat') {
+      return `Fixed rate shipping - $${data.price || 0}`;
+    } else if (type === 'pickup') {
+      return data.instructions || "Customer pickup at store location";
+    }
+    
+    return data.description || "";
   };
 
   const updateShippingMethod = (id: string, updates: Partial<typeof shippingMethods[0]>) => {
@@ -634,8 +663,12 @@ export default function AddShippingZone() {
                   Back
                 </Button>
                 <Button
-                  onClick={saveShippingMethod}
+                  onClick={() => {
+                    console.log("Save button clicked", showMethodForm);
+                    saveShippingMethod();
+                  }}
                   className="bg-blue-600 hover:bg-blue-700"
+                  disabled={!showMethodForm.data.name}
                 >
                   Create and save
                 </Button>
