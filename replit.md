@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Fixed checkout order summary discount layout - Separated "Total Discount", "Coupon Discount", and "Sale" into individual lines instead of nested layout for better readability and proper spacing
 - June 24, 2025: ✅ COMPLETED: Updated checkout form to match user-provided UI design - Implemented clean CONTACT, DELIVERY, and SHIPPING METHOD sections with proper styling, email newsletter checkbox, country/region selector, and address search icons. Removed card-based layout for cleaner modern design matching provided screenshot
 - June 24, 2025: ✅ COMPLETED: Cart region selector uses admin portal data - Updated cart to fetch shipping regions from admin system instead of hardcoded data. Cart now displays Hong Kong, United Kingdom and other configured regions from Settings > General "Markets that you sell to" configuration
 - June 24, 2025: ✅ COMPLETED: Created comprehensive Settings > General page - Implemented store address form with Hong Kong location data, general options for selling/shipping locations, and currency settings with formatting options. Matches Shopify-style UI design with proper form validation and country selection
