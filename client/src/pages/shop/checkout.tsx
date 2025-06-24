@@ -272,10 +272,7 @@ export default function Checkout() {
       newErrors.state = "Region is required";
     }
     
-    // Other countries postal code validation
-    if (formData.country !== "HK" && !formData.zipCode) {
-      newErrors.zipCode = "Postal code is required";
-    }
+    // Postal code is now optional for all countries
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -568,17 +565,11 @@ export default function Checkout() {
                   {/* Postal Code and City - Dynamic labels based on country */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      placeholder={formData.country === "HK" ? "City" : "Postal code"}
+                      placeholder={formData.country === "HK" ? "City (optional)" : "Postal code (optional)"}
                       value={formData.zipCode}
                       onChange={(e) => handleInputChange("zipCode", e.target.value)}
-                      required
-                      className={`h-12 ${errors.zipCode && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                      className="h-12 border-gray-300"
                     />
-                    {errors.zipCode && showErrors && (
-                      <div className="text-red-500 text-sm mt-1">
-                        Enter a valid postcode for {getCountryName(formData.country)}
-                      </div>
-                    )}
                     <div>
                       {formData.country === "HK" ? (
                         <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
