@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, Plus, X, HelpCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +9,13 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   Form,
   FormControl,
@@ -165,7 +172,12 @@ export default function AddShippingZone() {
     setShowMethodDialog(false);
     
     const defaultData = {
-      free: { name: "Free shipping", requirement: "no_requirement" },
+      free: { 
+        name: "Free shipping", 
+        requirement: "no_requirement",
+        minimumAmount: 0,
+        applyBeforeDiscount: false
+      },
       flat: { name: "Flat rate", price: 9.99 },
       pickup: { name: "Local pickup" }
     };
@@ -490,26 +502,86 @@ export default function AddShippingZone() {
 
               {/* Free Shipping Requirements */}
               {showMethodForm.type === 'free' && (
-                <div>
-                  <label className="block text-sm font-medium mb-2">Free shipping requires</label>
-                  <Select 
-                    value={showMethodForm.data.requirement || "no_requirement"}
-                    onValueChange={(value) => setShowMethodForm(prev => ({
-                      ...prev,
-                      data: { ...prev.data, requirement: value }
-                    }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="no_requirement">✓ No requirement</SelectItem>
-                      <SelectItem value="coupon">A valid free shipping coupon</SelectItem>
-                      <SelectItem value="minimum_amount">A minimum order amount</SelectItem>
-                      <SelectItem value="minimum_amount_or_coupon">A minimum order amount OR coupon</SelectItem>
-                      <SelectItem value="minimum_amount_and_coupon">A minimum order amount AND coupon</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Free shipping requires</label>
+                    <Select 
+                      value={showMethodForm.data.requirement || "no_requirement"}
+                      onValueChange={(value) => setShowMethodForm(prev => ({
+                        ...prev,
+                        data: { ...prev.data, requirement: value }
+                      }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="no_requirement">✓ No requirement</SelectItem>
+                        <SelectItem value="coupon">A valid free shipping coupon</SelectItem>
+                        <SelectItem value="minimum_amount">A minimum order amount</SelectItem>
+                        <SelectItem value="minimum_amount_or_coupon">A minimum order amount OR coupon</SelectItem>
+                        <SelectItem value="minimum_amount_and_coupon">A minimum order amount AND coupon</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Minimum Order Amount Field */}
+                  {(showMethodForm.data.requirement === 'minimum_amount' || 
+                    showMethodForm.data.requirement === 'minimum_amount_or_coupon' ||
+                    showMethodForm.data.requirement === 'minimum_amount_and_coupon') && (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Minimum order amount</label>
+                        <div className="flex items-center">
+                          <span className="mr-2">$</span>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={showMethodForm.data.minimumAmount || ""}
+                            onChange={(e) => setShowMethodForm(prev => ({
+                              ...prev,
+                              data: { ...prev.data, minimumAmount: parseFloat(e.target.value) || 0 }
+                            }))}
+                            placeholder="0.00"
+                            className="max-w-xs"
+                          />
+                        </div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                          Customers will need to spend this amount to get free shipping.
+                        </p>
+                      </div>
+
+                      {/* Apply Before Discount Checkbox */}
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="apply-before-discount"
+                          checked={showMethodForm.data.applyBeforeDiscount || false}
+                          onCheckedChange={(checked) => setShowMethodForm(prev => ({
+                            ...prev,
+                            data: { ...prev.data, applyBeforeDiscount: checked }
+                          }))}
+                        />
+                        <label 
+                          htmlFor="apply-before-discount" 
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          Apply minimum order rule before coupon discount
+                        </label>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <HelpCircle className="h-4 w-4 text-gray-400 cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="max-w-xs">
+                                If checked, free shipping will be based on pre-discount order amount
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
