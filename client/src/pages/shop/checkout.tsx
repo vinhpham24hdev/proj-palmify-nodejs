@@ -26,6 +26,7 @@ interface CheckoutFormData {
   email: string;
   saveAsDefault: boolean;
   paymentMethod: string;
+  emailNewsOffers: boolean;
 }
 
 export default function Checkout() {
@@ -51,7 +52,8 @@ export default function Checkout() {
     phone: "",
     email: customer?.email || "",
     saveAsDefault: false,
-    paymentMethod: "card"
+    paymentMethod: "card",
+    emailNewsOffers: false
   });
 
   // Get cart items
@@ -463,194 +465,318 @@ export default function Checkout() {
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column - Checkout Form */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Shipping Address */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <MapPin className="h-5 w-5 mr-2" />
-                    Shipping Address
-                  </CardTitle>
-                  <CardDescription>
-                    Please provide your shipping information
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="firstName">First Name *</Label>
-                      <Input
-                        id="firstName"
-                        value={formData.firstName}
-                        onChange={(e) => handleInputChange("firstName", e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="lastName">Last Name *</Label>
-                      <Input
-                        id="lastName"
-                        value={formData.lastName}
-                        onChange={(e) => handleInputChange("lastName", e.target.value)}
-                        required
-                      />
-                    </div>
+            <div className="lg:col-span-2 space-y-8">
+              {/* Contact Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-xl font-semibold tracking-wide">CONTACT</h2>
+                  {!customer && (
+                    <button
+                      type="button"
+                      onClick={() => setLocation("/shop/login")}
+                      className="text-sm text-gray-600 hover:text-gray-900 underline"
+                    >
+                      Log in
+                    </button>
+                  )}
+                </div>
+                
+                <div className="space-y-4">
+                  <Input
+                    placeholder="Email"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange("email", e.target.value)}
+                    required
+                    className="h-12 border-gray-300"
+                  />
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="emailNewsOffers"
+                      checked={formData.emailNewsOffers}
+                      onCheckedChange={(checked) => handleInputChange("emailNewsOffers", checked)}
+                    />
+                    <Label htmlFor="emailNewsOffers" className="text-sm">
+                      Email me with news and offers
+                    </Label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Delivery Section */}
+              <div className="space-y-4">
+                <h2 className="text-xl font-semibold tracking-wide">DELIVERY</h2>
+                
+                <div className="space-y-4">
+                  {/* Country/Region Selection */}
+                  <div>
+                    <Select value={formData.country} onValueChange={(value) => handleInputChange("country", value)}>
+                      <SelectTrigger className="h-12 border-gray-300">
+                        <div className="flex flex-col items-start">
+                          <span className="text-xs text-gray-500">Country/Region</span>
+                          <SelectValue placeholder="Netherlands" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="HK">Hong Kong</SelectItem>
+                        <SelectItem value="GB">United Kingdom</SelectItem>
+                        <SelectItem value="US">United States</SelectItem>
+                        <SelectItem value="AU">Australia</SelectItem>
+                        <SelectItem value="NL">Netherlands</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
 
-                  <div>
-                    <Label htmlFor="address">Address *</Label>
+                  {/* Name Fields */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      id="address"
+                      placeholder="First name"
+                      value={formData.firstName}
+                      onChange={(e) => handleInputChange("firstName", e.target.value)}
+                      required
+                      className="h-12 border-gray-300"
+                    />
+                    <Input
+                      placeholder="Last name"
+                      value={formData.lastName}
+                      onChange={(e) => handleInputChange("lastName", e.target.value)}
+                      required
+                      className="h-12 border-gray-300"
+                    />
+                  </div>
+
+                  {/* Address */}
+                  <div className="relative">
+                    <Input
+                      placeholder="Address"
                       value={formData.address}
                       onChange={(e) => handleInputChange("address", e.target.value)}
                       required
+                      className="h-12 border-gray-300 pr-10"
                     />
+                    <button
+                      type="button"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </button>
                   </div>
 
-                  <div>
-                    <Label htmlFor="apartment">Apt/Suite/Other (optional)</Label>
+                  {/* Address Line 2 */}
+                  <Input
+                    placeholder="Address line 2 (optional)"
+                    value={formData.apartment}
+                    onChange={(e) => handleInputChange("apartment", e.target.value)}
+                    className="h-12 border-gray-300"
+                  />
+
+                  {/* Postal Code and City */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      id="apartment"
-                      value={formData.apartment}
-                      onChange={(e) => handleInputChange("apartment", e.target.value)}
+                      placeholder="Postal code"
+                      value={formData.zipCode}
+                      onChange={(e) => handleInputChange("zipCode", e.target.value)}
+                      required
+                      className="h-12 border-gray-300"
+                    />
+                    <Input
+                      placeholder="City"
+                      value={formData.city}
+                      onChange={(e) => handleInputChange("city", e.target.value)}
+                      required
+                      className="h-12 border-gray-300"
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="city">City *</Label>
-                      <Input
-                        id="city"
-                        value={formData.city}
-                        onChange={(e) => handleInputChange("city", e.target.value)}
-                        required
-                      />
+                  {/* Phone */}
+                  <div className="relative">
+                    <Input
+                      placeholder="Phone"
+                      value={formData.phone}
+                      onChange={(e) => handleInputChange("phone", e.target.value)}
+                      required
+                      className="h-12 border-gray-300 pr-10"
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                        <path d="M12 17h.01"/>
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Save Information Checkbox */}
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="saveAsDefault"
+                      checked={formData.saveAsDefault}
+                      onCheckedChange={(checked) => handleInputChange("saveAsDefault", checked)}
+                    />
+                    <Label htmlFor="saveAsDefault" className="text-sm">
+                      Save this information for next time
+                    </Label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Shipping Method Section */}
+              <div className="space-y-4">
+                <h2 className="text-xl font-semibold tracking-wide">SHIPPING METHOD</h2>
+                <p className="text-sm text-gray-600">
+                  Enter your shipping address to view available shipping methods.
+                </p>
+                
+                {/* Shipping methods will be dynamically populated based on address */}
+                <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+                  <div className="text-sm text-gray-500">
+                    {formData.address && formData.city && formData.country ? (
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center p-3 border border-gray-200 rounded bg-white">
+                          <div>
+                            <p className="font-medium">Standard Shipping</p>
+                            <p className="text-xs text-gray-500">5-7 business days</p>
+                          </div>
+                          <p className="font-medium">${shippingCost.toFixed(2)}</p>
+                        </div>
+                      </div>
+                    ) : (
+                      "Please enter your shipping address to see available shipping methods."
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <CreditCard className="h-5 w-5 mr-2" />
+                    Payment Information
+                  </CardTitle>
+                  <CardDescription>
+                    Choose your payment method
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <RadioGroup
+                    value={formData.paymentMethod}
+                    onValueChange={(value) => handleInputChange("paymentMethod", value)}
+                    className="space-y-4"
+                  >
+                    <div className="flex items-center space-x-2 p-4 border border-gray-200 rounded-lg">
+                      <RadioGroupItem value="card" id="card" />
+                      <Label htmlFor="card" className="flex items-center cursor-pointer">
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        Credit Card / Debit Card
+                      </Label>
                     </div>
-                    <div>
-                      <Label htmlFor="state">State/Province *</Label>
-                      <Input
-                        id="state"
-                        value={formData.state}
-                        onChange={(e) => handleInputChange("state", e.target.value)}
-                        required
-                      />
+                  </RadioGroup>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Right Column - Order Summary */}
+            <div className="lg:col-span-1">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Order Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {/* Cart Items */}
+                  <div className="space-y-3">
+                    {cartItemsWithProducts.map((item, index) => (
+                      <div key={index} className="flex justify-between items-start">
+                        <div className="flex space-x-3">
+                          <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                            <span className="text-xs font-medium">{item.quantity}</span>
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                              {item.product?.name || 'Product'}
+                            </h3>
+                          </div>
+                        </div>
+                        <span className="text-sm font-medium">
+                          HK${item.subtotal.toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Separator />
+
+                  {/* Order Totals */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span>Total Items Value</span>
+                      <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
+                    </div>
+                    
+                    {(calculateTotalDiscount() > 0) && (
+                      <>
+                        <div className="flex justify-between text-green-600 dark:text-green-400">
+                          <div className="flex justify-between w-full">
+                            <span>Total Discount</span>
+                            <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
+                          </div>
+                          
+                          {appliedPromos.length > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Coupon Discount</span>
+                              <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
+                            </div>
+                          )}
+                          
+                          {calculateProductDiscount() > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Sale</span>
+                              <span>-HK${calculateProductDiscount().toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+                    
+                    <div className="flex justify-between">
+                      <span>Shipping</span>
+                      <span>{shippingCost === 0 ? "Free" : `HK$${shippingCost.toFixed(2)}`}</span>
+                    </div>
+                    
+                    <Separator />
+                    
+                    <div className="flex justify-between text-lg font-semibold">
+                      <span>Total</span>
+                      <span>HK${calculateFinalTotal().toFixed(2)}</span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="country">Country/Region *</Label>
-                      <Select 
-                        value={formData.country}
-                        onValueChange={(value) => handleInputChange("country", value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="AF">Afghanistan</SelectItem>
-                          <SelectItem value="AL">Albania</SelectItem>
-                          <SelectItem value="DZ">Algeria</SelectItem>
-                          <SelectItem value="AS">American Samoa</SelectItem>
-                          <SelectItem value="AD">Andorra</SelectItem>
-                          <SelectItem value="AO">Angola</SelectItem>
-                          <SelectItem value="AI">Anguilla</SelectItem>
-                          <SelectItem value="AQ">Antarctica</SelectItem>
-                          <SelectItem value="AG">Antigua and Barbuda</SelectItem>
-                          <SelectItem value="AR">Argentina</SelectItem>
-                          <SelectItem value="AM">Armenia</SelectItem>
-                          <SelectItem value="AW">Aruba</SelectItem>
-                          <SelectItem value="AU">Australia</SelectItem>
-                          <SelectItem value="AT">Austria</SelectItem>
-                          <SelectItem value="AZ">Azerbaijan</SelectItem>
-                          <SelectItem value="BS">Bahamas</SelectItem>
-                          <SelectItem value="BH">Bahrain</SelectItem>
-                          <SelectItem value="BD">Bangladesh</SelectItem>
-                          <SelectItem value="BB">Barbados</SelectItem>
-                          <SelectItem value="BY">Belarus</SelectItem>
-                          <SelectItem value="BE">Belgium</SelectItem>
-                          <SelectItem value="BZ">Belize</SelectItem>
-                          <SelectItem value="BJ">Benin</SelectItem>
-                          <SelectItem value="BM">Bermuda</SelectItem>
-                          <SelectItem value="BT">Bhutan</SelectItem>
-                          <SelectItem value="BO">Bolivia</SelectItem>
-                          <SelectItem value="BA">Bosnia and Herzegovina</SelectItem>
-                          <SelectItem value="BW">Botswana</SelectItem>
-                          <SelectItem value="BR">Brazil</SelectItem>
-                          <SelectItem value="BN">Brunei</SelectItem>
-                          <SelectItem value="BG">Bulgaria</SelectItem>
-                          <SelectItem value="BF">Burkina Faso</SelectItem>
-                          <SelectItem value="BI">Burundi</SelectItem>
-                          <SelectItem value="KH">Cambodia</SelectItem>
-                          <SelectItem value="CM">Cameroon</SelectItem>
-                          <SelectItem value="CA">Canada</SelectItem>
-                          <SelectItem value="CV">Cape Verde</SelectItem>
-                          <SelectItem value="KY">Cayman Islands</SelectItem>
-                          <SelectItem value="CF">Central African Republic</SelectItem>
-                          <SelectItem value="TD">Chad</SelectItem>
-                          <SelectItem value="CL">Chile</SelectItem>
-                          <SelectItem value="CN">China</SelectItem>
-                          <SelectItem value="CO">Colombia</SelectItem>
-                          <SelectItem value="KM">Comoros</SelectItem>
-                          <SelectItem value="CG">Congo</SelectItem>
-                          <SelectItem value="CD">Congo (Democratic Republic)</SelectItem>
-                          <SelectItem value="CK">Cook Islands</SelectItem>
-                          <SelectItem value="CR">Costa Rica</SelectItem>
-                          <SelectItem value="CI">Côte d'Ivoire</SelectItem>
-                          <SelectItem value="HR">Croatia</SelectItem>
-                          <SelectItem value="CU">Cuba</SelectItem>
-                          <SelectItem value="CY">Cyprus</SelectItem>
-                          <SelectItem value="CZ">Czech Republic</SelectItem>
-                          <SelectItem value="DK">Denmark</SelectItem>
-                          <SelectItem value="DJ">Djibouti</SelectItem>
-                          <SelectItem value="DM">Dominica</SelectItem>
-                          <SelectItem value="DO">Dominican Republic</SelectItem>
-                          <SelectItem value="EC">Ecuador</SelectItem>
-                          <SelectItem value="EG">Egypt</SelectItem>
-                          <SelectItem value="SV">El Salvador</SelectItem>
-                          <SelectItem value="GQ">Equatorial Guinea</SelectItem>
-                          <SelectItem value="ER">Eritrea</SelectItem>
-                          <SelectItem value="EE">Estonia</SelectItem>
-                          <SelectItem value="ET">Ethiopia</SelectItem>
-                          <SelectItem value="FJ">Fiji</SelectItem>
-                          <SelectItem value="FI">Finland</SelectItem>
-                          <SelectItem value="FR">France</SelectItem>
-                          <SelectItem value="GA">Gabon</SelectItem>
-                          <SelectItem value="GM">Gambia</SelectItem>
-                          <SelectItem value="GE">Georgia</SelectItem>
-                          <SelectItem value="DE">Germany</SelectItem>
-                          <SelectItem value="GH">Ghana</SelectItem>
-                          <SelectItem value="GR">Greece</SelectItem>
-                          <SelectItem value="GD">Grenada</SelectItem>
-                          <SelectItem value="GT">Guatemala</SelectItem>
-                          <SelectItem value="GN">Guinea</SelectItem>
-                          <SelectItem value="GW">Guinea-Bissau</SelectItem>
-                          <SelectItem value="GY">Guyana</SelectItem>
-                          <SelectItem value="HT">Haiti</SelectItem>
-                          <SelectItem value="HN">Honduras</SelectItem>
-                          <SelectItem value="HK">Hong Kong</SelectItem>
-                          <SelectItem value="HU">Hungary</SelectItem>
-                          <SelectItem value="IS">Iceland</SelectItem>
-                          <SelectItem value="IN">India</SelectItem>
-                          <SelectItem value="ID">Indonesia</SelectItem>
-                          <SelectItem value="IR">Iran</SelectItem>
-                          <SelectItem value="IQ">Iraq</SelectItem>
-                          <SelectItem value="IE">Ireland</SelectItem>
-                          <SelectItem value="IL">Israel</SelectItem>
-                          <SelectItem value="IT">Italy</SelectItem>
-                          <SelectItem value="JM">Jamaica</SelectItem>
-                          <SelectItem value="JP">Japan</SelectItem>
-                          <SelectItem value="JO">Jordan</SelectItem>
-                          <SelectItem value="KZ">Kazakhstan</SelectItem>
-                          <SelectItem value="KE">Kenya</SelectItem>
-                          <SelectItem value="KI">Kiribati</SelectItem>
-                          <SelectItem value="KP">Korea (North)</SelectItem>
-                          <SelectItem value="KR">Korea (South)</SelectItem>
-                          <SelectItem value="KW">Kuwait</SelectItem>
-                          <SelectItem value="KG">Kyrgyzstan</SelectItem>
-                          <SelectItem value="LA">Laos</SelectItem>
-                          <SelectItem value="LV">Latvia</SelectItem>
-                          <SelectItem value="LB">Lebanon</SelectItem>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    size="lg"
+                    disabled={placeOrderMutation.isPending}
+                  >
+                    {placeOrderMutation.isPending ? "Processing..." : "Place Order"}
+                  </Button>
+
+                  <p className="text-xs text-gray-500 text-center">
+                    By placing this order, you agree to our terms and conditions
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
                           <SelectItem value="LS">Lesotho</SelectItem>
                           <SelectItem value="LR">Liberia</SelectItem>
                           <SelectItem value="LY">Libya</SelectItem>
