@@ -69,9 +69,13 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
       } else if (data.user) {
         console.log('Sign in successful:', data.user);
         
-        // Check if this is an admin email for admin login
-        const isAdminEmail = data.user.email === 'admin@example.com';
-        if (!isAdminEmail) {
+        // Check if user has admin role from metadata
+        const userRole = data.user.user_metadata?.role;
+        const isAdmin = userRole === 'admin' || userRole === 'system_admin';
+        
+        console.log('User role from metadata:', userRole, 'isAdmin:', isAdmin);
+        
+        if (!isAdmin) {
           console.log('Non-admin user attempting admin login, blocking access');
           setError("Access denied. Only administrators can access this area.");
           // Sign out the non-admin user

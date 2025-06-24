@@ -85,8 +85,10 @@ function AdminRoutes() {
     return <Redirect to="/admin/login" />;
   }
 
-  // Check if user is an admin by email (since role field isn't available)
-  const isAdminUser = user.email === 'admin@example.com';
+  // Check if user has admin role from metadata
+  const userRole = user.user_metadata?.role;
+  const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+  
   if (!isAdminUser) {
     return <Redirect to="/shop" />;
   }
