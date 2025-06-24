@@ -201,6 +201,7 @@ function Router() {
       <Route path="/admin/settings/users" component={AdminRoutes} />
       <Route path="/admin/settings/api-docs" component={AdminRoutes} />
       <Route path="/admin/settings/menu" component={AdminRoutes} />
+      <Route path="/admin/settings/general" component={AdminRoutes} />
       <Route path="/admin/settings" component={AdminRoutes} />
       <Route path="/admin/system-health" component={AdminRoutes} />
       <Route path="/admin/reports/sales" component={AdminRoutes} />
