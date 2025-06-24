@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -83,6 +83,7 @@ export default function AddShippingZone() {
     enabled: boolean;
     description: string;
   }>>([]);
+  const [showMethodDialog, setShowMethodDialog] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -156,15 +157,44 @@ export default function AddShippingZone() {
     setSelectedRegions(selectedRegions.filter(r => r !== region));
   };
 
-  const addShippingMethod = () => {
-    const newMethod = {
+  const addShippingMethod = (type: 'free' | 'flat' | 'pickup') => {
+    let newMethod = {
       id: Date.now().toString(),
       name: "",
       price: 0,
       enabled: true,
       description: "",
     };
+
+    switch (type) {
+      case 'free':
+        newMethod = {
+          ...newMethod,
+          name: "Free shipping",
+          price: 0,
+          description: "Free shipping for all orders",
+        };
+        break;
+      case 'flat':
+        newMethod = {
+          ...newMethod,
+          name: "Flat rate",
+          price: 9.99,
+          description: "Fixed rate shipping",
+        };
+        break;
+      case 'pickup':
+        newMethod = {
+          ...newMethod,
+          name: "Local pickup",
+          price: 0,
+          description: "Customer pickup at store location",
+        };
+        break;
+    }
+
     setShippingMethods([...shippingMethods, newMethod]);
+    setShowMethodDialog(false);
   };
 
   const updateShippingMethod = (id: string, updates: Partial<typeof shippingMethods[0]>) => {
@@ -348,7 +378,7 @@ export default function AddShippingZone() {
 
             <Button
               type="button"
-              onClick={addShippingMethod}
+              onClick={() => setShowMethodDialog(true)}
               className="bg-blue-600 hover:bg-blue-700"
             >
               Add shipping method
@@ -367,6 +397,67 @@ export default function AddShippingZone() {
           </div>
         </form>
       </Form>
+
+      {/* Shipping Method Type Selection Dialog */}
+      {showMethodDialog && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-semibold">Create shipping method</h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowMethodDialog(false)}
+                className="h-6 w-6 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <div className="p-6 space-y-4">
+              <button
+                onClick={() => addShippingMethod('free')}
+                className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                <div className="font-medium">Free shipping</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Offer free shipping to customers
+                </div>
+              </button>
+              
+              <button
+                onClick={() => addShippingMethod('flat')}
+                className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                <div className="font-medium">Flat rate</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Charge a fixed rate for shipping
+                </div>
+              </button>
+              
+              <button
+                onClick={() => addShippingMethod('pickup')}
+                className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+              >
+                <div className="font-medium">Local pickup</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Customers can pick up orders at your location
+                </div>
+              </button>
+            </div>
+            
+            <div className="flex items-center justify-between p-6 border-t bg-gray-50 dark:bg-gray-700">
+              <span className="text-sm text-gray-500 dark:text-gray-400">STEP 1 OF 2</span>
+              <Button
+                variant="outline"
+                onClick={() => setShowMethodDialog(false)}
+              >
+                Continue
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
