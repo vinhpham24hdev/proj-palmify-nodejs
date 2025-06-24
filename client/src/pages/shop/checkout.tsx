@@ -181,6 +181,14 @@ export default function Checkout() {
     }, 0);
   };
 
+  // Calculate final order total including shipping
+  const calculateFinalTotal = () => {
+    const subtotal = calculateTotal();
+    const promoDiscount = calculatePromoDiscount();
+    const finalTotal = subtotal + shippingCost - promoDiscount;
+    return finalTotal;
+  };
+
   // Calculate shipping cost based on selected country and configured shipping zones
   const calculateShippingCost = (): number => {
     if (!formData.country || !shippingData || shippingData.length === 0) {
@@ -936,7 +944,7 @@ export default function Checkout() {
                     
                     <div className="flex justify-between text-lg font-semibold">
                       <span>Total</span>
-                      <span>HK${(calculateTotal() + shippingCost - calculatePromoDiscount()).toFixed(2)}</span>
+                      <span>HK${calculateFinalTotal().toFixed(2)}</span>
                     </div>
                   </div>
 
