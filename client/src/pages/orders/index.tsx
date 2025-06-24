@@ -219,7 +219,7 @@ export default function Orders() {
                       <tr key={order.id}>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600 dark:text-primary-400">
                           <button 
-                            onClick={() => setLocation(`/orders/${order.id}`)}
+                            onClick={() => setLocation(`/admin/orders/${order.id}`)}
                             className="hover:underline cursor-pointer"
                           >
                             #{order.orderNumber}
@@ -251,7 +251,7 @@ export default function Orders() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => setLocation(`/orders/${order.id}`)}
+                              onClick={() => setLocation(`/admin/orders/${order.id}`)}
                               title="View Order"
                             >
                               <i className="ri-eye-line text-gray-500 dark:text-gray-400"></i>
@@ -259,7 +259,7 @@ export default function Orders() {
                             <Button 
                               variant="ghost" 
                               size="icon"
-                              onClick={() => setLocation(`/orders/${order.id}`)}
+                              onClick={() => setLocation(`/admin/orders/${order.id}`)}
                               title="Edit Order"
                             >
                               <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>

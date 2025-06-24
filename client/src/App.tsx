@@ -23,6 +23,7 @@ import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
+import OrderDetail from "@/pages/orders/detail";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
 import BannerSlidesPage from "@/pages/banner-slides";
@@ -143,6 +144,7 @@ function AdminRoutes() {
 
         <Route path="/admin/shipping" component={ShippingMethods} />
         <Route path="/admin/payment" component={PaymentMethods} />
+        <Route path="/admin/orders/:orderId" component={OrderDetail} />
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
@@ -192,6 +194,7 @@ function Router() {
 
       <Route path="/admin/shipping" component={AdminRoutes} />
       <Route path="/admin/payment" component={AdminRoutes} />
+      <Route path="/admin/orders/:orderId" component={AdminRoutes} />
       <Route path="/admin/orders" component={AdminRoutes} />
       <Route path="/admin/discounts/add" component={AdminRoutes} />
       <Route path="/admin/discounts" component={AdminRoutes} />
