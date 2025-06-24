@@ -84,6 +84,10 @@ export default function AddShippingZone() {
     description: string;
   }>>([]);
   const [showMethodDialog, setShowMethodDialog] = useState(false);
+  const [showMethodForm, setShowMethodForm] = useState<{
+    type: 'free' | 'flat' | 'pickup' | null;
+    data: any;
+  }>({ type: null, data: {} });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -157,44 +161,32 @@ export default function AddShippingZone() {
     setSelectedRegions(selectedRegions.filter(r => r !== region));
   };
 
-  const addShippingMethod = (type: 'free' | 'flat' | 'pickup') => {
-    let newMethod = {
-      id: Date.now().toString(),
-      name: "",
-      price: 0,
-      enabled: true,
-      description: "",
+  const selectShippingMethodType = (type: 'free' | 'flat' | 'pickup') => {
+    setShowMethodDialog(false);
+    
+    const defaultData = {
+      free: { name: "Free shipping", requirement: "no_requirement" },
+      flat: { name: "Flat rate", price: 9.99 },
+      pickup: { name: "Local pickup" }
     };
 
-    switch (type) {
-      case 'free':
-        newMethod = {
-          ...newMethod,
-          name: "Free shipping",
-          price: 0,
-          description: "Free shipping for all orders",
-        };
-        break;
-      case 'flat':
-        newMethod = {
-          ...newMethod,
-          name: "Flat rate",
-          price: 9.99,
-          description: "Fixed rate shipping",
-        };
-        break;
-      case 'pickup':
-        newMethod = {
-          ...newMethod,
-          name: "Local pickup",
-          price: 0,
-          description: "Customer pickup at store location",
-        };
-        break;
-    }
+    setShowMethodForm({ 
+      type, 
+      data: defaultData[type] 
+    });
+  };
+
+  const saveShippingMethod = () => {
+    const newMethod = {
+      id: Date.now().toString(),
+      name: showMethodForm.data.name || "",
+      price: showMethodForm.data.price || 0,
+      enabled: true,
+      description: showMethodForm.data.description || "",
+    };
 
     setShippingMethods([...shippingMethods, newMethod]);
-    setShowMethodDialog(false);
+    setShowMethodForm({ type: null, data: {} });
   };
 
   const updateShippingMethod = (id: string, updates: Partial<typeof shippingMethods[0]>) => {
@@ -416,7 +408,7 @@ export default function AddShippingZone() {
             
             <div className="p-6 space-y-4">
               <button
-                onClick={() => addShippingMethod('free')}
+                onClick={() => selectShippingMethodType('free')}
                 className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >
                 <div className="font-medium">Free shipping</div>
@@ -426,7 +418,7 @@ export default function AddShippingZone() {
               </button>
               
               <button
-                onClick={() => addShippingMethod('flat')}
+                onClick={() => selectShippingMethodType('flat')}
                 className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >
                 <div className="font-medium">Flat rate</div>
@@ -436,7 +428,7 @@ export default function AddShippingZone() {
               </button>
               
               <button
-                onClick={() => addShippingMethod('pickup')}
+                onClick={() => selectShippingMethodType('pickup')}
                 className="w-full p-4 text-left border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
               >
                 <div className="font-medium">Local pickup</div>
@@ -454,6 +446,128 @@ export default function AddShippingZone() {
               >
                 Continue
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Shipping Method Configuration Form */}
+      {showMethodForm.type && (
+        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-semibold">
+                {showMethodForm.type === 'free' && 'Set up free shipping'}
+                {showMethodForm.type === 'flat' && 'Set up flat rate'}
+                {showMethodForm.type === 'pickup' && 'Set up local pickup'}
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowMethodForm({ type: null, data: {} })}
+                className="h-6 w-6 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              {/* Name Field */}
+              <div>
+                <label className="block text-sm font-medium mb-2">Name</label>
+                <Input
+                  value={showMethodForm.data.name || ""}
+                  onChange={(e) => setShowMethodForm(prev => ({
+                    ...prev,
+                    data: { ...prev.data, name: e.target.value }
+                  }))}
+                  placeholder="Enter method name"
+                />
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Your customers will see the name of this shipping method during checkout.
+                </p>
+              </div>
+
+              {/* Free Shipping Requirements */}
+              {showMethodForm.type === 'free' && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Free shipping requires</label>
+                  <Select 
+                    value={showMethodForm.data.requirement || "no_requirement"}
+                    onValueChange={(value) => setShowMethodForm(prev => ({
+                      ...prev,
+                      data: { ...prev.data, requirement: value }
+                    }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="no_requirement">✓ No requirement</SelectItem>
+                      <SelectItem value="coupon">A valid free shipping coupon</SelectItem>
+                      <SelectItem value="minimum_amount">A minimum order amount</SelectItem>
+                      <SelectItem value="minimum_amount_or_coupon">A minimum order amount OR coupon</SelectItem>
+                      <SelectItem value="minimum_amount_and_coupon">A minimum order amount AND coupon</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {/* Flat Rate Price */}
+              {showMethodForm.type === 'flat' && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Price</label>
+                  <div className="flex items-center">
+                    <span className="mr-2">$</span>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={showMethodForm.data.price || ""}
+                      onChange={(e) => setShowMethodForm(prev => ({
+                        ...prev,
+                        data: { ...prev.data, price: parseFloat(e.target.value) || 0 }
+                      }))}
+                      placeholder="0.00"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Pickup Instructions */}
+              {showMethodForm.type === 'pickup' && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Pickup instructions</label>
+                  <Input
+                    value={showMethodForm.data.instructions || ""}
+                    onChange={(e) => setShowMethodForm(prev => ({
+                      ...prev,
+                      data: { ...prev.data, instructions: e.target.value }
+                    }))}
+                    placeholder="e.g., Call when you arrive"
+                  />
+                </div>
+              )}
+            </div>
+            
+            <div className="flex items-center justify-between p-6 border-t bg-gray-50 dark:bg-gray-700">
+              <span className="text-sm text-gray-500 dark:text-gray-400">STEP 2 OF 2</span>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowMethodForm({ type: null, data: {} });
+                    setShowMethodDialog(true);
+                  }}
+                >
+                  Back
+                </Button>
+                <Button
+                  onClick={saveShippingMethod}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  Create and save
+                </Button>
+              </div>
             </div>
           </div>
         </div>
