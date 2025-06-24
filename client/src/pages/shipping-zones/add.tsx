@@ -94,6 +94,7 @@ export default function AddShippingZone() {
   const [showMethodForm, setShowMethodForm] = useState<{
     type: 'free' | 'flat' | 'pickup' | null;
     data: any;
+    editingId?: string;
   }>({ type: null, data: {} });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -189,21 +190,45 @@ export default function AddShippingZone() {
   };
 
   const saveShippingMethod = () => {
-    const newMethod = {
-      id: Date.now().toString(),
-      name: showMethodForm.data.name || "",
-      price: showMethodForm.data.price || 0,
-      enabled: true,
-      description: generateMethodDescription(),
-    };
+    if (showMethodForm.editingId) {
+      // Edit existing method
+      const updatedMethod = {
+        id: showMethodForm.editingId,
+        name: showMethodForm.data.name || "",
+        price: showMethodForm.data.price || 0,
+        enabled: true,
+        description: generateMethodDescription(),
+      };
 
-    setShippingMethods([...shippingMethods, newMethod]);
+      setShippingMethods(methods => 
+        methods.map(method => 
+          method.id === showMethodForm.editingId ? updatedMethod : method
+        )
+      );
+      
+      toast({
+        title: "Shipping method updated",
+        description: `${updatedMethod.name} has been updated`,
+      });
+    } else {
+      // Add new method
+      const newMethod = {
+        id: Date.now().toString(),
+        name: showMethodForm.data.name || "",
+        price: showMethodForm.data.price || 0,
+        enabled: true,
+        description: generateMethodDescription(),
+      };
+
+      setShippingMethods([...shippingMethods, newMethod]);
+      
+      toast({
+        title: "Shipping method added",
+        description: `${newMethod.name} has been added to this zone`,
+      });
+    }
+
     setShowMethodForm({ type: null, data: {} });
-    
-    toast({
-      title: "Shipping method added",
-      description: `${newMethod.name} has been added to this zone`,
-    });
   };
 
   const generateMethodDescription = () => {
@@ -238,8 +263,57 @@ export default function AddShippingZone() {
     );
   };
 
+  const editShippingMethod = (id: string) => {
+    const method = shippingMethods.find(m => m.id === id);
+    if (!method) return;
+
+    // Determine method type based on properties
+    let type: 'free' | 'flat' | 'pickup' = 'free';
+    if (method.price > 0) {
+      type = 'flat';
+    } else if (method.description?.includes('pickup')) {
+      type = 'pickup';
+    }
+
+    // Parse existing data
+    const data: any = {
+      name: method.name,
+      price: method.price,
+      enabled: method.enabled,
+    };
+
+    // Parse free shipping requirements from description
+    if (type === 'free') {
+      if (method.description?.includes('over $')) {
+        data.requirement = 'minimum_amount';
+        const match = method.description.match(/over \$(\d+(?:\.\d+)?)/);
+        data.minimumAmount = match ? parseFloat(match[1]) : 0;
+        data.applyBeforeDiscount = false;
+      } else if (method.description?.includes('coupon')) {
+        data.requirement = 'coupon';
+      } else {
+        data.requirement = 'no_requirement';
+      }
+    }
+
+    // Parse pickup instructions
+    if (type === 'pickup') {
+      data.instructions = method.description;
+    }
+
+    setShowMethodForm({ 
+      type, 
+      data,
+      editingId: id
+    });
+  };
+
   const removeShippingMethod = (id: string) => {
     setShippingMethods(methods => methods.filter(method => method.id !== id));
+    toast({
+      title: "Shipping method removed",
+      description: "The shipping method has been deleted",
+    });
   };
 
   const onSubmit = (data: ZoneForm) => {
@@ -371,29 +445,34 @@ export default function AddShippingZone() {
                 </div>
                 {shippingMethods.map(method => (
                   <div key={method.id} className="grid grid-cols-4 gap-4 items-center border-b pb-4">
-                    <Input
-                      placeholder="Method name"
-                      value={method.name}
-                      onChange={(e) => updateShippingMethod(method.id, { name: e.target.value })}
-                    />
-                    <Switch
-                      checked={method.enabled}
-                      onCheckedChange={(enabled) => updateShippingMethod(method.id, { enabled })}
-                    />
-                    <Input
-                      placeholder="Description"
-                      value={method.description}
-                      onChange={(e) => updateShippingMethod(method.id, { description: e.target.value })}
-                    />
                     <div className="flex items-center gap-2">
-                      <span>$</span>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                        value={method.price}
-                        onChange={(e) => updateShippingMethod(method.id, { price: parseFloat(e.target.value) || 0 })}
+                      <div className="flex-shrink-0 h-6 w-6 flex items-center justify-center cursor-move">
+                        <span className="text-gray-400">⋮⋮</span>
+                      </div>
+                      <div>
+                        <div className="font-medium">{method.name}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center">
+                      <Switch
+                        checked={method.enabled}
+                        onCheckedChange={(enabled) => updateShippingMethod(method.id, { enabled })}
                       />
+                    </div>
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      {method.description}
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => editShippingMethod(method.id)}
+                        className="text-blue-600 hover:text-blue-800"
+                      >
+                        Edit
+                      </Button>
+                      <span className="text-gray-300">|</span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -401,7 +480,7 @@ export default function AddShippingZone() {
                         onClick={() => removeShippingMethod(method.id)}
                         className="text-red-600 hover:text-red-800"
                       >
-                        Remove
+                        Delete
                       </Button>
                     </div>
                   </div>
@@ -498,9 +577,13 @@ export default function AddShippingZone() {
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-xl font-semibold">
-                {showMethodForm.type === 'free' && 'Set up free shipping'}
-                {showMethodForm.type === 'flat' && 'Set up flat rate'}
-                {showMethodForm.type === 'pickup' && 'Set up local pickup'}
+                {showMethodForm.editingId ? 'Edit shipping method' : (
+                  <>
+                    {showMethodForm.type === 'free' && 'Set up free shipping'}
+                    {showMethodForm.type === 'flat' && 'Set up flat rate'}
+                    {showMethodForm.type === 'pickup' && 'Set up local pickup'}
+                  </>
+                )}
               </h2>
               <Button
                 variant="ghost"
@@ -656,11 +739,15 @@ export default function AddShippingZone() {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setShowMethodForm({ type: null, data: {} });
-                    setShowMethodDialog(true);
+                    if (showMethodForm.editingId) {
+                      setShowMethodForm({ type: null, data: {} });
+                    } else {
+                      setShowMethodForm({ type: null, data: {} });
+                      setShowMethodDialog(true);
+                    }
                   }}
                 >
-                  Back
+                  {showMethodForm.editingId ? 'Cancel' : 'Back'}
                 </Button>
                 <Button
                   onClick={() => {
@@ -670,7 +757,7 @@ export default function AddShippingZone() {
                   className="bg-blue-600 hover:bg-blue-700"
                   disabled={!showMethodForm.data.name}
                 >
-                  Create and save
+                  {showMethodForm.editingId ? 'Update method' : 'Create and save'}
                 </Button>
               </div>
             </div>
