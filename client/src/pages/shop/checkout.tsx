@@ -263,14 +263,15 @@ export default function Checkout() {
     if (!formData.firstName) newErrors.firstName = "First name is required";
     if (!formData.lastName) newErrors.lastName = "Last name is required";
     if (!formData.address) newErrors.address = "Address is required";
-    if (!formData.city) newErrors.city = "City is required";
+    if (formData.country === "HK") {
+      if (!formData.zipCode) newErrors.zipCode = "City is required";
+      if (!formData.state) newErrors.state = "Region is required";
+    } else {
+      if (!formData.city) newErrors.city = "City is required";
+      if (!formData.zipCode) newErrors.zipCode = "Postal code is required";
+    }
     if (!formData.phone) newErrors.phone = "Phone number is required";
     if (!formData.country) newErrors.country = "Country is required";
-    
-    // Other countries postal code validation
-    if (formData.country !== "HK" && !formData.zipCode) {
-      newErrors.zipCode = "Postal code is required";
-    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -574,11 +575,11 @@ export default function Checkout() {
                         Enter a valid postcode for {getCountryName(formData.country)}
                       </div>
                     )}
-                    <div>
-                      {formData.country === "HK" ? (
-                        <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)} required>
-                          <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
-                            <SelectValue placeholder="City" />
+                    {formData.country === "HK" ? (
+                      <div>
+                        <Select value={formData.state} onValueChange={(value) => handleInputChange("state", value)} required>
+                          <SelectTrigger className={`h-12 ${errors.state && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
+                            <SelectValue placeholder="Region" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Hong Kong Island">Hong Kong Island</SelectItem>
@@ -586,7 +587,14 @@ export default function Checkout() {
                             <SelectItem value="New Territories">New Territories</SelectItem>
                           </SelectContent>
                         </Select>
-                      ) : (
+                        {errors.state && showErrors && (
+                          <div className="text-red-500 text-sm mt-1">
+                            Select a region
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div>
                         <Input
                           placeholder="City"
                           value={formData.city}
@@ -594,13 +602,13 @@ export default function Checkout() {
                           required
                           className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                         />
-                      )}
-                      {errors.city && showErrors && (
-                        <div className="text-red-500 text-sm mt-1">
-                          {formData.country === 'HK' ? 'Select a city' : 'Enter a city'}
-                        </div>
-                      )}
-                    </div>
+                        {errors.city && showErrors && (
+                          <div className="text-red-500 text-sm mt-1">
+                            Enter a city
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Phone */}
