@@ -144,19 +144,52 @@ export const insertProductSchema = createInsertSchema(products).omit({
   createdAt: true,
 });
 
-// Shipping Method Schema
+// Shipping Zone Schema
+export const shippingZones = pgTable("shipping_zones", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertShippingZoneSchema = createInsertSchema(shippingZones).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Shipping Region Schema
+export const shippingRegions = pgTable("shipping_regions", {
+  id: serial("id").primaryKey(),
+  zoneId: integer("zone_id").notNull().references(() => shippingZones.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  countries: json("countries").$type<string[]>().default([]),
+  currency: text("currency").notNull().default("USD"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertShippingRegionSchema = createInsertSchema(shippingRegions).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Updated Shipping Method Schema
 export const shippingMethods = pgTable("shipping_methods", {
   id: serial("id").primaryKey(),
+  zoneId: integer("zone_id").notNull().references(() => shippingZones.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description"),
   price: doublePrecision("price").notNull(),
   estimatedDeliveryDays: integer("estimated_delivery_days"),
-  region: text("region").notNull().default("Hong Kong"),
+  freeShippingThreshold: doublePrecision("free_shipping_threshold"),
   isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const insertShippingMethodSchema = createInsertSchema(shippingMethods).omit({
   id: true,
+  createdAt: true,
 });
 
 // Payment Method Schema
@@ -231,6 +264,12 @@ export const insertActivitySchema = createInsertSchema(activities).omit({
 
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;
+
+export type ShippingZone = typeof shippingZones.$inferSelect;
+export type InsertShippingZone = z.infer<typeof insertShippingZoneSchema>;
+
+export type ShippingRegion = typeof shippingRegions.$inferSelect;
+export type InsertShippingRegion = z.infer<typeof insertShippingRegionSchema>;
 
 export type ShippingMethod = typeof shippingMethods.$inferSelect;
 export type InsertShippingMethod = z.infer<typeof insertShippingMethodSchema>;

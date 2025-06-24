@@ -1410,9 +1410,73 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Shipping Zones
+  async getShippingZones(): Promise<ShippingZone[]> {
+    return await db.select().from(shippingZones).orderBy(shippingZones.name);
+  }
+
+  async getShippingZone(id: number): Promise<ShippingZone | undefined> {
+    const [zone] = await db.select().from(shippingZones).where(eq(shippingZones.id, id));
+    return zone || undefined;
+  }
+
+  async createShippingZone(zoneData: InsertShippingZone): Promise<ShippingZone> {
+    const [zone] = await db.insert(shippingZones).values(zoneData).returning();
+    return zone;
+  }
+
+  async updateShippingZone(id: number, zoneData: Partial<InsertShippingZone>): Promise<ShippingZone | undefined> {
+    const [zone] = await db
+      .update(shippingZones)
+      .set(zoneData)
+      .where(eq(shippingZones.id, id))
+      .returning();
+    return zone || undefined;
+  }
+
+  async deleteShippingZone(id: number): Promise<boolean> {
+    const result = await db.delete(shippingZones).where(eq(shippingZones.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Shipping Regions
+  async getShippingRegions(zoneId?: number): Promise<ShippingRegion[]> {
+    if (zoneId) {
+      return await db.select().from(shippingRegions).where(eq(shippingRegions.zoneId, zoneId)).orderBy(shippingRegions.name);
+    }
+    return await db.select().from(shippingRegions).orderBy(shippingRegions.name);
+  }
+
+  async getShippingRegion(id: number): Promise<ShippingRegion | undefined> {
+    const [region] = await db.select().from(shippingRegions).where(eq(shippingRegions.id, id));
+    return region || undefined;
+  }
+
+  async createShippingRegion(regionData: InsertShippingRegion): Promise<ShippingRegion> {
+    const [region] = await db.insert(shippingRegions).values(regionData).returning();
+    return region;
+  }
+
+  async updateShippingRegion(id: number, regionData: Partial<InsertShippingRegion>): Promise<ShippingRegion | undefined> {
+    const [region] = await db
+      .update(shippingRegions)
+      .set(regionData)
+      .where(eq(shippingRegions.id, id))
+      .returning();
+    return region || undefined;
+  }
+
+  async deleteShippingRegion(id: number): Promise<boolean> {
+    const result = await db.delete(shippingRegions).where(eq(shippingRegions.id, id));
+    return result.rowCount > 0;
+  }
+
   // Shipping Methods
-  async getShippingMethods(): Promise<ShippingMethod[]> {
-    return await db.select().from(shippingMethods).where(eq(shippingMethods.isActive, true));
+  async getShippingMethods(zoneId?: number): Promise<ShippingMethod[]> {
+    if (zoneId) {
+      return await db.select().from(shippingMethods).where(eq(shippingMethods.zoneId, zoneId)).orderBy(shippingMethods.name);
+    }
+    return await db.select().from(shippingMethods).where(eq(shippingMethods.isActive, true)).orderBy(shippingMethods.name);
   }
 
   async getShippingMethod(id: number): Promise<ShippingMethod | undefined> {
