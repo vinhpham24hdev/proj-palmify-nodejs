@@ -347,9 +347,6 @@ export default function ZoneRegions() {
                 <MapPin className="h-5 w-5 text-green-500" />
                 <div>
                   <h3 className="font-semibold">{region.name}</h3>
-                  <p className="text-sm text-gray-500">
-                    Currency: {region.currency}
-                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
