@@ -110,27 +110,32 @@ export default function AddShippingZone() {
 
   const createMutation = useMutation({
     mutationFn: async (data: ZoneForm) => {
+      console.log("Creating zone with data:", data);
+      
       // First create the zone
       const zone = await apiRequest("POST", "/api/shipping-zones", {
         name: data.name,
-        description: `Shipping zone for ${data.regions.join(", ")}`,
+        description: data.description || `Shipping zone for ${data.regions.join(", ")}`,
         isActive: true,
       });
 
+      console.log("Zone created:", zone);
+
       // Then create regions for the zone
       for (const regionName of data.regions) {
-        await apiRequest("POST", `/api/shipping-zones/${zone.id}/regions`, {
+        const region = await apiRequest("POST", `/api/shipping-zones/${zone.id}/regions`, {
           zoneId: zone.id,
           name: regionName,
-          countries: [regionName], // Simplified - treating region as country
+          countries: [regionName],
           currency: "USD",
           isActive: true,
         });
+        console.log("Region created:", region);
       }
 
       // Finally create shipping methods
       for (const method of data.shippingMethods) {
-        await apiRequest("POST", `/api/shipping-zones/${zone.id}/methods`, {
+        const shippingMethod = await apiRequest("POST", `/api/shipping-zones/${zone.id}/methods`, {
           zoneId: zone.id,
           name: method.name,
           description: method.description,
@@ -138,6 +143,7 @@ export default function AddShippingZone() {
           estimatedDeliveryDays: 5,
           isActive: method.enabled,
         });
+        console.log("Shipping method created:", shippingMethod);
       }
 
       return zone;
@@ -150,10 +156,11 @@ export default function AddShippingZone() {
       });
       setLocation("/admin/shipping-zones");
     },
-    onError: () => {
+    onError: (error) => {
+      console.error("Zone creation failed:", error);
       toast({
         title: "Error",
-        description: "Failed to create shipping zone",
+        description: "Failed to create shipping zone. Check console for details.",
         variant: "destructive",
       });
     },
@@ -322,11 +329,18 @@ export default function AddShippingZone() {
   };
 
   const onSubmit = (data: ZoneForm) => {
-    createMutation.mutate({
+    console.log("Form submit called with:", data);
+    console.log("Selected regions:", selectedRegions);
+    console.log("Shipping methods:", shippingMethods);
+    
+    const submissionData = {
       ...data,
       regions: selectedRegions,
       shippingMethods: shippingMethods.filter(method => method.name.trim()),
-    });
+    };
+    
+    console.log("Final submission data:", submissionData);
+    createMutation.mutate(submissionData);
   };
 
 
@@ -506,10 +520,10 @@ export default function AddShippingZone() {
           <div className="flex justify-start">
             <Button
               type="submit"
-              disabled={createMutation.isPending || selectedRegions.length === 0}
-              className="bg-gray-600 hover:bg-gray-700"
+              disabled={createMutation.isPending || selectedRegions.length === 0 || !form.watch('name')}
+              className="bg-blue-600 hover:bg-blue-700"
             >
-              {createMutation.isPending ? "Saving..." : "Save changes"}
+              {createMutation.isPending ? "Saving..." : "Save zone"}
             </Button>
           </div>
         </form>
