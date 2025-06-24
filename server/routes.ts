@@ -11,6 +11,8 @@ import {
   insertCategorySchema,
   insertBrandSchema,
   insertCollectionSchema,
+  insertShippingZoneSchema,
+  insertShippingRegionSchema,
   insertShippingMethodSchema, 
   insertPaymentMethodSchema, 
   insertOrderSchema,
