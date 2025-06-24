@@ -219,7 +219,20 @@ export default function Checkout() {
         const activeMethods = zone.methods?.filter((method: any) => method.isActive) || [];
         
         if (activeMethods.length > 0) {
-          // Find the cheapest shipping method
+          // For Hong Kong, prioritize paid shipping methods over free shipping for better revenue
+          // unless customer explicitly qualifies for free shipping
+          if (selectedCountry === 'Hong Kong') {
+            const paidMethods = activeMethods.filter((method: any) => (method.price || 0) > 0);
+            if (paidMethods.length > 0) {
+              // Return the cheapest paid shipping method
+              const cheapestPaidMethod = paidMethods.reduce((prev: any, curr: any) => 
+                (curr.price || 0) < (prev.price || 0) ? curr : prev
+              );
+              return cheapestPaidMethod.price || 0;
+            }
+          }
+          
+          // For other countries or if no paid methods available, use cheapest method
           const cheapestMethod = activeMethods.reduce((prev: any, curr: any) => 
             (curr.price || 0) < (prev.price || 0) ? curr : prev
           );
@@ -233,6 +246,8 @@ export default function Checkout() {
   };
 
   const shippingCost = calculateShippingCost();
+  
+
 
   const calculateProductDiscount = () => {
     return cartItemsWithProducts.reduce((total, item) => {
