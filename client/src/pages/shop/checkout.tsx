@@ -422,29 +422,7 @@ export default function Checkout() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* Error Banner */}
-          {showErrors && Object.keys(errors).length > 0 && (
-            <div className="bg-red-500 text-white p-4 rounded-lg mb-6">
-              <div className="font-semibold">Missing information</div>
-              <div className="text-sm mb-2">Please fill in the following required fields:</div>
-              <ul className="text-sm list-disc list-inside space-y-1">
-                {Object.entries(errors).map(([field, message]) => (
-                  <li key={field}>
-                    {field === 'firstName' ? 'First name' :
-                     field === 'lastName' ? 'Last name' :
-                     field === 'email' ? 'Email' :
-                     field === 'address' ? 'Address' :
-                     field === 'city' ? (formData.country === 'HK' ? 'Region' : 'City') :
-                     field === 'state' ? 'Region' :
-                     field === 'zipCode' ? 'Postal code' :
-                     field === 'phone' ? 'Phone' :
-                     field === 'country' ? 'Country/Region' :
-                     field}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+
           
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column - Checkout Form */}
@@ -476,6 +454,9 @@ export default function Checkout() {
                       required
                       className={`h-12 ${errors.email && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
+                    {errors.email && showErrors && (
+                      <div className="text-red-500 text-sm mt-1">Enter an email</div>
+                    )}
                   </div>
                   
                   <div className="flex items-center space-x-2">
@@ -528,6 +509,9 @@ export default function Checkout() {
                         required
                         className={`h-12 ${errors.firstName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                       />
+                      {errors.firstName && showErrors && (
+                        <div className="text-red-500 text-sm mt-1">Enter a first name</div>
+                      )}
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -540,6 +524,9 @@ export default function Checkout() {
                         required
                         className={`h-12 ${errors.lastName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                       />
+                      {errors.lastName && showErrors && (
+                        <div className="text-red-500 text-sm mt-1">Enter a last name</div>
+                      )}
                     </div>
                   </div>
 
@@ -565,6 +552,9 @@ export default function Checkout() {
                         </svg>
                       </button>
                     </div>
+                    {errors.address && showErrors && (
+                      <div className="text-red-500 text-sm mt-1">Enter an address</div>
+                    )}
                   </div>
 
                   {/* Address Line 2 */}
@@ -584,6 +574,11 @@ export default function Checkout() {
                       required
                       className={`h-12 ${errors.zipCode && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
+                    {errors.zipCode && showErrors && (
+                      <div className="text-red-500 text-sm mt-1">
+                        Enter a valid postcode for {getCountryName(formData.country)}
+                      </div>
+                    )}
                     {formData.country === "HK" ? (
                       <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
                         <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
@@ -603,7 +598,13 @@ export default function Checkout() {
                         required
                         className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                       />
-                    )}
+                      {errors.city && showErrors && (
+                        <div className="text-red-500 text-sm mt-1">
+                          {formData.country === 'HK' ? 'Select a region' : 'Enter a city'}
+                        </div>
+                      )}
+                    </div>
+                    )} 
                   </div>
 
                   {/* Phone */}
@@ -630,6 +631,9 @@ export default function Checkout() {
                         </svg>
                       </button>
                     </div>
+                    {errors.phone && showErrors && (
+                      <div className="text-red-500 text-sm mt-1">Enter a phone number</div>
+                    )}
                   </div>
 
                   {/* Save Information Checkbox */}
