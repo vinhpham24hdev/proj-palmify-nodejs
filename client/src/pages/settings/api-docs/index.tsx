@@ -135,47 +135,7 @@ export default function ApiDocs() {
         }
       ]
     },
-    {
-      category: "Mobile App Order API",
-      items: [
-        {
-          method: "GET",
-          path: "/api/mobile/orders/:customerId",
-          description: "Get customer orders with pagination and filtering for mobile app",
-          params: ["customerId (path)", "page (query)", "limit (query)", "status (query)", "search (query)"]
-        },
-        {
-          method: "GET",
-          path: "/api/mobile/orders/:customerId/:orderId",
-          description: "Get detailed order with full item details for mobile app",
-          params: ["customerId (path)", "orderId (path)"]
-        },
-        {
-          method: "POST",
-          path: "/api/mobile/orders",
-          description: "Create order from cart for mobile app",
-          params: ["customerId", "cartItems", "shippingAddress", "paymentMethodId", "shippingMethodId", "notes"]
-        },
-        {
-          method: "GET",
-          path: "/api/mobile/orders/:customerId/:orderId/tracking",
-          description: "Track order status with timeline for mobile app",
-          params: ["customerId (path)", "orderId (path)"]
-        },
-        {
-          method: "POST",
-          path: "/api/mobile/orders/:customerId/:orderId/cancel",
-          description: "Cancel order for mobile app",
-          params: ["customerId (path)", "orderId (path)", "reason (body)"]
-        },
-        {
-          method: "GET",
-          path: "/api/mobile/orders/:customerId/stats",
-          description: "Get order statistics for mobile app dashboard",
-          params: ["customerId (path parameter)"]
-        }
-      ]
-    },
+
     {
       category: "Shop API",
       items: [
