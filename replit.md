@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Enhanced error messaging with specific required field listing - Error banner now shows bulleted list of missing required fields with user-friendly names for clearer validation feedback
 - June 24, 2025: ✅ COMPLETED: Added dual shipping methods for Hong Kong - Free Shipping (5-7 days) and Standard Shipping (3-5 days, HK$10) options for all Hong Kong regions
 - June 24, 2025: ✅ COMPLETED: Comprehensive payment section redesign - Implemented credit card form with security icons, payment method options (Credit Card, PayPal, Klarna), and professional UI matching provided design
 - June 24, 2025: ✅ COMPLETED: Conditional shipping method display - Hong Kong shows shipping after region selection, other countries show shipping after country selection with appropriate messaging

@@ -426,7 +426,23 @@ export default function Checkout() {
           {showErrors && Object.keys(errors).length > 0 && (
             <div className="bg-red-500 text-white p-4 rounded-lg mb-6">
               <div className="font-semibold">Missing information</div>
-              <div className="text-sm">Please fill in all required fields.</div>
+              <div className="text-sm mb-2">Please fill in the following required fields:</div>
+              <ul className="text-sm list-disc list-inside space-y-1">
+                {Object.entries(errors).map(([field, message]) => (
+                  <li key={field}>
+                    {field === 'firstName' ? 'First name' :
+                     field === 'lastName' ? 'Last name' :
+                     field === 'email' ? 'Email' :
+                     field === 'address' ? 'Address' :
+                     field === 'city' ? (formData.country === 'HK' ? 'Region' : 'City') :
+                     field === 'state' ? 'Region' :
+                     field === 'zipCode' ? 'Postal code' :
+                     field === 'phone' ? 'Phone' :
+                     field === 'country' ? 'Country/Region' :
+                     field}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           
