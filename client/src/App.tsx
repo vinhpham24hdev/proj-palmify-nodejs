@@ -157,8 +157,34 @@ function Router() {
       {/* Admin login route */}
       <Route path="/admin/login" component={Login} />
       
-      {/* Admin routes with wildcard matching */}
-      <Route path="/admin*" component={AdminRoutes} />
+      {/* Admin routes - all specific admin paths */}
+      <Route path="/admin/customers/add" component={AdminRoutes} />
+      <Route path="/admin/customers" component={AdminRoutes} />
+      <Route path="/admin/products/add" component={AdminRoutes} />
+      <Route path="/admin/products/collections" component={AdminRoutes} />
+      <Route path="/admin/products/categories" component={AdminRoutes} />
+      <Route path="/admin/products/inventory" component={AdminRoutes} />
+      <Route path="/admin/products" component={AdminRoutes} />
+      <Route path="/admin/brands" component={AdminRoutes} />
+      <Route path="/admin/shipping-regions" component={AdminRoutes} />
+      <Route path="/admin/shipping" component={AdminRoutes} />
+      <Route path="/admin/payment" component={AdminRoutes} />
+      <Route path="/admin/orders" component={AdminRoutes} />
+      <Route path="/admin/discounts/add" component={AdminRoutes} />
+      <Route path="/admin/discounts" component={AdminRoutes} />
+      <Route path="/admin/banner-slides/add" component={AdminRoutes} />
+      <Route path="/admin/banner-slides" component={AdminRoutes} />
+      <Route path="/admin/membership-levels" component={AdminRoutes} />
+      <Route path="/admin/reward-points" component={AdminRoutes} />
+      <Route path="/admin/settings/users/add" component={AdminRoutes} />
+      <Route path="/admin/settings/users" component={AdminRoutes} />
+      <Route path="/admin/settings/api-docs" component={AdminRoutes} />
+      <Route path="/admin/settings/menu" component={AdminRoutes} />
+      <Route path="/admin/settings" component={AdminRoutes} />
+      <Route path="/admin/system-health" component={AdminRoutes} />
+      <Route path="/admin/reports/sales" component={AdminRoutes} />
+      <Route path="/admin/reports/inventory" component={AdminRoutes} />
+      <Route path="/admin" component={AdminRoutes} />
       
       {/* Root path redirects to shop */}
       <Route path="/">
