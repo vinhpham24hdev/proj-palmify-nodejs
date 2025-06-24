@@ -9,7 +9,7 @@ import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
-import ProductListing from "@/pages/products";
+import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products/add";
 import Collections from "@/pages/products/collections";
 import Categories from "@/pages/products/categories";
