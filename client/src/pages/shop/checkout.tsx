@@ -47,7 +47,7 @@ export default function Checkout() {
     apartment: "",
     city: "",
     state: "",
-    country: "",
+    country: "NL",
     zipCode: "",
     phone: "",
     email: customer?.email || "",
@@ -154,7 +154,6 @@ export default function Checkout() {
 
   const cartItemsWithProducts = getCartItemsWithProducts();
   const subtotal = cartItemsWithProducts.reduce((sum, item) => sum + item.subtotal, 0);
-  const shipping = 0; // Free shipping
   
   // Calculate totals and discounts (matching cart page)
   const calculateTotal = () => {
@@ -183,11 +182,28 @@ export default function Checkout() {
     }, 0);
   };
 
-  // Calculate final order total including shipping
-  const calculateFinalTotal = () => {
-    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
-    const finalTotal = subtotal + shippingCost;
-    return finalTotal;
+  const calculateTotalItemsValue = () => {
+    return cartItemsWithProducts.reduce((total, item) => {
+      if (item.product) {
+        const originalPrice = item.product.comparePrice || item.product.price;
+        return total + (originalPrice * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
+
+  const calculateProductDiscount = () => {
+    return cartItemsWithProducts.reduce((total, item) => {
+      if (item.product && item.product.comparePrice && item.product.comparePrice > item.product.price) {
+        const discount = item.product.comparePrice - item.product.price;
+        return total + (discount * item.quantity);
+      }
+      return total;
+    }, 0);
+  };
+
+  const calculateTotalDiscount = () => {
+    return calculatePromoDiscount() + calculateProductDiscount();
   };
 
   // Calculate shipping cost based on selected country and configured shipping zones
@@ -200,195 +216,100 @@ export default function Checkout() {
     const countryMap: { [key: string]: string } = {
       'AF': 'Afghanistan',
       'HK': 'Hong Kong',
-      'US': 'United States', 
-      'CA': 'Canada',
       'GB': 'United Kingdom',
+      'US': 'United States',
       'AU': 'Australia',
-      'JP': 'Japan',
-      'CN': 'China',
-      'SG': 'Singapore',
-      'MY': 'Malaysia',
-      'TH': 'Thailand',
-      'KR': 'Korea (South)',
-      'TW': 'Taiwan',
-      'PH': 'Philippines',
-      'VN': 'Vietnam',
-      'ID': 'Indonesia',
-      'IN': 'India',
+      'NL': 'Netherlands'
     };
-    
-    const selectedCountry = countryMap[formData.country] || formData.country;
 
-    // Find shipping zone that covers the selected country
+    const countryName = countryMap[formData.country];
+    if (!countryName) {
+      return 0; // Unknown country, default to free
+    }
+
+    // Find shipping zone that serves this country
     for (const zone of shippingData) {
-      if (zone.regions && zone.regions.some((region: any) => 
-        region.countries && region.countries.includes(selectedCountry)
-      )) {
-        // Get active shipping methods for this zone
-        const activeMethods = zone.methods?.filter((method: any) => method.isActive) || [];
-        
-        if (activeMethods.length > 0) {
-          // For Hong Kong, prioritize paid shipping methods over free shipping for better revenue
-          // unless customer explicitly qualifies for free shipping
-          if (selectedCountry === 'Hong Kong') {
-            const paidMethods = activeMethods.filter((method: any) => (method.price || 0) > 0);
-            if (paidMethods.length > 0) {
-              // Return the cheapest paid shipping method
-              const cheapestPaidMethod = paidMethods.reduce((prev: any, curr: any) => 
-                (curr.price || 0) < (prev.price || 0) ? curr : prev
-              );
-              return cheapestPaidMethod.price || 0;
-            }
-          }
-          
-          // For other countries or if no paid methods available, use cheapest method
-          const cheapestMethod = activeMethods.reduce((prev: any, curr: any) => 
-            (curr.price || 0) < (prev.price || 0) ? curr : prev
-          );
-          return cheapestMethod.price || 0;
-        }
+      const region = zone.regions?.find((r: any) => r.name === countryName);
+      if (region && zone.methods && zone.methods.length > 0) {
+        // Return the first available shipping method cost
+        const method = zone.methods[0];
+        return parseFloat(method.price || 0);
       }
     }
 
-    // Default shipping cost if no zone found for the country
-    return 15; // Default shipping cost
+    return 0; // No shipping zone found for this country
   };
 
   const shippingCost = calculateShippingCost();
-  
 
-
-  const calculateProductDiscount = () => {
-    return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product && item.product.comparePrice && item.product.comparePrice > item.product.price) {
-        const discountPerItem = item.product.comparePrice - item.product.price;
-        return total + (discountPerItem * item.quantity);
-      }
-      return total;
-    }, 0);
+  // Calculate final order total including shipping
+  const calculateFinalTotal = () => {
+    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
+    const finalTotal = subtotal + shippingCost;
+    return finalTotal;
   };
 
-  const calculateTotalDiscount = () => {
-    return calculatePromoDiscount() + calculateProductDiscount();
-  };
-
-  const calculateTotalItemsValue = () => {
-    return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product) {
-        // Use comparePrice if available (original price), otherwise use current price
-        const originalPrice = item.product.comparePrice || item.product.price;
-        return total + (originalPrice * item.quantity);
-      }
-      return total;
-    }, 0);
-  };
-  
-  const promoDiscount = calculatePromoDiscount();
-  const total = calculateTotal() - promoDiscount;
-
-  const handleInputChange = (field: keyof CheckoutFormData, value: string | boolean) => {
+  const handleInputChange = (field: keyof CheckoutFormData, value: any) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
   };
 
+  // Place order mutation
   const placeOrderMutation = useMutation({
     mutationFn: async () => {
-      if (!customer && cartItems.length === 0) {
-        throw new Error("Cart is empty");
-      }
-
-      // For authenticated users, create order through API
-      if (customer) {
-        const orderNumber = `ORD-${Date.now()}`;
-        const shippingAddress = {
+      const orderData = {
+        customerId: customer?.id || null,
+        items: cartItemsWithProducts.map(item => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product?.price || 0
+        })),
+        shippingAddress: {
           firstName: formData.firstName,
           lastName: formData.lastName,
           address: formData.address,
           apartment: formData.apartment,
           city: formData.city,
           state: formData.state,
+          country: formData.country,
           zipCode: formData.zipCode,
-          phone: formData.phone,
-          email: formData.email
-        };
+          phone: formData.phone
+        },
+        email: formData.email,
+        paymentMethod: formData.paymentMethod,
+        subtotal: calculateTotal(),
+        shipping: shippingCost,
+        total: calculateFinalTotal(),
+        appliedPromos
+      };
 
-        // Create the order first
-        const order = await apiRequest("POST", "/api/orders", {
-          customerId: customer.id,
-          orderNumber: orderNumber,
-          status: "pending",
-          totalAmount: total,
-          shippingMethodId: 1, // Default shipping method
-          paymentMethodId: 1, // Default payment method
-          shippingAddress: shippingAddress,
-          billingAddress: shippingAddress // Use same address for billing
-        });
-
-        // Create order items for each cart item
-        for (const cartItem of cartItemsWithProducts) {
-          if (cartItem.product) {
-            const unitPrice = cartItem.product.price;
-            const totalPrice = unitPrice * cartItem.quantity;
-            await apiRequest("POST", `/api/orders/${order.id}/items`, {
-              productId: cartItem.product.id,
-              quantity: cartItem.quantity,
-              unitPrice: unitPrice,
-              totalPrice: totalPrice
-            });
-          }
-        }
-
-        // Save address as default if checkbox is checked
-        if (formData.saveAsDefault) {
-          await apiRequest("PATCH", `/api/customers/${customer.id}`, {
-            address: formData.address,
-            city: formData.city,
-            state: formData.state,
-            zipCode: formData.zipCode,
-            phone: formData.phone
-          });
-        }
-
-        // Clear the cart after successful order creation
-        await apiRequest("DELETE", `/api/shop/cart/clear/${customer.id}`);
-
-        return order;
-      } else {
-        // For guest users, simulate order creation
-        const orderNumber = `ORD-${Date.now()}`;
-        
-        // Clear guest cart
-        localStorage.removeItem("guestCart");
-        
-        return {
-          orderNumber,
-          total,
-          status: "confirmed"
-        };
-      }
-    },
-    onSuccess: (data: any) => {
-      const orderNumber = data?.orderNumber || data?.id || 'N/A';
-      toast({
-        title: "Order Placed Successfully!",
-        description: `Your order has been confirmed. Order number: ${orderNumber}`,
+      return apiRequest("/api/orders", {
+        method: "POST",
+        body: JSON.stringify(orderData),
       });
-      
+    },
+    onSuccess: (order) => {
+      // Clear cart and redirect to success page
       if (customer) {
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+      } else {
+        localStorage.removeItem("guestCart");
       }
+      localStorage.removeItem("appliedPromos");
       
-      // Redirect to success page or shop
-      setTimeout(() => {
-        setLocation("/shop");
-      }, 2000);
+      toast({
+        title: "Order Placed Successfully!",
+        description: `Your order #${order.id} has been confirmed.`,
+      });
+      
+      setLocation(`/shop/orders/${order.id}`);
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast({
         title: "Order Failed",
-        description: error.message || "Something went wrong. Please try again.",
+        description: error.message || "There was an error placing your order. Please try again.",
         variant: "destructive",
       });
     },
@@ -397,7 +318,7 @@ export default function Checkout() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Basic validation
+    // Validate required fields
     if (!formData.firstName || !formData.lastName || !formData.address || 
         !formData.city || !formData.state || !formData.zipCode || 
         !formData.phone || !formData.email) {
@@ -747,325 +668,6 @@ export default function Checkout() {
                       <span>Shipping</span>
                       <span>{shippingCost === 0 ? "Free" : `HK$${shippingCost.toFixed(2)}`}</span>
                     </div>
-                    
-                    <Separator />
-                    
-                    <div className="flex justify-between text-lg font-semibold">
-                      <span>Total</span>
-                      <span>HK${calculateFinalTotal().toFixed(2)}</span>
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    size="lg"
-                    disabled={placeOrderMutation.isPending}
-                  >
-                    {placeOrderMutation.isPending ? "Processing..." : "Place Order"}
-                  </Button>
-
-                  <p className="text-xs text-gray-500 text-center">
-                    By placing this order, you agree to our terms and conditions
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-                          <SelectItem value="LS">Lesotho</SelectItem>
-                          <SelectItem value="LR">Liberia</SelectItem>
-                          <SelectItem value="LY">Libya</SelectItem>
-                          <SelectItem value="LI">Liechtenstein</SelectItem>
-                          <SelectItem value="LT">Lithuania</SelectItem>
-                          <SelectItem value="LU">Luxembourg</SelectItem>
-                          <SelectItem value="MO">Macao</SelectItem>
-                          <SelectItem value="MK">Macedonia</SelectItem>
-                          <SelectItem value="MG">Madagascar</SelectItem>
-                          <SelectItem value="MW">Malawi</SelectItem>
-                          <SelectItem value="MY">Malaysia</SelectItem>
-                          <SelectItem value="MV">Maldives</SelectItem>
-                          <SelectItem value="ML">Mali</SelectItem>
-                          <SelectItem value="MT">Malta</SelectItem>
-                          <SelectItem value="MH">Marshall Islands</SelectItem>
-                          <SelectItem value="MR">Mauritania</SelectItem>
-                          <SelectItem value="MU">Mauritius</SelectItem>
-                          <SelectItem value="MX">Mexico</SelectItem>
-                          <SelectItem value="FM">Micronesia</SelectItem>
-                          <SelectItem value="MD">Moldova</SelectItem>
-                          <SelectItem value="MC">Monaco</SelectItem>
-                          <SelectItem value="MN">Mongolia</SelectItem>
-                          <SelectItem value="ME">Montenegro</SelectItem>
-                          <SelectItem value="MA">Morocco</SelectItem>
-                          <SelectItem value="MZ">Mozambique</SelectItem>
-                          <SelectItem value="MM">Myanmar</SelectItem>
-                          <SelectItem value="NA">Namibia</SelectItem>
-                          <SelectItem value="NR">Nauru</SelectItem>
-                          <SelectItem value="NP">Nepal</SelectItem>
-                          <SelectItem value="NL">Netherlands</SelectItem>
-                          <SelectItem value="NZ">New Zealand</SelectItem>
-                          <SelectItem value="NI">Nicaragua</SelectItem>
-                          <SelectItem value="NE">Niger</SelectItem>
-                          <SelectItem value="NG">Nigeria</SelectItem>
-                          <SelectItem value="NO">Norway</SelectItem>
-                          <SelectItem value="OM">Oman</SelectItem>
-                          <SelectItem value="PK">Pakistan</SelectItem>
-                          <SelectItem value="PW">Palau</SelectItem>
-                          <SelectItem value="PA">Panama</SelectItem>
-                          <SelectItem value="PG">Papua New Guinea</SelectItem>
-                          <SelectItem value="PY">Paraguay</SelectItem>
-                          <SelectItem value="PE">Peru</SelectItem>
-                          <SelectItem value="PH">Philippines</SelectItem>
-                          <SelectItem value="PL">Poland</SelectItem>
-                          <SelectItem value="PT">Portugal</SelectItem>
-                          <SelectItem value="QA">Qatar</SelectItem>
-                          <SelectItem value="RO">Romania</SelectItem>
-                          <SelectItem value="RU">Russia</SelectItem>
-                          <SelectItem value="RW">Rwanda</SelectItem>
-                          <SelectItem value="KN">Saint Kitts and Nevis</SelectItem>
-                          <SelectItem value="LC">Saint Lucia</SelectItem>
-                          <SelectItem value="VC">Saint Vincent and the Grenadines</SelectItem>
-                          <SelectItem value="WS">Samoa</SelectItem>
-                          <SelectItem value="SM">San Marino</SelectItem>
-                          <SelectItem value="SA">Saudi Arabia</SelectItem>
-                          <SelectItem value="SN">Senegal</SelectItem>
-                          <SelectItem value="RS">Serbia</SelectItem>
-                          <SelectItem value="SC">Seychelles</SelectItem>
-                          <SelectItem value="SL">Sierra Leone</SelectItem>
-                          <SelectItem value="SG">Singapore</SelectItem>
-                          <SelectItem value="SK">Slovakia</SelectItem>
-                          <SelectItem value="SI">Slovenia</SelectItem>
-                          <SelectItem value="SB">Solomon Islands</SelectItem>
-                          <SelectItem value="SO">Somalia</SelectItem>
-                          <SelectItem value="ZA">South Africa</SelectItem>
-                          <SelectItem value="ES">Spain</SelectItem>
-                          <SelectItem value="LK">Sri Lanka</SelectItem>
-                          <SelectItem value="SD">Sudan</SelectItem>
-                          <SelectItem value="SR">Suriname</SelectItem>
-                          <SelectItem value="SZ">Swaziland</SelectItem>
-                          <SelectItem value="SE">Sweden</SelectItem>
-                          <SelectItem value="CH">Switzerland</SelectItem>
-                          <SelectItem value="SY">Syria</SelectItem>
-                          <SelectItem value="TW">Taiwan</SelectItem>
-                          <SelectItem value="TJ">Tajikistan</SelectItem>
-                          <SelectItem value="TZ">Tanzania</SelectItem>
-                          <SelectItem value="TH">Thailand</SelectItem>
-                          <SelectItem value="TG">Togo</SelectItem>
-                          <SelectItem value="TO">Tonga</SelectItem>
-                          <SelectItem value="TT">Trinidad and Tobago</SelectItem>
-                          <SelectItem value="TN">Tunisia</SelectItem>
-                          <SelectItem value="TR">Turkey</SelectItem>
-                          <SelectItem value="TM">Turkmenistan</SelectItem>
-                          <SelectItem value="TV">Tuvalu</SelectItem>
-                          <SelectItem value="UG">Uganda</SelectItem>
-                          <SelectItem value="UA">Ukraine</SelectItem>
-                          <SelectItem value="AE">United Arab Emirates</SelectItem>
-                          <SelectItem value="GB">United Kingdom</SelectItem>
-                          <SelectItem value="US">United States</SelectItem>
-                          <SelectItem value="UY">Uruguay</SelectItem>
-                          <SelectItem value="UZ">Uzbekistan</SelectItem>
-                          <SelectItem value="VU">Vanuatu</SelectItem>
-                          <SelectItem value="VE">Venezuela</SelectItem>
-                          <SelectItem value="VN">Vietnam</SelectItem>
-                          <SelectItem value="YE">Yemen</SelectItem>
-                          <SelectItem value="ZM">Zambia</SelectItem>
-                          <SelectItem value="ZW">Zimbabwe</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="zipCode">Zip/Postal Code *</Label>
-                      <Input
-                        id="zipCode"
-                        value={formData.zipCode}
-                        onChange={(e) => handleInputChange("zipCode", e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="saveAsDefault"
-                      checked={formData.saveAsDefault}
-                      onCheckedChange={(checked) => handleInputChange("saveAsDefault", checked as boolean)}
-                    />
-                    <Label htmlFor="saveAsDefault">Make this my default address</Label>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Contact Information */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Contact Information</CardTitle>
-                  <CardDescription>
-                    Please enter the correct contact information for order and delivery status
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="phone">Mobile Number *</Label>
-                      <Input
-                        id="phone"
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(e) => handleInputChange("phone", e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="email">Email *</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={formData.email}
-                        onChange={(e) => handleInputChange("email", e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Payment Method */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <CreditCard className="h-5 w-5 mr-2" />
-                    Payment Method
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <RadioGroup
-                    value={formData.paymentMethod}
-                    onValueChange={(value) => handleInputChange("paymentMethod", value)}
-                  >
-                    <div className="flex items-center space-x-2 p-4 border rounded-lg">
-                      <RadioGroupItem value="card" id="card" />
-                      <Label htmlFor="card" className="flex-1">Credit/Debit Card</Label>
-                      <div className="flex space-x-2">
-                        <div className="w-8 h-5 bg-blue-600 rounded text-white text-xs flex items-center justify-center">V</div>
-                        <div className="w-8 h-5 bg-red-600 rounded text-white text-xs flex items-center justify-center">M</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2 p-4 border rounded-lg">
-                      <RadioGroupItem value="paypal" id="paypal" />
-                      <Label htmlFor="paypal" className="flex-1">PayPal</Label>
-                      <div className="text-blue-600 font-bold text-sm">PayPal</div>
-                    </div>
-                    <div className="flex items-center space-x-2 p-4 border rounded-lg">
-                      <RadioGroupItem value="cod" id="cod" />
-                      <Label htmlFor="cod">Cash on Delivery</Label>
-                    </div>
-                  </RadioGroup>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Right Column - Order Summary */}
-            <div className="lg:col-span-1">
-              <Card className="sticky top-8">
-                <CardHeader>
-                  <CardTitle>Order Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Cart Items */}
-                  <div className="space-y-3">
-                    {cartItemsWithProducts.map((item) => (
-                      <div key={item.id || item.productId} className="flex items-center gap-3">
-                        {/* Product Image */}
-                        <div className="flex-shrink-0">
-                          {item.product?.imageUrl ? (
-                            <img
-                              src={item.product.imageUrl}
-                              alt={item.product.name}
-                              className="w-12 h-12 object-cover rounded-md"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 rounded-md flex items-center justify-center">
-                              <span className="text-xs text-gray-500">No Image</span>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {/* Product Details */}
-                        <div className="flex-1">
-                          <p className="font-medium text-sm">{item.product?.name || "Unknown Product"}</p>
-                          <p className="text-sm text-gray-500">Qty: {item.quantity}</p>
-                        </div>
-                        
-                        {/* Price */}
-                        <div className="text-right">
-                          {item.product && item.product.comparePrice && item.product.comparePrice > item.product.price ? (
-                            <>
-                              <div className="font-medium">
-                                HK${(item.product.price * item.quantity).toFixed(2)}
-                              </div>
-                              <div className="text-xs text-gray-500 line-through">
-                                HK${(item.product.comparePrice * item.quantity).toFixed(2)}
-                              </div>
-                            </>
-                          ) : (
-                            <div className="font-medium">
-                              HK${item.subtotal.toFixed(2)}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <Separator />
-
-                  {/* Order Totals - Matching Cart Page */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span>Subtotal ({calculateTotalItems()} items)</span>
-                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
-                    </div>
-                    
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span>{shippingCost === 0 ? 'Free' : `HK$${shippingCost.toFixed(2)}`}</span>
-                    </div>
-                    
-                    {/* Total Items Value */}
-                    <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                      <span>Total Items Value</span>
-                      <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
-                    </div>
-                    
-                    {/* Total Discount Section */}
-                    {(calculateTotalDiscount() > 0) && (
-                      <>
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
-                            <span>Total Discount</span>
-                            <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
-                          </div>
-                          
-                          {appliedPromos.length > 0 && (
-                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                              <span>• Coupon Discount</span>
-                              <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
-                            </div>
-                          )}
-                          
-                          {calculateProductDiscount() > 0 && (
-                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                              <span>• Sale</span>
-                              <span>-HK${calculateProductDiscount().toFixed(2)}</span>
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    )}
                     
                     <Separator />
                     
