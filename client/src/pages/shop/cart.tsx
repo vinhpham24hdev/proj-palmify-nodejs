@@ -865,8 +865,8 @@ export default function ShopCart() {
                   
                   <div className="flex justify-between">
                     <span>Shipping</span>
-                    <span className={calculateShippingInfo().qualifiesForFreeShipping ? "text-green-600 dark:text-green-400" : ""}>
-                      {calculateShippingInfo().qualifiesForFreeShipping ? "Free" : `${currentRegion.currency}50.00`}
+                    <span className="text-gray-500 dark:text-gray-400">
+                      Delivery calculated at checkout
                     </span>
                   </div>
                   
@@ -900,7 +900,7 @@ export default function ShopCart() {
                   
                   <div className="flex justify-between text-lg font-semibold">
                     <span>Total</span>
-                    <span>{currentRegion.currency}{(calculateTotal() - calculatePromoDiscount() + (!calculateShippingInfo().qualifiesForFreeShipping ? 50 : 0)).toFixed(2)}</span>
+                    <span>{currentRegion.currency}{(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
                   </div>
                   
                   <Button 
