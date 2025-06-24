@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { uploadMiddleware } from "./upload";
+import multer from "multer";
 import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets, supabase, supabaseAdmin } from "./supabase";
 import { 
   insertProfileSchema, 
@@ -63,6 +63,9 @@ import {
 } from './middleware/adminAuth';
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Multer configuration for file uploads
+  const upload = multer({ storage: multer.memoryStorage() });
+  
   // Serve uploaded files from local storage
   app.use('/uploads', express.static('uploads'));
 
@@ -867,7 +870,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Image Upload Routes
-  app.post("/api/upload/product-image", adminAuth, uploadMiddleware.productImage, async (req: Request, res: Response) => {
+  app.post("/api/upload/product-image", adminAuth, upload.single("image"), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
@@ -886,7 +889,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/upload/category-image", uploadMiddleware.categoryImage, async (req: Request, res: Response) => {
+  app.post("/api/upload/category-image", upload.single("image"), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
@@ -905,7 +908,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/upload/brand-logo", uploadMiddleware.brandLogo, async (req: Request, res: Response) => {
+  app.post("/api/upload/brand-logo", upload.single("image"), async (req: Request, res: Response) => {
     try {
       console.log('Brand logo upload request received');
       console.log('File received:', req.file ? 'Yes' : 'No');
@@ -937,7 +940,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/upload/banner-image", uploadMiddleware.bannerImage, async (req: Request, res: Response) => {
+  app.post("/api/upload/banner-image", upload.single("image"), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });
@@ -956,7 +959,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/upload/category-image", uploadMiddleware.categoryImage, async (req: Request, res: Response) => {
+  app.post("/api/upload/category-image", upload.single("image"), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No image file provided" });

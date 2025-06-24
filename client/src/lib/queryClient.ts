@@ -1,5 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { getAuthHeaders, handleAuthError } from "./auth";
+import { supabase } from "./supabase";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -13,10 +13,10 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<any> {
-  const authHeaders = await getAuthHeaders();
+  const { data: { session } } = await supabase.auth.getSession();
   const headers: Record<string, string> = {
     ...(data ? { "Content-Type": "application/json" } : {}),
-    ...authHeaders,
+    ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
   };
 
   const res = await fetch(url, {
@@ -42,9 +42,9 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const authHeaders = await getAuthHeaders();
+    const { data: { session } } = await supabase.auth.getSession();
     const headers: Record<string, string> = {
-      ...authHeaders,
+      ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
     };
 
     const res = await fetch(queryKey[0] as string, {
@@ -72,7 +72,9 @@ export const queryClient = new QueryClient({
     mutations: {
       retry: false,
       onError: (error: any) => {
-        handleAuthError(error);
+        if (error.message?.includes('401') || error.message?.includes('403')) {
+      window.location.href = '/admin/login';
+    }
       },
     },
   },
