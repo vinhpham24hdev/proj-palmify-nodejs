@@ -86,8 +86,10 @@ function AdminRoutes() {
   }
 
   // Check if user has admin role from metadata
-  const userRole = user.user_metadata?.role;
+  const userRole = user.role || user.user_metadata?.role;
   const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+  
+  console.log('AdminWrapper - User role:', userRole, 'isAdmin:', isAdminUser, 'user:', user);
   
   if (!isAdminUser) {
     return <Redirect to="/shop" />;

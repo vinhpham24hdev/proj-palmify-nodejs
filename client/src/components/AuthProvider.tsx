@@ -6,6 +6,7 @@ interface User {
   id: string;
   email: string;
   role?: string;
+  user_metadata?: any;
 }
 
 interface AuthContextType {
@@ -49,6 +50,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const user = supabaseUser ? {
     id: supabaseUser.id,
     email: supabaseUser.email || '',
+    role: supabaseUser.user_metadata?.role,
+    user_metadata: supabaseUser.user_metadata
   } : null;
 
   const value: AuthContextType = {
