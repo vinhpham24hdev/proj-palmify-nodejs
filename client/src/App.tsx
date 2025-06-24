@@ -31,7 +31,7 @@ import AddUser from "@/pages/settings/users/add";
 import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
 import NotFound from "@/pages/not-found";
-import Login from "@/pages/login";
+import AdminLogin from "@/pages/AdminLogin";
 
 // Shop pages
 import Shop from "@/pages/shop";
@@ -155,7 +155,7 @@ function Router() {
       <Route path="/shop" component={Shop} />
       
       {/* Admin login route */}
-      <Route path="/admin/login" component={Login} />
+      <Route path="/admin/login" component={AdminLogin} />
       
       {/* Admin routes - all specific admin paths */}
       <Route path="/admin/customers/add" component={AdminRoutes} />

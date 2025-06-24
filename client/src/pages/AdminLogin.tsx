@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import SupabaseLogin from "@/components/SupabaseLogin";
 
-export default function LoginPage() {
+export default function AdminLogin() {
   const [, setLocation] = useLocation();
 
   const handleLoginSuccess = () => {
