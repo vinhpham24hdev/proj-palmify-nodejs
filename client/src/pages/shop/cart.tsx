@@ -370,7 +370,11 @@ export default function ShopCart() {
   };
 
   const calculateTotalItemsValue = () => {
-    return cartItems.reduce((total, item) => total + (item.product.price * item.quantity), 0);
+    return cartItems.reduce((total, item) => {
+      // Use comparePrice if available (original price), otherwise use current price
+      const originalPrice = item.product.comparePrice || item.product.price;
+      return total + (originalPrice * item.quantity);
+    }, 0);
   };
 
   // Free shipping configuration based on selected region
