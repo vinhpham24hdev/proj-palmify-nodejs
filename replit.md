@@ -129,7 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
-- June 24, 2025: ✅ COMPLETED: Implemented tabbed navigation for shipping zones - Added Regions tab to shipping zones page for better organization, moved regions display from inline content to dedicated tab, updated cart to show "Delivery calculated at checkout"
+- June 24, 2025: ✅ COMPLETED: Implemented regions list view in shipping zones - Added Regions tab displaying flat list of all regions with country flags, zone associations, and status badges. Changed from zone-grouped cards to simple table format showing Hong Kong, United Kingdom and other regions across all shipping zones
 - June 24, 2025: ✅ COMPLETED: Removed shipping regions page - Deleted redundant shipping-regions page and cleaned up routing references for streamlined admin navigation
 - June 24, 2025: ✅ COMPLETED: Dynamic shipping calculation in checkout - Implemented real-time shipping cost calculation that queries actual shipping zones and methods from admin portal. System now uses configured shipping rates (Afghanistan: $1, Hong Kong: $10 flat rate prioritized over free shipping) instead of hardcoded fallback rates. Fixed total calculation to properly add shipping costs (Subtotal $82 + Shipping $10 = Total $92)
 - June 24, 2025: ✅ COMPLETED: Enhanced shipping method configuration with professional UI - Implemented comprehensive flat rate configuration with tax status options, shipping class costs, and Shopify-style interface design. Added complete edit functionality for all shipping methods with intelligent data parsing and form pre-filling

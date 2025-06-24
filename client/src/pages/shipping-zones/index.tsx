@@ -58,16 +58,25 @@ function RegionsSection({ zones }: { zones: ShippingZone[] }) {
     return flagMap[countryName.toLowerCase()] || '🌍';
   };
 
-  if (zones.length === 0) {
+  // Flatten all regions from all zones into a single list
+  const allRegions = zoneQueries.flatMap(({ zone, regionsQuery }) => {
+    const regions = regionsQuery.data || [];
+    return regions.map(region => ({
+      ...region,
+      zoneName: zone.name
+    }));
+  });
+
+  if (allRegions.length === 0) {
     return (
       <Card>
         <CardContent className="p-6 text-center">
           <MapPin className="mx-auto h-12 w-12 text-gray-400 mb-4" />
           <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-            No shipping zones found
+            No regions found
           </h3>
           <p className="text-gray-500 dark:text-gray-400">
-            Create shipping zones first to see their regions here.
+            Add regions to your shipping zones to see them here.
           </p>
         </CardContent>
       </Card>
@@ -75,75 +84,56 @@ function RegionsSection({ zones }: { zones: ShippingZone[] }) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {Object.values(regionsByZone).map(({ zone, regions, methods }) => (
-        <Card key={zone.id}>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Globe className="h-4 w-4" />
-              {zone.name}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {/* Regions */}
-            <div>
-              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Regions ({regions.length})
-              </div>
-              <div className="space-y-1">
-                {regions.length > 0 ? (
-                  regions.map((region) => (
-                    <div key={region.id} className="flex items-center gap-2 text-sm">
-                      <span className="text-lg">{getCountryFlag(region.name)}</span>
-                      <span className="text-gray-600 dark:text-gray-400">{region.name}</span>
-                      <Badge variant={region.isActive ? "default" : "secondary"} className="text-xs">
-                        {region.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-sm text-gray-500 dark:text-gray-400 italic">
-                    No regions configured for this zone
+    <div className="bg-white dark:bg-gray-800 border rounded-lg overflow-hidden">
+      <table className="w-full">
+        <thead className="bg-gray-50 dark:bg-gray-700">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              Region
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              Shipping Zone
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              Status
+            </th>
+            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-600">
+          {allRegions.map((region) => (
+            <tr key={region.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+              <td className="px-6 py-4 whitespace-nowrap">
+                <div className="flex items-center">
+                  <span className="text-lg mr-3">{getCountryFlag(region.name)}</span>
+                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {region.name}
                   </div>
-                )}
-              </div>
-            </div>
-
-            {/* Methods */}
-            <div>
-              <div className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Shipping Methods ({methods.length})
-              </div>
-              <div className="space-y-1">
-                {methods.length > 0 ? (
-                  methods.map((method) => (
-                    <div key={method.id} className="flex items-center gap-2 text-sm">
-                      <Package className="h-3 w-3 text-gray-400" />
-                      <span className="text-gray-600 dark:text-gray-400">{method.name}</span>
-                      <span className="text-xs text-gray-500">
-                        ${method.price.toFixed(2)}
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-sm text-gray-500 dark:text-gray-400 italic">
-                    No shipping methods configured
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Action */}
-            <div className="pt-2 border-t">
-              <Link href={`/admin/shipping-zones/${zone.id}/regions`}>
-                <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-900 w-full">
-                  Manage Regions
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+                </div>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <div className="text-sm text-gray-900 dark:text-gray-100">
+                  {region.zoneName}
+                </div>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <Badge variant={region.isActive ? "default" : "secondary"}>
+                  {region.isActive ? "Active" : "Inactive"}
+                </Badge>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <Link href={`/admin/shipping-zones/${region.zoneId}/regions`}>
+                  <Button variant="ghost" size="sm" className="text-blue-600 hover:text-blue-900">
+                    Edit
+                  </Button>
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
