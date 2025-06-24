@@ -870,13 +870,6 @@ export default function ShopCart() {
                     <span>{currentRegion.currency}{calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   
-                  <div className="flex justify-between">
-                    <span>Shipping</span>
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Delivery calculated at checkout
-                    </span>
-                  </div>
-                  
                   {/* Total Discount Section */}
                   {(calculateTotalDiscount() > 0) && (
                     <>
@@ -902,6 +895,13 @@ export default function ShopCart() {
                       </div>
                     </>
                   )}
+                  
+                  <div className="flex justify-between">
+                    <span>Shipping</span>
+                    <span className="text-gray-500 dark:text-gray-400">
+                      Delivery calculated at checkout
+                    </span>
+                  </div>
                   
                   <Separator />
                   
