@@ -719,7 +719,7 @@ export default function Checkout() {
                     {(() => {
                       // For Hong Kong: show shipping methods only after region is selected
                       if (formData.country === "HK") {
-                        if (formData.city) {
+                        if (formData.state) {
                           return (
                             <div className="space-y-2">
                               {/* Free Shipping Option */}
