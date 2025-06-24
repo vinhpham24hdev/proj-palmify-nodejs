@@ -1441,7 +1441,339 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer orders route
+  // ============ MOBILE APP ORDER API ============
+  
+  // Get customer orders with pagination and filtering for mobile app
+  app.get("/api/mobile/orders/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const { page = 1, limit = 10, status, search } = req.query;
+      
+      const orders = await storage.getOrders();
+      let customerOrders = orders.filter(order => order.customerId === customerId);
+      
+      // Filter by status if provided
+      if (status && status !== 'all') {
+        customerOrders = customerOrders.filter(order => order.status === status);
+      }
+      
+      // Search functionality
+      if (search) {
+        const searchTerm = search.toString().toLowerCase();
+        customerOrders = customerOrders.filter(order => 
+          order.id.toString().includes(searchTerm) ||
+          order.status?.toLowerCase().includes(searchTerm)
+        );
+      }
+      
+      // Sort by creation date (newest first)
+      customerOrders.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      });
+      
+      // Pagination
+      const startIndex = (Number(page) - 1) * Number(limit);
+      const endIndex = startIndex + Number(limit);
+      const paginatedOrders = customerOrders.slice(startIndex, endIndex);
+      
+      // Enrich with order details for mobile display
+      const enrichedOrders = await Promise.all(
+        paginatedOrders.map(async (order) => {
+          const orderItems = await storage.getOrderItems(order.id);
+          const itemCount = orderItems.reduce((total, item) => total + item.quantity, 0);
+          
+          // Get first product image for preview
+          let previewImage = null;
+          if (orderItems.length > 0) {
+            const firstProduct = await storage.getProduct(orderItems[0].productId);
+            previewImage = firstProduct?.images?.[0] || null;
+          }
+          
+          return {
+            ...order,
+            itemCount,
+            previewImage,
+            orderItems: orderItems.length // Just count for list view
+          };
+        })
+      );
+      
+      res.json({
+        orders: enrichedOrders,
+        pagination: {
+          currentPage: Number(page),
+          totalPages: Math.ceil(customerOrders.length / Number(limit)),
+          totalOrders: customerOrders.length,
+          hasNext: endIndex < customerOrders.length,
+          hasPrev: Number(page) > 1
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching mobile customer orders:", error);
+      res.status(500).json({ message: "Failed to fetch customer orders" });
+    }
+  });
+
+  // Get detailed order for mobile app with full item details
+  app.get("/api/mobile/orders/:customerId/:orderId", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const orderId = parseInt(req.params.orderId);
+      
+      const order = await storage.getOrder(orderId);
+      if (!order || order.customerId !== customerId) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // Get detailed order items with full product information
+      const orderItems = await storage.getOrderItems(orderId);
+      const orderItemsWithProducts = await Promise.all(
+        orderItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return { 
+            ...item, 
+            product: {
+              ...product,
+              mainImage: product?.images?.[0] || null
+            }
+          };
+        })
+      );
+      
+      // Get customer details
+      const customer = await storage.getCustomer(customerId);
+      
+      // Get shipping and payment method details if available
+      let shippingMethod = null;
+      let paymentMethod = null;
+      
+      if (order.shippingMethodId) {
+        shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
+      }
+      
+      if (order.paymentMethodId) {
+        paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
+      }
+      
+      res.json({
+        ...order,
+        items: orderItemsWithProducts,
+        customer: {
+          name: customer?.name,
+          email: customer?.email,
+          phone: customer?.phone
+        },
+        shippingMethod,
+        paymentMethod,
+        summary: {
+          itemCount: orderItemsWithProducts.reduce((total, item) => total + item.quantity, 0),
+          subtotal: orderItemsWithProducts.reduce((total, item) => total + (item.price * item.quantity), 0),
+          shippingCost: shippingMethod?.cost || 0,
+          totalAmount: order.totalAmount
+        }
+      });
+    } catch (error) {
+      console.error("Error fetching mobile order details:", error);
+      res.status(500).json({ message: "Failed to fetch order details" });
+    }
+  });
+
+  // Create order from cart for mobile app
+  app.post("/api/mobile/orders", async (req: Request, res: Response) => {
+    try {
+      const { 
+        customerId, 
+        cartItems, 
+        shippingAddress, 
+        paymentMethodId, 
+        shippingMethodId,
+        notes 
+      } = req.body;
+      
+      // Validate required fields
+      if (!customerId || !cartItems || cartItems.length === 0) {
+        return res.status(400).json({ message: "Customer ID and cart items are required" });
+      }
+      
+      // Calculate order total
+      let subtotal = 0;
+      const orderItemsData = [];
+      
+      for (const cartItem of cartItems) {
+        const product = await storage.getProduct(cartItem.productId);
+        if (!product) {
+          return res.status(400).json({ message: `Product not found: ${cartItem.productId}` });
+        }
+        
+        const itemTotal = product.price * cartItem.quantity;
+        subtotal += itemTotal;
+        
+        orderItemsData.push({
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          price: product.price
+        });
+      }
+      
+      // Get shipping cost
+      let shippingCost = 0;
+      if (shippingMethodId) {
+        const shippingMethod = await storage.getShippingMethod(shippingMethodId);
+        shippingCost = shippingMethod?.cost || 0;
+      }
+      
+      const totalAmount = subtotal + shippingCost;
+      
+      // Create order
+      const orderData = {
+        customerId: parseInt(customerId),
+        status: 'pending',
+        totalAmount,
+        shippingMethodId: shippingMethodId ? parseInt(shippingMethodId) : null,
+        paymentMethodId: paymentMethodId ? parseInt(paymentMethodId) : null,
+        shippingAddress: shippingAddress || null,
+        notes: notes || null
+      };
+      
+      const order = await storage.createOrder(orderData);
+      
+      // Create order items
+      for (const itemData of orderItemsData) {
+        await storage.createOrderItem({
+          ...itemData,
+          orderId: order.id
+        });
+      }
+      
+      // Clear cart items after successful order creation
+      for (const cartItem of cartItems) {
+        await storage.removeFromCart(parseInt(customerId), cartItem.productId);
+      }
+      
+      res.status(201).json({
+        orderId: order.id,
+        message: "Order created successfully",
+        order: {
+          ...order,
+          itemCount: orderItemsData.length,
+          subtotal,
+          shippingCost,
+          totalAmount
+        }
+      });
+    } catch (error) {
+      console.error("Error creating mobile order:", error);
+      res.status(500).json({ message: "Failed to create order" });
+    }
+  });
+
+  // Track order status for mobile app
+  app.get("/api/mobile/orders/:customerId/:orderId/tracking", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const orderId = parseInt(req.params.orderId);
+      
+      const order = await storage.getOrder(orderId);
+      if (!order || order.customerId !== customerId) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // Define order status timeline
+      const statusTimeline = [
+        { status: 'pending', label: 'Order Placed', completed: true },
+        { status: 'confirmed', label: 'Order Confirmed', completed: ['confirmed', 'processing', 'shipped', 'delivered'].includes(order.status || '') },
+        { status: 'processing', label: 'Processing', completed: ['processing', 'shipped', 'delivered'].includes(order.status || '') },
+        { status: 'shipped', label: 'Shipped', completed: ['shipped', 'delivered'].includes(order.status || '') },
+        { status: 'delivered', label: 'Delivered', completed: order.status === 'delivered' }
+      ];
+      
+      res.json({
+        orderId: order.id,
+        currentStatus: order.status,
+        estimatedDelivery: order.estimatedDelivery || null,
+        trackingNumber: order.trackingNumber || null,
+        timeline: statusTimeline,
+        lastUpdated: order.updatedAt || order.createdAt
+      });
+    } catch (error) {
+      console.error("Error fetching mobile order tracking:", error);
+      res.status(500).json({ message: "Failed to fetch order tracking" });
+    }
+  });
+
+  // Cancel order for mobile app
+  app.post("/api/mobile/orders/:customerId/:orderId/cancel", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const orderId = parseInt(req.params.orderId);
+      const { reason } = req.body;
+      
+      const order = await storage.getOrder(orderId);
+      if (!order || order.customerId !== customerId) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // Check if order can be cancelled
+      if (['shipped', 'delivered', 'cancelled'].includes(order.status || '')) {
+        return res.status(400).json({ 
+          message: `Cannot cancel order with status: ${order.status}` 
+        });
+      }
+      
+      const updatedOrder = await storage.updateOrder(orderId, { 
+        status: 'cancelled',
+        notes: `${order.notes || ''}\nCancelled by customer${reason ? ': ' + reason : ''}`
+      });
+      
+      res.json({
+        message: "Order cancelled successfully",
+        order: updatedOrder
+      });
+    } catch (error) {
+      console.error("Error cancelling mobile order:", error);
+      res.status(500).json({ message: "Failed to cancel order" });
+    }
+  });
+
+  // Get order statistics for mobile app dashboard
+  app.get("/api/mobile/orders/:customerId/stats", async (req: Request, res: Response) => {
+    try {
+      const customerId = parseInt(req.params.customerId);
+      const orders = await storage.getOrders();
+      const customerOrders = orders.filter(order => order.customerId === customerId);
+      
+      const stats = {
+        totalOrders: customerOrders.length,
+        totalSpent: customerOrders.reduce((total, order) => total + order.totalAmount, 0),
+        activeOrders: customerOrders.filter(order => 
+          ['pending', 'confirmed', 'processing', 'shipped'].includes(order.status || '')
+        ).length,
+        completedOrders: customerOrders.filter(order => order.status === 'delivered').length,
+        recentOrders: customerOrders
+          .sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return dateB - dateA;
+          })
+          .slice(0, 3)
+          .map(order => ({
+            id: order.id,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            createdAt: order.createdAt
+          }))
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching mobile order stats:", error);
+      res.status(500).json({ message: "Failed to fetch order statistics" });
+    }
+  });
+
+  // Legacy customer orders route (keep for backward compatibility)
   app.get("/api/orders/customer/:customerId", async (req: Request, res: Response) => {
     try {
       const customerId = parseInt(req.params.customerId);
