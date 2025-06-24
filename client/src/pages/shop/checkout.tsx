@@ -591,8 +591,8 @@ export default function Checkout() {
                     />
                     <div>
                       {formData.country === "HK" ? (
-                        <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
-                          <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
+                        <Select value={formData.state} onValueChange={(value) => handleInputChange("state", value)}>
+                          <SelectTrigger className={`h-12 ${errors.state && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
                             <SelectValue placeholder="Region" />
                           </SelectTrigger>
                           <SelectContent>
@@ -610,7 +610,7 @@ export default function Checkout() {
                           className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                         />
                       )}
-                      {errors.city && showErrors && (
+                      {((formData.country === 'HK' && errors.state) || (formData.country !== 'HK' && errors.city)) && showErrors && (
                         <div className="text-red-500 text-sm mt-1">
                           {formData.country === 'HK' ? 'Select a region' : 'Enter a city'}
                         </div>
