@@ -57,7 +57,7 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
     return <Redirect to="/admin/login" />;
   }
 
-  // Check if user is an admin by email (since role field isn't available)
+  // Check if user is an admin by email
   const isAdminUser = user.email === 'admin@example.com';
   if (!isAdminUser) {
     return <Redirect to="/shop" />;
@@ -157,7 +157,7 @@ function Router() {
       {/* Admin login route */}
       <Route path="/admin/login" component={Login} />
       
-      {/* Admin routes - direct pattern matching */}
+      {/* Admin routes with wildcard matching */}
       <Route path="/admin*" component={AdminRoutes} />
       
       {/* Root path redirects to shop */}
