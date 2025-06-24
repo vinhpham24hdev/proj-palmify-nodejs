@@ -449,13 +449,18 @@ export default function Checkout() {
                 </div>
                 
                 <div className="space-y-4">
-                  <Input
-                    placeholder="Email"
-                    value={formData.email}
-                    onChange={(e) => handleInputChange("email", e.target.value)}
-                    required
-                    className={`h-12 ${errors.email && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                  />
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Email <span className="text-red-500">*</span>
+                    </label>
+                    <Input
+                      placeholder="Email"
+                      value={formData.email}
+                      onChange={(e) => handleInputChange("email", e.target.value)}
+                      required
+                      className={`h-12 ${errors.email && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                    />
+                  </div>
                   
                   <div className="flex items-center space-x-2">
                     <Checkbox
@@ -496,39 +501,54 @@ export default function Checkout() {
 
                   {/* Name Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Input
-                      placeholder="First name"
-                      value={formData.firstName}
-                      onChange={(e) => handleInputChange("firstName", e.target.value)}
-                      required
-                      className={`h-12 ${errors.firstName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                    />
-                    <Input
-                      placeholder="Last name"
-                      value={formData.lastName}
-                      onChange={(e) => handleInputChange("lastName", e.target.value)}
-                      required
-                      className={`h-12 ${errors.lastName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                    />
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        First name <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        placeholder="First name"
+                        value={formData.firstName}
+                        onChange={(e) => handleInputChange("firstName", e.target.value)}
+                        required
+                        className={`h-12 ${errors.firstName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Last name <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        placeholder="Last name"
+                        value={formData.lastName}
+                        onChange={(e) => handleInputChange("lastName", e.target.value)}
+                        required
+                        className={`h-12 ${errors.lastName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                      />
+                    </div>
                   </div>
 
                   {/* Address */}
-                  <div className="relative">
-                    <Input
-                      placeholder="Address"
-                      value={formData.address}
-                      onChange={(e) => handleInputChange("address", e.target.value)}
-                      required
-                      className={`h-12 pr-10 ${errors.address && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                      </svg>
-                    </button>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Address <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Input
+                        placeholder="Address"
+                        value={formData.address}
+                        onChange={(e) => handleInputChange("address", e.target.value)}
+                        required
+                        className={`h-12 pr-10 ${errors.address && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Address Line 2 */}
@@ -546,11 +566,11 @@ export default function Checkout() {
                       value={formData.zipCode}
                       onChange={(e) => handleInputChange("zipCode", e.target.value)}
                       required
-                      className="h-12 border-gray-300"
+                      className={`h-12 ${errors.zipCode && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                     {formData.country === "HK" ? (
                       <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
-                        <SelectTrigger className="h-12 border-gray-300">
+                        <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
                           <SelectValue placeholder="Region" />
                         </SelectTrigger>
                         <SelectContent>
@@ -565,30 +585,35 @@ export default function Checkout() {
                         value={formData.city}
                         onChange={(e) => handleInputChange("city", e.target.value)}
                         required
-                        className="h-12 border-gray-300"
+                        className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                       />
                     )}
                   </div>
 
                   {/* Phone */}
-                  <div className="relative">
-                    <Input
-                      placeholder="Phone"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange("phone", e.target.value)}
-                      required
-                      className={`h-12 pr-10 ${errors.phone && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                        <path d="M12 17h.01"/>
-                      </svg>
-                    </button>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Phone <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <Input
+                        placeholder="Phone"
+                        value={formData.phone}
+                        onChange={(e) => handleInputChange("phone", e.target.value)}
+                        required
+                        className={`h-12 pr-10 ${errors.phone && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="10"/>
+                          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                          <path d="M12 17h.01"/>
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Save Information Checkbox */}
