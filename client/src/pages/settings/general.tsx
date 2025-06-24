@@ -8,7 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { InfoIcon, X } from "lucide-react";
+import { InfoIcon, X, Search, Plus } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface StoreSettings {
   addressLine1: string;
@@ -103,6 +105,8 @@ export default function GeneralSettings() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [openSellingCountries, setOpenSellingCountries] = useState(false);
+  const [openShippingCountries, setOpenShippingCountries] = useState(false);
 
   const updateSetting = (key: keyof StoreSettings, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
@@ -271,7 +275,6 @@ export default function GeneralSettings() {
                 <div className="flex flex-wrap gap-2 mb-2">
                   {settings.sellingCountries.map((country) => (
                     <Badge key={country} variant="secondary" className="flex items-center gap-1">
-                      <X className="h-3 w-3" />
                       {country}
                       <button onClick={() => removeCountry('selling', country)}>
                         <X className="h-3 w-3" />
@@ -280,7 +283,38 @@ export default function GeneralSettings() {
                   ))}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
+                <Popover open={openSellingCountries} onOpenChange={setOpenSellingCountries}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      <Plus className="h-3 w-3" />
+                      Add country
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Search countries..." />
+                      <CommandList>
+                        <CommandEmpty>No country found.</CommandEmpty>
+                        <CommandGroup>
+                          {countries
+                            .filter(country => !settings.sellingCountries.includes(country))
+                            .map((country) => (
+                            <CommandItem
+                              key={country}
+                              onSelect={() => {
+                                addCountry('selling', country);
+                                setOpenSellingCountries(false);
+                              }}
+                            >
+                              {country}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
                 <Button variant="outline" size="sm" onClick={() => selectAllCountries('selling')}>
                   Select all
                 </Button>
@@ -314,7 +348,6 @@ export default function GeneralSettings() {
                 <div className="flex flex-wrap gap-2 mb-2">
                   {settings.shippingCountries.map((country) => (
                     <Badge key={country} variant="secondary" className="flex items-center gap-1">
-                      <X className="h-3 w-3" />
                       {country}
                       <button onClick={() => removeCountry('shipping', country)}>
                         <X className="h-3 w-3" />
@@ -323,7 +356,38 @@ export default function GeneralSettings() {
                   ))}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
+                <Popover open={openShippingCountries} onOpenChange={setOpenShippingCountries}>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex items-center gap-1">
+                      <Plus className="h-3 w-3" />
+                      Add country
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0" align="start">
+                    <Command>
+                      <CommandInput placeholder="Search countries..." />
+                      <CommandList>
+                        <CommandEmpty>No country found.</CommandEmpty>
+                        <CommandGroup>
+                          {countries
+                            .filter(country => !settings.shippingCountries.includes(country))
+                            .map((country) => (
+                            <CommandItem
+                              key={country}
+                              onSelect={() => {
+                                addCountry('shipping', country);
+                                setOpenShippingCountries(false);
+                              }}
+                            >
+                              {country}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
                 <Button variant="outline" size="sm" onClick={() => selectAllCountries('shipping')}>
                   Select all
                 </Button>
