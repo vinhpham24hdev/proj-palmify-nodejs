@@ -673,6 +673,11 @@ export default function Checkout() {
                       </div>
                     )}
                     
+                    <div className="flex justify-between font-medium">
+                      <span>Subtotal</span>
+                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                    </div>
+                    
                     <div className="flex justify-between">
                       <span>Shipping</span>
                       <span>{shippingCost === 0 ? "Free" : `HK$${shippingCost.toFixed(2)}`}</span>
