@@ -72,8 +72,25 @@ export default function ShopCart() {
     enabled: shippingZones.some((zone: any) => zone.id === 9),
   });
 
+  // Fetch shipping methods for each zone to check for free shipping availability
+  const { data: zone8Methods = [] } = useQuery({
+    queryKey: [`/api/shipping-zones/8/methods`],
+    enabled: shippingZones.some((zone: any) => zone.id === 8),
+  });
+
+  const { data: zone9Methods = [] } = useQuery({
+    queryKey: [`/api/shipping-zones/9/methods`],
+    enabled: shippingZones.some((zone: any) => zone.id === 9),
+  });
+
   // Combine all regions from different zones
   const allZoneRegions = [...zone8Regions, ...zone9Regions];
+
+  // Helper function to check if a zone has free shipping methods
+  const zoneHasFreeShipping = (zoneId: number) => {
+    const methods = zoneId === 8 ? zone8Methods : zone9Methods;
+    return methods.some((method: any) => method.price === 0 || method.name.toLowerCase().includes('free'));
+  };
 
   // Transform zones and regions into selectable regions
   const regions = allZoneRegions.map((region: any) => ({
@@ -83,7 +100,8 @@ export default function ShopCart() {
     currency: region.currency || "USD",
     freeShippingThreshold: 500, // Default threshold
     zoneId: region.zoneId,
-    regionId: region.id
+    regionId: region.id,
+    hasFreeShipping: zoneHasFreeShipping(region.zoneId)
   }));
   
   // Set default region if none selected and regions are available
@@ -100,7 +118,8 @@ export default function ShopCart() {
     name: "Default Region", 
     flag: "🌍",
     currency: "USD",
-    freeShippingThreshold: 500
+    freeShippingThreshold: 500,
+    hasFreeShipping: false
   };
   
   // Get customer from localStorage
@@ -568,8 +587,8 @@ export default function ShopCart() {
         </div>
       </div>
 
-      {/* Free Shipping Calculator */}
-      {cartItems.length > 0 && (
+      {/* Free Shipping Calculator - Only show if current region has free shipping available */}
+      {cartItems.length > 0 && currentRegion.hasFreeShipping && (
         <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-b">
           <div className="max-w-4xl mx-auto p-4">
             {calculateShippingInfo().qualifiesForFreeShipping ? (
