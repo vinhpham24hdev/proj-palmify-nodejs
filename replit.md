@@ -129,6 +129,8 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Fixed cart subtotal calculation to properly sum current prices (56+26=82) instead of using complex discount formula
+- June 24, 2025: ✅ COMPLETED: Fixed free shipping calculator to only display for regions with actual free shipping methods - Hong Kong shows calculator, United Kingdom hides it based on admin shipping zone configuration
 - June 24, 2025: ✅ COMPLETED: Created comprehensive Settings > General page - Implemented store address form with Hong Kong location data, general options for selling/shipping locations, and currency settings with formatting options. Matches Shopify-style UI design with proper form validation and country selection
 - June 24, 2025: ✅ COMPLETED: Enhanced cart order summary to match checkout format - Added "Total Items Value" line and reordered discount sections for consistent layout between cart and checkout pages
 - June 24, 2025: ✅ COMPLETED: Cart region selector uses admin portal data - Updated cart to fetch shipping regions from admin system instead of hardcoded data. Cart now displays Hong Kong, United Kingdom and other configured regions when clicking "Change" button
