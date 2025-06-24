@@ -265,13 +265,20 @@ export default function Checkout() {
     if (!formData.firstName?.trim()) newErrors.firstName = "First name is required";
     if (!formData.lastName?.trim()) newErrors.lastName = "Last name is required";
     if (!formData.address?.trim()) newErrors.address = "Address is required";
-    if (!formData.city?.trim()) newErrors.city = "City is required";
     if (!formData.phone?.trim()) newErrors.phone = "Phone number is required";
     if (!formData.country?.trim()) newErrors.country = "Country is required";
     
-    // Hong Kong specific validation
-    if (formData.country === "HK" && !formData.state?.trim()) {
-      newErrors.state = "Region is required";
+    // Country-specific validation
+    if (formData.country === "HK") {
+      // For Hong Kong, validate state (region) instead of city
+      if (!formData.state?.trim()) {
+        newErrors.state = "Region is required";
+      }
+    } else {
+      // For other countries, validate city
+      if (!formData.city?.trim()) {
+        newErrors.city = "City is required";
+      }
     }
     
     // Postal code is now optional for all countries
