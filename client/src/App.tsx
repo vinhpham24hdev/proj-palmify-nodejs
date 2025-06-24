@@ -66,52 +66,46 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
-        {/* Exact match for admin root */}
-        <Route path="/admin" component={Dashboard} />
-        
-        {/* Customer management */}
+        {/* Customer management - specific routes first */}
         <Route path="/admin/customers/add" component={AddCustomer} />
         <Route path="/admin/customers" component={Customers} />
         
-        {/* Product management - more specific routes first */}
+        {/* Product management - specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
         <Route path="/admin/products/collections" component={Collections} />
         <Route path="/admin/products/categories" component={Categories} />
         <Route path="/admin/products/inventory" component={Inventory} />
         <Route path="/admin/products" component={ProductListing} />
         
-        {/* Other management */}
-        <Route path="/admin/brands" component={Brands} />
-        <Route path="/admin/shipping-regions" component={ShippingRegions} />
-        <Route path="/admin/shipping" component={ShippingMethods} />
-        <Route path="/admin/payment" component={PaymentMethods} />
-        <Route path="/admin/orders" component={Orders} />
-        
-        {/* Discounts */}
+        {/* Discounts - specific routes first */}
         <Route path="/admin/discounts/add" component={AddDiscount} />
         <Route path="/admin/discounts" component={DiscountsPage} />
         
-        {/* Banner slides */}
+        {/* Banner slides - specific routes first */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
-        {/* Membership and rewards */}
-        <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
-        <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        
-        {/* Settings - more specific routes first */}
+        {/* Settings - specific routes first */}
         <Route path="/admin/settings/users/add" component={AddUser} />
         <Route path="/admin/settings/users" component={SettingsUsers} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
         <Route path="/admin/settings" component={Settings} />
         
-        {/* System health route */}
+        {/* Other admin routes */}
+        <Route path="/admin/brands" component={Brands} />
+        <Route path="/admin/shipping-regions" component={ShippingRegions} />
+        <Route path="/admin/shipping" component={ShippingMethods} />
+        <Route path="/admin/payment" component={PaymentMethods} />
+        <Route path="/admin/orders" component={Orders} />
+        <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
+        <Route path="/admin/reward-points" component={RewardPointsSettings} />
         <Route path="/admin/system-health" component={Dashboard} />
-        
-        {/* Report routes - using Dashboard as placeholder for now */}
         <Route path="/admin/reports/sales" component={Dashboard} />
         <Route path="/admin/reports/inventory" component={Dashboard} />
+        
+        {/* Admin root - must come after all specific routes */}
+        <Route path="/admin" component={Dashboard} />
         
         {/* 404 fallback */}
         <Route component={NotFound} />
@@ -136,7 +130,7 @@ function Router() {
       <Route path="/admin/login" component={Login} />
       
       {/* Admin routes with protection */}
-      <Route path="/admin" component={AdminRoutes} />
+      <Route path="/admin*" component={AdminRoutes} />
       
       {/* Root path redirects to shop */}
       <Route path="/">
