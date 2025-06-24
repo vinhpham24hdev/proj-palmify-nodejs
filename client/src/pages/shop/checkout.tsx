@@ -76,6 +76,11 @@ export default function Checkout() {
     enabled: cartItems.length > 0,
   });
 
+  // Get shipping zones with regions and methods for shipping calculation
+  const { data: shippingZones = [] } = useQuery<any[]>({
+    queryKey: ["/api/shipping-zones"],
+  });
+
   // Get customer details for pre-filling form
   const { data: customerDetails } = useQuery({
     queryKey: [`/api/customers/${customer?.id}`],
@@ -157,6 +162,48 @@ export default function Checkout() {
       }
     }, 0);
   };
+
+  // Calculate shipping cost based on selected country
+  const calculateShippingCost = (): number => {
+    if (!formData.country || !shippingZones || shippingZones.length === 0) {
+      return 0; // Default to free shipping if no country selected or zones loaded
+    }
+
+    // Convert country code to full country name for matching
+    const countryMap: { [key: string]: string } = {
+      'HK': 'Hong Kong',
+      'US': 'United States', 
+      'CA': 'Canada',
+      'GB': 'United Kingdom',
+      'AU': 'Australia',
+      'JP': 'Japan',
+      'CN': 'China',
+      'SG': 'Singapore',
+      'MY': 'Malaysia',
+      'TH': 'Thailand',
+      'KR': 'Korea (South)',
+      'TW': 'Taiwan',
+      'PH': 'Philippines',
+      'VN': 'Vietnam',
+      'ID': 'Indonesia',
+      'IN': 'India',
+    };
+    
+    const selectedCountry = countryMap[formData.country] || formData.country;
+
+    // For now, return a simple flat rate based on country until zones are properly loaded
+    if (formData.country === 'HK') {
+      return 0; // Free shipping for Hong Kong
+    } else if (['US', 'CA', 'GB', 'AU'].includes(formData.country)) {
+      return 25; // Higher shipping for distant countries
+    } else if (['CN', 'SG', 'MY', 'TH', 'KR', 'TW', 'PH', 'VN', 'ID', 'IN'].includes(formData.country)) {
+      return 15; // Medium shipping for Asia
+    } else {
+      return 20; // Default international shipping
+    }
+  };
+
+  const shippingCost = calculateShippingCost();
 
   const calculateProductDiscount = () => {
     return cartItemsWithProducts.reduce((total, item) => {
@@ -806,7 +853,7 @@ export default function Checkout() {
                     
                     <div className="flex justify-between">
                       <span>Shipping</span>
-                      <span>Free</span>
+                      <span>{shippingCost === 0 ? 'Free' : `HK$${shippingCost.toFixed(2)}`}</span>
                     </div>
                     
                     {/* Total Items Value */}
@@ -845,7 +892,7 @@ export default function Checkout() {
                     
                     <div className="flex justify-between text-lg font-semibold">
                       <span>Total</span>
-                      <span>HK${(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
+                      <span>HK${(calculateTotal() + shippingCost - calculatePromoDiscount()).toFixed(2)}</span>
                     </div>
                   </div>
 
