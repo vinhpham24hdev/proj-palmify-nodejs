@@ -19,7 +19,7 @@ import ShippingZones from "@/pages/shipping-zones/index";
 import AddShippingZone from "@/pages/shipping-zones/add";
 import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
 import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
-import ShippingRegions from "@/pages/shipping-regions";
+
 import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
@@ -184,7 +184,7 @@ function Router() {
       <Route path="/admin/shipping-zones/:zoneId/regions" component={AdminRoutes} />
       <Route path="/admin/shipping-zones/:zoneId/methods" component={AdminRoutes} />
       <Route path="/admin/shipping-zones" component={AdminRoutes} />
-      <Route path="/admin/shipping-regions" component={AdminRoutes} />
+
       <Route path="/admin/shipping" component={AdminRoutes} />
       <Route path="/admin/payment" component={AdminRoutes} />
       <Route path="/admin/orders" component={AdminRoutes} />
