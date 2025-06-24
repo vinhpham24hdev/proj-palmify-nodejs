@@ -63,6 +63,7 @@ import {
   auditLog,
   AuthenticatedRequest 
 } from './middleware/adminAuth';
+import { requireAuth as legacyRequireAuth, adminAuth as legacyAdminAuth } from './auth';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
