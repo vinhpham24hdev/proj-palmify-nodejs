@@ -867,6 +867,12 @@ export default function ShopCart() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between">
                     <span>Subtotal ({calculateTotalItems()} items)</span>
+                    <span>{currentRegion.currency}{(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
+                  </div>
+                  
+                  {/* Total Items Value */}
+                  <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                    <span>Total Items Value</span>
                     <span>{currentRegion.currency}{calculateTotalItemsValue().toFixed(2)}</span>
                   </div>
                   

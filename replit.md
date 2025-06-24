@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Enhanced cart order summary to match checkout format - Added "Total Items Value" line and reordered discount sections for consistent layout between cart and checkout pages
 - June 24, 2025: ✅ COMPLETED: Cart region selector uses admin portal data - Updated cart to fetch shipping regions from admin system instead of hardcoded data. Cart now displays Hong Kong, United Kingdom and other configured regions when clicking "Change" button
 - June 24, 2025: ✅ COMPLETED: Implemented regions list view in shipping zones - Added Regions tab displaying flat list of all regions with country flags, zone associations, and status badges. Changed from zone-grouped cards to simple table format showing Hong Kong, United Kingdom and other regions across all shipping zones
 - June 24, 2025: ✅ COMPLETED: Removed shipping regions page - Deleted redundant shipping-regions page and cleaned up routing references for streamlined admin navigation
