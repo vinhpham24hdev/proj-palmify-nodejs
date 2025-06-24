@@ -37,6 +37,23 @@ export default function ShopCart() {
     return localStorage.getItem("selectedRegion") || "";
   });
   const [showRegionSelector, setShowRegionSelector] = useState(false);
+
+  // Helper function to get country flags (defined before use)
+  const getCountryFlag = (countryName: string) => {
+    const flagMap: { [key: string]: string } = {
+      'hong kong': '🇭🇰',
+      'united states': '🇺🇸',
+      'united kingdom': '🇬🇧',
+      'australia': '🇦🇺',
+      'canada': '🇨🇦',
+      'singapore': '🇸🇬',
+      'afghanistan': '🇦🇫',
+      'japan': '🇯🇵',
+      'germany': '🇩🇪',
+      'france': '🇫🇷'
+    };
+    return flagMap[countryName.toLowerCase()] || '🌍';
+  };
   
   // Fetch shipping zones from admin portal
   const { data: shippingZones = [] } = useQuery({
@@ -68,23 +85,6 @@ export default function ShopCart() {
     zoneId: region.zoneId,
     regionId: region.id
   }));
-
-  // Helper function to get country flags
-  const getCountryFlag = (countryName: string) => {
-    const flagMap: { [key: string]: string } = {
-      'hong kong': '🇭🇰',
-      'united states': '🇺🇸',
-      'united kingdom': '🇬🇧',
-      'australia': '🇦🇺',
-      'canada': '🇨🇦',
-      'singapore': '🇸🇬',
-      'afghanistan': '🇦🇫',
-      'japan': '🇯🇵',
-      'germany': '🇩🇪',
-      'france': '🇫🇷'
-    };
-    return flagMap[countryName.toLowerCase()] || '🌍';
-  };
   
   // Set default region if none selected and regions are available
   useEffect(() => {
