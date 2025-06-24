@@ -42,6 +42,34 @@ import ShopWishlist from "@/pages/shop/wishlist";
 import ShopCheckout from "@/pages/shop/checkout";
 import ShopAccount from "@/pages/shop/account";
 
+function AdminWrapper({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    return <Redirect to="/admin/login" />;
+  }
+
+  // Check if user is an admin by email (since role field isn't available)
+  const isAdminUser = user.email === 'admin@example.com';
+  if (!isAdminUser) {
+    return <Redirect to="/shop" />;
+  }
+
+  return (
+    <Layout>
+      {children}
+    </Layout>
+  );
+}
+
 function AdminRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
@@ -129,7 +157,7 @@ function Router() {
       {/* Admin login route */}
       <Route path="/admin/login" component={Login} />
       
-      {/* Admin routes with protection */}
+      {/* Admin routes - direct pattern matching */}
       <Route path="/admin*" component={AdminRoutes} />
       
       {/* Root path redirects to shop */}
