@@ -141,11 +141,25 @@ SESSION_SECRET=your-session-secret
 - June 23, 2025: Initial setup
 
 ## Test Credentials
-**Working Customer Account for Login Testing:**
+
+**Admin Account for Admin Panel Access:**
+- Email: admin@example.com
+- Password: password123
+- Role: admin (in user_metadata)
+- Access: Admin panel only (/admin/login)
+
+**Customer Accounts for Shop Testing:**
 - Email: testcustomer@example.com
 - Password: password123
+- Role: customer
+- Access: Shop only (/shop/login)
 
-This account has both Supabase Auth and database records, allowing successful login through /shop/login.
+- Email: user1@example.com  
+- Password: password123
+- Role: customer
+- Access: Shop only (/shop/login)
+
+Note: Customer accounts are automatically redirected to /shop if they attempt to access admin areas.
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.
