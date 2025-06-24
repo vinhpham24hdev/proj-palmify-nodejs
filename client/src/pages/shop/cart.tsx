@@ -38,20 +38,23 @@ export default function ShopCart() {
   });
   const [showRegionSelector, setShowRegionSelector] = useState(false);
   
-  // Fetch shipping zones and regions from admin portal
+  // Fetch shipping zones from admin portal
   const { data: shippingZones = [] } = useQuery({
     queryKey: ["/api/shipping-zones"],
   });
 
-  const { data: allRegions = [] } = useQuery({
-    queryKey: ["/api/shipping-regions"],
-    enabled: shippingZones.length > 0,
-  });
+  // Fetch regions for each zone individually (since the global endpoint doesn't work)
+  const zoneQueries = shippingZones.map((zone: any) => 
+    useQuery({
+      queryKey: [`/api/shipping-zones/${zone.id}/regions`],
+      enabled: !!zone.id,
+    })
+  );
 
   // Transform zones and regions into selectable regions
-  const regions = shippingZones.flatMap((zone: any) => {
-    const zoneRegions = allRegions.filter((region: any) => region.zoneId === zone.id);
-    return zoneRegions.map((region: any) => ({
+  const regions = shippingZones.flatMap((zone: any, index: number) => {
+    const zoneRegionsData = zoneQueries[index]?.data || [];
+    return zoneRegionsData.map((region: any) => ({
       code: region.name.toLowerCase().replace(/\s+/g, '-'),
       name: region.name,
       flag: getCountryFlag(region.name),
