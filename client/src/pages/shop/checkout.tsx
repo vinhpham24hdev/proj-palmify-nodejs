@@ -612,32 +612,111 @@ export default function Checkout() {
               </div>
 
               {/* Payment Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <CreditCard className="h-5 w-5 mr-2" />
-                    Payment Information
-                  </CardTitle>
-                  <CardDescription>
-                    Choose your payment method
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <RadioGroup
-                    value={formData.paymentMethod}
-                    onValueChange={(value) => handleInputChange("paymentMethod", value)}
-                    className="space-y-4"
-                  >
-                    <div className="flex items-center space-x-2 p-4 border border-gray-200 rounded-lg">
-                      <RadioGroupItem value="card" id="card" />
-                      <Label htmlFor="card" className="flex items-center cursor-pointer">
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        Credit Card / Debit Card
-                      </Label>
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl font-semibold tracking-wide mb-2">PAYMENT</h2>
+                  <p className="text-sm text-gray-600 mb-6">
+                    All transactions are secure and encrypted. Please note once payment is made we are unable to make changes or additions to your order.
+                  </p>
+                </div>
+
+                <div className="border border-gray-300 rounded-lg">
+                  {/* Credit Card Option */}
+                  <div className="p-4 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 rounded-full bg-black flex items-center justify-center">
+                          <div className="w-2 h-2 rounded-full bg-white"></div>
+                        </div>
+                        <span className="font-medium">Credit card</span>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <img src="https://js.stripe.com/v3/fingerprinted/img/visa-365725566f9578a9589553aa9296ea55.svg" alt="Visa" className="h-6" />
+                        <img src="https://js.stripe.com/v3/fingerprinted/img/mastercard-4d8844094130711885b5e41b28c9848f.svg" alt="Mastercard" className="h-6" />
+                        <img src="https://js.stripe.com/v3/fingerprinted/img/amex-a49b82f46c5cd6a96a6e418a6ca1717c.svg" alt="Amex" className="h-6" />
+                        <span className="text-gray-500 text-sm">+4</span>
+                      </div>
                     </div>
-                  </RadioGroup>
-                </CardContent>
-              </Card>
+                  </div>
+
+                  {/* Credit Card Form */}
+                  <div className="p-4 space-y-4 bg-gray-50">
+                    {/* Card Number */}
+                    <div className="relative">
+                      <Input
+                        placeholder="Card number"
+                        className="h-12 border-gray-300 pr-10"
+                      />
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Expiry and Security Code */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <Input
+                        placeholder="Expiration date (MM / YY)"
+                        className="h-12 border-gray-300"
+                      />
+                      <div className="relative">
+                        <Input
+                          placeholder="Security code"
+                          className="h-12 border-gray-300 pr-10"
+                        />
+                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                          <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                            <path d="M12 17h.01"/>
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Name on Card */}
+                    <Input
+                      placeholder="Name on card"
+                      className="h-12 border-gray-300"
+                    />
+
+                    {/* Use Shipping Address Checkbox */}
+                    <div className="flex items-center space-x-2">
+                      <div className="w-4 h-4 bg-black rounded-sm flex items-center justify-center">
+                        <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <polyline points="20,6 9,17 4,12"/>
+                        </svg>
+                      </div>
+                      <span className="text-sm">Use shipping address as billing address</span>
+                    </div>
+                  </div>
+
+                  {/* PayPal Option */}
+                  <div className="p-4 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 rounded-full border border-gray-300"></div>
+                        <span className="font-medium">PayPal</span>
+                      </div>
+                      <img src="https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-100px.png" alt="PayPal" className="h-6" />
+                    </div>
+                  </div>
+
+                  {/* Klarna Option */}
+                  <div className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-4 h-4 rounded-full border border-gray-300"></div>
+                        <span className="font-medium">Klarna - Flexible payments</span>
+                      </div>
+                      <div className="bg-pink-200 text-pink-800 px-2 py-1 rounded text-sm font-medium">
+                        Klarna
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Right Column - Order Summary */}
