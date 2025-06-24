@@ -312,7 +312,7 @@ export default function Checkout() {
       const orderData = {
         customerId: customer?.id || `guest-${Date.now()}`,
         orderNumber,
-        status: "pending",
+        status: "paid",
         fulfillmentStatus: "unfulfilled",
         subtotalAmount: calculateTotal(),
         discountAmount: calculateTotalDiscount(),
