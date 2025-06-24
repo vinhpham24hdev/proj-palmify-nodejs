@@ -129,7 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
-- June 24, 2025: Fixed admin login redirect - Changed admin login success redirect from "/" to "/admin" to prevent unwanted redirect to shop
+- June 24, 2025: ✅ COMPLETED: Fixed admin login redirect and navigation - Admin login now properly redirects to /admin dashboard, all admin menu items working correctly
 - June 24, 2025: Fixed admin navigation routing issue - Implemented explicit route mapping for all admin paths, resolved "page not found" errors for admin menu items (Products, Categories, Collections, Brands)
 - June 24, 2025: Fixed admin navigation system - Updated all menu paths to use /admin prefix, reordered routes for proper matching, added missing system and report routes
 - June 24, 2025: Implemented comprehensive shop logout functionality - Created useShopAuth hook, added /api/shop/logout endpoint, and updated shop header with proper authentication flow
