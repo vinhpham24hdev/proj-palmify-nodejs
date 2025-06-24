@@ -259,21 +259,24 @@ export default function Checkout() {
   const validateForm = () => {
     const newErrors: {[key: string]: string} = {};
     
-    if (!formData.email) newErrors.email = "Email is required";
-    if (!formData.firstName) newErrors.firstName = "First name is required";
-    if (!formData.lastName) newErrors.lastName = "Last name is required";
-    if (!formData.address) newErrors.address = "Address is required";
-    if (!formData.city) newErrors.city = "City is required";
-    if (!formData.phone) newErrors.phone = "Phone number is required";
-    if (!formData.country) newErrors.country = "Country is required";
+    console.log("Validating form with data:", formData);
+    
+    if (!formData.email?.trim()) newErrors.email = "Email is required";
+    if (!formData.firstName?.trim()) newErrors.firstName = "First name is required";
+    if (!formData.lastName?.trim()) newErrors.lastName = "Last name is required";
+    if (!formData.address?.trim()) newErrors.address = "Address is required";
+    if (!formData.city?.trim()) newErrors.city = "City is required";
+    if (!formData.phone?.trim()) newErrors.phone = "Phone number is required";
+    if (!formData.country?.trim()) newErrors.country = "Country is required";
     
     // Hong Kong specific validation
-    if (formData.country === "HK" && !formData.state) {
+    if (formData.country === "HK" && !formData.state?.trim()) {
       newErrors.state = "Region is required";
     }
     
     // Postal code is now optional for all countries
-
+    
+    console.log("Validation errors found:", newErrors);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -355,11 +358,27 @@ export default function Checkout() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log("Form submission started with data:", formData);
+    
     if (!validateForm()) {
       setShowErrors(true);
+      const missingFields = Object.keys(errors).map(field => {
+        const fieldNames: {[key: string]: string} = {
+          'email': 'Email',
+          'firstName': 'First name',
+          'lastName': 'Last name',
+          'address': 'Address',
+          'city': 'City',
+          'phone': 'Phone',
+          'country': 'Country',
+          'state': 'Region'
+        };
+        return fieldNames[field] || field;
+      });
+      
       toast({
         title: "Missing information",
-        description: "Please fill in all required fields.",
+        description: `Please fill in: ${missingFields.join(', ')}`,
         variant: "destructive",
       });
       return;
