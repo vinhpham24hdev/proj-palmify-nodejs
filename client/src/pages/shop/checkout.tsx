@@ -358,12 +358,10 @@ export default function Checkout() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate required fields
-    if (!formData.firstName || !formData.lastName || !formData.address || 
-        !formData.city || !formData.state || !formData.zipCode || 
-        !formData.phone || !formData.email) {
+    if (!validateForm()) {
+      setShowErrors(true);
       toast({
-        title: "Missing Information",
+        title: "Missing information",
         description: "Please fill in all required fields.",
         variant: "destructive",
       });
@@ -424,6 +422,14 @@ export default function Checkout() {
         </div>
 
         <form onSubmit={handleSubmit}>
+          {/* Error Banner */}
+          {showErrors && Object.keys(errors).length > 0 && (
+            <div className="bg-red-500 text-white p-4 rounded-lg mb-6">
+              <div className="font-semibold">Missing information</div>
+              <div className="text-sm">Please fill in all required fields.</div>
+            </div>
+          )}
+          
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column - Checkout Form */}
             <div className="lg:col-span-2 space-y-8">
@@ -448,7 +454,7 @@ export default function Checkout() {
                     value={formData.email}
                     onChange={(e) => handleInputChange("email", e.target.value)}
                     required
-                    className="h-12 border-gray-300"
+                    className={`h-12 ${errors.email && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                   />
                   
                   <div className="flex items-center space-x-2">
@@ -472,7 +478,7 @@ export default function Checkout() {
                   {/* Country/Region Selection */}
                   <div>
                     <Select value={formData.country} onValueChange={(value) => handleInputChange("country", value)}>
-                      <SelectTrigger className="h-12 border-gray-300">
+                      <SelectTrigger className={`h-12 ${errors.country && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
                         <div className="flex flex-col items-start">
                           <span className="text-xs text-gray-500">Country/Region</span>
                           <SelectValue placeholder="Netherlands" />
@@ -495,14 +501,14 @@ export default function Checkout() {
                       value={formData.firstName}
                       onChange={(e) => handleInputChange("firstName", e.target.value)}
                       required
-                      className="h-12 border-gray-300"
+                      className={`h-12 ${errors.firstName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                     <Input
                       placeholder="Last name"
                       value={formData.lastName}
                       onChange={(e) => handleInputChange("lastName", e.target.value)}
                       required
-                      className="h-12 border-gray-300"
+                      className={`h-12 ${errors.lastName && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                   </div>
 
@@ -513,7 +519,7 @@ export default function Checkout() {
                       value={formData.address}
                       onChange={(e) => handleInputChange("address", e.target.value)}
                       required
-                      className="h-12 border-gray-300 pr-10"
+                      className={`h-12 pr-10 ${errors.address && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                     <button
                       type="button"
@@ -571,7 +577,7 @@ export default function Checkout() {
                       value={formData.phone}
                       onChange={(e) => handleInputChange("phone", e.target.value)}
                       required
-                      className="h-12 border-gray-300 pr-10"
+                      className={`h-12 pr-10 ${errors.phone && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                     <button
                       type="button"
