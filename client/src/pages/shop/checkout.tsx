@@ -784,8 +784,9 @@ export default function Checkout() {
                     {/* Card Number */}
                     <div className="relative">
                       <Input
+                        type="text"
                         placeholder="Card number"
-                        value={cardData.cardNumber}
+                        value={cardData.cardNumber || ""}
                         onChange={(e) => handleCardChange("cardNumber", e.target.value)}
                         className={`h-12 pr-10 ${cardErrors.cardNumber ? "border-red-500" : "border-gray-300"}`}
                       />
@@ -803,8 +804,9 @@ export default function Checkout() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Input
+                          type="text"
                           placeholder="Expiration date (MM / YY)"
-                          value={cardData.expiryDate}
+                          value={cardData.expiryDate || ""}
                           onChange={(e) => handleCardChange("expiryDate", e.target.value)}
                           className={`h-12 ${cardErrors.expiryDate ? "border-red-500" : "border-gray-300"}`}
                           maxLength={5}
@@ -815,8 +817,9 @@ export default function Checkout() {
                       </div>
                       <div className="relative">
                         <Input
+                          type="text"
                           placeholder="Security code"
-                          value={cardData.securityCode}
+                          value={cardData.securityCode || ""}
                           onChange={(e) => handleCardChange("securityCode", e.target.value)}
                           className={`h-12 pr-10 ${cardErrors.securityCode ? "border-red-500" : "border-gray-300"}`}
                           maxLength={4}
@@ -837,8 +840,9 @@ export default function Checkout() {
                     {/* Name on Card */}
                     <div>
                       <Input
+                        type="text"
                         placeholder="Name on card"
-                        value={cardData.nameOnCard}
+                        value={cardData.nameOnCard || ""}
                         onChange={(e) => handleCardChange("nameOnCard", e.target.value)}
                         className={`h-12 ${cardErrors.nameOnCard ? "border-red-500" : "border-gray-300"}`}
                       />
