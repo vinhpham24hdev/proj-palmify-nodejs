@@ -502,13 +502,26 @@ export default function Checkout() {
                       required
                       className="h-12 border-gray-300"
                     />
-                    <Input
-                      placeholder={formData.country === "HK" ? "Region" : "City"}
-                      value={formData.city}
-                      onChange={(e) => handleInputChange("city", e.target.value)}
-                      required
-                      className="h-12 border-gray-300"
-                    />
+                    {formData.country === "HK" ? (
+                      <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
+                        <SelectTrigger className="h-12 border-gray-300">
+                          <SelectValue placeholder="Region" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Hong Kong Island">Hong Kong Island</SelectItem>
+                          <SelectItem value="Kowloon">Kowloon</SelectItem>
+                          <SelectItem value="New Territories">New Territories</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        placeholder="City"
+                        value={formData.city}
+                        onChange={(e) => handleInputChange("city", e.target.value)}
+                        required
+                        className="h-12 border-gray-300"
+                      />
+                    )}
                   </div>
 
                   {/* Phone */}

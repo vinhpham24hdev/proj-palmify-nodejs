@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 24, 2025: ✅ COMPLETED: Hong Kong region dropdown implementation - Added region selector with Hong Kong Island, Kowloon, and New Territories options when Hong Kong is selected as country
 - June 24, 2025: ✅ COMPLETED: Dynamic address field labels for Hong Kong - Updated checkout form to display "City" and "Region" fields when Hong Kong is selected, instead of "Postal code" and "City" for better local addressing
 - June 24, 2025: ✅ COMPLETED: Fixed checkout order summary discount layout - Separated "Total Discount", "Coupon Discount", and "Sale" into individual lines instead of nested layout for better readability and proper spacing
 - June 24, 2025: ✅ COMPLETED: Updated checkout form to match user-provided UI design - Implemented clean CONTACT, DELIVERY, and SHIPPING METHOD sections with proper styling, email newsletter checkbox, country/region selector, and address search icons. Removed card-based layout for cleaner modern design matching provided screenshot
