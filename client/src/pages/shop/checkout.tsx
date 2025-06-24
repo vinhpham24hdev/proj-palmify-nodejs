@@ -347,29 +347,17 @@ export default function Checkout() {
         }
       };
 
-      const response = await apiRequest("/api/orders", {
-        method: "POST",
-        body: JSON.stringify(orderData),
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+      const response = await apiRequest("/api/orders", "POST", orderData);
 
       // Create order items
       const order = response;
       for (const item of cartItemsWithProducts) {
-        await apiRequest(`/api/orders/${order.id}/items`, {
-          method: "POST",
-          body: JSON.stringify({
-            productId: item.productId,
-            quantity: item.quantity,
-            unitPrice: item.product?.price || 0,
-            totalPrice: (item.product?.price || 0) * item.quantity,
-            fulfillmentStatus: "pending"
-          }),
-          headers: {
-            "Content-Type": "application/json",
-          },
+        await apiRequest(`/api/orders/${order.id}/items`, "POST", {
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.product?.price || 0,
+          totalPrice: (item.product?.price || 0) * item.quantity,
+          fulfillmentStatus: "pending"
         });
       }
 
