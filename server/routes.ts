@@ -1291,6 +1291,158 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Shipping Zone routes
+  app.get("/api/shipping-zones", async (req: Request, res: Response) => {
+    try {
+      const zones = await storage.getShippingZones();
+      res.json(zones);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping zones" });
+    }
+  });
+
+  app.get("/api/shipping-zones/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const zone = await storage.getShippingZone(id);
+      if (!zone) {
+        return res.status(404).json({ message: "Shipping zone not found" });
+      }
+      res.json(zone);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping zone" });
+    }
+  });
+
+  app.post("/api/shipping-zones", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const zoneData = insertShippingZoneSchema.parse(req.body);
+      const zone = await storage.createShippingZone(zoneData);
+      res.status(201).json(zone);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create shipping zone" });
+    }
+  });
+
+  app.patch("/api/shipping-zones/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const zoneData = insertShippingZoneSchema.partial().parse(req.body);
+      const zone = await storage.updateShippingZone(id, zoneData);
+      if (!zone) {
+        return res.status(404).json({ message: "Shipping zone not found" });
+      }
+      res.json(zone);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update shipping zone" });
+    }
+  });
+
+  app.delete("/api/shipping-zones/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteShippingZone(id);
+      if (!success) {
+        return res.status(404).json({ message: "Shipping zone not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete shipping zone" });
+    }
+  });
+
+  // Shipping Region routes
+  app.get("/api/shipping-zones/:zoneId/regions", async (req: Request, res: Response) => {
+    try {
+      const zoneId = parseInt(req.params.zoneId);
+      const regions = await storage.getShippingRegions(zoneId);
+      res.json(regions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping regions" });
+    }
+  });
+
+  app.post("/api/shipping-zones/:zoneId/regions", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const zoneId = parseInt(req.params.zoneId);
+      const regionData = insertShippingRegionSchema.parse({
+        ...req.body,
+        zoneId,
+      });
+      const region = await storage.createShippingRegion(regionData);
+      res.status(201).json(region);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create shipping region" });
+    }
+  });
+
+  app.patch("/api/shipping-regions/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const regionData = insertShippingRegionSchema.partial().parse(req.body);
+      const region = await storage.updateShippingRegion(id, regionData);
+      if (!region) {
+        return res.status(404).json({ message: "Shipping region not found" });
+      }
+      res.json(region);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update shipping region" });
+    }
+  });
+
+  app.delete("/api/shipping-regions/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteShippingRegion(id);
+      if (!success) {
+        return res.status(404).json({ message: "Shipping region not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete shipping region" });
+    }
+  });
+
+  // Zone-specific shipping method routes
+  app.get("/api/shipping-zones/:zoneId/methods", async (req: Request, res: Response) => {
+    try {
+      const zoneId = parseInt(req.params.zoneId);
+      const methods = await storage.getShippingMethods(zoneId);
+      res.json(methods);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get shipping methods" });
+    }
+  });
+
+  app.post("/api/shipping-zones/:zoneId/methods", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const zoneId = parseInt(req.params.zoneId);
+      const methodData = insertShippingMethodSchema.parse({
+        ...req.body,
+        zoneId,
+      });
+      const method = await storage.createShippingMethod(methodData);
+      res.status(201).json(method);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create shipping method" });
+    }
+  });
+
   // Payment Method routes
   app.get("/api/payment-methods", async (req: Request, res: Response) => {
     try {

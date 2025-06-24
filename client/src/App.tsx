@@ -124,6 +124,11 @@ function AdminRoutes() {
         <Route path="/admin/settings/menu" component={MenuSettings} />
         <Route path="/admin/settings" component={Settings} />
         
+        {/* Shipping zones - specific routes first */}
+        <Route path="/admin/shipping-zones/:zoneId/regions" component={ZoneRegions} />
+        <Route path="/admin/shipping-zones/:zoneId/methods" component={ZoneMethods} />
+        <Route path="/admin/shipping-zones" component={ShippingZones} />
+        
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/shipping-regions" component={ShippingRegions} />
@@ -170,6 +175,7 @@ function Router() {
       <Route path="/admin/products/inventory" component={AdminRoutes} />
       <Route path="/admin/products" component={AdminRoutes} />
       <Route path="/admin/brands" component={AdminRoutes} />
+      <Route path="/admin/shipping-zones" component={AdminRoutes} />
       <Route path="/admin/shipping-regions" component={AdminRoutes} />
       <Route path="/admin/shipping" component={AdminRoutes} />
       <Route path="/admin/payment" component={AdminRoutes} />
