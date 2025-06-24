@@ -579,32 +579,33 @@ export default function Checkout() {
                         Enter a valid postcode for {getCountryName(formData.country)}
                       </div>
                     )}
-                    {formData.country === "HK" ? (
-                      <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
-                        <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
-                          <SelectValue placeholder="Region" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Hong Kong Island">Hong Kong Island</SelectItem>
-                          <SelectItem value="Kowloon">Kowloon</SelectItem>
-                          <SelectItem value="New Territories">New Territories</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Input
-                        placeholder="City"
-                        value={formData.city}
-                        onChange={(e) => handleInputChange("city", e.target.value)}
-                        required
-                        className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
-                      />
+                    <div>
+                      {formData.country === "HK" ? (
+                        <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
+                          <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
+                            <SelectValue placeholder="Region" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Hong Kong Island">Hong Kong Island</SelectItem>
+                            <SelectItem value="Kowloon">Kowloon</SelectItem>
+                            <SelectItem value="New Territories">New Territories</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          placeholder="City"
+                          value={formData.city}
+                          onChange={(e) => handleInputChange("city", e.target.value)}
+                          required
+                          className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
+                        />
+                      )}
                       {errors.city && showErrors && (
                         <div className="text-red-500 text-sm mt-1">
                           {formData.country === 'HK' ? 'Select a region' : 'Enter a city'}
                         </div>
                       )}
                     </div>
-                    )} 
                   </div>
 
                   {/* Phone */}
