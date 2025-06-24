@@ -180,6 +180,9 @@ function Router() {
       <Route path="/admin/products/inventory" component={AdminRoutes} />
       <Route path="/admin/products" component={AdminRoutes} />
       <Route path="/admin/brands" component={AdminRoutes} />
+      <Route path="/admin/shipping-zones/add" component={AdminRoutes} />
+      <Route path="/admin/shipping-zones/:zoneId/regions" component={AdminRoutes} />
+      <Route path="/admin/shipping-zones/:zoneId/methods" component={AdminRoutes} />
       <Route path="/admin/shipping-zones" component={AdminRoutes} />
       <Route path="/admin/shipping-regions" component={AdminRoutes} />
       <Route path="/admin/shipping" component={AdminRoutes} />
