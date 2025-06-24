@@ -263,14 +263,9 @@ export default function Checkout() {
     if (!formData.firstName) newErrors.firstName = "First name is required";
     if (!formData.lastName) newErrors.lastName = "Last name is required";
     if (!formData.address) newErrors.address = "Address is required";
-    if (!formData.city) newErrors.city = "City is required";
+    if (!formData.city) newErrors.city = formData.country === "HK" ? "Region is required" : "City is required";
     if (!formData.phone) newErrors.phone = "Phone number is required";
     if (!formData.country) newErrors.country = "Country is required";
-    
-    // Hong Kong specific validation
-    if (formData.country === "HK" && !formData.state) {
-      newErrors.state = "Region is required";
-    }
     
     // Other countries postal code validation
     if (formData.country !== "HK" && !formData.zipCode) {
@@ -568,10 +563,10 @@ export default function Checkout() {
                   {/* Postal Code and City - Dynamic labels based on country */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Input
-                      placeholder={formData.country === "HK" ? "City" : "Postal code"}
+                      placeholder={formData.country === "HK" ? "Region" : "Postal code"}
                       value={formData.zipCode}
                       onChange={(e) => handleInputChange("zipCode", e.target.value)}
-                      required
+                      required={formData.country !== "HK"}
                       className={`h-12 ${errors.zipCode && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}
                     />
                     {errors.zipCode && showErrors && (
@@ -581,7 +576,7 @@ export default function Checkout() {
                     )}
                     <div>
                       {formData.country === "HK" ? (
-                        <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)}>
+                        <Select value={formData.city} onValueChange={(value) => handleInputChange("city", value)} required>
                           <SelectTrigger className={`h-12 ${errors.city && showErrors ? 'border-red-500 focus:border-red-500' : 'border-gray-300'}`}>
                             <SelectValue placeholder="Region" />
                           </SelectTrigger>
