@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Enhanced customer detail page UI - Created separate Membership Level card with Crown icon, moved membership information out of main Customer card for better organization. Updated registration date display to show actual date instead of "minutes since" using customer's createdAt field
 - June 25, 2025: ✅ COMPLETED: Fixed customer detail page 404 error - Added missing /admin/customers/:id route and updated all customer API endpoints to handle UUID string IDs instead of integer parsing. Customer detail pages now work correctly with proper data loading
 - June 25, 2025: ✅ COMPLETED: Fixed Supabase profile creation column mapping - Updated registration API to use snake_case field names (first_name, last_name) when inserting into profiles table, resolving 'firstName column not found' errors during customer registration
 - June 25, 2025: ✅ COMPLETED: Removed authentication fallback system - Registration API now uses only Supabase Auth with no local fallback, ensuring consistent authentication across all environments

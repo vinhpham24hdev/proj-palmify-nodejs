@@ -247,7 +247,16 @@ export default function CustomerDetail() {
               <CardContent className="pt-6">
                 <div className="space-y-1">
                   <p className="text-sm text-gray-500 dark:text-gray-400">Customer since</p>
-                  <p className="text-2xl font-bold">{orderData.minutesSince} minutes</p>
+                  <p className="text-2xl font-bold">
+                    {customer?.createdAt 
+                      ? new Date(customer.createdAt).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric'
+                        })
+                      : '—'
+                    }
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -331,7 +340,18 @@ export default function CustomerDetail() {
                 <div className="relative pl-6 pb-6 border-l border-gray-200 dark:border-gray-700">
                   <div className="absolute left-0 top-0 -translate-x-1/2 w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600"></div>
                   <p className="text-sm">You created this customer.</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{orderData.minutesSince} minutes ago</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    {customer?.createdAt 
+                      ? new Date(customer.createdAt).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })
+                      : 'Unknown date'
+                    }
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -429,44 +449,7 @@ export default function CustomerDetail() {
                   </div>
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Membership Level</h3>
-                  {customerMembership ? (
-                    <div className="space-y-3">
-                      <div>
-                        <div className="font-medium">{customerMembership.membershipLevel?.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {customerMembership.membershipLevel?.discountPercentage}% discount on purchases
-                        </div>
-                      </div>
-                      {customerMembership.cardImageUrl && (
-                        <div>
-                          <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
-                          <img 
-                            src={customerMembership.cardImageUrl} 
-                            alt="Membership card" 
-                            className="w-32 h-20 object-cover rounded border"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex items-center space-x-3">
-                      <div className="p-2 rounded-lg bg-gray-100 text-gray-400">
-                        <Crown className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-500">No membership level</div>
-                        <div className="text-sm text-muted-foreground">
-                          Customer hasn't reached minimum spending threshold
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
+
 
                 <div>
                   <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Marketing</h3>
@@ -487,6 +470,55 @@ export default function CustomerDetail() {
                   <p className="text-sm">Collect tax</p>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Crown className="h-4 w-4" />
+                Membership Level
+              </CardTitle>
+              <Button variant="ghost" size="icon">
+                <Edit2 className="h-4 w-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              {customerMembership ? (
+                <div className="space-y-3">
+                  <div>
+                    <div className="font-medium">{customerMembership.membershipLevel?.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {customerMembership.membershipLevel?.discountPercentage}% discount on purchases
+                    </div>
+                  </div>
+                  {customerMembership.cardImageUrl && (
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
+                      <img 
+                        src={customerMembership.cardImageUrl} 
+                        alt="Membership card" 
+                        className="w-32 h-20 object-cover rounded border"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+                    <Crown className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-500 dark:text-gray-400">No membership level</div>
+                    <div className="text-sm text-muted-foreground">
+                      Customer hasn't reached minimum spending threshold
+                    </div>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
