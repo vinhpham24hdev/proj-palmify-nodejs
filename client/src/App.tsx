@@ -9,6 +9,7 @@ import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
 import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
+import CustomerDetail from "@/pages/customers/detail";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products/add";
 import Collections from "@/pages/products/collections";
@@ -108,6 +109,7 @@ function AdminRoutes() {
       <Switch>
         {/* Customer management - specific routes first */}
         <Route path="/admin/customers/add" component={AddCustomer} />
+        <Route path="/admin/customers/:id" component={CustomerDetail} />
         <Route path="/admin/customers" component={Customers} />
         
         {/* Product management - specific routes first */}
@@ -180,6 +182,7 @@ function Router() {
       
       {/* Admin routes - all specific admin paths */}
       <Route path="/admin/customers/add" component={AdminRoutes} />
+      <Route path="/admin/customers/:id" component={AdminRoutes} />
       <Route path="/admin/customers" component={AdminRoutes} />
       <Route path="/admin/products/add" component={AdminRoutes} />
       <Route path="/admin/products/collections" component={AdminRoutes} />

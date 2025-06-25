@@ -22,7 +22,7 @@ import { apiRequest } from "@/lib/queryClient";
 export default function CustomerDetail() {
   const [location, setLocation] = useLocation();
   const { id } = useParams<{ id: string }>();
-  const customerId = parseInt(id);
+  const customerId = id; // Customer ID is a UUID string, not integer
   const [activeTab, setActiveTab] = useState("overview");
   const [commentText, setCommentText] = useState("");
   const [tagSearchQuery, setTagSearchQuery] = useState("");
@@ -126,7 +126,7 @@ export default function CustomerDetail() {
     },
   });
 
-  const getCustomerOrderData = (customerId: number) => {
+  const getCustomerOrderData = (customerId: string) => {
     // Filter orders for this specific customer
     const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     

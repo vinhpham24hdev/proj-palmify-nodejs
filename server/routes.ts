@@ -653,7 +653,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.get("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id; // Customer ID is UUID string
       const customer = await storage.getCustomer(id);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
@@ -689,7 +689,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.patch("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id; // Customer ID is UUID string
       const customerData = insertCustomerSchema.partial().parse(req.body);
       const customer = await storage.updateCustomer(id, customerData);
       if (!customer) {
@@ -706,7 +706,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.delete("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = req.params.id; // Customer ID is UUID string
       const success = await storage.deleteCustomer(id);
       if (!success) {
         return res.status(404).json({ message: "Customer not found" });
@@ -1692,7 +1692,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Customer orders route
   app.get("/api/orders/customer/:customerId", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.customerId);
+      const customerId = req.params.customerId; // Customer ID is UUID string
       const orders = await storage.getOrders();
       
       // Filter orders for the specific customer
@@ -2524,7 +2524,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Customer Tag routes
   app.get("/api/customers/:id/tags", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const tags = await storage.getCustomerTags(customerId);
       res.json(tags);
     } catch (error) {
@@ -2535,7 +2535,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.post("/api/customers/:id/tags", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const { tagId } = req.body;
       
       if (!tagId) {
@@ -2552,7 +2552,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.delete("/api/customers/:id/tags/:tagId", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const tagId = parseInt(req.params.tagId);
       
       const success = await storage.removeTagFromCustomer(customerId, tagId);
@@ -3396,7 +3396,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.get("/api/customers/:id/membership", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const membership = await storage.getCustomerMembershipWithLevel(customerId);
       
       if (!membership) {
@@ -3412,7 +3412,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.post("/api/customers/:id/membership", requireAuth, async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const membershipData = { ...req.body, customerId };
       
       const membership = await storage.createCustomerMembership(membershipData);
@@ -3434,7 +3434,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.patch("/api/customers/:id/spending", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const { additionalSpent } = req.body;
       
       if (!additionalSpent || additionalSpent <= 0) {
@@ -3490,7 +3490,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Get discount for membership level (used in checkout)
   app.get("/api/customers/:id/membership-discount", async (req: Request, res: Response) => {
     try {
-      const customerId = parseInt(req.params.id);
+      const customerId = req.params.id; // Customer ID is UUID string
       const membership = await storage.getCustomerMembershipWithLevel(customerId);
       
       if (!membership || !membership.isActive) {
