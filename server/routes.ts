@@ -1556,12 +1556,105 @@ Full OpenAPI JSON specification available at: /api/spec
   app.post("/api/orders", async (req: Request, res: Response) => {
     try {
       const orderData = insertOrderSchema.parse(req.body);
+      
+      // Import price calculation functions
+      const { validatePriceCalculation, calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Get cart items for price validation
+      const customerId = orderData.customerId;
+      let cartItems = [];
+      
+      try {
+        cartItems = await storage.getCartItems(customerId);
+      } catch (error) {
+        console.warn("Could not fetch cart items for price validation:", error);
+        // Continue with order creation if cart items can't be fetched
+        // (this handles guest orders or edge cases)
+      }
+      
+      // Extract country from shipping address
+      const shippingAddress = orderData.shippingAddress as any;
+      const country = shippingAddress?.country || 'US';
+      
+      // Validate price calculation if cart items are available
+      if (cartItems.length > 0) {
+        const validation = await validatePriceCalculation(
+          cartItems,
+          country,
+          {
+            totalAmount: orderData.totalAmount,
+            subtotalAmount: orderData.subtotalAmount || 0,
+            shippingAmount: orderData.shippingAmount || 0,
+            discountAmount: orderData.discountAmount || 0,
+            taxAmount: orderData.taxAmount || 0
+          },
+          [], // TODO: Add promo codes from request
+          undefined, // TODO: Add shipping method from request
+          0.01 // 1 cent tolerance
+        );
+        
+        if (!validation.isValid) {
+          console.error("Price validation failed:", validation);
+          return res.status(400).json({
+            message: "Price calculation mismatch detected",
+            serverCalculation: validation.serverCalculation,
+            clientCalculation: validation.clientCalculation,
+            differences: validation.differences
+          });
+        }
+        
+        // Use server-calculated amounts for security
+        orderData.totalAmount = validation.serverCalculation.finalTotal;
+        orderData.subtotalAmount = validation.serverCalculation.subtotal;
+        orderData.shippingAmount = validation.serverCalculation.shippingCost;
+        orderData.discountAmount = validation.serverCalculation.totalDiscount;
+        orderData.taxAmount = validation.serverCalculation.taxAmount;
+      }
+      
       const order = await storage.createOrder(orderData);
+      
+      // Create order items from cart
+      if (cartItems.length > 0) {
+        for (const cartItem of cartItems) {
+          const product = await storage.getProduct(cartItem.productId);
+          if (product) {
+            await storage.createOrderItem({
+              orderId: order.id,
+              productId: cartItem.productId,
+              quantity: cartItem.quantity,
+              unitPrice: product.price,
+              totalPrice: product.price * cartItem.quantity
+            });
+          }
+        }
+        
+        // Clear cart after order creation
+        try {
+          await storage.clearCart(customerId);
+        } catch (error) {
+          console.warn("Could not clear cart after order creation:", error);
+        }
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "order_created",
+        description: `Order ${order.orderNumber} created for customer ${customerId}`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          totalAmount: order.totalAmount,
+          customerId: customerId
+        }
+      });
+      
       res.status(201).json(order);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
+      console.error("Error creating order:", error);
       res.status(500).json({ message: "Failed to create order" });
     }
   });
@@ -2546,6 +2639,44 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error validating discount code:", error);
       res.status(500).json({ message: "Failed to validate discount code" });
+    }
+  });
+
+  // Calculate order total endpoint (for frontend price verification)
+  app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {
+    try {
+      const { customerId, country, promoCodes = [], shippingMethod } = req.body;
+      
+      if (!customerId || !country) {
+        return res.status(400).json({ 
+          message: "Customer ID and country are required" 
+        });
+      }
+      
+      // Import price calculation functions
+      const { calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Get cart items
+      const cartItems = await storage.getCartItems(customerId);
+      
+      if (cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart is empty" 
+        });
+      }
+      
+      // Calculate total
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        country,
+        promoCodes,
+        shippingMethod
+      );
+      
+      res.json(calculation);
+    } catch (error) {
+      console.error("Error calculating order total:", error);
+      res.status(500).json({ message: "Failed to calculate order total" });
     }
   });
 
