@@ -20,7 +20,7 @@ import ShippingZones from "@/pages/shipping-zones/index";
 import AddShippingZone from "@/pages/shipping-zones/add";
 import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
 import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
-import EditShippingZone from "@/pages/shipping-zones/edit-new";
+import EditShippingZone from "@/pages/shipping-zones/edit-working";
 
 
 import ShippingMethods from "@/pages/shipping";
