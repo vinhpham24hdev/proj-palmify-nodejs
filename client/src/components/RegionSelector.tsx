@@ -1,0 +1,256 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Search, ChevronDown, ChevronRight, Check, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+
+interface Country {
+  code: string;
+  name: string;
+  flag: string;
+  regions?: Region[];
+}
+
+interface Region {
+  id: number;
+  name: string;
+  zoneId: number;
+  countryCode?: string;
+}
+
+interface RegionSelectorProps {
+  selectedRegions: Region[];
+  onRegionsChange: (regions: Region[]) => void;
+  zoneId: string;
+}
+
+export default function RegionSelector({ selectedRegions, onRegionsChange, zoneId }: RegionSelectorProps) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+
+  // Fetch all available countries and regions
+  const { data: countries = [] } = useQuery<Country[]>({
+    queryKey: ['/api/countries'],
+  });
+
+  // Filter countries based on search term
+  const filteredCountries = countries.filter(country => 
+    country.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    country.regions?.some(region => 
+      region.name.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  // Check if all regions are selected
+  useEffect(() => {
+    const allRegions = countries.flatMap(country => country.regions || []);
+    setSelectAll(allRegions.length > 0 && allRegions.every(region => 
+      selectedRegions.some(selected => selected.id === region.id)
+    ));
+  }, [selectedRegions, countries]);
+
+  const toggleCountryExpansion = (countryCode: string) => {
+    const newExpanded = new Set(expandedCountries);
+    if (newExpanded.has(countryCode)) {
+      newExpanded.delete(countryCode);
+    } else {
+      newExpanded.add(countryCode);
+    }
+    setExpandedCountries(newExpanded);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectAll) {
+      onRegionsChange([]);
+    } else {
+      const allRegions = countries.flatMap(country => country.regions || []);
+      onRegionsChange(allRegions);
+    }
+  };
+
+  const toggleCountrySelection = (country: Country) => {
+    const countryRegions = country.regions || [];
+    const isCountrySelected = countryRegions.every(region =>
+      selectedRegions.some(selected => selected.id === region.id)
+    );
+
+    if (isCountrySelected) {
+      // Deselect all regions from this country
+      const newSelection = selectedRegions.filter(selected =>
+        !countryRegions.some(region => region.id === selected.id)
+      );
+      onRegionsChange(newSelection);
+    } else {
+      // Select all regions from this country
+      const newSelection = [...selectedRegions];
+      countryRegions.forEach(region => {
+        if (!newSelection.some(selected => selected.id === region.id)) {
+          newSelection.push(region);
+        }
+      });
+      onRegionsChange(newSelection);
+    }
+  };
+
+  const toggleRegionSelection = (region: Region) => {
+    const isSelected = selectedRegions.some(selected => selected.id === region.id);
+    
+    if (isSelected) {
+      onRegionsChange(selectedRegions.filter(selected => selected.id !== region.id));
+    } else {
+      onRegionsChange([...selectedRegions, region]);
+    }
+  };
+
+  const removeSelectedRegion = (regionId: number) => {
+    onRegionsChange(selectedRegions.filter(region => region.id !== regionId));
+  };
+
+  const isRegionSelected = (region: Region) => {
+    return selectedRegions.some(selected => selected.id === region.id);
+  };
+
+  const isCountrySelected = (country: Country) => {
+    const countryRegions = country.regions || [];
+    return countryRegions.length > 0 && countryRegions.every(region =>
+      selectedRegions.some(selected => selected.id === region.id)
+    );
+  };
+
+  const isCountryPartiallySelected = (country: Country) => {
+    const countryRegions = country.regions || [];
+    return countryRegions.some(region =>
+      selectedRegions.some(selected => selected.id === region.id)
+    ) && !isCountrySelected(country);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Selected Regions Tags */}
+      {selectedRegions.length > 0 && (
+        <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg border">
+          {selectedRegions.map((region) => (
+            <Badge key={region.id} variant="secondary" className="px-3 py-1">
+              {region.name}
+              <button
+                onClick={() => removeSelectedRegion(region.id)}
+                className="ml-2 text-gray-400 hover:text-gray-600"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      {/* Search Input */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+        <Input
+          placeholder="Search countries and regions..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Region Selection */}
+      <Card>
+        <CardContent className="p-4">
+          {/* Select All Option */}
+          <div className="flex items-center space-x-3 py-2 border-b">
+            <Checkbox
+              id="select-all"
+              checked={selectAll}
+              onCheckedChange={toggleSelectAll}
+            />
+            <label htmlFor="select-all" className="font-medium text-sm cursor-pointer">
+              Select all countries
+            </label>
+          </div>
+
+          {/* Countries List */}
+          <div className="space-y-1 mt-3 max-h-80 overflow-y-auto">
+            {filteredCountries.map((country) => (
+              <div key={country.code} className="space-y-1">
+                {/* Country Header */}
+                <div className="flex items-center space-x-2 py-2 hover:bg-gray-50 rounded">
+                  <button
+                    onClick={() => toggleCountryExpansion(country.code)}
+                    className="flex items-center space-x-1 flex-1 text-left"
+                  >
+                    {country.regions && country.regions.length > 0 ? (
+                      expandedCountries.has(country.code) ? (
+                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                      )
+                    ) : (
+                      <div className="w-4 h-4" />
+                    )}
+                    
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={isCountrySelected(country)}
+                        ref={(el) => {
+                          if (el && isCountryPartiallySelected(country)) {
+                            el.indeterminate = true;
+                          }
+                        }}
+                        onCheckedChange={() => toggleCountrySelection(country)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
+                      <span className="text-lg mr-2">{country.flag}</span>
+                      <span className="text-sm font-medium">{country.name}</span>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Regions (when expanded) */}
+                {expandedCountries.has(country.code) && country.regions && (
+                  <div className="ml-6 space-y-1">
+                    {country.regions.map((region) => (
+                      <div key={region.id} className="flex items-center space-x-2 py-1 hover:bg-gray-50 rounded">
+                        <Checkbox
+                          id={`region-${region.id}`}
+                          checked={isRegionSelected(region)}
+                          onCheckedChange={() => toggleRegionSelection(region)}
+                        />
+                        <label 
+                          htmlFor={`region-${region.id}`}
+                          className="text-sm cursor-pointer flex-1"
+                        >
+                          {region.name}
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {filteredCountries.length === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              <p>No countries or regions found</p>
+              <p className="text-sm">Try adjusting your search terms</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Summary */}
+      <div className="text-sm text-gray-600">
+        {selectedRegions.length > 0 ? (
+          <p>{selectedRegions.length} region{selectedRegions.length !== 1 ? 's' : ''} selected</p>
+        ) : (
+          <p>No regions selected. Customers will be matched against these regions.</p>
+        )}
+      </div>
+    </div>
+  );
+}

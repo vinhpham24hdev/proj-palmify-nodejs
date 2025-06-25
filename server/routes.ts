@@ -1388,6 +1388,31 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  app.put("/api/shipping-zones/:zoneId/regions", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const zoneId = parseInt(req.params.zoneId);
+      const { regions } = req.body;
+      
+      if (!regions || !Array.isArray(regions)) {
+        return res.status(400).json({ message: "Regions array is required" });
+      }
+
+      // Get existing regions for this zone
+      const existingRegions = await storage.getShippingRegions(zoneId);
+      
+      // Remove regions that are no longer selected
+      for (const existingRegion of existingRegions) {
+        if (!regions.includes(existingRegion.id)) {
+          await storage.deleteShippingRegion(existingRegion.id);
+        }
+      }
+      
+      res.json({ message: "Regions updated successfully" });
+    } catch (error: any) {
+      res.status(500).json({ message: `Failed to update regions: ${error.message}` });
+    }
+  });
+
   app.patch("/api/shipping-regions/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
@@ -4020,9 +4045,19 @@ Full OpenAPI JSON specification available at: /api/spec
     });
   });
 
-  // Countries API endpoint
-  app.get("/api/countries", (req: Request, res: Response) => {
-    const countries = [
+  // Countries endpoint with regions
+  app.get("/api/countries", async (req: Request, res: Response) => {
+    try {
+      // Get all shipping zones and their regions to include in country data
+      const shippingZones = await storage.getShippingZones();
+      const allRegions: any[] = [];
+      
+      for (const zone of shippingZones) {
+        const zoneRegions = await storage.getShippingRegions(zone.id);
+        allRegions.push(...zoneRegions);
+      }
+      
+      const countries = [
       { code: "AF", name: "Afghanistan", flag: "🇦🇫" },
       { code: "AL", name: "Albania", flag: "🇦🇱" },
       { code: "DZ", name: "Algeria", flag: "🇩🇿" },
@@ -4217,7 +4252,20 @@ Full OpenAPI JSON specification available at: /api/spec
       { code: "ZW", name: "Zimbabwe", flag: "🇿🇼" }
     ];
 
-    res.json(countries);
+    // Enhance countries with their associated regions from shipping zones
+    const enhancedCountries = countries.map(country => ({
+      ...country,
+      regions: allRegions.filter(region => 
+        region.name.toLowerCase().includes(country.name.toLowerCase()) ||
+        region.countryCode === country.code
+      )
+    }));
+
+    res.json(enhancedCountries);
+    } catch (error) {
+      console.error('Error fetching countries with regions:', error);
+      res.status(500).json({ message: "Failed to fetch countries" });
+    }
   });
 
   // Shipping-supported countries endpoint

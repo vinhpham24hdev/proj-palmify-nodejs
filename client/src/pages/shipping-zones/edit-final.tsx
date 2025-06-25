@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,14 +11,17 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import RegionSelector from "@/components/RegionSelector";
 import type { ShippingZone, ShippingRegion, ShippingMethod } from "@shared/schema";
 
 export default function EditShippingZone() {
   const { zoneId } = useParams<{ zoneId: string }>();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isRegionDialogOpen, setIsRegionDialogOpen] = useState(false);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
@@ -91,6 +94,35 @@ export default function EditShippingZone() {
       });
     },
   });
+
+  // Update regions
+  const updateRegions = useMutation({
+    mutationFn: async (selectedRegions: ShippingRegion[]) => {
+      return apiRequest(`/api/shipping-zones/${zoneId}/regions`, {
+        method: "PUT",
+        body: JSON.stringify({ regions: selectedRegions.map(r => r.id) }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/regions`] });
+      toast({
+        title: "Success",
+        description: "Regions updated successfully",
+      });
+      setIsRegionDialogOpen(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update regions",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleRegionsChange = (selectedRegions: ShippingRegion[]) => {
+    updateRegions.mutate(selectedRegions);
+  };
 
   const onSubmit = (data: any) => {
     updateZone.mutate(data);
@@ -186,15 +218,32 @@ export default function EditShippingZone() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Regions</CardTitle>
+              <CardTitle>Zone regions</CardTitle>
               <p className="text-sm text-gray-600 mt-1">
-                Countries and regions where this shipping zone applies
+                List the regions you'd like to include in your shipping zone.<br />
+                Customers will be matched against these regions.
               </p>
             </div>
-            <Button size="sm">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Region
-            </Button>
+            <Dialog open={isRegionDialogOpen} onOpenChange={setIsRegionDialogOpen}>
+              <DialogTrigger asChild>
+                <Button size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Region
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
+                <DialogHeader>
+                  <DialogTitle>Select Regions</DialogTitle>
+                </DialogHeader>
+                <div className="overflow-y-auto">
+                  <RegionSelector
+                    selectedRegions={regions}
+                    onRegionsChange={handleRegionsChange}
+                    zoneId={zoneId || ""}
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </CardHeader>
         <CardContent>
@@ -205,7 +254,8 @@ export default function EditShippingZone() {
                   {region.name}
                   <button
                     onClick={() => {
-                      // Handle region removal
+                      const updatedRegions = regions.filter(r => r.id !== region.id);
+                      updateRegions.mutate(updatedRegions);
                     }}
                     className="ml-2 text-gray-400 hover:text-gray-600"
                   >
