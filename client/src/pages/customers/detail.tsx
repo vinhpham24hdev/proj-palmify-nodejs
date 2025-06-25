@@ -60,7 +60,7 @@ export default function CustomerDetail() {
   // Get customer membership information
   const { data: customerMembership } = useQuery({
     queryKey: [`/api/customers/${customerId}/membership`],
-    enabled: !!customer,
+    enabled: !!customerId,
   });
 
   // Add tag mutation
@@ -484,14 +484,48 @@ export default function CustomerDetail() {
               </Button>
             </CardHeader>
             <CardContent>
-              {customerMembership ? (
-                <div className="space-y-3">
-                  <div>
-                    <div className="font-medium">{customerMembership.membershipLevel?.name}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {customerMembership.membershipLevel?.discountPercentage}% discount on purchases
+              {customerMembership && customerMembership.membershipLevel ? (
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3">
+                    <div 
+                      className="p-2 rounded-lg"
+                      style={{ backgroundColor: customerMembership.membershipLevel.color + '20' }}
+                    >
+                      <Crown 
+                        className="h-5 w-5" 
+                        style={{ color: customerMembership.membershipLevel.color }}
+                      />
+                    </div>
+                    <div>
+                      <div className="font-medium">{customerMembership.membershipLevel.name}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {customerMembership.membershipLevel.discountPercentage}% discount on purchases
+                      </div>
                     </div>
                   </div>
+                  
+                  {customerMembership.membershipLevel.description && (
+                    <div>
+                      <div className="text-sm text-muted-foreground">
+                        {customerMembership.membershipLevel.description}
+                      </div>
+                    </div>
+                  )}
+
+                  {customerMembership.membershipLevel.benefits && customerMembership.membershipLevel.benefits.length > 0 && (
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-2">Benefits:</div>
+                      <ul className="text-sm space-y-1">
+                        {customerMembership.membershipLevel.benefits.map((benefit, index) => (
+                          <li key={index} className="flex items-center text-muted-foreground">
+                            <div className="w-1 h-1 rounded-full bg-current mr-2"></div>
+                            {benefit}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   {customerMembership.cardImageUrl && (
                     <div>
                       <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
