@@ -294,11 +294,18 @@ function AddMethodDialog({
   );
 }
 
-function MarketMethodsDialog({ market, methods }: { market: Market; methods: MarketShippingMethod[] }) {
+function MarketMethodsDialog({ market }: { market: Market }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+
+  // Fetch shipping methods for this market
+  const { data: methods = [], isLoading: methodsLoading } = useQuery<MarketShippingMethod[]>({
+    queryKey: ["/api/market-shipping-methods", { marketId: market.id }],
+    queryFn: () => apiRequest(`/api/market-shipping-methods?marketId=${market.id}`, "GET"),
+    enabled: isOpen,
+  });
 
   // Country mapping for display
   const countryNames: { [key: string]: string } = {
@@ -417,7 +424,9 @@ function MarketMethodsDialog({ market, methods }: { market: Market; methods: Mar
                 </Button>
               </div>
               
-              {methods.length === 0 ? (
+              {methodsLoading ? (
+                <p className="text-sm text-gray-500 py-4">Loading shipping methods...</p>
+              ) : methods.length === 0 ? (
                 <p className="text-sm text-gray-500 py-4">No shipping methods configured</p>
               ) : (
                 <div className="space-y-2 max-h-60 overflow-y-auto">
@@ -492,7 +501,7 @@ function ShippingMarketsPage() {
 
   // Fetch all shipping methods
   const { data: allMethods = [], isLoading: methodsLoading } = useQuery({
-    queryKey: ["/api/shipping-methods"],
+    queryKey: ["/api/market-shipping-methods"],
   });
 
   // Group methods by market
@@ -677,7 +686,7 @@ function ShippingMarketsPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <MarketMethodsDialog market={market} methods={methods} />
+                            <MarketMethodsDialog market={market} />
                           </TableCell>
                         </TableRow>
                       );
