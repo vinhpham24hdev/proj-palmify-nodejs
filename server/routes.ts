@@ -13,7 +13,8 @@ import {
   insertCollectionSchema,
   insertShippingZoneSchema,
   insertShippingRegionSchema,
-  insertShippingMethodSchema, 
+  insertShippingMethodSchema,
+  insertMarketSchema, 
   insertPaymentMethodSchema, 
   insertOrderSchema,
   insertOrderItemSchema,
@@ -3142,6 +3143,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.post("/api/shipping-methods", adminAuth, async (req: Request, res: Response) => {
     try {
+      // Use market shipping method schema for market-based methods
       const methodData = insertMarketShippingMethodSchema.parse(req.body);
       const method = await storage.createMarketShippingMethod(methodData);
       res.status(201).json(method);

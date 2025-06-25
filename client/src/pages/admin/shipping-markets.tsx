@@ -136,6 +136,9 @@ function AddMethodDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add Shipping Method</DialogTitle>
+          <DialogDescription>
+            Create a new shipping method for this market
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
