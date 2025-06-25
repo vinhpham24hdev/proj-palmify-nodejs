@@ -25,7 +25,8 @@ import {
   membershipReminders, MembershipReminder, InsertMembershipReminder,
   membershipSettings, MembershipSettings, InsertMembershipSettings,
   menus, Menu, InsertMenu,
-  menuItems, MenuItem, InsertMenuItem
+  menuItems, MenuItem, InsertMenuItem,
+  markets, Market, InsertMarket
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
@@ -218,6 +219,13 @@ export interface IStorage {
   createMenuItem(itemData: InsertMenuItem): Promise<MenuItem>;
   updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined>;
   deleteMenuItem(id: number): Promise<boolean>;
+
+  // Markets
+  getMarkets(): Promise<Market[]>;
+  getMarket(id: number): Promise<Market | null>;
+  createMarket(market: InsertMarket): Promise<Market>;
+  updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market>;
+  deleteMarket(id: number): Promise<void>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -1607,6 +1615,40 @@ export class DatabaseStorage implements IStorage {
       customersCount: customersCount.length,
       lowStockCount: lowStockProducts.length,
     };
+  }
+
+  // Markets implementation
+  async getMarkets(): Promise<Market[]> {
+    const result = await db.select().from(markets);
+    return result;
+  }
+
+  async getMarket(id: number): Promise<Market | null> {
+    const result = await db.select().from(markets).where(eq(markets.id, id));
+    return result[0] || null;
+  }
+
+  async createMarket(market: InsertMarket): Promise<Market> {
+    const result = await db.insert(markets).values(market).returning();
+    return result[0];
+  }
+
+  async updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market> {
+    const result = await db.update(markets)
+      .set({
+        ...market,
+        updatedAt: new Date()
+      })
+      .where(eq(markets.id, id))
+      .returning();
+    if (!result[0]) {
+      throw new Error("Market not found");
+    }
+    return result[0];
+  }
+
+  async deleteMarket(id: number): Promise<void> {
+    await db.delete(markets).where(eq(markets.id, id));
   }
 
   async getRecentOrders(limit = 5): Promise<OrderWithCustomer[]> {

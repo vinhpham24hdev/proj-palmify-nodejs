@@ -102,6 +102,11 @@ export const navigationConfig: NavSection[] = [
         title: "Reward Points",
         href: "/admin/reward-points",
         icon: "gift-line"
+      },
+      {
+        title: "Markets",
+        href: "/admin/markets",
+        icon: "global-line"
       }
     ]
   },

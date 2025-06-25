@@ -153,6 +153,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
+        <Route path="/admin/markets" component={lazy(() => import("@/pages/admin/markets"))} />
         <Route path="/admin/system-health" component={Dashboard} />
         <Route path="/admin/reports/sales" component={Dashboard} />
         <Route path="/admin/reports/inventory" component={Dashboard} />

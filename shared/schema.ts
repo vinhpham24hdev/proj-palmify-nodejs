@@ -610,3 +610,21 @@ export const insertMenuItemSchema = createInsertSchema(menuItems).omit({
 
 export type MenuItem = typeof menuItems.$inferSelect;
 export type InsertMenuItem = z.infer<typeof insertMenuItemSchema>;
+
+// Markets Schema (for managing shipping countries/regions)
+export const markets = pgTable("markets", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  countries: json("countries").$type<string[]>().notNull().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMarketSchema = createInsertSchema(markets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type Market = typeof markets.$inferSelect;
+export type InsertMarket = z.infer<typeof insertMarketSchema>;
