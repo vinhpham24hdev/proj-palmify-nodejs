@@ -41,6 +41,7 @@ import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
 import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/AdminLogin";
+import MarketsPage from "@/pages/admin/markets";
 
 // Shop pages
 import Shop from "@/pages/shop";
@@ -153,7 +154,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        <Route path="/admin/markets" component={lazy(() => import("@/pages/admin/markets"))} />
+        <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/system-health" component={Dashboard} />
         <Route path="/admin/reports/sales" component={Dashboard} />
         <Route path="/admin/reports/inventory" component={Dashboard} />
