@@ -57,10 +57,7 @@ function AddMethodDialog({
 
   const createMethodMutation = useMutation({
     mutationFn: async (methodData: any) => {
-      return apiRequest('/api/shipping-methods', {
-        method: 'POST',
-        body: methodData,
-      });
+      return apiRequest('/api/shipping-methods', 'POST', methodData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/shipping-methods"] });
@@ -321,10 +318,7 @@ function MarketMethodsDialog({ market, methods }: { market: Market; methods: Mar
   // Toggle method active status
   const toggleMethodMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      return apiRequest(`/api/shipping-methods/${id}`, {
-        method: "PATCH",
-        body: { isActive },
-      });
+      return apiRequest(`/api/shipping-methods/${id}`, "PATCH", { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/shipping-methods"] });
@@ -345,9 +339,7 @@ function MarketMethodsDialog({ market, methods }: { market: Market; methods: Mar
   // Delete method
   const deleteMethodMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/shipping-methods/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest(`/api/shipping-methods/${id}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/shipping-methods"] });
