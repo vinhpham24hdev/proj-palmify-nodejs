@@ -74,7 +74,7 @@ export default function Customers() {
     queryKey: ["/api/orders"],
   });
 
-  const getCustomerOrderData = (customerId: number) => {
+  const getCustomerOrderData = (customerId: string) => {
     // Filter orders for this specific customer
     const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     
