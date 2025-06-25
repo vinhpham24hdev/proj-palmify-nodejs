@@ -219,11 +219,11 @@ export default function Checkout() {
         orderNumber,
         status: "paid",
         fulfillmentStatus: "unfulfilled",
-        subtotalAmount: calculateTotal(),
-        discountAmount: calculateTotalDiscount(),
-        shippingAmount: shippingCost,
-        taxAmount: 0,
-        totalAmount: calculateFinalTotal(),
+        subtotalAmount: orderSummary?.breakdown.subtotal || 0,
+        discountAmount: orderSummary?.breakdown.totalDiscount || 0,
+        shippingAmount: orderSummary?.breakdown.shippingCost || 0,
+        taxAmount: orderSummary?.breakdown.taxAmount || 0,
+        totalAmount: orderSummary?.breakdown.finalTotal || 0,
         shippingMethodId: 1, // Default shipping method ID
         paymentMethodId: 1, // Default payment method ID
         shippingAddress: {
@@ -694,7 +694,7 @@ export default function Checkout() {
                                 <p className="font-medium">Standard Shipping</p>
                                 <p className="text-xs text-gray-500">5-7 business days</p>
                               </div>
-                              <p className="font-medium">HK${shippingCost.toFixed(2)}</p>
+                              <p className="font-medium">{orderSummary?.display.shippingCost || 'HK$0.00'}</p>
                             </div>
                           </div>
                         );
