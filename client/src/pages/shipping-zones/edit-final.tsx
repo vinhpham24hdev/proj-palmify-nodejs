@@ -319,8 +319,8 @@ export default function EditShippingZone() {
                   <div className="flex-1">
                     <div className="flex items-center gap-3">
                       <h4 className="font-medium">{method.name}</h4>
-                      <Badge variant={method.enabled ? "default" : "secondary"}>
-                        {method.enabled ? "Enabled" : "Disabled"}
+                      <Badge variant={method.isActive ? "default" : "secondary"}>
+                        {method.isActive ? "Enabled" : "Disabled"}
                       </Badge>
                     </div>
                     {method.description && (
@@ -329,11 +329,11 @@ export default function EditShippingZone() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch
-                      checked={method.enabled}
-                      onCheckedChange={(enabled) => {
+                      checked={method.isActive}
+                      onCheckedChange={(isActive) => {
                         toggleMethod.mutate({
                           methodId: method.id,
-                          enabled,
+                          isActive,
                         });
                       }}
                     />
