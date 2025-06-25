@@ -25,7 +25,8 @@ import {
   insertMembershipLevelSchema,
   insertMembershipSettingsSchema,
   insertMenuSchema,
-  insertMenuItemSchema
+  insertMenuItemSchema,
+  insertMarketShippingMethodSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";

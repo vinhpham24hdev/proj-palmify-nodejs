@@ -628,3 +628,28 @@ export const insertMarketSchema = createInsertSchema(markets).omit({
 
 export type Market = typeof markets.$inferSelect;
 export type InsertMarket = z.infer<typeof insertMarketSchema>;
+
+// Market Shipping Methods Schema (linked to markets)
+export const marketShippingMethods = pgTable("market_shipping_methods", {
+  id: serial("id").primaryKey(),
+  marketId: integer("market_id").references(() => markets.id, { onDelete: "cascade" }).notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(), // 'flat_rate', 'free_shipping', 'pickup'
+  price: doublePrecision("price").notNull().default(0),
+  minAmount: doublePrecision("min_amount"), // for free shipping minimum
+  description: text("description"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertMarketShippingMethodSchema = createInsertSchema(marketShippingMethods).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  type: z.enum(["flat_rate", "free_shipping", "pickup"]),
+});
+
+export type MarketShippingMethod = typeof marketShippingMethods.$inferSelect;
+export type InsertMarketShippingMethod = z.infer<typeof insertMarketShippingMethodSchema>;

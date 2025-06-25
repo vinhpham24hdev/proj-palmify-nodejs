@@ -155,6 +155,7 @@ function AdminRoutes() {
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
         <Route path="/admin/markets" component={MarketsPage} />
+        <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
         <Route path="/admin/system-health" component={Dashboard} />
         <Route path="/admin/reports/sales" component={Dashboard} />
         <Route path="/admin/reports/inventory" component={Dashboard} />

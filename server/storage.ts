@@ -26,7 +26,8 @@ import {
   membershipSettings, MembershipSettings, InsertMembershipSettings,
   menus, Menu, InsertMenu,
   menuItems, MenuItem, InsertMenuItem,
-  markets, Market, InsertMarket
+  markets, Market, InsertMarket,
+  marketShippingMethods, MarketShippingMethod, InsertMarketShippingMethod
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
