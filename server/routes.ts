@@ -1909,24 +1909,15 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
 
-      // Create user in Supabase Auth first
+      // Create user in Supabase Auth
       console.log("Creating Supabase Auth user...");
-      console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
-      console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
       
       const { supabaseAdmin } = await import('./supabase');
-      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
       
       if (!supabaseAdmin) {
-        console.error("CRITICAL: Supabase admin client is null");
-        console.error("SUPABASE_URL:", process.env.SUPABASE_URL ? "exists" : "missing");
-        console.error("SUPABASE_SERVICE_ROLE_KEY:", process.env.SUPABASE_SERVICE_ROLE_KEY ? "exists" : "missing");
+        console.error("Supabase admin client not available");
         return res.status(500).json({ 
-          message: "Supabase configuration error - admin client unavailable",
-          debug: {
-            hasUrl: !!process.env.SUPABASE_URL,
-            hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
-          }
+          message: "Authentication service unavailable - please check Supabase configuration"
         });
       }
 
@@ -2063,7 +2054,7 @@ Full OpenAPI JSON specification available at: /api/spec
           auth: {
             userId: authData.user.id,
             emailConfirmed: true,
-            needsLogin: true // Mobile app should redirect to login after registration
+            needsLogin: true
           }
         });
       } catch (dbError) {

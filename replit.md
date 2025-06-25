@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Removed authentication fallback system - Registration API now uses only Supabase Auth with no local fallback, ensuring consistent authentication across all environments
 - June 25, 2025: ✅ COMPLETED: Fixed Supabase admin client production configuration - Resolved environment variable issues by properly configuring backend SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Registration API now works with full Supabase Auth integration on both local and production environments
 - June 25, 2025: ✅ COMPLETED: Enhanced shop registration API debugging - Added comprehensive logging and error handling to registration endpoint for better troubleshooting of live deployment issues. Local testing shows API working correctly with 201 status codes
 - June 25, 2025: ✅ COMPLETED: Countries API endpoints added - Created `/api/countries` (all countries) and `/api/shipping/countries` (shipping-supported countries) endpoints with complete documentation for shipping integration
