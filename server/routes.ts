@@ -2018,8 +2018,8 @@ Full OpenAPI JSON specification available at: /api/spec
           .insert({
             id: authData.user.id,
             email: email.toLowerCase().trim(),
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
+            first_name: firstName.trim(), // Use snake_case for database column
+            last_name: lastName.trim(),   // Use snake_case for database column
             role: 'customer'
           });
 

@@ -129,6 +129,8 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Fixed customer detail page 404 error - Added missing /admin/customers/:id route and updated all customer API endpoints to handle UUID string IDs instead of integer parsing. Customer detail pages now work correctly with proper data loading
+- June 25, 2025: ✅ COMPLETED: Fixed Supabase profile creation column mapping - Updated registration API to use snake_case field names (first_name, last_name) when inserting into profiles table, resolving 'firstName column not found' errors during customer registration
 - June 25, 2025: ✅ COMPLETED: Removed authentication fallback system - Registration API now uses only Supabase Auth with no local fallback, ensuring consistent authentication across all environments
 - June 25, 2025: ✅ COMPLETED: Fixed Supabase admin client production configuration - Resolved environment variable issues by properly configuring backend SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY. Registration API now works with full Supabase Auth integration on both local and production environments
 - June 25, 2025: ✅ COMPLETED: Enhanced shop registration API debugging - Added comprehensive logging and error handling to registration endpoint for better troubleshooting of live deployment issues. Local testing shows API working correctly with 201 status codes
