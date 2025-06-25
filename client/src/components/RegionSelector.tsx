@@ -34,9 +34,14 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
   const [selectAll, setSelectAll] = useState(false);
   const [pendingRegions, setPendingRegions] = useState<Region[]>(selectedRegions);
 
-  // Fetch all available countries and regions
+  // Fetch all available countries and existing regions
   const { data: countries = [] } = useQuery<Country[]>({
     queryKey: ['/api/countries'],
+  });
+
+  // Fetch all existing regions from all zones
+  const { data: allExistingRegions = [] } = useQuery<Region[]>({
+    queryKey: ['/api/all-regions'],
   });
 
   // Filter countries based on search term
@@ -131,7 +136,14 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
   };
 
   const handleSaveChanges = () => {
-    onRegionsChange(pendingRegions);
+    // Filter out new regions (negative IDs) and handle them differently
+    const existingRegions = pendingRegions.filter(r => r.id > 0);
+    const newRegions = pendingRegions.filter(r => r.id < 0);
+    
+    // For now, just pass existing regions
+    // TODO: Create new regions via API and get their real IDs
+    onRegionsChange(existingRegions);
+    
     if (onClose) {
       onClose();
     }

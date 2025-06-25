@@ -4252,19 +4252,55 @@ Full OpenAPI JSON specification available at: /api/spec
       { code: "ZW", name: "Zimbabwe", flag: "🇿🇼" }
     ];
 
-    // Enhance countries with their associated regions from shipping zones
-    const enhancedCountries = countries.map(country => ({
-      ...country,
-      regions: allRegions.filter(region => 
+    // Create a simple mapping of country codes to some regions for demo
+    const countryRegions: Record<string, string[]> = {
+      'HK': ['Hong Kong Island', 'Kowloon', 'New Territories'],
+      'GB': ['England', 'Scotland', 'Wales', 'Northern Ireland'],
+      'US': ['California', 'New York', 'Texas', 'Florida'],
+      'AU': ['New South Wales', 'Victoria', 'Queensland'],
+      'CA': ['Ontario', 'Quebec', 'British Columbia'],
+      'DE': ['Bavaria', 'North Rhine-Westphalia', 'Baden-Württemberg'],
+      'FR': ['Île-de-France', 'Provence-Alpes-Côte d\'Azur', 'Auvergne-Rhône-Alpes'],
+      'JP': ['Tokyo', 'Osaka', 'Kyoto', 'Hokkaido'],
+      'SG': ['Central', 'East', 'North', 'South', 'West'],
+      'AF': ['Kabul', 'Kandahar', 'Herat']
+    };
+
+    // Enhance countries with regions - both existing and predefined options
+    const enhancedCountries = countries.map(country => {
+      const existingRegions = allRegions.filter(region => 
         region.name.toLowerCase().includes(country.name.toLowerCase()) ||
         region.countryCode === country.code
-      )
-    }));
+      );
+      
+      const predefinedRegions = (countryRegions[country.code] || []).map((regionName, index) => ({
+        id: -(index + 1), // Negative IDs for new regions
+        name: regionName,
+        zoneId: -1, // Placeholder zone ID
+        countryCode: country.code
+      }));
+
+      return {
+        ...country,
+        regions: [...existingRegions, ...predefinedRegions]
+      };
+    });
 
     res.json(enhancedCountries);
     } catch (error) {
       console.error('Error fetching countries with regions:', error);
       res.status(500).json({ message: "Failed to fetch countries" });
+    }
+  });
+
+  // All regions endpoint
+  app.get("/api/all-regions", async (req: Request, res: Response) => {
+    try {
+      const allRegions = await storage.getShippingRegions();
+      res.json(allRegions);
+    } catch (error) {
+      console.error('Error fetching all regions:', error);
+      res.status(500).json({ message: "Failed to fetch regions" });
     }
   });
 
