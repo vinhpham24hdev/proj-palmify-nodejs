@@ -1398,6 +1398,8 @@ Full OpenAPI JSON specification available at: /api/spec
       const zoneId = parseInt(req.params.zoneId);
       const { regions } = req.body;
       
+      console.log('Updating regions for zone:', zoneId, 'with regions:', regions);
+      
       if (!regions || !Array.isArray(regions)) {
         return res.status(400).json({ message: "Regions array is required" });
       }
@@ -1407,13 +1409,30 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Remove regions that are no longer selected
       for (const existingRegion of existingRegions) {
-        if (!regions.includes(existingRegion.id)) {
+        const regionFound = regions.find(r => r.id === existingRegion.id);
+        if (!regionFound) {
           await storage.deleteShippingRegion(existingRegion.id);
         }
       }
       
-      // The regions parameter should now contain actual region objects, not just IDs
-      // Update the zone to associate it with the selected regions
+      // Create new regions that don't exist yet
+      for (const region of regions) {
+        if (region.id && region.id > Date.now() - 1000) { // If it's a temporary ID (recent timestamp)
+          try {
+            const newRegion = await storage.createShippingRegion({
+              name: region.name,
+              countries: region.countries || [region.countryCode],
+              currency: region.currency || 'USD',
+              isActive: region.isActive ?? true,
+              zoneId,
+            });
+            console.log('Created new region:', newRegion);
+          } catch (error) {
+            console.error('Error creating new region:', error);
+          }
+        }
+      }
+      
       res.json({ message: "Regions updated successfully" });
     } catch (error: any) {
       console.error('Error updating regions:', error);
