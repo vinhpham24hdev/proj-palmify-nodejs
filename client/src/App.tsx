@@ -42,6 +42,7 @@ import MenuSettings from "@/pages/settings/menu";
 import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
+import ShippingMarketsPage from "@/pages/admin/shipping-markets";
 
 // Shop pages
 import Shop from "@/pages/shop";
@@ -213,6 +214,7 @@ function Router() {
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
       <Route path="/admin/markets" component={AdminRoutes} />
+      <Route path="/admin/shipping-markets" component={AdminRoutes} />
       <Route path="/admin/settings/users/add" component={AdminRoutes} />
       <Route path="/admin/settings/users" component={AdminRoutes} />
       <Route path="/admin/settings/api-docs" component={AdminRoutes} />

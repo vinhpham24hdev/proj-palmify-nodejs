@@ -107,6 +107,11 @@ export const navigationConfig: NavSection[] = [
         title: "Markets",
         href: "/admin/markets",
         icon: "global-line"
+      },
+      {
+        title: "Shipping by markets",
+        href: "/admin/shipping-markets",
+        icon: "truck-line"
       }
     ]
   },

@@ -1652,6 +1652,38 @@ export class DatabaseStorage implements IStorage {
     await db.delete(markets).where(eq(markets.id, id));
   }
 
+  // Market Shipping Methods
+  async getMarketShippingMethods(marketId?: number): Promise<MarketShippingMethod[]> {
+    if (marketId) {
+      return await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.marketId, marketId)).orderBy(marketShippingMethods.name);
+    }
+    return await db.select().from(marketShippingMethods).orderBy(marketShippingMethods.name);
+  }
+
+  async getMarketShippingMethod(id: number): Promise<MarketShippingMethod | undefined> {
+    const [method] = await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.id, id));
+    return method || undefined;
+  }
+
+  async createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod> {
+    const [method] = await db.insert(marketShippingMethods).values(methodData).returning();
+    return method;
+  }
+
+  async updateMarketShippingMethod(id: number, methodData: Partial<InsertMarketShippingMethod>): Promise<MarketShippingMethod | undefined> {
+    const [method] = await db
+      .update(marketShippingMethods)
+      .set({ ...methodData, updatedAt: new Date() })
+      .where(eq(marketShippingMethods.id, id))
+      .returning();
+    return method || undefined;
+  }
+
+  async deleteMarketShippingMethod(id: number): Promise<boolean> {
+    const result = await db.delete(marketShippingMethods).where(eq(marketShippingMethods.id, id));
+    return result.rowCount > 0;
+  }
+
   async getRecentOrders(limit = 5): Promise<OrderWithCustomer[]> {
     const recentOrders = await db.select().from(orders).limit(limit);
     const ordersWithCustomers: OrderWithCustomer[] = [];
