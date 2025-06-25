@@ -1,14 +1,16 @@
+import { useEffect } from "react";
 import { useParams } from "wouter";
 import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { ArrowLeft, Plus, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Edit, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { ShippingZone, ShippingRegion, ShippingMethod } from "@shared/schema";
@@ -18,7 +20,7 @@ export default function EditShippingZone() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { register, handleSubmit, reset } = useForm();
+  const { register, handleSubmit, reset, formState: { errors } } = useForm();
 
   // Fetch zone data
   const { data: zone, isLoading } = useQuery<ShippingZone>({
@@ -38,6 +40,16 @@ export default function EditShippingZone() {
     enabled: !!zoneId,
   });
 
+  // Update form when zone data loads
+  useEffect(() => {
+    if (zone) {
+      reset({
+        name: zone.name,
+        description: zone.description || "",
+      });
+    }
+  }, [zone, reset]);
+
   // Update zone mutation
   const updateZone = useMutation({
     mutationFn: async (data: any) => {
@@ -52,6 +64,7 @@ export default function EditShippingZone() {
         description: "Zone updated successfully",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones`] });
     },
     onError: () => {
       toast({
@@ -72,6 +85,10 @@ export default function EditShippingZone() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/methods`] });
+      toast({
+        title: "Success", 
+        description: "Shipping method updated",
+      });
     },
   });
 
@@ -82,7 +99,12 @@ export default function EditShippingZone() {
   if (isLoading) {
     return (
       <div className="container mx-auto py-6">
-        <div className="animate-pulse">Loading...</div>
+        <div className="flex items-center justify-center py-12">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p className="mt-2 text-gray-600">Loading zone details...</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -90,8 +112,9 @@ export default function EditShippingZone() {
   if (!zone) {
     return (
       <div className="container mx-auto py-6">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold mb-4">Zone not found</h2>
+        <div className="text-center py-12">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Zone not found</h2>
+          <p className="text-gray-600 mb-4">The shipping zone you're looking for doesn't exist.</p>
           <Link href="/admin/shipping-zones">
             <Button>Back to Shipping Zones</Button>
           </Link>
@@ -107,16 +130,16 @@ export default function EditShippingZone() {
         <Link href="/admin/shipping-zones">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
+            Back to Shipping Zones
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Edit Shipping Zone</h1>
-          <p className="text-gray-600">Configure zone settings and methods</p>
+          <h1 className="text-2xl font-bold text-gray-900">Edit Shipping Zone</h1>
+          <p className="text-gray-600">Manage your shipping zone settings, regions, and methods</p>
         </div>
       </div>
 
-      {/* Zone Details */}
+      {/* Zone Details Form */}
       <Card>
         <CardHeader>
           <CardTitle>Zone Details</CardTitle>
@@ -127,32 +150,46 @@ export default function EditShippingZone() {
               <Label htmlFor="name">Zone Name</Label>
               <Input
                 id="name"
-                defaultValue={zone.name}
-                {...register("name", { required: true })}
+                placeholder="Enter zone name"
+                {...register("name", { required: "Zone name is required" })}
               />
+              {errors.name && (
+                <p className="text-sm text-red-600 mt-1">{errors.name.message as string}</p>
+              )}
             </div>
+
             <div>
               <Label htmlFor="description">Description</Label>
-              <Input
+              <Textarea 
                 id="description"
-                defaultValue={zone.description || ""}
+                placeholder="Enter zone description (optional)" 
                 {...register("description")}
+                rows={3}
               />
             </div>
-            <Button type="submit" disabled={updateZone.isPending}>
-              {updateZone.isPending ? "Saving..." : "Save Changes"}
-            </Button>
+
+            <div className="flex justify-end">
+              <Button 
+                type="submit" 
+                disabled={updateZone.isPending}
+                className="min-w-[120px]"
+              >
+                {updateZone.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
 
-      {/* Regions */}
+      {/* Regions Section */}
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex items-center justify-between">
             <div>
               <CardTitle>Regions</CardTitle>
-              <p className="text-sm text-gray-600">Countries and regions for this zone</p>
+              <p className="text-sm text-gray-600 mt-1">
+                Countries and regions where this shipping zone applies
+              </p>
             </div>
             <Button size="sm">
               <Plus className="w-4 h-4 mr-2" />
@@ -164,24 +201,37 @@ export default function EditShippingZone() {
           {regions.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {regions.map((region) => (
-                <Badge key={region.id} variant="secondary">
+                <Badge key={region.id} variant="secondary" className="px-3 py-1">
                   {region.name}
+                  <button
+                    onClick={() => {
+                      // Handle region removal
+                    }}
+                    className="ml-2 text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
                 </Badge>
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-4">No regions configured</p>
+            <div className="text-center py-8 text-gray-500">
+              <p>No regions configured</p>
+              <p className="text-sm">Add regions to define where this shipping zone applies</p>
+            </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Shipping Methods */}
+      {/* Shipping Methods Section */}
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <div className="flex items-center justify-between">
             <div>
               <CardTitle>Shipping Methods</CardTitle>
-              <p className="text-sm text-gray-600">Available shipping options</p>
+              <p className="text-sm text-gray-600 mt-1">
+                Configure shipping options available for this zone
+              </p>
             </div>
             <Button size="sm">
               <Plus className="w-4 h-4 mr-2" />
@@ -194,28 +244,31 @@ export default function EditShippingZone() {
             <div className="space-y-4">
               {methods.map((method) => (
                 <div key={method.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3">
                       <h4 className="font-medium">{method.name}</h4>
                       <Badge variant={method.enabled ? "default" : "secondary"}>
                         {method.enabled ? "Enabled" : "Disabled"}
                       </Badge>
                     </div>
                     {method.description && (
-                      <p className="text-sm text-gray-600">{method.description}</p>
+                      <p className="text-sm text-gray-600 mt-1">{method.description}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={method.enabled}
                       onCheckedChange={(enabled) => {
-                        toggleMethod.mutate({ methodId: method.id, enabled });
+                        toggleMethod.mutate({
+                          methodId: method.id,
+                          enabled,
+                        });
                       }}
                     />
                     <Button variant="ghost" size="sm">
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" className="text-red-600">
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
@@ -223,7 +276,10 @@ export default function EditShippingZone() {
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-4">No shipping methods configured</p>
+            <div className="text-center py-8 text-gray-500">
+              <p>No shipping methods configured</p>
+              <p className="text-sm">Add shipping methods to provide delivery options</p>
+            </div>
           )}
         </CardContent>
       </Card>

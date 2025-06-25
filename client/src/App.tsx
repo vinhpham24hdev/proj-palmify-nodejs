@@ -20,7 +20,7 @@ import ShippingZones from "@/pages/shipping-zones/index";
 import AddShippingZone from "@/pages/shipping-zones/add";
 import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
 import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
-import EditShippingZoneDebug from "@/pages/shipping-zones/edit-debug";
+import EditShippingZone from "@/pages/shipping-zones/edit-final";
 
 
 import ShippingMethods from "@/pages/shipping";
@@ -139,7 +139,7 @@ function AdminRoutes() {
         
         {/* Shipping zones - specific routes first */}
         <Route path="/shipping-zones/add" component={AddShippingZone} />
-        <Route path="/shipping-zones/:zoneId/edit" component={EditShippingZoneDebug} />
+        <Route path="/shipping-zones/:zoneId/edit" component={EditShippingZone} />
         <Route path="/shipping-zones/:zoneId/regions" component={ZoneRegions} />
         <Route path="/shipping-zones/:zoneId/methods" component={ZoneMethods} />
         <Route path="/shipping-zones" component={ShippingZones} />
@@ -194,6 +194,7 @@ function Router() {
       <Route path="/admin/products" component={AdminRoutes} />
       <Route path="/admin/brands" component={AdminRoutes} />
       <Route path="/admin/shipping-zones/add" component={AdminRoutes} />
+      <Route path="/admin/shipping-zones/:zoneId/edit" component={AdminRoutes} />
       <Route path="/admin/shipping-zones/:zoneId/regions" component={AdminRoutes} />
       <Route path="/admin/shipping-zones/:zoneId/methods" component={AdminRoutes} />
       <Route path="/admin/shipping-zones" component={AdminRoutes} />
