@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Converted shipping markets display to professional table format - Updated shipping markets page from card layout to table format with columns for market name, countries/regions, shipping methods, active methods count, and actions. Includes search functionality, pagination controls, and "Manage Methods" dialog for comprehensive shipping configuration
 - June 25, 2025: ✅ COMPLETED: Fixed edit functionality to populate selected countries/regions when editing existing markets - Added React.useEffect to reset form state when dialog opens, populates market name and selected countries when editing, clears form when creating new market, and updated dialog title appropriately
 - June 25, 2025: ✅ COMPLETED: Rebuilt shipping zone page to show available markets with shipping methods management - Created new "Shipping by Markets" page with modern card-based layout, added market shipping methods database table and API endpoints, implemented Add Method dialog with flat rate/free shipping/pickup options, added toggle active/inactive and delete functionality, updated navigation menu
 - June 25, 2025: ✅ COMPLETED: Implemented table state management with pagination - Added comprehensive pagination controls with page size selection (5, 10, 25, 50 items), search functionality across market names and countries, page navigation with numbered buttons, and proper state management. Includes search result handling and pagination info display
