@@ -380,6 +380,82 @@ curl -X POST http://localhost:5000/api/shop/calculate-price \
 - Authenticated users: 200 requests per minute per user
 - Contact support for higher limits if needed
 
+---
+
+## Countries API Endpoints
+
+### 1. Get All Countries
+
+**Endpoint:** `GET /api/countries`
+
+**Authentication:** Not required
+
+**Description:** Returns a complete list of all countries with ISO codes and flag emojis for use in shipping and billing forms.
+
+#### Response Format
+```json
+[
+  {
+    "code": "HK",
+    "name": "Hong Kong", 
+    "flag": "🇭🇰"
+  },
+  {
+    "code": "US",
+    "name": "United States",
+    "flag": "🇺🇸"
+  }
+]
+```
+
+### 2. Get Shipping-Supported Countries
+
+**Endpoint:** `GET /api/shipping/countries`
+
+**Authentication:** Not required
+
+**Description:** Returns only countries that have configured shipping zones and methods in the admin panel.
+
+#### Response Format
+```json
+[
+  {
+    "code": "HK",
+    "name": "Hong Kong",
+    "flag": "🇭🇰",
+    "zoneId": 8,
+    "zoneName": "Hong Kong Shipping",
+    "regionId": 10
+  },
+  {
+    "code": "GB", 
+    "name": "United Kingdom",
+    "flag": "🇬🇧",
+    "zoneId": 9,
+    "zoneName": "UK Shipping",
+    "regionId": 11
+  }
+]
+```
+
+### Usage Examples
+
+#### Get All Countries
+```javascript
+const response = await fetch('/api/countries');
+const countries = await response.json();
+console.log('Total countries:', countries.length);
+```
+
+#### Get Shipping Countries Only
+```javascript
+const response = await fetch('/api/shipping/countries');
+const shippingCountries = await response.json();
+console.log('Countries with shipping:', shippingCountries.length);
+```
+
+---
+
 ## Support
 
 For technical support or API questions:
