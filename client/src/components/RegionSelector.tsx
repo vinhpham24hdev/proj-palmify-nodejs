@@ -25,12 +25,14 @@ interface RegionSelectorProps {
   selectedRegions: Region[];
   onRegionsChange: (regions: Region[]) => void;
   zoneId: string;
+  onClose?: () => void;
 }
 
-export default function RegionSelector({ selectedRegions, onRegionsChange, zoneId }: RegionSelectorProps) {
+export default function RegionSelector({ selectedRegions, onRegionsChange, zoneId, onClose }: RegionSelectorProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
+  const [pendingRegions, setPendingRegions] = useState<Region[]>(selectedRegions);
 
   // Fetch all available countries and regions
   const { data: countries = [] } = useQuery<Country[]>({
@@ -49,9 +51,9 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
   useEffect(() => {
     const allRegions = countries.flatMap(country => country.regions || []);
     setSelectAll(allRegions.length > 0 && allRegions.every(region => 
-      selectedRegions.some(selected => selected.id === region.id)
+      pendingRegions.some(selected => selected.id === region.id)
     ));
-  }, [selectedRegions, countries]);
+  }, [pendingRegions, countries]);
 
   const toggleCountryExpansion = (countryCode: string) => {
     const newExpanded = new Set(expandedCountries);
@@ -65,75 +67,89 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
 
   const toggleSelectAll = () => {
     if (selectAll) {
-      onRegionsChange([]);
+      setPendingRegions([]);
     } else {
       const allRegions = countries.flatMap(country => country.regions || []);
-      onRegionsChange(allRegions);
+      setPendingRegions(allRegions);
     }
   };
 
   const toggleCountrySelection = (country: Country) => {
     const countryRegions = country.regions || [];
     const isCountrySelected = countryRegions.every(region =>
-      selectedRegions.some(selected => selected.id === region.id)
+      pendingRegions.some(selected => selected.id === region.id)
     );
 
     if (isCountrySelected) {
       // Deselect all regions from this country
-      const newSelection = selectedRegions.filter(selected =>
+      const newSelection = pendingRegions.filter(selected =>
         !countryRegions.some(region => region.id === selected.id)
       );
-      onRegionsChange(newSelection);
+      setPendingRegions(newSelection);
     } else {
       // Select all regions from this country
-      const newSelection = [...selectedRegions];
+      const newSelection = [...pendingRegions];
       countryRegions.forEach(region => {
         if (!newSelection.some(selected => selected.id === region.id)) {
           newSelection.push(region);
         }
       });
-      onRegionsChange(newSelection);
+      setPendingRegions(newSelection);
     }
   };
 
   const toggleRegionSelection = (region: Region) => {
-    const isSelected = selectedRegions.some(selected => selected.id === region.id);
+    const isSelected = pendingRegions.some(selected => selected.id === region.id);
     
     if (isSelected) {
-      onRegionsChange(selectedRegions.filter(selected => selected.id !== region.id));
+      setPendingRegions(pendingRegions.filter(selected => selected.id !== region.id));
     } else {
-      onRegionsChange([...selectedRegions, region]);
+      setPendingRegions([...pendingRegions, region]);
     }
   };
 
   const removeSelectedRegion = (regionId: number) => {
-    onRegionsChange(selectedRegions.filter(region => region.id !== regionId));
+    setPendingRegions(pendingRegions.filter(region => region.id !== regionId));
   };
 
   const isRegionSelected = (region: Region) => {
-    return selectedRegions.some(selected => selected.id === region.id);
+    return pendingRegions.some(selected => selected.id === region.id);
   };
 
   const isCountrySelected = (country: Country) => {
     const countryRegions = country.regions || [];
     return countryRegions.length > 0 && countryRegions.every(region =>
-      selectedRegions.some(selected => selected.id === region.id)
+      pendingRegions.some(selected => selected.id === region.id)
     );
   };
 
   const isCountryPartiallySelected = (country: Country) => {
     const countryRegions = country.regions || [];
     return countryRegions.some(region =>
-      selectedRegions.some(selected => selected.id === region.id)
+      pendingRegions.some(selected => selected.id === region.id)
     ) && !isCountrySelected(country);
+  };
+
+  const handleSaveChanges = () => {
+    onRegionsChange(pendingRegions);
+    if (onClose) {
+      onClose();
+    }
+  };
+
+  const handleCancel = () => {
+    setPendingRegions(selectedRegions);
+    if (onClose) {
+      onClose();
+    }
   };
 
   return (
     <div className="space-y-4">
       {/* Selected Regions Tags */}
-      {selectedRegions.length > 0 && (
+      {pendingRegions.length > 0 && (
         <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg border">
-          {selectedRegions.map((region) => (
+          {pendingRegions.map((region) => (
             <Badge key={region.id} variant="secondary" className="px-3 py-1">
               {region.name}
               <button
@@ -244,13 +260,23 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
         </CardContent>
       </Card>
 
-      {/* Summary */}
-      <div className="text-sm text-gray-600">
-        {selectedRegions.length > 0 ? (
-          <p>{selectedRegions.length} region{selectedRegions.length !== 1 ? 's' : ''} selected</p>
-        ) : (
-          <p>No regions selected. Customers will be matched against these regions.</p>
-        )}
+      {/* Action Buttons */}
+      <div className="flex justify-between items-center pt-4 border-t">
+        <div className="text-sm text-gray-600">
+          {pendingRegions.length > 0 ? (
+            <p>{pendingRegions.length} region{pendingRegions.length !== 1 ? 's' : ''} selected</p>
+          ) : (
+            <p>No regions selected. Customers will be matched against these regions.</p>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={handleCancel}>
+            Cancel
+          </Button>
+          <Button onClick={handleSaveChanges}>
+            Save Changes
+          </Button>
+        </div>
       </div>
     </div>
   );

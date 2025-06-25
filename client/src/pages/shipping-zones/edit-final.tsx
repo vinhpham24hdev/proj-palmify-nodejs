@@ -108,7 +108,6 @@ export default function EditShippingZone() {
         title: "Success",
         description: "Regions updated successfully",
       });
-      setIsRegionDialogOpen(false);
     },
     onError: (error) => {
       console.error("Failed to update regions:", error);
@@ -240,6 +239,7 @@ export default function EditShippingZone() {
                     selectedRegions={regions}
                     onRegionsChange={handleRegionsChange}
                     zoneId={zoneId || ""}
+                    onClose={() => setIsRegionDialogOpen(false)}
                   />
                 </div>
               </DialogContent>
