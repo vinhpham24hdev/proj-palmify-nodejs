@@ -179,21 +179,23 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
               <div key={country.code} className="space-y-1">
                 {/* Country Header */}
                 <div className="flex items-center space-x-2 py-2 hover:bg-gray-50 rounded">
-                  <button
-                    onClick={() => toggleCountryExpansion(country.code)}
-                    className="flex items-center space-x-1 flex-1 text-left"
-                  >
-                    {country.regions && country.regions.length > 0 ? (
-                      expandedCountries.has(country.code) ? (
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                  <div className="flex items-center space-x-1 flex-1">
+                    <button
+                      onClick={() => toggleCountryExpansion(country.code)}
+                      className="flex items-center hover:bg-gray-100 p-1 rounded"
+                    >
+                      {country.regions && country.regions.length > 0 ? (
+                        expandedCountries.has(country.code) ? (
+                          <ChevronDown className="w-4 h-4 text-gray-400" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-gray-400" />
+                        )
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-gray-400" />
-                      )
-                    ) : (
-                      <div className="w-4 h-4" />
-                    )}
+                        <div className="w-4 h-4" />
+                      )}
+                    </button>
                     
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-2 flex-1">
                       <Checkbox
                         checked={isCountrySelected(country)}
                         ref={(el) => {
@@ -202,12 +204,11 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
                           }
                         }}
                         onCheckedChange={() => toggleCountrySelection(country)}
-                        onClick={(e) => e.stopPropagation()}
                       />
                       <span className="text-lg mr-2">{country.flag}</span>
                       <span className="text-sm font-medium">{country.name}</span>
                     </div>
-                  </button>
+                  </div>
                 </div>
 
                 {/* Regions (when expanded) */}

@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Enhanced regions UI with search functionality - Created comprehensive RegionSelector component with country flags, hierarchical selection, search filtering, "Select All" option, and professional dialog interface matching user requirements. Fixed HTML validation warnings and improved user experience
 - June 25, 2025: ✅ COMPLETED: Fixed shipping zone edit page 404 errors - Resolved nested routing issues by properly configuring admin route paths. Shipping zone edit functionality now works correctly at /admin/shipping-zones/:zoneId/edit with full form capabilities, regions display, and methods management
 - June 25, 2025: ✅ COMPLETED: Fixed membership level calculation - Corrected customer membership from Bronze to Silver by updating total_spent field ($527) to reflect actual order spending. Customer now correctly shows Silver membership (5% discount) based on spending $527 which falls in Silver tier range ($500-$1,499.99)
 - June 25, 2025: ✅ COMPLETED: Enhanced customer detail page UI - Created separate Membership Level card with Crown icon, moved membership information out of main Customer card for better organization. Updated registration date display to show actual date instead of "minutes since" using customer's createdAt field
