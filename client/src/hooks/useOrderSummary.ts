@@ -73,6 +73,10 @@ interface UseOrderSummaryOptions {
     type: string;
     discount: number;
   }>;
+  cartItems?: Array<{
+    productId: number;
+    quantity: number;
+  }>;
   enabled?: boolean;
 }
 

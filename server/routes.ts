@@ -2660,11 +2660,15 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // For guest users, use cart items from frontend; for logged-in users, get from database
       if (customerId === "guest" && frontendCartItems && Array.isArray(frontendCartItems)) {
+        console.log("Guest mode - using frontend cart items:", frontendCartItems);
         cartItems = frontendCartItems;
       } else {
+        console.log("Authenticated mode - fetching from database for:", customerId);
         // Get cart items from database for logged-in users
         cartItems = await storage.getCartItems(customerId);
       }
+      
+      console.log("Final cart items:", cartItems);
       
       if (cartItems.length === 0) {
         return res.json({
