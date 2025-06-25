@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Fixed checkout "calculate total not defined" error - Resolved missing calculateTotalItems function in checkout page that was causing JavaScript errors. Updated fallback display logic for empty cart states to show proper zero values instead of crashing
 - June 25, 2025: ✅ COMPLETED: Guest mode price calculation API - Created dedicated `/api/shop/calculate-price` endpoint for guest users that accepts cart items directly from frontend. Modified useOrderSummary hook to route guest users to new API while authenticated users use existing database-backed API. Provides secure server-side calculations for all user types with consistent response format
 - June 25, 2025: ✅ COMPLETED: Server-side price calculation integration - Successfully replaced all frontend price calculations with secure server-side API calls in cart and checkout pages. Fixed authentication-related display errors for empty carts. System now prevents client-side price manipulation while maintaining identical user experience across web and mobile applications
 - June 25, 2025: ✅ COMPLETED: Created comprehensive order summary API - Built `/api/shop/order-summary` endpoint that handles all price calculations server-side and returns detailed breakdown for frontend display. Eliminates need for frontend calculations, provides formatted currency display, shipping options, promotion details, and complete order summary data for both web and mobile apps
