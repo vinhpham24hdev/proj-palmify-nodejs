@@ -110,9 +110,9 @@ function AdminRoutes() {
     <Layout>
       <Switch>
         {/* Customer management - specific routes first */}
-        <Route path="/customers/add" component={AddCustomer} />
-        <Route path="/customers/:id" component={CustomerDetail} />
-        <Route path="/customers" component={Customers} />
+        <Route path="/admin/customers/add" component={AddCustomer} />
+        <Route path="/admin/customers/:id" component={CustomerDetail} />
+        <Route path="/admin/customers" component={Customers} />
         
         {/* Product management - specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
@@ -138,11 +138,11 @@ function AdminRoutes() {
         <Route path="/admin/settings" component={Settings} />
         
         {/* Shipping zones - specific routes first */}
-        <Route path="/shipping-zones/add" component={AddShippingZone} />
-        <Route path="/shipping-zones/:zoneId/edit" component={EditShippingZone} />
-        <Route path="/shipping-zones/:zoneId/regions" component={ZoneRegions} />
-        <Route path="/shipping-zones/:zoneId/methods" component={ZoneMethods} />
-        <Route path="/shipping-zones" component={ShippingZones} />
+        <Route path="/admin/shipping-zones/add" component={AddShippingZone} />
+        <Route path="/admin/shipping-zones/:zoneId/edit" component={EditShippingZone} />
+        <Route path="/admin/shipping-zones/:zoneId/regions" component={ZoneRegions} />
+        <Route path="/admin/shipping-zones/:zoneId/methods" component={ZoneMethods} />
+        <Route path="/admin/shipping-zones" component={ShippingZones} />
         
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
@@ -158,7 +158,7 @@ function AdminRoutes() {
         <Route path="/admin/reports/inventory" component={Dashboard} />
         
         {/* Admin root - must come after all specific routes */}
-        <Route path="/" component={Dashboard} />
+        <Route path="/admin" component={Dashboard} />
         
         {/* 404 fallback */}
         <Route component={NotFound} />
