@@ -2945,7 +2945,25 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Get cart items from database for authenticated user
       console.log("Authenticated mode - fetching from database for:", customerId);
-      cartItems = await storage.getCartItems(customerId);
+      
+      // Check if user has customer record, if not try to find by auth ID
+      let customerRecord = await storage.getCustomer(customerId);
+      if (!customerRecord) {
+        // User might be an admin/staff account, check if they have a customer record with same email
+        const userProfile = await storage.getProfile(customerId);
+        if (userProfile?.email) {
+          const customers = await storage.getCustomers();
+          customerRecord = customers.find(c => c.email === userProfile.email);
+          if (customerRecord) {
+            console.log("Found customer record by email for auth user:", customerRecord.id);
+            cartItems = await storage.getCartItems(customerRecord.id);
+          }
+        }
+      }
+      
+      if (!cartItems || cartItems.length === 0) {
+        cartItems = await storage.getCartItems(customerId);
+      }
       
       console.log("Final cart items:", cartItems);
       
