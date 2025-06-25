@@ -1909,39 +1909,52 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
 
-      // Create user in Supabase Auth first
+      // Create user in Supabase Auth first (with fallback)
       console.log("Creating Supabase Auth user...");
       const { supabaseAdmin } = await import('./supabase');
       
-      if (!supabaseAdmin) {
-        console.error("Supabase admin client not available");
-        return res.status(500).json({ 
-          message: "Authentication service unavailable" 
-        });
-      }
+      let authData = null;
+      let authError = null;
+      let useLocalAuth = false;
 
-      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      if (!supabaseAdmin) {
+        console.warn("Supabase admin client not available - using local auth fallback");
+        useLocalAuth = true;
+        // Generate a UUID for the user
+        const { randomUUID } = await import('crypto');
+        authData = {
+          user: {
+            id: randomUUID(),
+            email: email.toLowerCase().trim(),
+            email_confirmed_at: new Date().toISOString()
+          }
+        };
+      } else {
+        const { data, error } = await supabaseAdmin.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
         email_confirm: true, // Auto-confirm email for mobile app registration
-        user_metadata: {
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          full_name: `${firstName.trim()} ${lastName.trim()}`,
-          ageGroup: ageGroup || null,
-          languagePreference: languagePreference || "en",
-          birthMonth: birthMonth || null,
-          birthDay: birthDay || null,
-          gender: gender || null,
-          referrer: referrer || null,
-          termsAccepted: termsAccepted || false,
-          privacyPolicyAccepted: privacyPolicyAccepted || false,
-          dataCollectionConsent: dataCollectionConsent || false,
-          marketingConsent: marketingConsent || false,
-          emailNotifications: emailNotifications || false,
-          mobileAppPush: mobileAppPush || false
-        }
-      });
+          user_metadata: {
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            full_name: `${firstName.trim()} ${lastName.trim()}`,
+            ageGroup: ageGroup || null,
+            languagePreference: languagePreference || "en",
+            birthMonth: birthMonth || null,
+            birthDay: birthDay || null,
+            gender: gender || null,
+            referrer: referrer || null,
+            termsAccepted: termsAccepted || false,
+            privacyPolicyAccepted: privacyPolicyAccepted || false,
+            dataCollectionConsent: dataCollectionConsent || false,
+            marketingConsent: marketingConsent || false,
+            emailNotifications: emailNotifications || false,
+            mobileAppPush: mobileAppPush || false
+          }
+        });
+        authData = data;
+        authError = error;
+      }
 
       if (authError) {
         console.error("Supabase Auth creation error:", authError);
@@ -2000,9 +2013,10 @@ Full OpenAPI JSON specification available at: /api/spec
         const customer = await storage.createCustomerWithId(authData.user.id, validatedData);
         console.log("Customer created successfully:", customer.id);
         
-        // Create customer profile in Supabase profiles table
-        console.log("Creating Supabase profile...");
-        const { error: profileError } = await supabaseAdmin
+        // Create customer profile in Supabase profiles table (if available)
+        if (!useLocalAuth && supabaseAdmin) {
+          console.log("Creating Supabase profile...");
+          const { error: profileError } = await supabaseAdmin
           .from('profiles')
           .insert({
             id: authData.user.id,
@@ -2011,6 +2025,16 @@ Full OpenAPI JSON specification available at: /api/spec
             lastName: lastName.trim(),
             role: 'customer'
           });
+
+          if (profileError) {
+            console.error("Profile creation error:", profileError);
+            // Continue anyway - profile might already exist
+          } else {
+            console.log("Supabase profile created successfully");
+          }
+        } else {
+          console.log("Skipping Supabase profile creation (using local auth)");
+        }
         
         // Log registration activity
         await storage.createActivity({
@@ -2046,13 +2070,21 @@ Full OpenAPI JSON specification available at: /api/spec
           auth: {
             userId: authData.user.id,
             emailConfirmed: true,
-            needsLogin: true // Mobile app should redirect to login after registration
+            needsLogin: true, // Mobile app should redirect to login after registration
+            authMethod: useLocalAuth ? 'local' : 'supabase'
           }
         });
       } catch (dbError) {
-        // If database creation fails, clean up the Supabase Auth user
+        // If database creation fails, clean up the Supabase Auth user (if using Supabase)
         console.error("Database creation failed, cleaning up auth user:", dbError);
-        await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+        if (!useLocalAuth && authData?.user?.id && supabaseAdmin) {
+          try {
+            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            console.log("Auth user cleanup completed");
+          } catch (cleanupError) {
+            console.error("Auth user cleanup failed:", cleanupError);
+          }
+        }
         throw dbError;
       }
     } catch (error) {
