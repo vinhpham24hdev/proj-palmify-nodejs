@@ -86,17 +86,31 @@ export function useOrderSummary({
   regionCode,
   shippingMethod,
   promoCodes = [],
+  cartItems,
   enabled = true
 }: UseOrderSummaryOptions) {
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, country, regionCode, shippingMethod, promoCodes],
-    queryFn: () => apiRequest("POST", "/api/shop/order-summary", {
-      customerId,
-      country,
-      regionCode,
-      shippingMethod,
-      promoCodes
-    }),
+    queryKey: ["/api/shop/order-summary", customerId, country, regionCode, shippingMethod, promoCodes, cartItems],
+    queryFn: () => {
+      // Use guest API for guest users
+      if (customerId === "guest" && cartItems) {
+        return apiRequest("POST", "/api/shop/calculate-price", {
+          cartItems,
+          country,
+          shippingMethod,
+          promoCodes
+        });
+      }
+      
+      // Use regular API for authenticated users
+      return apiRequest("POST", "/api/shop/order-summary", {
+        customerId,
+        country,
+        regionCode,
+        shippingMethod,
+        promoCodes
+      });
+    },
     enabled: enabled && !!customerId,
     staleTime: 0, // Always fetch fresh data
     refetchOnWindowFocus: false,
