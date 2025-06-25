@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation, Link } from "wouter";
+import { useParams, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,16 +43,19 @@ export default function EditShippingZone() {
   // Fetch zone data
   const { data: zone, isLoading: isLoadingZone } = useQuery<ShippingZone>({
     queryKey: [`/api/shipping-zones/${zoneId}`],
+    enabled: !!zoneId,
   });
 
   // Fetch regions
   const { data: regions = [] } = useQuery<ShippingRegion[]>({
     queryKey: [`/api/shipping-zones/${zoneId}/regions`],
+    enabled: !!zoneId,
   });
 
   // Fetch methods
   const { data: methods = [] } = useQuery<ShippingMethod[]>({
     queryKey: [`/api/shipping-zones/${zoneId}/methods`],
+    enabled: !!zoneId,
   });
 
   // Update form when zone data loads
