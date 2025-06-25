@@ -221,9 +221,7 @@ function Router() {
       <Route path="/admin" component={AdminRoutes} />
       
       {/* Root path redirects to shop */}
-      <Route path="/">
-        <Redirect to="/shop" />
-      </Route>
+      <Route path="/" component={() => <Redirect to="/shop" />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

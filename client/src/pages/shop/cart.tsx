@@ -378,7 +378,7 @@ export default function ShopCart() {
     return regionToCountryMap[selectedRegion] || 'HK';
   };
 
-  // Use the new order summary API
+  // Use the new order summary API - authenticated vs guest mode
   const { 
     data: orderSummary, 
     isLoading: isLoadingOrderSummary,
@@ -387,7 +387,7 @@ export default function ShopCart() {
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     promoCodes: promoCodesForAPI,
-    cartItems: cartItems, // Pass cart items for guest users
+    cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
   });
 

@@ -82,7 +82,7 @@ interface UseOrderSummaryOptions {
 
 export function useOrderSummary({
   customerId,
-  country = "HK",
+  country = "HK", 
   regionCode,
   shippingMethod,
   promoCodes = [],
@@ -102,9 +102,8 @@ export function useOrderSummary({
         });
       }
       
-      // Use regular API for authenticated users
+      // Use authenticated API for logged-in users (customerId extracted from JWT)
       return apiRequest("POST", "/api/shop/order-summary", {
-        customerId,
         country,
         regionCode,
         shippingMethod,

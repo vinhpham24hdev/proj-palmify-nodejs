@@ -130,6 +130,8 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Secured shop order summary API with authentication - Applied customerAuth middleware to `/api/shop/order-summary` endpoint. System now extracts customer ID from JWT token instead of request body parameter, preventing customer ID spoofing and ensuring users can only access their own cart data
+- June 25, 2025: ✅ COMPLETED: Fixed Vite error overlay runtime errors - Created ErrorBoundary component and added error suppression for frame-related JavaScript errors. Application now runs without runtime crashes from Vite development overlay issues
 - June 25, 2025: ✅ COMPLETED: Implemented production-ready authentication system - Replaced hardcoded development auth with proper Supabase JWT token validation. Consolidated auth.ts and adminAuth.ts into single middleware/auth.ts with role-based access control, resource permissions, and audit logging. Removed all hardcoded credentials and user IDs
 - June 25, 2025: ✅ COMPLETED: Confirmed optimal database architecture - After analysis, decided to keep current hybrid system with user_metadata for basic auth data, profiles table for extended user info, and customers table for commerce-specific data. This provides best performance for e-commerce queries and customer management
 - June 25, 2025: ✅ COMPLETED: Fixed shipping method status display - Corrected field mapping from `enabled` to `isActive` to match database schema. Shipping method badges and switches now properly reflect the actual enabled/disabled status from the database

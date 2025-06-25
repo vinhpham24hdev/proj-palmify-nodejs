@@ -2924,14 +2924,17 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Comprehensive order summary API for frontend display
-  app.post("/api/shop/order-summary", async (req: Request, res: Response) => {
+  // Comprehensive order summary API for frontend display (authenticated users only)
+  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { customerId, country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems } = req.body;
+      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems } = req.body;
+      
+      // Extract customer ID from authenticated user
+      const customerId = req.user?.id;
       
       if (!customerId) {
-        return res.status(400).json({ 
-          message: "Customer ID is required" 
+        return res.status(401).json({ 
+          message: "Authentication required" 
         });
       }
       
@@ -2940,15 +2943,9 @@ Full OpenAPI JSON specification available at: /api/spec
       
       let cartItems = [];
       
-      // For guest users, use cart items from frontend; for logged-in users, get from database
-      if (customerId === "guest" && frontendCartItems && Array.isArray(frontendCartItems)) {
-        console.log("Guest mode - using frontend cart items:", frontendCartItems);
-        cartItems = frontendCartItems;
-      } else {
-        console.log("Authenticated mode - fetching from database for:", customerId);
-        // Get cart items from database for logged-in users
-        cartItems = await storage.getCartItems(customerId);
-      }
+      // Get cart items from database for authenticated user
+      console.log("Authenticated mode - fetching from database for:", customerId);
+      cartItems = await storage.getCartItems(customerId);
       
       console.log("Final cart items:", cartItems);
       

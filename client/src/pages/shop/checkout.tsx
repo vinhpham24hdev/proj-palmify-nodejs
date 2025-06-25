@@ -137,7 +137,7 @@ export default function Checkout() {
     discount: promo.discount
   }));
 
-  // Use the new order summary API
+  // Use the new order summary API - authenticated vs guest mode
   const { 
     data: orderSummary, 
     isLoading: isLoadingOrderSummary,
@@ -147,7 +147,7 @@ export default function Checkout() {
     country: formData.country,
     shippingMethod: formData.shippingMethod,
     promoCodes: promoCodesForAPI,
-    cartItems: cartItems, // Pass cart items for guest users
+    cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
   });
 
