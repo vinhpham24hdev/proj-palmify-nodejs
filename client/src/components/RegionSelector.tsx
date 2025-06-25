@@ -180,7 +180,7 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20">
       {/* Selected Regions Tags */}
       {pendingRegions.length > 0 && (
         <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg border">
@@ -295,22 +295,24 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
         </CardContent>
       </Card>
 
-      {/* Action Buttons */}
-      <div className="flex justify-between items-center pt-4 border-t">
-        <div className="text-sm text-gray-600">
-          {pendingRegions.length > 0 ? (
-            <p>{pendingRegions.length} region{pendingRegions.length !== 1 ? 's' : ''} selected</p>
-          ) : (
-            <p>No regions selected. Customers will be matched against these regions.</p>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleCancel}>
-            Cancel
-          </Button>
-          <Button onClick={handleSaveChanges}>
-            Save Changes
-          </Button>
+      {/* Action Buttons - Fixed at bottom */}
+      <div className="sticky bottom-0 bg-white border-t pt-4 mt-4">
+        <div className="flex justify-between items-center">
+          <div className="text-sm text-gray-600">
+            {pendingRegions.length > 0 ? (
+              <p>{pendingRegions.length} region{pendingRegions.length !== 1 ? 's' : ''} selected</p>
+            ) : (
+              <p>No regions selected. Customers will be matched against these regions.</p>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveChanges}>
+              Save Changes
+            </Button>
+          </div>
         </div>
       </div>
     </div>

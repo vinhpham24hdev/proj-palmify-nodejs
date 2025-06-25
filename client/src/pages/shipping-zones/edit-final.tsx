@@ -232,11 +232,11 @@ export default function EditShippingZone() {
                   Add Region
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
+              <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
                 <DialogHeader>
                   <DialogTitle>Select Regions</DialogTitle>
                 </DialogHeader>
-                <div className="overflow-y-auto">
+                <div className="flex-1 overflow-y-auto">
                   <RegionSelector
                     selectedRegions={regions.map(r => ({
                       id: r.id,
@@ -258,6 +258,7 @@ export default function EditShippingZone() {
                         createdAt: r.createdAt || new Date().toISOString()
                       }));
                       handleRegionsChange(shippingRegions);
+                      setIsRegionDialogOpen(false);
                     }}
                     zoneId={zoneId || ""}
                     onClose={() => setIsRegionDialogOpen(false)}
