@@ -2645,7 +2645,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Comprehensive order summary API for frontend display
   app.post("/api/shop/order-summary", async (req: Request, res: Response) => {
     try {
-      const { customerId, country, promoCodes = [], shippingMethod, regionCode } = req.body;
+      const { customerId, country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems } = req.body;
       
       if (!customerId) {
         return res.status(400).json({ 
@@ -2656,8 +2656,15 @@ Full OpenAPI JSON specification available at: /api/spec
       // Import price calculation functions
       const { calculateOrderTotal } = await import('./priceCalculation');
       
-      // Get cart items with product details
-      const cartItems = await storage.getCartItems(customerId);
+      let cartItems = [];
+      
+      // For guest users, use cart items from frontend; for logged-in users, get from database
+      if (customerId === "guest" && frontendCartItems && Array.isArray(frontendCartItems)) {
+        cartItems = frontendCartItems;
+      } else {
+        // Get cart items from database for logged-in users
+        cartItems = await storage.getCartItems(customerId);
+      }
       
       if (cartItems.length === 0) {
         return res.json({

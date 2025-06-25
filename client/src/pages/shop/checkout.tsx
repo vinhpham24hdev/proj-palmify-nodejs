@@ -147,6 +147,7 @@ export default function Checkout() {
     country: formData.country,
     shippingMethod: formData.shippingMethod,
     promoCodes: promoCodesForAPI,
+    cartItems: cartItems, // Pass cart items for guest users
     enabled: cartItems.length > 0
   });
 
