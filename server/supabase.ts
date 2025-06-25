@@ -8,22 +8,35 @@ export const supabase = isSupabaseStorageEnabled
   : null;
 
 // Admin client for bucket creation (uses service role key)
-console.log("Supabase Admin Client Configuration:");
-console.log("SUPABASE_URL exists:", !!process.env.SUPABASE_URL);
-console.log("SUPABASE_SERVICE_ROLE_KEY exists:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
-console.log("SUPABASE_URL value:", process.env.SUPABASE_URL ? "configured" : "missing");
-console.log("SUPABASE_SERVICE_ROLE_KEY value:", process.env.SUPABASE_SERVICE_ROLE_KEY ? "configured" : "missing");
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-export const supabaseAdmin = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
-  ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+console.log("Supabase Admin Client Configuration:");
+console.log("SUPABASE_URL exists:", !!supabaseUrl);
+console.log("SUPABASE_SERVICE_ROLE_KEY exists:", !!supabaseServiceKey);
+console.log("Environment:", process.env.NODE_ENV || 'development');
+
+// Create admin client with better error handling
+let supabaseAdminClient = null;
+try {
+  if (supabaseUrl && supabaseServiceKey) {
+    supabaseAdminClient = createClient(supabaseUrl, supabaseServiceKey, {
       auth: {
         autoRefreshToken: false,
         persistSession: false
       }
-    })
-  : null;
+    });
+    console.log("Supabase Admin Client created successfully");
+  } else {
+    console.error("Missing Supabase credentials:");
+    console.error("- SUPABASE_URL:", supabaseUrl ? "configured" : "MISSING");
+    console.error("- SUPABASE_SERVICE_ROLE_KEY:", supabaseServiceKey ? "configured" : "MISSING");
+  }
+} catch (error) {
+  console.error("Failed to create Supabase admin client:", error);
+}
 
-console.log("Supabase Admin Client created:", !!supabaseAdmin);
+export const supabaseAdmin = supabaseAdminClient;
 
 // Storage bucket names
 export const STORAGE_BUCKETS = {

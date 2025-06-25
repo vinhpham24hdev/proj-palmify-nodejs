@@ -1911,13 +1911,23 @@ Full OpenAPI JSON specification available at: /api/spec
 
       // Create user in Supabase Auth
       console.log("Creating Supabase Auth user...");
+      console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
+      console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
       
       const { supabaseAdmin } = await import('./supabase');
+      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
       
       if (!supabaseAdmin) {
-        console.error("Supabase admin client not available");
+        console.error("CRITICAL: Supabase admin client is not available");
+        console.error("This usually means environment variables are not properly configured in production");
+        console.error("Required variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY");
         return res.status(500).json({ 
-          message: "Authentication service unavailable - please check Supabase configuration"
+          message: "Authentication service unavailable - Supabase configuration error",
+          debug: {
+            environment: process.env.NODE_ENV || 'development',
+            hasUrl: !!process.env.SUPABASE_URL,
+            hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
+          }
         });
       }
 
@@ -3990,7 +4000,9 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Health check endpoint for production debugging
-  app.get("/api/health", (req: Request, res: Response) => {
+  app.get("/api/health", async (req: Request, res: Response) => {
+    const { supabaseAdmin } = await import('./supabase');
+    
     res.json({
       status: 'healthy',
       timestamp: new Date().toISOString(),
@@ -3998,7 +4010,12 @@ Full OpenAPI JSON specification available at: /api/spec
       supabase: {
         url: !!process.env.SUPABASE_URL,
         anon_key: !!process.env.SUPABASE_ANON_KEY,
-        service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY
+        service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+        admin_client: !!supabaseAdmin
+      },
+      env_vars: {
+        url_length: process.env.SUPABASE_URL?.length || 0,
+        service_key_length: process.env.SUPABASE_SERVICE_ROLE_KEY?.length || 0
       }
     });
   });

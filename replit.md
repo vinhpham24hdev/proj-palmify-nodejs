@@ -186,7 +186,12 @@ SESSION_SECRET=your-session-secret
 - ❌ Production deployment not responding to requests
 - ❌ Build process timing out during deployment
 
-**Next Steps**: Deploy current code changes with health check endpoint to diagnose production environment.
+**Root Cause**: Production environment variables (SUPABASE_SERVICE_ROLE_KEY) not being passed to Node.js process despite being configured in Replit Secrets.
+
+**Next Steps**: 
+1. Enhanced environment variable debugging and error handling
+2. Deploy with improved configuration diagnostics
+3. Verify production deployment picks up all required secrets
 
 ## Test Credentials
 
