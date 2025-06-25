@@ -41,11 +41,17 @@ function AddMethodDialog({
   onClose: () => void; 
   marketId: number; 
 }) {
-  const [name, setName] = useState("");
-  const [type, setType] = useState<'flat_rate' | 'free_shipping' | 'pickup'>('flat_rate');
-  const [price, setPrice] = useState(0);
-  const [minAmount, setMinAmount] = useState<number | undefined>();
-  const [description, setDescription] = useState("");
+  const [methodType, setMethodType] = useState<'flat_rate' | 'free_shipping' | 'pickup'>('flat_rate');
+  const [formData, setFormData] = useState({
+    name: '',
+    price: '',
+    minAmount: '',
+    description: '',
+    estimatedDays: '',
+    freeShippingThreshold: '',
+    taxStatus: 'taxable',
+    shippingClass: '',
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -74,15 +80,22 @@ function AddMethodDialog({
   });
 
   const handleSave = () => {
-    if (!name.trim()) return;
+    if (!formData.name.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Method name is required",
+        variant: "destructive",
+      });
+      return;
+    }
 
     const methodData = {
       marketId,
-      name: name.trim(),
-      type,
-      price: type === 'flat_rate' ? price : 0,
-      minAmount: type === 'free_shipping' ? minAmount : undefined,
-      description: description.trim() || undefined,
+      name: formData.name.trim(),
+      type: methodType,
+      price: methodType === 'flat_rate' ? parseFloat(formData.price) || 0 : 0,
+      minAmount: methodType === 'free_shipping' && formData.minAmount ? parseFloat(formData.minAmount) : undefined,
+      description: formData.description.trim() || undefined,
       isActive: true,
     };
 
@@ -90,85 +103,178 @@ function AddMethodDialog({
   };
 
   const handleCancel = () => {
-    setName("");
-    setType('flat_rate');
-    setPrice(0);
-    setMinAmount(undefined);
-    setDescription("");
+    setMethodType('flat_rate');
+    setFormData({
+      name: '',
+      price: '',
+      minAmount: '',
+      description: '',
+      estimatedDays: '',
+      freeShippingThreshold: '',
+      taxStatus: 'taxable',
+      shippingClass: '',
+    });
     onClose();
+  };
+
+  const updateFormData = (field: string, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const getMethodTypeDescription = () => {
+    switch (methodType) {
+      case 'flat_rate':
+        return 'Charge a fixed shipping cost regardless of order value or weight.';
+      case 'free_shipping':
+        return 'Offer free shipping, optionally with a minimum order amount.';
+      case 'pickup':
+        return 'Allow customers to pick up their orders from your location.';
+      default:
+        return '';
+    }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add Shipping Method</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
+          {/* Method Type Selection */}
           <div>
-            <Label htmlFor="method-name">Method Name</Label>
-            <Input
-              id="method-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Standard Shipping"
-            />
+            <Label className="text-base font-medium">Method Type</Label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
+              {[
+                { value: 'flat_rate', label: 'Flat Rate', icon: '💰' },
+                { value: 'free_shipping', label: 'Free Shipping', icon: '🆓' },
+                { value: 'pickup', label: 'Local Pickup', icon: '📍' }
+              ].map((type) => (
+                <Card 
+                  key={type.value}
+                  className={`cursor-pointer transition-all ${
+                    methodType === type.value 
+                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-950' 
+                      : 'hover:border-gray-300'
+                  }`}
+                  onClick={() => setMethodType(type.value as any)}
+                >
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl mb-2">{type.icon}</div>
+                    <div className="font-medium">{type.label}</div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <p className="text-sm text-gray-600 mt-2">{getMethodTypeDescription()}</p>
           </div>
 
-          <div>
-            <Label htmlFor="method-type">Shipping Type</Label>
-            <Select value={type} onValueChange={(value: 'flat_rate' | 'free_shipping' | 'pickup') => setType(value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="flat_rate">Flat Rate</SelectItem>
-                <SelectItem value="free_shipping">Free Shipping</SelectItem>
-                <SelectItem value="pickup">Local Pickup</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {type === 'flat_rate' && (
+          {/* Method Configuration */}
+          <div className="space-y-4">
             <div>
-              <Label htmlFor="method-price">Shipping Cost</Label>
+              <Label htmlFor="method-name">Method Name *</Label>
               <Input
-                id="method-price"
-                type="number"
-                step="0.01"
-                min="0"
-                value={price}
-                onChange={(e) => setPrice(parseFloat(e.target.value) || 0)}
-                placeholder="0.00"
+                id="method-name"
+                value={formData.name}
+                onChange={(e) => updateFormData('name', e.target.value)}
+                placeholder="e.g., Standard Shipping, Express Delivery"
+                className="mt-1"
               />
             </div>
-          )}
 
-          {type === 'free_shipping' && (
+            {methodType === 'flat_rate' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="method-price">Shipping Cost *</Label>
+                  <div className="relative mt-1">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
+                    <Input
+                      id="method-price"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.price}
+                      onChange={(e) => updateFormData('price', e.target.value)}
+                      placeholder="0.00"
+                      className="pl-8"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="tax-status">Tax Status</Label>
+                  <Select value={formData.taxStatus} onValueChange={(value) => updateFormData('taxStatus', value)}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="taxable">Taxable</SelectItem>
+                      <SelectItem value="none">None</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            {methodType === 'free_shipping' && (
+              <div>
+                <Label htmlFor="min-amount">Minimum Order Amount (optional)</Label>
+                <div className="relative mt-1">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
+                  <Input
+                    id="min-amount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.minAmount}
+                    onChange={(e) => updateFormData('minAmount', e.target.value)}
+                    placeholder="0.00 (leave empty for no minimum)"
+                    className="pl-8"
+                  />
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  Free shipping will be available when cart total meets this amount
+                </p>
+              </div>
+            )}
+
+            {methodType === 'pickup' && (
+              <div className="bg-blue-50 dark:bg-blue-950 p-4 rounded-lg">
+                <div className="flex items-start gap-3">
+                  <div className="text-blue-600 dark:text-blue-400">ℹ️</div>
+                  <div>
+                    <h4 className="font-medium text-blue-900 dark:text-blue-100">Local Pickup Setup</h4>
+                    <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                      Customers will be able to pick up their orders from your business location. 
+                      Make sure to configure your pickup address in store settings.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div>
-              <Label htmlFor="min-amount">Minimum Order Amount (optional)</Label>
+              <Label htmlFor="estimated-days">Estimated Delivery Time (optional)</Label>
               <Input
-                id="min-amount"
-                type="number"
-                step="0.01"
-                min="0"
-                value={minAmount || ''}
-                onChange={(e) => setMinAmount(e.target.value ? parseFloat(e.target.value) : undefined)}
-                placeholder="Leave empty for no minimum"
+                id="estimated-days"
+                value={formData.estimatedDays}
+                onChange={(e) => updateFormData('estimatedDays', e.target.value)}
+                placeholder="e.g., 3-5 business days, 1-2 weeks"
+                className="mt-1"
               />
             </div>
-          )}
 
-          <div>
-            <Label htmlFor="method-description">Description (optional)</Label>
-            <Textarea
-              id="method-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g., Delivery in 3-5 business days"
-              rows={3}
-            />
+            <div>
+              <Label htmlFor="method-description">Description (optional)</Label>
+              <Textarea
+                id="method-description"
+                value={formData.description}
+                onChange={(e) => updateFormData('description', e.target.value)}
+                placeholder="Add any additional details about this shipping method..."
+                rows={3}
+                className="mt-1"
+              />
+            </div>
           </div>
         </div>
 
@@ -178,7 +284,7 @@ function AddMethodDialog({
           </Button>
           <Button 
             onClick={handleSave} 
-            disabled={!name.trim() || createMethodMutation.isPending}
+            disabled={!formData.name.trim() || createMethodMutation.isPending}
           >
             {createMethodMutation.isPending ? "Adding..." : "Add Method"}
           </Button>
