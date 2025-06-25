@@ -1417,8 +1417,9 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Create new regions that don't exist yet
       for (const region of regions) {
-        if (region.id && region.id > Date.now() - 1000) { // If it's a temporary ID (recent timestamp)
+        if (region.id && region.id > Date.now() - 10000) { // If it's a temporary ID (recent timestamp)
           try {
+            console.log('Creating new region:', region);
             const newRegion = await storage.createShippingRegion({
               name: region.name,
               countries: region.countries || [region.countryCode],
@@ -1426,9 +1427,9 @@ Full OpenAPI JSON specification available at: /api/spec
               isActive: region.isActive ?? true,
               zoneId,
             });
-            console.log('Created new region:', newRegion);
+            console.log('Successfully created new region:', newRegion);
           } catch (error) {
-            console.error('Error creating new region:', error);
+            console.error('Error creating new region:', region.name, error);
           }
         }
       }

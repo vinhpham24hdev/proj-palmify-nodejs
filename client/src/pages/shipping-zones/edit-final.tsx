@@ -96,10 +96,11 @@ export default function EditShippingZone() {
   // Update regions
   const updateRegions = useMutation({
     mutationFn: async (selectedRegions: ShippingRegion[]) => {
+      console.log('Sending regions to API:', selectedRegions);
       return apiRequest(
         "PUT",
         `/api/shipping-zones/${zoneId}/regions`,
-        { regions: selectedRegions.map(r => r.id) }
+        { regions: selectedRegions }
       );
     },
     onSuccess: () => {
@@ -120,6 +121,7 @@ export default function EditShippingZone() {
   });
 
   const handleRegionsChange = (selectedRegions: ShippingRegion[]) => {
+    console.log('Updating regions with:', selectedRegions);
     updateRegions.mutate(selectedRegions);
   };
 
@@ -236,8 +238,27 @@ export default function EditShippingZone() {
                 </DialogHeader>
                 <div className="overflow-y-auto">
                   <RegionSelector
-                    selectedRegions={regions}
-                    onRegionsChange={handleRegionsChange}
+                    selectedRegions={regions.map(r => ({
+                      id: r.id,
+                      name: r.name,
+                      zoneId: r.zoneId,
+                      countryCode: r.countries?.[0],
+                      countries: r.countries,
+                      currency: r.currency,
+                      isActive: r.isActive
+                    }))}
+                    onRegionsChange={(selectedRegions) => {
+                      const shippingRegions = selectedRegions.map(r => ({
+                        id: r.id,
+                        name: r.name,
+                        zoneId: r.zoneId,
+                        countries: r.countries || [r.countryCode || 'Unknown'],
+                        currency: r.currency || 'USD',
+                        isActive: r.isActive ?? true,
+                        createdAt: r.createdAt || new Date().toISOString()
+                      }));
+                      handleRegionsChange(shippingRegions);
+                    }}
                     zoneId={zoneId || ""}
                     onClose={() => setIsRegionDialogOpen(false)}
                   />

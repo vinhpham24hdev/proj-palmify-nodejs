@@ -20,6 +20,10 @@ interface Region {
   name: string;
   zoneId: number;
   countryCode?: string;
+  countries?: string[];
+  currency?: string;
+  isActive?: boolean;
+  createdAt?: string;
 }
 
 interface RegionSelectorProps {
