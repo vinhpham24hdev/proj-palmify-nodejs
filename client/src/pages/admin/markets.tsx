@@ -576,53 +576,63 @@ function MarketsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {markets.map((market: Market) => (
-            <Card key={market.id}>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-lg">{market.name}</CardTitle>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {market.countries.length} countries/regions
-                    </p>
-                  </div>
-                  <div className="flex space-x-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleEditMarket(market)}
-                    >
-                      Edit
-                    </Button>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => handleDeleteMarket(market.id)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-2">
-                  {getCountryNames(market.countries).slice(0, 10).map((countryName, index) => (
-                    <Badge key={index} variant="secondary">
-                      {countryName}
-                    </Badge>
-                  ))}
-                  {market.countries.length > 10 && (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Market Name</TableHead>
+                <TableHead>Countries/Regions</TableHead>
+                <TableHead>Total Countries</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {markets.map((market: Market) => (
+                <TableRow key={market.id}>
+                  <TableCell className="font-medium">{market.name}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1 max-w-md">
+                      {getCountryNames(market.countries).slice(0, 5).map((countryName, index) => (
+                        <Badge key={index} variant="secondary" className="text-xs">
+                          {countryName}
+                        </Badge>
+                      ))}
+                      {market.countries.length > 5 && (
+                        <Badge variant="outline" className="text-xs">
+                          +{market.countries.length - 5} more
+                        </Badge>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
                     <Badge variant="outline">
-                      +{market.countries.length - 10} more
+                      {market.countries.length} countries
                     </Badge>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex space-x-2 justify-end">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleEditMarket(market)}
+                      >
+                        Edit
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleDeleteMarket(market.id)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       <MarketDialog
