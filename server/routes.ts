@@ -1857,6 +1857,10 @@ Full OpenAPI JSON specification available at: /api/spec
 
   // Customer registration endpoint (for mobile app)
   app.post("/api/shop/register", async (req: Request, res: Response) => {
+    console.log("=== REGISTRATION REQUEST START ===");
+    console.log("Request body:", JSON.stringify(req.body, null, 2));
+    console.log("Request headers:", req.headers);
+    
     try {
       const {
         firstName,
@@ -1877,29 +1881,45 @@ Full OpenAPI JSON specification available at: /api/spec
         mobileAppPush
       } = req.body;
 
+      console.log("Extracted fields:", { firstName, lastName, email, ageGroup, termsAccepted });
+
       // Validate required fields
       if (!firstName || !lastName || !email || !password) {
+        console.log("Missing required fields validation failed");
         return res.status(400).json({ 
-          message: "Missing required fields: firstName, lastName, email, password" 
+          message: "Missing required fields: firstName, lastName, email, password",
+          received: { firstName: !!firstName, lastName: !!lastName, email: !!email, password: !!password }
         });
       }
 
       if (!termsAccepted) {
+        console.log("Terms acceptance validation failed");
         return res.status(400).json({ 
           message: "Terms and conditions must be accepted" 
         });
       }
 
       // Check if customer already exists in database
+      console.log("Checking for existing customer with email:", email);
       const existingCustomer = await storage.getCustomerByEmail(email);
       if (existingCustomer) {
+        console.log("Customer already exists:", existingCustomer.id);
         return res.status(409).json({ 
           message: "Customer with this email already exists" 
         });
       }
 
       // Create user in Supabase Auth first
+      console.log("Creating Supabase Auth user...");
       const { supabaseAdmin } = await import('./supabase');
+      
+      if (!supabaseAdmin) {
+        console.error("Supabase admin client not available");
+        return res.status(500).json({ 
+          message: "Authentication service unavailable" 
+        });
+      }
+
       const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
@@ -1925,21 +1945,26 @@ Full OpenAPI JSON specification available at: /api/spec
 
       if (authError) {
         console.error("Supabase Auth creation error:", authError);
-        if (authError.message.includes('already registered')) {
+        if (authError.message.includes('already registered') || authError.message.includes('already exists')) {
           return res.status(409).json({ 
-            message: "User with this email already exists" 
+            message: "User with this email already exists",
+            error: authError.message 
           });
         }
         return res.status(500).json({ 
-          message: "Failed to create user account" 
+          message: "Failed to create user account",
+          error: authError.message 
         });
       }
 
       if (!authData.user) {
+        console.error("No user data returned from Supabase");
         return res.status(500).json({ 
-          message: "Failed to create user account" 
+          message: "Failed to create user account - no user data returned" 
         });
       }
+
+      console.log("Supabase Auth user created successfully:", authData.user.id);
 
       // Hash password for database storage (backup authentication)
       const bcrypt = await import('bcrypt');
@@ -1968,11 +1993,16 @@ Full OpenAPI JSON specification available at: /api/spec
       };
 
       try {
+        console.log("Validating customer data with schema...");
         const validatedData = insertCustomerSchema.parse(customerData);
+        
+        console.log("Creating customer in database...");
         const customer = await storage.createCustomerWithId(authData.user.id, validatedData);
+        console.log("Customer created successfully:", customer.id);
         
         // Create customer profile in Supabase profiles table
-        await supabaseAdmin
+        console.log("Creating Supabase profile...");
+        const { error: profileError } = await supabaseAdmin
           .from('profiles')
           .insert({
             id: authData.user.id,

@@ -129,6 +129,8 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Enhanced shop registration API debugging - Added comprehensive logging and error handling to registration endpoint for better troubleshooting of live deployment issues. Local testing shows API working correctly with 201 status codes
+- June 25, 2025: ✅ COMPLETED: Countries API endpoints added - Created `/api/countries` (all countries) and `/api/shipping/countries` (shipping-supported countries) endpoints with complete documentation for shipping integration
 - June 25, 2025: ✅ COMPLETED: Created comprehensive API documentation - Built complete documentation for order price calculation APIs covering both authenticated and guest modes, including request/response formats, error handling, security features, and integration examples
 - June 25, 2025: ✅ COMPLETED: Fixed checkout undefined variables - Resolved all JavaScript errors including calculateTotal, calculateTotalDiscount, calculateFinalTotal, shippingCost, and cartItemsWithProducts by replacing with proper orderSummary API data. Checkout now uses secure server-side calculations for order creation
 - June 25, 2025: ✅ COMPLETED: Fixed checkout "calculate total not defined" error - Resolved missing calculateTotalItems function in checkout page that was causing JavaScript errors. Updated fallback display logic for empty cart states to show proper zero values instead of crashing
