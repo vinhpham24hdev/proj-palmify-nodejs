@@ -27,6 +27,13 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
     const token = authHeader.substring(7); // Remove 'Bearer ' prefix
     
     // Validate JWT token with Supabase
+    if (!supabase) {
+      return res.status(500).json({ 
+        error: 'Authentication service unavailable',
+        message: 'Supabase client not configured' 
+      });
+    }
+    
     const { data: { user }, error } = await supabase.auth.getUser(token);
     
     if (error || !user) {

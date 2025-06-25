@@ -69,7 +69,7 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
 
   // Check if user has admin role from metadata
   const userRole = user.role || user.user_metadata?.role;
-  const isAdminUser = userRole === 'admin' || userRole === 'system_admin' || user.email === 'admin@example.com' || user.email === 'superadmin@example.com';
+  const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
   if (!isAdminUser) {
     return <Redirect to="/shop" />;
   }
