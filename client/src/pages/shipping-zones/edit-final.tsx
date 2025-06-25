@@ -56,10 +56,7 @@ export default function EditShippingZone() {
   // Update zone mutation
   const updateZone = useMutation({
     mutationFn: async (data: any) => {
-      return apiRequest(`/api/shipping-zones/${zoneId}`, {
-        method: "PUT",
-        body: JSON.stringify(data),
-      });
+      return apiRequest("PUT", `/api/shipping-zones/${zoneId}`, data);
     },
     onSuccess: () => {
       toast({
@@ -81,10 +78,11 @@ export default function EditShippingZone() {
   // Toggle method status
   const toggleMethod = useMutation({
     mutationFn: async ({ methodId, enabled }: { methodId: number; enabled: boolean }) => {
-      return apiRequest(`/api/shipping-zones/${zoneId}/methods/${methodId}`, {
-        method: "PUT",
-        body: JSON.stringify({ enabled }),
-      });
+      return apiRequest(
+        "PUT",
+        `/api/shipping-zones/${zoneId}/methods/${methodId}`,
+        { enabled }
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/methods`] });
@@ -98,10 +96,11 @@ export default function EditShippingZone() {
   // Update regions
   const updateRegions = useMutation({
     mutationFn: async (selectedRegions: ShippingRegion[]) => {
-      return apiRequest(`/api/shipping-zones/${zoneId}/regions`, {
-        method: "PUT",
-        body: JSON.stringify({ regions: selectedRegions.map(r => r.id) }),
-      });
+      return apiRequest(
+        "PUT",
+        `/api/shipping-zones/${zoneId}/regions`,
+        { regions: selectedRegions.map(r => r.id) }
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/shipping-zones/${zoneId}/regions`] });
@@ -111,7 +110,8 @@ export default function EditShippingZone() {
       });
       setIsRegionDialogOpen(false);
     },
-    onError: () => {
+    onError: (error) => {
+      console.error("Failed to update regions:", error);
       toast({
         title: "Error",
         description: "Failed to update regions",
@@ -255,7 +255,7 @@ export default function EditShippingZone() {
                   <button
                     onClick={() => {
                       const updatedRegions = regions.filter(r => r.id !== region.id);
-                      updateRegions.mutate(updatedRegions);
+                      handleRegionsChange(updatedRegions);
                     }}
                     className="ml-2 text-gray-400 hover:text-gray-600"
                   >
