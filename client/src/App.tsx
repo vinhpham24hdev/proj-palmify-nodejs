@@ -20,7 +20,7 @@ import ShippingZones from "@/pages/shipping-zones/index";
 import AddShippingZone from "@/pages/shipping-zones/add";
 import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
 import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
-import EditShippingZone from "@/pages/shipping-zones/edit";
+import SimpleEditShippingZone from "@/pages/shipping-zones/simple-edit";
 
 
 import ShippingMethods from "@/pages/shipping";
@@ -139,7 +139,7 @@ function AdminRoutes() {
         
         {/* Shipping zones - specific routes first */}
         <Route path="/admin/shipping-zones/add" component={AddShippingZone} />
-        <Route path="/admin/shipping-zones/:zoneId/edit" component={EditShippingZone} />
+        <Route path="/admin/shipping-zones/:zoneId/edit" component={SimpleEditShippingZone} />
         <Route path="/admin/shipping-zones/:zoneId/regions" component={ZoneRegions} />
         <Route path="/admin/shipping-zones/:zoneId/methods" component={ZoneMethods} />
         <Route path="/admin/shipping-zones" component={ShippingZones} />
