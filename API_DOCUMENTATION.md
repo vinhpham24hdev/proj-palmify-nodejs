@@ -1,0 +1,389 @@
+# Order Price Calculation API Documentation
+
+## Overview
+
+The e-commerce platform provides secure server-side price calculation APIs to prevent client-side price manipulation. All pricing calculations are performed on the server and return detailed breakdowns including discounts, shipping costs, and final totals.
+
+## Authentication Modes
+
+### 1. Authenticated Mode (Logged-in Users)
+- Uses database-stored cart items
+- Requires valid JWT token in Authorization header
+- Supports persistent cart across sessions
+
+### 2. Guest Mode (Anonymous Users) 
+- Accepts cart items directly in request body
+- No authentication required
+- Stateless calculation based on provided data
+
+---
+
+## API Endpoints
+
+### 1. Order Summary API (Authenticated Users)
+
+**Endpoint:** `POST /api/shop/order-summary`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Calculates complete order pricing for authenticated users using their stored cart items.
+
+#### Request Headers
+```
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+```
+
+#### Request Body
+```json
+{
+  "country": "HK",
+  "shippingMethod": "standard",
+  "promoCode": "SAVE10" // optional
+}
+```
+
+#### Response Format
+```json
+{
+  "isEmpty": false,
+  "currency": "HK$",
+  "itemCount": 2,
+  "items": [
+    {
+      "productId": 8,
+      "quantity": 2,
+      "product": {
+        "id": 8,
+        "name": "Berry Blush Compact",
+        "price": 26,
+        "comparePrice": 32,
+        "imageUrl": "https://example.com/image.png"
+      },
+      "originalPrice": 32,
+      "currentPrice": 26,
+      "discount": 6,
+      "subtotal": 52,
+      "originalSubtotal": 64
+    }
+  ],
+  "breakdown": {
+    "totalItemsValue": 64,
+    "productDiscount": 12,
+    "promoDiscount": 0,
+    "totalDiscount": 12,
+    "subtotal": 52,
+    "shippingCost": 10,
+    "taxAmount": 0,
+    "finalTotal": 62
+  },
+  "display": {
+    "totalItemsValue": "HK$64.00",
+    "productDiscount": "-HK$12.00",
+    "promoDiscount": null,
+    "totalDiscount": "-HK$12.00",
+    "subtotal": "HK$52.00",
+    "shippingCost": "HK$10.00",
+    "taxAmount": null,
+    "finalTotal": "HK$62.00"
+  },
+  "shipping": {
+    "selectedMethod": "standard",
+    "availableMethods": [
+      {
+        "id": "free",
+        "name": "Free Shipping",
+        "price": 0,
+        "estimatedDays": "5-7 business days"
+      },
+      {
+        "id": "standard", 
+        "name": "Standard Shipping",
+        "price": 10,
+        "estimatedDays": "3-5 business days"
+      }
+    ],
+    "freeShippingThreshold": 300,
+    "freeShippingProgress": 17,
+    "amountForFreeShipping": "HK$248.00",
+    "qualifiesForFreeShipping": false
+  },
+  "promotions": [],
+  "checkout": {
+    "canProceed": true,
+    "requiresShipping": true,
+    "requiresPayment": true,
+    "orderTotal": 62,
+    "itemCount": 2
+  }
+}
+```
+
+---
+
+### 2. Price Calculation API (Guest Users)
+
+**Endpoint:** `POST /api/shop/calculate-price`
+
+**Authentication:** Not required
+
+**Description:** Calculates order pricing for guest users using cart items provided in request body.
+
+#### Request Headers
+```
+Content-Type: application/json
+```
+
+#### Request Body
+```json
+{
+  "cartItems": [
+    {
+      "productId": 8,
+      "quantity": 2
+    },
+    {
+      "productId": 15,
+      "quantity": 1
+    }
+  ],
+  "country": "HK",
+  "shippingMethod": "standard",
+  "promoCode": "SAVE10" // optional
+}
+```
+
+#### Response Format
+Same as Order Summary API response format above.
+
+---
+
+## Request Parameters
+
+### Required Parameters
+
+| Parameter | Type | Description | Example |
+|-----------|------|-------------|---------|
+| `country` | string | ISO country code for shipping calculation | `"HK"`, `"US"`, `"GB"` |
+| `shippingMethod` | string | Selected shipping method ID | `"standard"`, `"express"`, `"free"` |
+
+### Optional Parameters
+
+| Parameter | Type | Description | Example |
+|-----------|------|-------------|---------|
+| `promoCode` | string | Promotional code for discounts | `"SAVE10"`, `"WELCOME20"` |
+
+### Guest Mode Additional Required Parameters
+
+| Parameter | Type | Description | Example |
+|-----------|------|-------------|---------|
+| `cartItems` | array | Array of cart items with productId and quantity | `[{"productId": 8, "quantity": 2}]` |
+
+---
+
+## Response Data Structure
+
+### Core Response Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `isEmpty` | boolean | Whether cart is empty |
+| `currency` | string | Currency symbol |
+| `itemCount` | number | Total number of items |
+| `items` | array | Detailed cart items with product info |
+
+### Breakdown Object
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `totalItemsValue` | number | Total value using original prices |
+| `productDiscount` | number | Discount from sale prices |
+| `promoDiscount` | number | Discount from promotional codes |
+| `totalDiscount` | number | Combined discount amount |
+| `subtotal` | number | After-discount subtotal |
+| `shippingCost` | number | Calculated shipping cost |
+| `taxAmount` | number | Tax amount (if applicable) |
+| `finalTotal` | number | Final order total |
+
+### Display Object
+
+Contains formatted currency strings for all numerical values, ready for UI display.
+
+### Shipping Object
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `selectedMethod` | string | Currently selected shipping method |
+| `availableMethods` | array | All available shipping options |
+| `freeShippingThreshold` | number | Minimum amount for free shipping |
+| `freeShippingProgress` | number | Percentage toward free shipping |
+| `qualifiesForFreeShipping` | boolean | Whether order qualifies for free shipping |
+
+---
+
+## Error Handling
+
+### Common Error Responses
+
+#### 400 Bad Request
+```json
+{
+  "error": "Invalid request parameters",
+  "details": "Country code is required"
+}
+```
+
+#### 401 Unauthorized (Authenticated endpoints only)
+```json
+{
+  "error": "Authentication required",
+  "details": "Valid JWT token required"
+}
+```
+
+#### 404 Not Found
+```json
+{
+  "error": "Product not found", 
+  "details": "Product ID 999 does not exist"
+}
+```
+
+#### 500 Internal Server Error
+```json
+{
+  "error": "Calculation failed",
+  "details": "Unable to calculate shipping cost"
+}
+```
+
+---
+
+## Usage Examples
+
+### Example 1: Authenticated User Order Summary
+
+```javascript
+// Frontend JavaScript example
+const response = await fetch('/api/shop/order-summary', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${userToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    country: 'HK',
+    shippingMethod: 'standard',
+    promoCode: 'SAVE10'
+  })
+});
+
+const orderSummary = await response.json();
+console.log('Final Total:', orderSummary.display.finalTotal);
+```
+
+### Example 2: Guest User Price Calculation
+
+```javascript
+// Frontend JavaScript example for guest checkout
+const response = await fetch('/api/shop/calculate-price', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    cartItems: [
+      { productId: 8, quantity: 2 },
+      { productId: 15, quantity: 1 }
+    ],
+    country: 'US',
+    shippingMethod: 'express'
+  })
+});
+
+const priceCalculation = await response.json();
+console.log('Guest Total:', priceCalculation.display.finalTotal);
+```
+
+### Example 3: cURL Command
+
+```bash
+# Authenticated user
+curl -X POST http://localhost:5000/api/shop/order-summary \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "country": "HK",
+    "shippingMethod": "standard"
+  }'
+
+# Guest user
+curl -X POST http://localhost:5000/api/shop/calculate-price \
+  -H "Content-Type: application/json" \
+  -d '{
+    "cartItems": [{"productId": 8, "quantity": 2}],
+    "country": "HK", 
+    "shippingMethod": "standard"
+  }'
+```
+
+---
+
+## Security Features
+
+### Price Manipulation Prevention
+- All calculations performed server-side
+- Product prices fetched from secure database
+- Shipping costs calculated using admin-configured rules
+- Discount validation against active promotions
+
+### Data Validation
+- Product ID existence verification
+- Quantity limits enforcement
+- Country code validation
+- Shipping method availability verification
+
+### Authentication Security
+- JWT token validation for authenticated endpoints
+- User session management
+- Role-based access control
+
+---
+
+## Integration Notes
+
+### Frontend Integration
+1. Use Order Summary API for logged-in users
+2. Use Price Calculation API for guest users
+3. Display formatted currency strings from `display` object
+4. Handle loading states during API calls
+5. Implement error handling for all scenarios
+
+### Mobile App Integration
+- Both APIs support mobile app integration
+- Use same authentication tokens as web application
+- Implement offline cart storage for guest mode
+- Sync cart data when user logs in
+
+### Testing
+- Test both authenticated and guest modes
+- Verify shipping calculations for different countries
+- Test promotional code validation
+- Confirm proper error handling
+- Validate currency formatting for different locales
+
+---
+
+## Rate Limiting
+
+- Standard rate limiting applies: 100 requests per minute per IP
+- Authenticated users: 200 requests per minute per user
+- Contact support for higher limits if needed
+
+## Support
+
+For technical support or API questions:
+- Check error logs for detailed error information
+- Verify product IDs exist in database
+- Confirm shipping zones are configured for target countries
+- Review promotional code settings in admin panel
