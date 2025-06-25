@@ -445,10 +445,41 @@ function MarketsPage() {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingMarket, setEditingMarket] = useState<Market | undefined>();
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const { data: markets = [], isLoading } = useQuery({
     queryKey: ['/api/markets'],
   });
+
+  // Filter markets based on search term
+  const filteredMarkets = markets.filter((market: Market) =>
+    market.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    getCountryNames(market.countries).some(country =>
+      country.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredMarkets.length / pageSize);
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedMarkets = filteredMarkets.slice(startIndex, endIndex);
+
+  // Reset to first page when search term changes
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setCurrentPage(1);
+  };
+
+  // Handle page size change
+  const handlePageSizeChange = (value: string) => {
+    setPageSize(parseInt(value));
+    setCurrentPage(1);
+  };
 
   const createMarketMutation = useMutation({
     mutationFn: (marketData: { name: string; countries: string[] }) =>
@@ -563,20 +594,66 @@ function MarketsPage() {
         </Button>
       </div>
 
-      {markets.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Globe className="h-12 w-12 text-gray-400 mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No markets created</h3>
-            <p className="text-gray-500 text-center mb-4">
-              Create your first market to define which countries and regions you sell to.
-            </p>
-            <Button onClick={handleCreateMarket}>
-              <Plus className="h-4 w-4 mr-2" />
-              Create market
-            </Button>
-          </CardContent>
-        </Card>
+      {/* Search and filters */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              placeholder="Search markets or countries..."
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className="pl-10 w-80"
+            />
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600">Show:</span>
+          <Select value={pageSize.toString()} onValueChange={handlePageSizeChange}>
+            <SelectTrigger className="w-20">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="5">5</SelectItem>
+              <SelectItem value="10">10</SelectItem>
+              <SelectItem value="25">25</SelectItem>
+              <SelectItem value="50">50</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="text-sm text-gray-600">per page</span>
+        </div>
+      </div>
+
+      {filteredMarkets.length === 0 ? (
+        searchTerm ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Search className="h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No markets found</h3>
+              <p className="text-gray-500 text-center mb-4">
+                No markets match your search "{searchTerm}". Try adjusting your search terms.
+              </p>
+              <Button variant="outline" onClick={() => setSearchTerm("")}>
+                Clear search
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Globe className="h-12 w-12 text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No markets created</h3>
+              <p className="text-gray-500 text-center mb-4">
+                Create your first market to define which countries and regions you sell to.
+              </p>
+              <Button onClick={handleCreateMarket}>
+                <Plus className="h-4 w-4 mr-2" />
+                Create market
+              </Button>
+            </CardContent>
+          </Card>
+        )
       ) : (
         <Card>
           <Table>
@@ -589,7 +666,7 @@ function MarketsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {markets.map((market: Market) => (
+              {paginatedMarkets.map((market: Market) => (
                 <TableRow key={market.id}>
                   <TableCell className="font-medium">{market.name}</TableCell>
                   <TableCell>
@@ -634,6 +711,62 @@ function MarketsPage() {
               ))}
             </TableBody>
           </Table>
+          
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-6 py-4 border-t">
+              <div className="text-sm text-gray-600">
+                Showing {startIndex + 1} to {Math.min(endIndex, filteredMarkets.length)} of {filteredMarkets.length} markets
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNumber;
+                    if (totalPages <= 5) {
+                      pageNumber = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNumber = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNumber = totalPages - 4 + i;
+                    } else {
+                      pageNumber = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <Button
+                        key={pageNumber}
+                        variant={currentPage === pageNumber ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setCurrentPage(pageNumber)}
+                        className="w-8 h-8 p-0"
+                      >
+                        {pageNumber}
+                      </Button>
+                    );
+                  })}
+                </div>
+                
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
       )}
 

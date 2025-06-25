@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Implemented table state management with pagination - Added comprehensive pagination controls with page size selection (5, 10, 25, 50 items), search functionality across market names and countries, page navigation with numbered buttons, and proper state management. Includes search result handling and pagination info display
 - June 25, 2025: ✅ COMPLETED: Converted markets display to professional table format - Updated markets page from card layout to table format with columns for market name, countries/regions, total count, and actions. Provides better data organization and easier scanning of market information
 - June 25, 2025: ✅ COMPLETED: Enhanced markets management with Hong Kong SAR and Macau SAR - Added Hong Kong SAR and Macau SAR to Asia continent in markets management system, providing complete coverage for major Asian shipping destinations
 - June 25, 2025: ✅ COMPLETED: Created comprehensive markets management system - Built complete admin page for managing shipping countries/regions with market names, hierarchical continent-based country selection with flags, search functionality, and full CRUD operations. Added database schema, API endpoints, and navigation integration
