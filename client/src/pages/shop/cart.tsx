@@ -867,7 +867,7 @@ export default function ShopCart() {
                         <div className="text-sm font-medium">Sale</div>
                       </div>
                       <span className="text-sm text-blue-600 dark:text-blue-400">
-                        {orderSummary?.display.productDiscount || '-$0.00'}
+                        {orderSummary?.display?.productDiscount || '-$0.00'}
                       </span>
                     </div>
                   </div>
