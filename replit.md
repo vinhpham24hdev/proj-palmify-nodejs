@@ -174,6 +174,11 @@ SESSION_SECRET=your-session-secret
 ## Test Credentials
 
 **Admin Account for Admin Panel Access:**
+- Email: admin@palmify.io
+- Password: password123
+- Role: admin (in user_metadata)
+- Access: Admin panel only (/admin/login)
+
 - Email: admin@example.com
 - Password: password123
 - Role: admin (in user_metadata)
