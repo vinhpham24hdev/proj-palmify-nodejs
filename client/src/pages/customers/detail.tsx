@@ -34,11 +34,15 @@ export default function CustomerDetail() {
   // Get customer data
   const { data: customer, isLoading } = useQuery<Customer>({
     queryKey: [`/api/customers/${customerId}`],
+    staleTime: 0, // Always fetch fresh data
+    refetchOnMount: true,
   });
 
   // Get real customer order data from the API
   const { data: orders = [] } = useQuery({
     queryKey: ["/api/orders"],
+    staleTime: 0, // Always fetch fresh data
+    refetchOnMount: true,
   });
 
   // Get customer tags
