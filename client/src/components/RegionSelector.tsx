@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Country {
   code: string;
@@ -33,6 +34,7 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
   const [expandedCountries, setExpandedCountries] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
   const [pendingRegions, setPendingRegions] = useState<Region[]>(selectedRegions);
+  const { user } = useAuth();
 
   // Fetch all available countries and existing regions
   const { data: countries = [] } = useQuery<Country[]>({
@@ -135,17 +137,56 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
     ) && !isCountrySelected(country);
   };
 
-  const handleSaveChanges = () => {
-    // Filter out new regions (negative IDs) and handle them differently
-    const existingRegions = pendingRegions.filter(r => r.id > 0);
-    const newRegions = pendingRegions.filter(r => r.id < 0);
-    
-    // For now, just pass existing regions
-    // TODO: Create new regions via API and get their real IDs
-    onRegionsChange(existingRegions);
-    
-    if (onClose) {
-      onClose();
+  const handleSaveChanges = async () => {
+    try {
+      // Filter existing and new regions
+      const existingRegions = pendingRegions.filter(r => r.id > 0);
+      const newRegions = pendingRegions.filter(r => r.id < 0);
+      
+      // Create new regions first
+      const createdRegions = [];
+      for (const newRegion of newRegions) {
+        try {
+          const token = await user?.getSession();
+          const response = await fetch(`/api/shipping-zones/${zoneId}/regions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token?.access_token}`,
+            },
+            body: JSON.stringify({
+              name: newRegion.name,
+              countries: [newRegion.countryCode || 'Unknown'],
+              currency: 'USD',
+              isActive: true
+            }),
+          });
+          
+          if (response.ok) {
+            const createdRegion = await response.json();
+            createdRegions.push({
+              id: createdRegion.id,
+              name: createdRegion.name,
+              zoneId: parseInt(zoneId),
+              countryCode: newRegion.countryCode
+            });
+          } else {
+            console.error('Failed to create region:', await response.text());
+          }
+        } catch (error) {
+          console.error('Failed to create region:', newRegion.name, error);
+        }
+      }
+      
+      // Combine existing and newly created regions
+      const allRegions = [...existingRegions, ...createdRegions];
+      onRegionsChange(allRegions);
+      
+      if (onClose) {
+        onClose();
+      }
+    } catch (error) {
+      console.error('Error saving regions:', error);
     }
   };
 

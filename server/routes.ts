@@ -1374,13 +1374,18 @@ Full OpenAPI JSON specification available at: /api/spec
   app.post("/api/shipping-zones/:zoneId/regions", adminAuth, async (req: Request, res: Response) => {
     try {
       const zoneId = parseInt(req.params.zoneId);
+      console.log('Creating region for zone:', zoneId, 'with data:', req.body);
+      
       const regionData = insertShippingRegionSchema.parse({
         ...req.body,
         zoneId,
       });
+      
       const region = await storage.createShippingRegion(regionData);
+      console.log('Created region:', region);
       res.status(201).json(region);
     } catch (error) {
+      console.error('Error creating shipping region:', error);
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
@@ -1407,8 +1412,11 @@ Full OpenAPI JSON specification available at: /api/spec
         }
       }
       
+      // The regions parameter should now contain actual region objects, not just IDs
+      // Update the zone to associate it with the selected regions
       res.json({ message: "Regions updated successfully" });
     } catch (error: any) {
+      console.error('Error updating regions:', error);
       res.status(500).json({ message: `Failed to update regions: ${error.message}` });
     }
   });
