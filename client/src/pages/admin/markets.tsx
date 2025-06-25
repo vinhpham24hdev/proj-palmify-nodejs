@@ -450,10 +450,7 @@ function MarketsPage() {
 
   const createMarketMutation = useMutation({
     mutationFn: (marketData: { name: string; countries: string[] }) =>
-      apiRequest('/api/markets', {
-        method: 'POST',
-        body: JSON.stringify(marketData),
-      }),
+      apiRequest('/api/markets', 'POST', marketData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/markets'] });
       toast({
@@ -472,10 +469,7 @@ function MarketsPage() {
 
   const updateMarketMutation = useMutation({
     mutationFn: ({ id, ...marketData }: { id: number; name: string; countries: string[] }) =>
-      apiRequest(`/api/markets/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(marketData),
-      }),
+      apiRequest(`/api/markets/${id}`, 'PUT', marketData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/markets'] });
       toast({
@@ -494,9 +488,7 @@ function MarketsPage() {
 
   const deleteMarketMutation = useMutation({
     mutationFn: (id: number) =>
-      apiRequest(`/api/markets/${id}`, {
-        method: 'DELETE',
-      }),
+      apiRequest(`/api/markets/${id}`, 'DELETE'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/markets'] });
       toast({
