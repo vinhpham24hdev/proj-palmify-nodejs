@@ -251,14 +251,28 @@ interface MarketDialogProps {
 }
 
 function MarketDialog({ market, isOpen, onClose, onSave }: MarketDialogProps) {
-  const [marketName, setMarketName] = useState(market?.name || "");
-  const [selectedCountries, setSelectedCountries] = useState<Set<string>>(
-    new Set(market?.countries || [])
-  );
+  const [marketName, setMarketName] = useState("");
+  const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedContinents, setExpandedContinents] = useState<Set<string>>(
     new Set(Object.keys(COUNTRIES_BY_CONTINENT))
   );
+
+  // Reset form when dialog opens/closes or market changes
+  React.useEffect(() => {
+    if (isOpen) {
+      if (market) {
+        // Editing existing market - populate with current data
+        setMarketName(market.name);
+        setSelectedCountries(new Set(market.countries || []));
+      } else {
+        // Creating new market - reset form
+        setMarketName("");
+        setSelectedCountries(new Set());
+      }
+      setSearchQuery("");
+    }
+  }, [isOpen, market]);
 
   const allCountries = Object.values(COUNTRIES_BY_CONTINENT).flat();
   const filteredCountries = searchQuery
