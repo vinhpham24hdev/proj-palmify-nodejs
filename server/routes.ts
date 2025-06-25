@@ -1909,28 +1909,28 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
 
-      // Create user in Supabase Auth first (with fallback)
+      // Create user in Supabase Auth first
       console.log("Creating Supabase Auth user...");
-      const { supabaseAdmin } = await import('./supabase');
+      console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
+      console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
       
-      let authData = null;
-      let authError = null;
-      let useLocalAuth = false;
-
+      const { supabaseAdmin } = await import('./supabase');
+      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
+      
       if (!supabaseAdmin) {
-        console.warn("Supabase admin client not available - using local auth fallback");
-        useLocalAuth = true;
-        // Generate a UUID for the user
-        const { randomUUID } = await import('crypto');
-        authData = {
-          user: {
-            id: randomUUID(),
-            email: email.toLowerCase().trim(),
-            email_confirmed_at: new Date().toISOString()
+        console.error("CRITICAL: Supabase admin client is null");
+        console.error("SUPABASE_URL:", process.env.SUPABASE_URL ? "exists" : "missing");
+        console.error("SUPABASE_SERVICE_ROLE_KEY:", process.env.SUPABASE_SERVICE_ROLE_KEY ? "exists" : "missing");
+        return res.status(500).json({ 
+          message: "Supabase configuration error - admin client unavailable",
+          debug: {
+            hasUrl: !!process.env.SUPABASE_URL,
+            hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
           }
-        };
-      } else {
-        const { data, error } = await supabaseAdmin.auth.admin.createUser({
+        });
+      }
+
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
         email_confirm: true, // Auto-confirm email for mobile app registration
