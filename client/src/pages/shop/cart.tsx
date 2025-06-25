@@ -387,6 +387,7 @@ export default function ShopCart() {
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     promoCodes: promoCodesForAPI,
+    cartItems: cartItems, // Pass cart items for guest users
     enabled: cartItems.length > 0
   });
 
