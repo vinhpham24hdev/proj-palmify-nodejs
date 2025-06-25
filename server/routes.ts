@@ -3998,6 +3998,20 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Health check endpoint for production debugging
+  app.get("/api/health", (req: Request, res: Response) => {
+    res.json({
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      supabase: {
+        url: !!process.env.SUPABASE_URL,
+        anon_key: !!process.env.SUPABASE_ANON_KEY,
+        service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY
+      }
+    });
+  });
+
   // Countries API endpoint
   app.get("/api/countries", (req: Request, res: Response) => {
     const countries = [

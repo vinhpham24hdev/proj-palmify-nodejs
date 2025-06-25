@@ -175,6 +175,18 @@ SESSION_SECRET=your-session-secret
 - June 23, 2025: Fixed shop login functionality - Created working test customer account with proper Supabase Auth integration
 - June 23, 2025: Initial setup
 
+## Production Deployment Status
+
+**Current Issue**: Production site at https://admin-commerce-cs182.replit.app is not responding properly to API requests, despite local development working correctly.
+
+**Environment Configuration**:
+- ✅ Supabase secrets properly configured in Replit Secrets
+- ✅ Local registration API working (201 status codes)
+- ❌ Production deployment not responding to requests
+- ❌ Build process timing out during deployment
+
+**Next Steps**: Deploy current code changes with health check endpoint to diagnose production environment.
+
 ## Test Credentials
 
 **Admin Account for Admin Panel Access:**
