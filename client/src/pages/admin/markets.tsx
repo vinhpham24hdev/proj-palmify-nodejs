@@ -436,7 +436,7 @@ function MarketDialog({ market, isOpen, onClose, onSave }: MarketDialogProps) {
   );
 }
 
-export default function MarketsPage() {
+function MarketsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -640,3 +640,5 @@ export default function MarketsPage() {
     </div>
   );
 }
+
+export default MarketsPage;

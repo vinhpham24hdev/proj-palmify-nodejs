@@ -4391,6 +4391,51 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Markets API
+  app.get("/api/markets", adminAuth, async (req, res) => {
+    try {
+      const markets = await storage.getMarkets();
+      res.json(markets);
+    } catch (error) {
+      console.error("Error fetching markets:", error);
+      res.status(500).json({ error: "Failed to fetch markets" });
+    }
+  });
+
+  app.post("/api/markets", adminAuth, async (req, res) => {
+    try {
+      const marketData = req.body;
+      const market = await storage.createMarket(marketData);
+      res.status(201).json(market);
+    } catch (error) {
+      console.error("Error creating market:", error);
+      res.status(500).json({ error: "Failed to create market" });
+    }
+  });
+
+  app.put("/api/markets/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const marketData = req.body;
+      const market = await storage.updateMarket(id, marketData);
+      res.json(market);
+    } catch (error) {
+      console.error("Error updating market:", error);
+      res.status(500).json({ error: "Failed to update market" });
+    }
+  });
+
+  app.delete("/api/markets/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteMarket(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting market:", error);
+      res.status(500).json({ error: "Failed to delete market" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
