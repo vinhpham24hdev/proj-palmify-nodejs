@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Enhanced markets management with Hong Kong SAR and Macau SAR - Added Hong Kong SAR and Macau SAR to Asia continent in markets management system, providing complete coverage for major Asian shipping destinations
 - June 25, 2025: ✅ COMPLETED: Created comprehensive markets management system - Built complete admin page for managing shipping countries/regions with market names, hierarchical continent-based country selection with flags, search functionality, and full CRUD operations. Added database schema, API endpoints, and navigation integration
 - June 25, 2025: ✅ COMPLETED: Fixed cart authentication and customer record association - Resolved issue where authenticated users couldn't access cart data due to missing customer records. System now properly links auth users to customer records and creates missing customer entries. Cart data now correctly displays for authenticated users
 - June 25, 2025: ✅ COMPLETED: Secured shop order summary API with authentication - Applied customerAuth middleware to `/api/shop/order-summary` endpoint. System now extracts customer ID from JWT token instead of request body parameter, preventing customer ID spoofing and ensuring users can only access their own cart data
