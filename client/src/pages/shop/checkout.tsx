@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { ArrowLeft, CreditCard, Truck, MapPin } from "lucide-react";
 import { useLocation } from "wouter";
+import { useOrderSummary } from "@/hooks/useOrderSummary";
 
 interface CheckoutFormData {
   firstName: string;
@@ -129,131 +130,29 @@ export default function Checkout() {
     }
   }, [customerDetails]);
 
-  // Calculate order summary
-  const getCartItemsWithProducts = () => {
-    if (!customer) {
-      // Guest cart
-      const guestCart = cartItems;
-      return guestCart.map((cartItem: any) => {
-        const productList = Array.isArray(products) ? products : [];
-        const product = productList.find((p: any) => p.id === cartItem.productId);
-        return {
-          ...cartItem,
-          product,
-          subtotal: product ? (product.comparePrice && product.comparePrice > product.price ? product.price : product.price) * cartItem.quantity : 0
-        };
-      });
-    } else {
-      // Authenticated user cart
-      return cartItems.map((cartItem: any) => {
-        const productList = Array.isArray(products) ? products : [];
-        const product = productList.find((p: any) => p.id === cartItem.productId);
-        return {
-          ...cartItem,
-          product,
-          subtotal: product ? (product.comparePrice && product.comparePrice > product.price ? product.price : product.price) * cartItem.quantity : 0
-        };
-      });
-    }
-  };
+  // Convert applied promos to API format
+  const promoCodesForAPI = appliedPromos.map(promo => ({
+    code: promo.id,
+    type: promo.type,
+    discount: promo.discount
+  }));
 
-  const cartItemsWithProducts = getCartItemsWithProducts();
-  const subtotal = cartItemsWithProducts.reduce((sum, item) => sum + item.subtotal, 0);
-  
-  // Calculate totals and discounts (matching cart page)
-  const calculateTotal = () => {
-    return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product) {
-        const effectivePrice = item.product.comparePrice && item.product.comparePrice > item.product.price 
-          ? item.product.price 
-          : item.product.price;
-        return total + (effectivePrice * item.quantity);
-      }
-      return total;
-    }, 0);
-  };
+  // Use the new order summary API
+  const { 
+    data: orderSummary, 
+    isLoading: isLoadingOrderSummary,
+    refetch: refetchOrderSummary 
+  } = useOrderSummary({
+    customerId: customer?.id || "guest",
+    country: formData.country,
+    shippingMethod: formData.shippingMethod,
+    promoCodes: promoCodesForAPI,
+    enabled: cartItems.length > 0
+  });
 
+  // Legacy functions for backward compatibility
   const calculateTotalItems = () => {
-    return cartItemsWithProducts.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  const calculatePromoDiscount = () => {
-    return appliedPromos.reduce((total, promo) => {
-      if (promo.type === 'percentage') {
-        return total + (calculateTotal() * promo.discount / 100);
-      } else {
-        return total + promo.discount;
-      }
-    }, 0);
-  };
-
-  const calculateTotalItemsValue = () => {
-    return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product) {
-        const originalPrice = item.product.comparePrice || item.product.price;
-        return total + (originalPrice * item.quantity);
-      }
-      return total;
-    }, 0);
-  };
-
-  const calculateProductDiscount = () => {
-    return cartItemsWithProducts.reduce((total, item) => {
-      if (item.product && item.product.comparePrice && item.product.comparePrice > item.product.price) {
-        const discount = item.product.comparePrice - item.product.price;
-        return total + (discount * item.quantity);
-      }
-      return total;
-    }, 0);
-  };
-
-  const calculateTotalDiscount = () => {
-    return calculatePromoDiscount() + calculateProductDiscount();
-  };
-
-  // Calculate shipping cost based on selected shipping method
-  const calculateShippingCost = (): number => {
-    // For Hong Kong, use the selected shipping method
-    if (formData.country === "HK") {
-      return formData.shippingMethod === "free" ? 0 : 10;
-    }
-
-    // For other countries, use the configured shipping zones
-    if (!formData.country || !shippingData || shippingData.length === 0) {
-      return 0;
-    }
-
-    const countryMap: { [key: string]: string } = {
-      'AF': 'Afghanistan',
-      'GB': 'United Kingdom',
-      'US': 'United States',
-      'AU': 'Australia',
-      'NL': 'Netherlands'
-    };
-
-    const countryName = countryMap[formData.country];
-    if (!countryName) {
-      return 0;
-    }
-
-    for (const zone of shippingData) {
-      const region = zone.regions?.find((r: any) => r.name === countryName);
-      if (region && zone.methods && zone.methods.length > 0) {
-        const method = zone.methods[0];
-        return parseFloat(method.price || 0);
-      }
-    }
-
-    return 0;
-  };
-
-  const shippingCost = calculateShippingCost();
-
-  // Calculate final order total including shipping
-  const calculateFinalTotal = () => {
-    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
-    const finalTotal = subtotal + shippingCost;
-    return finalTotal;
+    return cartItems.reduce((total: number, item: any) => total + item.quantity, 0);
   };
 
   const validateForm = () => {
@@ -293,6 +192,11 @@ export default function Checkout() {
       ...prev,
       [field]: value
     }));
+    
+    // Refresh order summary when shipping/country changes
+    if (field === 'country' || field === 'shippingMethod') {
+      refetchOrderSummary();
+    }
     
     // Clear error for this field when user starts typing
     if (errors[field]) {
@@ -917,74 +821,100 @@ export default function Checkout() {
                   <CardTitle>Order Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Cart Items */}
-                  <div className="space-y-3">
-                    {cartItemsWithProducts.map((item, index) => (
-                      <div key={index} className="flex justify-between items-start">
-                        <div className="flex space-x-3">
-                          <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
-                            <span className="text-xs font-medium">{item.quantity}</span>
+                  {isLoadingOrderSummary ? (
+                    <div className="space-y-3">
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                  ) : orderSummary ? (
+                    <>
+                      {/* Cart Items */}
+                      <div className="space-y-3">
+                        {orderSummary.items.map((item, index) => (
+                          <div key={index} className="flex justify-between items-start">
+                            <div className="flex space-x-3">
+                              <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                                <span className="text-xs font-medium">{item.quantity}</span>
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="text-sm font-medium text-gray-900 dark:text-white">
+                                  {item.product?.name || 'Product'}
+                                </h3>
+                              </div>
+                            </div>
+                            <span className="text-sm font-medium">
+                              {orderSummary.currency}{item.subtotal.toFixed(2)}
+                            </span>
                           </div>
-                          <div className="flex-1">
-                            <h3 className="text-sm font-medium text-gray-900 dark:text-white">
-                              {item.product?.name || 'Product'}
-                            </h3>
-                          </div>
+                        ))}
+                      </div>
+
+                      <Separator />
+
+                      {/* Order Totals */}
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span>Total Items Value</span>
+                          <span>{orderSummary.display.totalItemsValue}</span>
                         </div>
-                        <span className="text-sm font-medium">
-                          HK${item.subtotal.toFixed(2)}
-                        </span>
+                        
+                        {orderSummary.breakdown.totalDiscount > 0 && (
+                          <div className="flex justify-between text-green-600 dark:text-green-400">
+                            <span>Total Discount</span>
+                            <span>{orderSummary.display.totalDiscount}</span>
+                          </div>
+                        )}
+                        
+                        {orderSummary.breakdown.promoDiscount > 0 && (
+                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                            <span>• Coupon Discount</span>
+                            <span>{orderSummary.display.promoDiscount}</span>
+                          </div>
+                        )}
+                        
+                        {orderSummary.breakdown.productDiscount > 0 && (
+                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                            <span>• Sale</span>
+                            <span>{orderSummary.display.productDiscount}</span>
+                          </div>
+                        )}
+                        
+                        <div className="flex justify-between font-medium">
+                          <span>Subtotal</span>
+                          <span>{orderSummary.display.subtotal}</span>
+                        </div>
+                        
+                        <div className="flex justify-between">
+                          <span>Shipping</span>
+                          <span>{orderSummary.display.shippingCost}</span>
+                        </div>
+                        
+                        <Separator />
+                        
+                        <div className="flex justify-between text-lg font-semibold">
+                          <span>Total</span>
+                          <span>{orderSummary.display.finalTotal}</span>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-
-                  <Separator />
-
-                  {/* Order Totals */}
-                  <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span>Total Items Value</span>
-                      <span>HK${calculateTotalItemsValue().toFixed(2)}</span>
-                    </div>
-                    
-                    {(calculateTotalDiscount() > 0) && (
-                      <div className="flex justify-between text-green-600 dark:text-green-400">
-                        <span>Total Discount</span>
-                        <span>-HK${calculateTotalDiscount().toFixed(2)}</span>
+                    </>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span>Subtotal ({calculateTotalItems()} items)</span>
+                        <span>HK$0.00</span>
                       </div>
-                    )}
-                    
-                    {appliedPromos.length > 0 && (
-                      <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                        <span>• Coupon Discount</span>
-                        <span>-HK${calculatePromoDiscount().toFixed(2)}</span>
+                      <div className="flex justify-between">
+                        <span>Shipping</span>
+                        <span>Free</span>
                       </div>
-                    )}
-                    
-                    {calculateProductDiscount() > 0 && (
-                      <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                        <span>• Sale</span>
-                        <span>-HK${calculateProductDiscount().toFixed(2)}</span>
+                      <Separator />
+                      <div className="flex justify-between text-lg font-semibold">
+                        <span>Total</span>
+                        <span>HK$0.00</span>
                       </div>
-                    )}
-                    
-                    <div className="flex justify-between font-medium">
-                      <span>Subtotal</span>
-                      <span>HK${(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
                     </div>
-                    
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span>{shippingCost === 0 ? "Free" : `HK$${shippingCost.toFixed(2)}`}</span>
-                    </div>
-                    
-                    <Separator />
-                    
-                    <div className="flex justify-between text-lg font-semibold">
-                      <span>Total</span>
-                      <span>HK${calculateFinalTotal().toFixed(2)}</span>
-                    </div>
-                  </div>
+                  )}
 
                   <Button
                     type="submit"

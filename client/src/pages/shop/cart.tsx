@@ -11,6 +11,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart, MapPin } from "lucide-react";
 import { Product } from "@shared/schema";
+import { useOrderSummary } from "@/hooks/useOrderSummary";
 
 interface CartItem {
   id: number;
@@ -226,6 +227,8 @@ export default function ShopCart() {
       if (customer) {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
       }
+      // Refresh order summary when quantities change
+      refetchOrderSummary();
     },
   });
 
@@ -251,6 +254,8 @@ export default function ShopCart() {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
         await refetchCart();
       }
+      // Refresh order summary when items are removed
+      refetchOrderSummary();
       toast({
         title: "Item Removed",
         description: "Item has been removed from your cart",
@@ -344,73 +349,50 @@ export default function ShopCart() {
     setSelectedRegion(regionCode);
     localStorage.setItem("selectedRegion", regionCode);
     setShowRegionSelector(false);
+    
+    // Refresh order summary with new region
+    refetchOrderSummary();
+    
     toast({
       title: "Region Updated",
       description: `Switched to ${regions.find(r => r.code === regionCode)?.name}`,
     });
   };
 
-  const calculateTotal = () => {
-    return cartItems.reduce((total, item) => {
-      const effectivePrice = item.product.comparePrice && item.product.comparePrice > item.product.price 
-        ? item.product.price 
-        : item.product.price;
-      return total + (effectivePrice * item.quantity);
-    }, 0);
+  // Convert applied promos to API format
+  const promoCodesForAPI = appliedPromos.map(promo => ({
+    code: promo.id,
+    type: promo.type,
+    discount: promo.discount
+  }));
+
+  // Get country code from selected region
+  const getCountryCode = () => {
+    const regionToCountryMap: { [key: string]: string } = {
+      'hong-kong': 'HK',
+      'united-kingdom': 'GB',
+      'united-states': 'US',
+      'australia': 'AU',
+      'afghanistan': 'AF'
+    };
+    return regionToCountryMap[selectedRegion] || 'HK';
   };
 
+  // Use the new order summary API
+  const { 
+    data: orderSummary, 
+    isLoading: isLoadingOrderSummary,
+    refetch: refetchOrderSummary 
+  } = useOrderSummary({
+    customerId: customer?.id || "guest",
+    country: getCountryCode(),
+    promoCodes: promoCodesForAPI,
+    enabled: cartItems.length > 0
+  });
+
+  // Legacy calculation functions for backward compatibility (fallback)
   const calculateTotalItems = () => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
-  };
-
-  const calculatePromoDiscount = () => {
-    return appliedPromos.reduce((total, promo) => {
-      if (promo.type === 'percentage') {
-        return total + (calculateTotal() * promo.discount / 100);
-      } else {
-        return total + promo.discount;
-      }
-    }, 0);
-  };
-
-  const calculateProductDiscount = () => {
-    return cartItems.reduce((total, item) => {
-      if (item.product.comparePrice && item.product.comparePrice > item.product.price) {
-        const discountPerItem = item.product.comparePrice - item.product.price;
-        return total + (discountPerItem * item.quantity);
-      }
-      return total;
-    }, 0);
-  };
-
-  const calculateTotalDiscount = () => {
-    return calculatePromoDiscount() + calculateProductDiscount();
-  };
-
-  const calculateTotalItemsValue = () => {
-    return cartItems.reduce((total, item) => {
-      // Use comparePrice if available (original price), otherwise use current price
-      const originalPrice = item.product.comparePrice || item.product.price;
-      return total + (originalPrice * item.quantity);
-    }, 0);
-  };
-
-  // Free shipping configuration based on selected region
-  const FREE_SHIPPING_THRESHOLD = currentRegion.freeShippingThreshold;
-  
-  const calculateShippingInfo = () => {
-    // Use subtotal (current total after discounts) for free shipping calculation
-    const subtotal = calculateTotalItemsValue() - calculateTotalDiscount();
-    const amountNeeded = FREE_SHIPPING_THRESHOLD - subtotal;
-    const qualifiesForFreeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
-    const progressPercentage = Math.min((subtotal / FREE_SHIPPING_THRESHOLD) * 100, 100);
-    
-    return {
-      qualifiesForFreeShipping,
-      amountNeeded: Math.max(amountNeeded, 0),
-      progressPercentage,
-      currentTotal: subtotal
-    };
   };
 
   const handleApplyPromo = async () => {
@@ -435,6 +417,10 @@ export default function ShopCart() {
         setAppliedPromos(updatedPromos);
         localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
         setPromoCode("");
+        
+        // Refresh order summary with new promo codes
+        refetchOrderSummary();
+        
         toast({
           title: "Promo Code Applied",
           description: `${promoCode} has been applied successfully!`,
@@ -461,6 +447,10 @@ export default function ShopCart() {
     const updatedPromos = appliedPromos.filter(promo => promo.id !== promoId);
     setAppliedPromos(updatedPromos);
     localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
+    
+    // Refresh order summary after removing promo
+    refetchOrderSummary();
+    
     toast({
       title: "Promo Removed",
       description: "Promo code has been removed from your cart.",
@@ -876,7 +866,9 @@ export default function ShopCart() {
                       <div>
                         <div className="text-sm font-medium">Sale</div>
                       </div>
-                      <span className="text-sm text-blue-600 dark:text-blue-400">-${calculateProductDiscount().toFixed(2)}</span>
+                      <span className="text-sm text-blue-600 dark:text-blue-400">
+                        {orderSummary?.display.productDiscount || '-$0.00'}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -888,56 +880,71 @@ export default function ShopCart() {
                   <CardTitle>Order Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex justify-between">
-                    <span>Subtotal ({calculateTotalItems()} items)</span>
-                    <span>{currentRegion.currency}{(calculateTotalItemsValue() - calculateTotalDiscount()).toFixed(2)}</span>
-                  </div>
-                  
-                  {/* Total Items Value */}
-                  <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                    <span>Total Items Value</span>
-                    <span>{currentRegion.currency}{calculateTotalItemsValue().toFixed(2)}</span>
-                  </div>
-                  
-                  {/* Total Discount Section */}
-                  {(calculateTotalDiscount() > 0) && (
+                  {isLoadingOrderSummary ? (
+                    <div className="space-y-3">
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                  ) : orderSummary ? (
                     <>
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
-                          <span>Total Discount</span>
-                          <span>-{currentRegion.currency}{calculateTotalDiscount().toFixed(2)}</span>
-                        </div>
-                        
-                        {appliedPromos.length > 0 && (
-                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                            <span>• Coupon Discount</span>
-                            <span>-{currentRegion.currency}{calculatePromoDiscount().toFixed(2)}</span>
+                      <div className="flex justify-between">
+                        <span>Subtotal ({orderSummary.itemCount} items)</span>
+                        <span>{orderSummary.display.subtotal}</span>
+                      </div>
+                      
+                      {/* Total Items Value */}
+                      <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                        <span>Total Items Value</span>
+                        <span>{orderSummary.display.totalItemsValue}</span>
+                      </div>
+                      
+                      {/* Total Discount Section */}
+                      {orderSummary.breakdown.totalDiscount > 0 && (
+                        <>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+                              <span>Total Discount</span>
+                              <span>{orderSummary.display.totalDiscount}</span>
+                            </div>
+                            
+                            {orderSummary.breakdown.promoDiscount > 0 && (
+                              <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                                <span>• Coupon Discount</span>
+                                <span>{orderSummary.display.promoDiscount}</span>
+                              </div>
+                            )}
+                            
+                            {orderSummary.breakdown.productDiscount > 0 && (
+                              <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                                <span>• Sale</span>
+                                <span>{orderSummary.display.productDiscount}</span>
+                              </div>
+                            )}
                           </div>
-                        )}
-                        
-                        {calculateProductDiscount() > 0 && (
-                          <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                            <span>• Sale</span>
-                            <span>-{currentRegion.currency}{calculateProductDiscount().toFixed(2)}</span>
-                          </div>
-                        )}
+                        </>
+                      )}
+                      
+                      <div className="flex justify-between">
+                        <span>Shipping</span>
+                        <span className="text-gray-500 dark:text-gray-400">
+                          Delivery calculated at checkout
+                        </span>
+                      </div>
+                      
+                      <Separator />
+                      
+                      <div className="flex justify-between text-lg font-semibold">
+                        <span>Total</span>
+                        <span>{orderSummary.display.subtotal}</span>
                       </div>
                     </>
+                  ) : (
+                    <div className="flex justify-between">
+                      <span>Subtotal ({calculateTotalItems()} items)</span>
+                      <span>{currentRegion.currency}0.00</span>
+                    </div>
                   )}
-                  
-                  <div className="flex justify-between">
-                    <span>Shipping</span>
-                    <span className="text-gray-500 dark:text-gray-400">
-                      Delivery calculated at checkout
-                    </span>
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="flex justify-between text-lg font-semibold">
-                    <span>Total</span>
-                    <span>{currentRegion.currency}{(calculateTotal() - calculatePromoDiscount()).toFixed(2)}</span>
-                  </div>
                   
                   <Button 
                     className="w-full" 
