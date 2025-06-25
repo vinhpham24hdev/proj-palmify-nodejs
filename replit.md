@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Implemented production-ready authentication system - Replaced hardcoded development auth with proper Supabase JWT token validation. Consolidated auth.ts and adminAuth.ts into single middleware/auth.ts with role-based access control, resource permissions, and audit logging. Removed all hardcoded credentials and user IDs
 - June 25, 2025: ✅ COMPLETED: Confirmed optimal database architecture - After analysis, decided to keep current hybrid system with user_metadata for basic auth data, profiles table for extended user info, and customers table for commerce-specific data. This provides best performance for e-commerce queries and customer management
 - June 25, 2025: ✅ COMPLETED: Fixed shipping method status display - Corrected field mapping from `enabled` to `isActive` to match database schema. Shipping method badges and switches now properly reflect the actual enabled/disabled status from the database
 - June 25, 2025: ✅ COMPLETED: Implemented batch region selection with Save/Cancel buttons - Created comprehensive RegionSelector with fixed action buttons at dialog bottom, allowing multiple region selection before applying changes. System successfully creates regions in database with proper authentication and displays them as chips in shipping zone
@@ -205,31 +206,28 @@ SESSION_SECRET=your-session-secret
 
 **Configuration**: Replit uses the main `.env` file for production deployments. The critical addition is the backend environment variables (lines 5-7) that explicitly map Replit Secrets to Node.js process variables.
 
-## Test Credentials
+## Authentication System
 
-**Admin Account for Admin Panel Access:**
-- Email: admin@palmify.io
-- Password: password123
-- Role: admin (in user_metadata)
-- Access: Admin panel only (/admin/login)
+**Production-Ready Authentication:**
+- Uses Supabase JWT token validation
+- Role-based access control with admin, staff, manager, customer roles
+- Resource-specific permissions for granular access control
+- Audit logging for administrative actions
+- No hardcoded credentials or development bypasses
 
-- Email: admin@example.com
-- Password: password123
-- Role: admin (in user_metadata)
-- Access: Admin panel only (/admin/login)
+**Test Accounts:**
+Test accounts should be created through the registration system with proper Supabase Auth integration.
 
-**Customer Accounts for Shop Testing:**
-- Email: testcustomer@example.com
-- Password: password123
-- Role: customer
-- Access: Shop only (/shop/login)
+**Admin Access:**
+- Create admin accounts through Supabase Auth with role: "admin" in user_metadata
+- Admin panel access at /admin/login
+- Customer accounts automatically redirected to /shop
 
-- Email: user1@example.com  
-- Password: password123
-- Role: customer
-- Access: Shop only (/shop/login)
-
-Note: Customer accounts are automatically redirected to /shop if they attempt to access admin areas.
+**Authentication Flow:**
+1. User authenticates through Supabase Auth
+2. JWT token included in Authorization header as "Bearer <token>"
+3. Server validates token with Supabase and extracts user data
+4. Role-based permissions enforced for all protected routes
 
 ## User Preferences
 Preferred communication style: Simple, everyday language.

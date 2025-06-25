@@ -24,20 +24,27 @@ export const requireAuth = async (req: AuthenticatedRequest, res: Response, next
       });
     }
 
-    const token = authHeader.substring(7);
+    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
     
-    // For development, accept any token and mock the superadmin user
-    console.log('Token received:', token.substring(0, 20) + '...');
+    // Validate JWT token with Supabase
+    const { data: { user }, error } = await supabase.auth.getUser(token);
     
-    // Mock user data for development
-    const user = {
-      id: '070483a9-a8e2-4c3a-b576-214fc16d3eb5',
-      email: 'superadmin@example.com'
-    };
+    if (error || !user) {
+      console.error('Token validation failed:', error?.message);
+      return res.status(401).json({ 
+        error: 'Authentication failed',
+        message: 'Invalid or expired token' 
+      });
+    }
 
-    // Set admin role for superadmin user
-    let userRole = 'admin';
-    console.log('Setting admin role for superadmin user:', user.email);
+    // Get user role from user_metadata or profile
+    let userRole = 'customer'; // default role
+    
+    if (user.user_metadata?.role) {
+      userRole = user.user_metadata.role;
+    } else if (user.app_metadata?.role) {
+      userRole = user.app_metadata.role;
+    }
 
     // Set user information in request object
     req.user = {

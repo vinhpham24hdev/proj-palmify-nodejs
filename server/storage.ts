@@ -281,15 +281,8 @@ export class MemStorage implements IStorage {
 
   private initSampleData() {
     // Add admin user
-    this.createUser({
-      id: "1",
-      username: "admin",
-      password: "admin123",
-      name: "Admin User",
-      email: "admin@example.com",
-      role: "admin",
-      avatar: ""
-    });
+    // Sample users will be created through Supabase Auth registration
+    // No hardcoded users in storage initialization
     
     // Add sample categories
     const electronics = this.createCategory({

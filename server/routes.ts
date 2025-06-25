@@ -58,12 +58,12 @@ const createUserSchema = z.object({
 import { 
   requireAuth, 
   adminAuth, 
-  staffAuth, 
+  staffAuth,
+  customerAuth,
   requireResourcePermission, 
   auditLog,
   AuthenticatedRequest 
-} from './middleware/adminAuth';
-import { requireAuth as legacyRequireAuth, adminAuth as legacyAdminAuth } from './auth';
+} from './middleware/auth';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
