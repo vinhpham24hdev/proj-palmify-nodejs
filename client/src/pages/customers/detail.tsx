@@ -217,7 +217,7 @@ export default function CustomerDetail() {
   return (
     <div className="container mx-auto p-6">
       <div className="flex items-center mb-6">
-        <Button variant="ghost" onClick={() => setLocation("/customers")} className="mr-2">
+        <Button variant="ghost" onClick={() => setLocation("/admin/customers")} className="mr-2">
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
@@ -345,7 +345,7 @@ export default function CustomerDetail() {
               <Button 
                 variant="ghost" 
                 size="icon"
-                onClick={() => setLocation(`/customers/${customer?.id}/edit`)}
+                onClick={() => setLocation(`/admin/customers/${customer?.id}/edit`)}
               >
                 <Edit2 className="h-4 w-4" />
               </Button>
