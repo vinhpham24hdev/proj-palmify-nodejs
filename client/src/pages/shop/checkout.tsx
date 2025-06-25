@@ -256,7 +256,8 @@ export default function Checkout() {
 
       // Create order items
       const order = response;
-      for (const item of cartItemsWithProducts) {
+      const itemsToCreate = orderSummary?.items || cartItems;
+      for (const item of itemsToCreate) {
         await apiRequest("POST", `/api/orders/${order.id}/items`, {
           productId: item.productId,
           quantity: item.quantity,
