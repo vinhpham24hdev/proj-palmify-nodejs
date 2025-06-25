@@ -25,6 +25,7 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 - **Primary Database**: Supabase PostgreSQL
 - **Schema Management**: Drizzle migrations with incremental updates
 - **Security**: Row Level Security (RLS) policies enabled
+- **Architecture**: Hybrid approach with user_metadata for auth basics, profiles for extended user data, customers for commerce features
 - **Tables**: 25+ tables covering users, products, orders, customers, etc.
 
 ## Key Components
@@ -129,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Confirmed optimal database architecture - After analysis, decided to keep current hybrid system with user_metadata for basic auth data, profiles table for extended user info, and customers table for commerce-specific data. This provides best performance for e-commerce queries and customer management
 - June 25, 2025: ✅ COMPLETED: Fixed shipping method status display - Corrected field mapping from `enabled` to `isActive` to match database schema. Shipping method badges and switches now properly reflect the actual enabled/disabled status from the database
 - June 25, 2025: ✅ COMPLETED: Implemented batch region selection with Save/Cancel buttons - Created comprehensive RegionSelector with fixed action buttons at dialog bottom, allowing multiple region selection before applying changes. System successfully creates regions in database with proper authentication and displays them as chips in shipping zone
 - June 25, 2025: ✅ COMPLETED: Enhanced regions UI with search functionality - Created comprehensive RegionSelector component with country flags, hierarchical selection, search filtering, "Select All" option, and professional dialog interface matching user requirements. Fixed HTML validation warnings and improved user experience
