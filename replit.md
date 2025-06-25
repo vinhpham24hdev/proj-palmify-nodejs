@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Fixed shop registration API - Resolved missing supabaseAuth module import error by creating proper Supabase admin client configuration and updating all authentication references in server routes. Registration endpoint now works correctly with proper validation and Supabase Auth integration
 - June 25, 2025: ✅ COMPLETED: Admin order detail page - Created comprehensive order detail view for admin panel with order items, customer information, shipping address, order timeline, and color-coded status badges
 - June 25, 2025: ✅ COMPLETED: Complete checkout and order confirmation system - Fixed API request format, created order confirmation page with proper routing, updated order status to "paid" for successful payments with green status badge
 - June 24, 2025: ✅ COMPLETED: Fixed checkout form validation and database integration - Updated Hong Kong region mapping to use correct state field, implemented complete order creation with proper schema mapping, and made postal code optional for all countries

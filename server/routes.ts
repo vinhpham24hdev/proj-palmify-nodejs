@@ -1719,7 +1719,7 @@ Full OpenAPI JSON specification available at: /api/spec
       );
       
       // Create user in Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
@@ -1806,8 +1806,8 @@ Full OpenAPI JSON specification available at: /api/spec
       }
 
       // Create user in Supabase Auth first
-      const { supabase } = await import('./supabaseAuth');
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+      const { supabaseAdmin } = await import('./supabase');
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
         email_confirm: true, // Auto-confirm email for mobile app registration
@@ -1879,7 +1879,7 @@ Full OpenAPI JSON specification available at: /api/spec
         const customer = await storage.createCustomerWithId(authData.user.id, validatedData);
         
         // Create customer profile in Supabase profiles table
-        await supabase
+        await supabaseAdmin
           .from('profiles')
           .insert({
             id: authData.user.id,
@@ -1898,7 +1898,7 @@ Full OpenAPI JSON specification available at: /api/spec
         });
 
         // Generate a session for immediate login after registration
-        const { data: sessionData, error: sessionError } = await supabase.auth.admin.generateLink({
+        const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.admin.generateLink({
           type: 'magiclink',
           email: email.toLowerCase().trim(),
           options: {
@@ -1929,7 +1929,7 @@ Full OpenAPI JSON specification available at: /api/spec
       } catch (dbError) {
         // If database creation fails, clean up the Supabase Auth user
         console.error("Database creation failed, cleaning up auth user:", dbError);
-        await supabase.auth.admin.deleteUser(authData.user.id);
+        await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
         throw dbError;
       }
     } catch (error) {
@@ -2023,7 +2023,7 @@ Full OpenAPI JSON specification available at: /api/spec
       }
 
       // Authenticate with Supabase Auth
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+      const { data: authData, error: authError } = await supabaseAdmin.auth.signInWithPassword({
         email: email.toLowerCase().trim(),
         password
       });
@@ -2111,7 +2111,7 @@ Full OpenAPI JSON specification available at: /api/spec
       }
 
       const token = authHeader.substring(7);
-      const { data: user, error } = await supabase.auth.getUser(token);
+      const { data: user, error } = await supabaseAdmin.auth.getUser(token);
 
       if (error || !user.user) {
         return res.status(401).json({ message: "Invalid or expired token" });
@@ -2134,7 +2134,7 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(400).json({ message: "Refresh token is required" });
       }
 
-      const { data: authData, error: authError } = await supabase.auth.refreshSession({
+      const { data: authData, error: authError } = await supabaseAdmin.auth.refreshSession({
         refresh_token
       });
 

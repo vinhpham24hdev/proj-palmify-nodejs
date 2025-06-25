@@ -73,7 +73,7 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
   createdAt: true,
 }).extend({
   ageGroup: z.enum(["under-18", "18-24", "25-34", "35-44", "45-54", "55-64", "65-plus"]).optional(),
-  gender: z.enum(["male", "female", "non-binary", "prefer-not-to-say"]).optional(),
+  gender: z.enum(["male", "female", "non-binary", "prefer-not-to-say"]).nullable().optional(),
   languagePreference: z.enum(["en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh"]).optional(),
 });
 
