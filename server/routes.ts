@@ -1952,9 +1952,6 @@ Full OpenAPI JSON specification available at: /api/spec
             mobileAppPush: mobileAppPush || false
           }
         });
-        authData = data;
-        authError = error;
-      }
 
       if (authError) {
         console.error("Supabase Auth creation error:", authError);
@@ -2013,10 +2010,9 @@ Full OpenAPI JSON specification available at: /api/spec
         const customer = await storage.createCustomerWithId(authData.user.id, validatedData);
         console.log("Customer created successfully:", customer.id);
         
-        // Create customer profile in Supabase profiles table (if available)
-        if (!useLocalAuth && supabaseAdmin) {
-          console.log("Creating Supabase profile...");
-          const { error: profileError } = await supabaseAdmin
+        // Create customer profile in Supabase profiles table
+        console.log("Creating Supabase profile...");
+        const { error: profileError } = await supabaseAdmin
           .from('profiles')
           .insert({
             id: authData.user.id,
@@ -2026,14 +2022,11 @@ Full OpenAPI JSON specification available at: /api/spec
             role: 'customer'
           });
 
-          if (profileError) {
-            console.error("Profile creation error:", profileError);
-            // Continue anyway - profile might already exist
-          } else {
-            console.log("Supabase profile created successfully");
-          }
+        if (profileError) {
+          console.error("Profile creation error:", profileError);
+          // Continue anyway - profile might already exist
         } else {
-          console.log("Skipping Supabase profile creation (using local auth)");
+          console.log("Supabase profile created successfully");
         }
         
         // Log registration activity
@@ -2070,14 +2063,13 @@ Full OpenAPI JSON specification available at: /api/spec
           auth: {
             userId: authData.user.id,
             emailConfirmed: true,
-            needsLogin: true, // Mobile app should redirect to login after registration
-            authMethod: useLocalAuth ? 'local' : 'supabase'
+            needsLogin: true // Mobile app should redirect to login after registration
           }
         });
       } catch (dbError) {
-        // If database creation fails, clean up the Supabase Auth user (if using Supabase)
+        // If database creation fails, clean up the Supabase Auth user
         console.error("Database creation failed, cleaning up auth user:", dbError);
-        if (!useLocalAuth && authData?.user?.id && supabaseAdmin) {
+        if (authData?.user?.id) {
           try {
             await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
             console.log("Auth user cleanup completed");

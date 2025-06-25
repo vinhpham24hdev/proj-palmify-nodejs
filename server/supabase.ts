@@ -8,9 +8,22 @@ export const supabase = isSupabaseStorageEnabled
   : null;
 
 // Admin client for bucket creation (uses service role key)
+console.log("Supabase Admin Client Configuration:");
+console.log("SUPABASE_URL exists:", !!process.env.SUPABASE_URL);
+console.log("SUPABASE_SERVICE_ROLE_KEY exists:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
+console.log("SUPABASE_URL value:", process.env.SUPABASE_URL ? "configured" : "missing");
+console.log("SUPABASE_SERVICE_ROLE_KEY value:", process.env.SUPABASE_SERVICE_ROLE_KEY ? "configured" : "missing");
+
 export const supabaseAdmin = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
-  ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  ? createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false
+      }
+    })
   : null;
+
+console.log("Supabase Admin Client created:", !!supabaseAdmin);
 
 // Storage bucket names
 export const STORAGE_BUCKETS = {
