@@ -252,7 +252,7 @@ function ShippingPage() {
                 <p className="text-gray-500 text-center mb-4">
                   Create your first market to define which countries and regions you ship to.
                 </p>
-                <Button>
+                <Button onClick={() => window.location.href = '/admin/markets'}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create market
                 </Button>
