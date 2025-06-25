@@ -3131,7 +3131,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Market Shipping Methods Routes
-  app.get("/api/shipping-methods", adminAuth, async (req: Request, res: Response) => {
+  app.get("/api/market-shipping-methods", adminAuth, async (req: Request, res: Response) => {
     try {
       const marketId = req.query.marketId ? parseInt(req.query.marketId as string) : undefined;
       const methods = await storage.getMarketShippingMethods(marketId);
@@ -3141,9 +3141,8 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/shipping-methods", adminAuth, async (req: Request, res: Response) => {
+  app.post("/api/market-shipping-methods", adminAuth, async (req: Request, res: Response) => {
     try {
-      // Use market shipping method schema for market-based methods
       const methodData = insertMarketShippingMethodSchema.parse(req.body);
       const method = await storage.createMarketShippingMethod(methodData);
       res.status(201).json(method);
@@ -3155,7 +3154,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.patch("/api/shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
+  app.patch("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const methodData = insertMarketShippingMethodSchema.partial().parse(req.body);
@@ -3172,7 +3171,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
+  app.delete("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const success = await storage.deleteMarketShippingMethod(id);
