@@ -886,7 +886,7 @@ export default function ShopCart() {
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                     </div>
-                  ) : orderSummary ? (
+                  ) : orderSummary && !orderSummary.isEmpty && orderSummary.display ? (
                     <>
                       <div className="flex justify-between">
                         <span>Subtotal ({orderSummary.itemCount} items)</span>
@@ -940,10 +940,26 @@ export default function ShopCart() {
                       </div>
                     </>
                   ) : (
-                    <div className="flex justify-between">
-                      <span>Subtotal ({calculateTotalItems()} items)</span>
-                      <span>{currentRegion.currency}0.00</span>
-                    </div>
+                    <>
+                      <div className="flex justify-between">
+                        <span>Subtotal ({calculateTotalItems()} items)</span>
+                        <span>{currentRegion.currency}0.00</span>
+                      </div>
+                      
+                      <div className="flex justify-between">
+                        <span>Shipping</span>
+                        <span className="text-gray-500 dark:text-gray-400">
+                          Delivery calculated at checkout
+                        </span>
+                      </div>
+                      
+                      <Separator />
+                      
+                      <div className="flex justify-between text-lg font-semibold">
+                        <span>Total</span>
+                        <span>{currentRegion.currency}0.00</span>
+                      </div>
+                    </>
                   )}
                   
                   <Button 
