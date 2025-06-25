@@ -577,26 +577,26 @@ export default function ShopCart() {
         </div>
       </div>
 
-      {/* Free Shipping Calculator - Only show if current region has free shipping available */}
-      {cartItems.length > 0 && currentRegion.hasFreeShipping && (
+      {/* Free Shipping Calculator - Only show if cart has items and server data available */}
+      {cartItems.length > 0 && orderSummary && !orderSummary.isEmpty && (
         <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 border-b">
           <div className="max-w-4xl mx-auto p-4">
-            {calculateShippingInfo().qualifiesForFreeShipping ? (
+            {orderSummary.shipping.qualifiesForFreeShipping ? (
               <div className="flex items-center justify-center space-x-2 text-green-600 dark:text-green-400">
                 <Truck className="h-5 w-5" />
                 <span className="font-medium">🎉 You qualify for FREE {currentRegion.name} Delivery!</span>
               </div>
-            ) : (
+            ) : orderSummary.shipping.amountForFreeShipping ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <span className="text-sm font-medium text-gray-900 dark:text-white">
-                      Spend {currentRegion.currency}{calculateShippingInfo().amountNeeded.toFixed(2)} more for FREE {currentRegion.name} Delivery
+                      Spend {orderSummary.shipping.amountForFreeShipping} more for FREE {currentRegion.name} Delivery
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {currentRegion.currency}{calculateShippingInfo().currentTotal.toFixed(2)} / {currentRegion.currency}{FREE_SHIPPING_THRESHOLD.toFixed(2)}
+                    {orderSummary.display.subtotal} / {orderSummary.currency}{orderSummary.shipping.freeShippingThreshold.toFixed(2)}
                   </span>
                 </div>
                 
@@ -604,15 +604,15 @@ export default function ShopCart() {
                 <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                   <div 
                     className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${calculateShippingInfo().progressPercentage}%` }}
+                    style={{ width: `${orderSummary.shipping.freeShippingProgress}%` }}
                   ></div>
                 </div>
                 
                 <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  {calculateShippingInfo().progressPercentage.toFixed(0)}% complete
+                  {orderSummary.shipping.freeShippingProgress}% complete
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       )}
