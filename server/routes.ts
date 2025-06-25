@@ -2642,7 +2642,185 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Calculate order total endpoint (for frontend price verification)
+  // Comprehensive order summary API for frontend display
+  app.post("/api/shop/order-summary", async (req: Request, res: Response) => {
+    try {
+      const { customerId, country, promoCodes = [], shippingMethod, regionCode } = req.body;
+      
+      if (!customerId) {
+        return res.status(400).json({ 
+          message: "Customer ID is required" 
+        });
+      }
+      
+      // Import price calculation functions
+      const { calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Get cart items with product details
+      const cartItems = await storage.getCartItems(customerId);
+      
+      if (cartItems.length === 0) {
+        return res.json({
+          isEmpty: true,
+          message: "Cart is empty",
+          itemCount: 0,
+          currency: "HK$",
+          breakdown: {
+            items: [],
+            totalItemsValue: 0,
+            productDiscount: 0,
+            promoDiscount: 0,
+            totalDiscount: 0,
+            subtotal: 0,
+            shippingCost: 0,
+            taxAmount: 0,
+            finalTotal: 0
+          }
+        });
+      }
+      
+      // Enrich cart items with full product data
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return {
+            ...item,
+            product,
+            originalPrice: product?.comparePrice || product?.price || 0,
+            currentPrice: product?.price || 0,
+            discount: product?.comparePrice && product.comparePrice > product.price 
+              ? product.comparePrice - product.price 
+              : 0,
+            subtotal: (product?.price || 0) * item.quantity,
+            originalSubtotal: ((product?.comparePrice || product?.price) || 0) * item.quantity
+          };
+        })
+      );
+      
+      // Calculate comprehensive pricing
+      const countryToUse = country || regionCode || 'HK';
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        countryToUse,
+        promoCodes,
+        shippingMethod
+      );
+      
+      // Format currency based on region
+      const currencySymbol = countryToUse === 'HK' ? 'HK$' : 
+                           countryToUse === 'US' ? '$' : 
+                           countryToUse === 'GB' ? '£' : 
+                           countryToUse === 'AU' ? 'A$' : '$';
+      
+      // Get available shipping methods for the country
+      const shippingZones = await storage.getShippingZones();
+      const availableShippingMethods = [];
+      
+      if (countryToUse === 'HK') {
+        availableShippingMethods.push(
+          { id: 'free', name: 'Free Shipping', price: 0, estimatedDays: '5-7 business days' },
+          { id: 'standard', name: 'Standard Shipping', price: 10, estimatedDays: '3-5 business days' }
+        );
+      } else {
+        // Find shipping methods for other countries
+        const countryMap: { [key: string]: string } = {
+          'AF': 'Afghanistan', 'GB': 'United Kingdom', 'US': 'United States',
+          'AU': 'Australia', 'NL': 'Netherlands'
+        };
+        
+        const countryName = countryMap[countryToUse];
+        for (const zone of shippingZones) {
+          const zoneRegions = await storage.getShippingRegions(zone.id);
+          const region = zoneRegions.find((r: any) => r.name === countryName);
+          
+          if (region) {
+            const zoneMethods = await storage.getShippingMethods(zone.id);
+            zoneMethods.forEach((method: any) => {
+              availableShippingMethods.push({
+                id: method.id.toString(),
+                name: method.name,
+                price: parseFloat(method.price?.toString() || '0'),
+                estimatedDays: method.estimatedDeliveryDays ? `${method.estimatedDeliveryDays} business days` : 'Standard delivery'
+              });
+            });
+          }
+        }
+      }
+      
+      // Calculate item count and free shipping progress
+      const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
+      const freeShippingThreshold = 300; // HK$300 for free shipping
+      const freeShippingProgress = Math.min((calculation.subtotal / freeShippingThreshold) * 100, 100);
+      const amountForFreeShipping = Math.max(freeShippingThreshold - calculation.subtotal, 0);
+      
+      // Build detailed response
+      const response = {
+        isEmpty: false,
+        currency: currencySymbol,
+        itemCount: totalItems,
+        
+        // Individual cart items with calculations
+        items: enrichedCartItems,
+        
+        // Price breakdown for order summary display
+        breakdown: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        
+        // Formatted display values
+        display: {
+          totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
+          productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
+          promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
+          totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
+          subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
+          shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
+          taxAmount: calculation.taxAmount > 0 ? `${currencySymbol}${calculation.taxAmount.toFixed(2)}` : null,
+          finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
+        },
+        
+        // Shipping information
+        shipping: {
+          selectedMethod: shippingMethod,
+          availableMethods: availableShippingMethods,
+          freeShippingThreshold,
+          freeShippingProgress: Math.round(freeShippingProgress),
+          amountForFreeShipping: amountForFreeShipping > 0 ? `${currencySymbol}${amountForFreeShipping.toFixed(2)}` : null,
+          qualifiesForFreeShipping: amountForFreeShipping === 0
+        },
+        
+        // Applied promotions
+        promotions: promoCodes.map((promo: any) => ({
+          code: promo.code,
+          discount: promo.type === 'percentage' ? `${promo.discount}%` : `${currencySymbol}${promo.discount}`,
+          description: promo.description || `Save ${promo.type === 'percentage' ? promo.discount + '%' : currencySymbol + promo.discount}`
+        })),
+        
+        // Summary for checkout
+        checkout: {
+          canProceed: totalItems > 0,
+          requiresShipping: true,
+          requiresPayment: true,
+          orderTotal: calculation.finalTotal,
+          itemCount: totalItems
+        }
+      };
+      
+      res.json(response);
+    } catch (error) {
+      console.error("Error calculating order summary:", error);
+      res.status(500).json({ message: "Failed to calculate order summary" });
+    }
+  });
+
+  // Legacy endpoint for backward compatibility
   app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {
     try {
       const { customerId, country, promoCodes = [], shippingMethod } = req.body;

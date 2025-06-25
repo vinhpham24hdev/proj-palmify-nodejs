@@ -129,6 +129,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 25, 2025: ✅ COMPLETED: Created comprehensive order summary API - Built `/api/shop/order-summary` endpoint that handles all price calculations server-side and returns detailed breakdown for frontend display. Eliminates need for frontend calculations, provides formatted currency display, shipping options, promotion details, and complete order summary data for both web and mobile apps
 - June 25, 2025: ✅ COMPLETED: Implemented server-side price validation system - Created comprehensive backend price calculation engine with security validation for order creation. System now validates frontend calculations against server-side calculations, prevents price manipulation, and ensures accurate order totals with proper shipping, discount, and tax calculations
 - June 25, 2025: ✅ COMPLETED: Fixed shop registration API - Resolved missing supabaseAuth module import error by creating proper Supabase admin client configuration and updating all authentication references in server routes. Registration endpoint now works correctly with proper validation and Supabase Auth integration
 - June 25, 2025: ✅ COMPLETED: Admin order detail page - Created comprehensive order detail view for admin panel with order items, customer information, shipping address, order timeline, and color-coded status badges
