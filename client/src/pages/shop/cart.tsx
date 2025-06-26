@@ -152,21 +152,37 @@ export default function ShopCart() {
   };
 
   // Transform markets into selectable regions with proper country names
-  const regions = markets && markets.length > 0 ? markets.map((market: any) => {
-    // Get the first country from the market's countries array
-    const firstCountry = market.countries?.[0] || 'HK';
-    const displayName = getCountryDisplayName(firstCountry, market.name);
-    const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
+  const regions = markets && markets.length > 0 ? markets.flatMap((market: any) => {
+    // For markets with multiple countries, create a region for each country
+    if (market.countries && market.countries.length > 0) {
+      return market.countries.map((countryCode: string) => {
+        const displayName = getCountryDisplayName(countryCode, market.name);
+        const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
+        
+        return {
+          code: displayName.toLowerCase().replace(/\s+/g, '-'),
+          name: displayName, // Use country name instead of market name
+          flag: getCountryFlag(countryCode),
+          currency: market.currency || "HK$",
+          freeShippingThreshold: freeShippingThreshold,
+          hasFreeShipping: marketHasFreeShipping(market.name),
+          marketName: market.name, // Keep original market name for API calls
+          countryCode: countryCode // Keep country code for reference
+        };
+      });
+    }
     
-    return {
+    // Fallback for markets without countries
+    const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
+    return [{
       code: market.name.toLowerCase().replace(/\s+/g, '-'),
-      name: displayName, // Use country name instead of market name
-      flag: getCountryFlag(firstCountry),
+      name: market.name,
+      flag: "🌍",
       currency: market.currency || "HK$",
       freeShippingThreshold: freeShippingThreshold,
       hasFreeShipping: marketHasFreeShipping(market.name),
-      marketName: market.name // Keep original market name for API calls
-    };
+      marketName: market.name
+    }];
   }) : [
     // Fallback region if no markets configured
     {
