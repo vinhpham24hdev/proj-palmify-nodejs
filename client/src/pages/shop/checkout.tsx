@@ -270,19 +270,6 @@ export default function Checkout() {
           <div>
             <h2 className="text-lg font-semibold mb-4">DELIVERY</h2>
             <div className="space-y-4">
-              <Select onValueChange={(value) => updateFormData("selectedRegion", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Country/Region" />
-                </SelectTrigger>
-                <SelectContent>
-                  {markets.map((market: Market) => (
-                    <SelectItem key={market.id} value={market.name}>
-                      {market.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
               <div className="grid grid-cols-2 gap-4">
                 <Input
                   placeholder="First name"
@@ -295,6 +282,21 @@ export default function Checkout() {
                   onChange={(e) => updateFormData("lastName", e.target.value)}
                 />
               </div>
+
+              <Select onValueChange={(value) => updateFormData("selectedRegion", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Country/Region" />
+                </SelectTrigger>
+                <SelectContent>
+                  {markets.flatMap((market: Market) => 
+                    market.countries.map((country: string) => (
+                      <SelectItem key={`${market.id}-${country}`} value={country}>
+                        {getCountryName(country)}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
 
               <Input
                 placeholder="Address"
