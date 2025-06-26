@@ -138,6 +138,18 @@ export default function Checkout() {
   const cartItems = isAuthenticated ? authCartItems : guestCartItems;
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
+  // Debug cart data
+  useEffect(() => {
+    console.log("=== CHECKOUT CART DEBUG ===");
+    console.log("isAuthenticated:", isAuthenticated);
+    console.log("customer:", customer);
+    console.log("authCartItems:", authCartItems);
+    console.log("guestCartItems:", guestCartItems);
+    console.log("final cartItems:", cartItems);
+    console.log("cartLoading:", cartLoading);
+    console.log("========================");
+  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading]);
+
   // Fetch markets
   const { data: markets = [] } = useQuery({
     queryKey: ["/api/markets"],
