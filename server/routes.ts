@@ -1618,53 +1618,77 @@ Full OpenAPI JSON specification available at: /api/spec
       // Handle guest customers by creating a customer record if needed
       let customerId = orderData.customerId;
       if (customerId.startsWith('guest-')) {
-        // Create a guest customer record
+        // Create a guest customer record with unique email to avoid conflicts
         const shippingAddress = orderData.shippingAddress as any;
-        const guestCustomerData = {
-          email: shippingAddress?.email || 'guest@example.com',
-          firstName: shippingAddress?.firstName || 'Guest',
-          lastName: shippingAddress?.lastName || 'Customer',
-          name: `${shippingAddress?.firstName || 'Guest'} ${shippingAddress?.lastName || 'Customer'}`,
-          password: 'guest', // Placeholder password for guest accounts
-          phone: shippingAddress?.phone || '',
-          address: shippingAddress?.address || '',
-          city: shippingAddress?.city || '',
-          state: shippingAddress?.state || '',
-          country: shippingAddress?.country || '',
-          zipCode: shippingAddress?.zipCode || '',
-          marketingConsent: false,
-          termsAccepted: true,
-          privacyPolicyAccepted: true,
-          dataCollectionConsent: true,
-          emailNotifications: false,
-          mobileAppPush: false,
-          totalSpent: orderData.totalAmount || 0,
-          isActive: true
-        };
+        const userEmail = shippingAddress?.email;
         
-        try {
-          // Insert guest customer directly into database with specified ID
-          const { db } = await import('./db');
-          const { customers } = await import('../shared/schema');
-          
-          console.log("Creating guest customer with ID:", customerId);
-          console.log("Guest customer data:", guestCustomerData);
-          
-          const [guestCustomer] = await db.insert(customers).values({
-            id: customerId,
-            ...guestCustomerData
-          }).returning();
-          
-          console.log("Guest customer created successfully:", guestCustomer.id);
-          customerId = guestCustomer.id;
+        // Check if customer with this email already exists
+        let existingCustomer = null;
+        if (userEmail) {
+          try {
+            existingCustomer = await storage.getCustomerByEmail(userEmail);
+          } catch (error) {
+            console.log("No existing customer found for email:", userEmail);
+          }
+        }
+
+        if (existingCustomer) {
+          // Use existing customer for the order
+          customerId = existingCustomer.id;
           orderData.customerId = customerId;
-        } catch (error) {
-          console.error("Failed to create guest customer:", error);
-          console.error("Error details:", error);
-          return res.status(500).json({ 
-            message: "Failed to create guest customer",
-            error: error instanceof Error ? error.message : String(error)
-          });
+          console.log("Using existing customer ID:", customerId);
+        } else {
+          // Create new guest customer with unique email to avoid conflicts
+          const timestamp = Date.now();
+          const randomId = Math.random().toString(36).substr(2, 9);
+          const uniqueGuestEmail = `guest-${timestamp}-${randomId}@guest.local`;
+          
+          const guestCustomerData = {
+            email: uniqueGuestEmail, // Use unique guest email to prevent conflicts
+            firstName: shippingAddress?.firstName || 'Guest',
+            lastName: shippingAddress?.lastName || 'Customer',
+            name: `${shippingAddress?.firstName || 'Guest'} ${shippingAddress?.lastName || 'Customer'}`,
+            password: 'guest', // Placeholder password for guest accounts
+            phone: shippingAddress?.phone || '',
+            address: shippingAddress?.address || '',
+            city: shippingAddress?.city || '',
+            state: shippingAddress?.state || '',
+            country: shippingAddress?.country || '',
+            zipCode: shippingAddress?.zipCode || '',
+            marketingConsent: false,
+            termsAccepted: true,
+            privacyPolicyAccepted: true,
+            dataCollectionConsent: true,
+            emailNotifications: false,
+            mobileAppPush: false,
+            totalSpent: orderData.totalAmount || 0,
+            isActive: true
+          };
+          
+          try {
+            // Insert guest customer directly into database with specified ID
+            const { db } = await import('./db');
+            const { customers } = await import('../shared/schema');
+            
+            console.log("Creating guest customer with ID:", customerId);
+            console.log("Guest customer data:", guestCustomerData);
+            
+            const [guestCustomer] = await db.insert(customers).values({
+              id: customerId,
+              ...guestCustomerData
+            }).returning();
+            
+            console.log("Guest customer created successfully:", guestCustomer.id);
+            customerId = guestCustomer.id;
+            orderData.customerId = customerId;
+          } catch (error) {
+            console.error("Failed to create guest customer:", error);
+            console.error("Error details:", error);
+            return res.status(500).json({ 
+              message: "Failed to create guest customer",
+              error: error instanceof Error ? error.message : String(error)
+            });
+          }
         }
       }
       
@@ -1839,48 +1863,74 @@ Full OpenAPI JSON specification available at: /api/spec
       // Generate unique order number
       const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
       
-      // Create guest customer record
-      const guestCustomerData = {
-        email: shippingAddress.email || customerInfo.email || 'guest@example.com',
-        firstName: shippingAddress.firstName || customerInfo.firstName || 'Guest',
-        lastName: shippingAddress.lastName || customerInfo.lastName || 'Customer',
-        name: `${shippingAddress.firstName || customerInfo.firstName || 'Guest'} ${shippingAddress.lastName || customerInfo.lastName || 'Customer'}`,
-        password: 'guest', // Placeholder password for guest accounts
-        phone: shippingAddress.phone || customerInfo.phone || '',
-        address: shippingAddress.address || '',
-        city: shippingAddress.city || '',
-        state: shippingAddress.state || '',
-        country: shippingAddress.country || country,
-        zipCode: shippingAddress.zipCode || '',
-        marketingConsent: customerInfo.marketingConsent || false,
-        termsAccepted: true,
-        privacyPolicyAccepted: true,
-        dataCollectionConsent: true,
-        emailNotifications: customerInfo.emailNotifications || false,
-        mobileAppPush: false,
-        totalSpent: calculation.finalTotal,
-        isActive: true
-      };
+      // Check if customer with this email already exists
+      let existingCustomer = null;
+      const userEmail = shippingAddress.email || customerInfo.email;
       
-      try {
-        // Insert guest customer directly into database
-        const { db } = await import('./db');
-        const { customers } = await import('../shared/schema');
+      if (userEmail) {
+        try {
+          existingCustomer = await storage.getCustomerByEmail(userEmail);
+        } catch (error) {
+          console.log("No existing customer found for email:", userEmail);
+        }
+      }
+
+      let finalCustomerId = guestCustomerId;
+      
+      if (existingCustomer) {
+        // Use existing customer for the order
+        finalCustomerId = existingCustomer.id;
+        console.log("Using existing customer ID:", existingCustomer.id);
+      } else {
+        // Create new guest customer with unique email to avoid conflicts
+        const timestamp = Date.now();
+        const randomId = Math.random().toString(36).substr(2, 9);
+        const uniqueGuestEmail = `guest-${timestamp}-${randomId}@guest.local`;
         
-        console.log("Creating guest customer with ID:", guestCustomerId);
+        const guestCustomerData = {
+          email: uniqueGuestEmail, // Use unique guest email to prevent conflicts
+          firstName: shippingAddress.firstName || customerInfo.firstName || 'Guest',
+          lastName: shippingAddress.lastName || customerInfo.lastName || 'Customer',
+          name: `${shippingAddress.firstName || customerInfo.firstName || 'Guest'} ${shippingAddress.lastName || customerInfo.lastName || 'Customer'}`,
+          password: 'guest', // Placeholder password for guest accounts
+          phone: shippingAddress.phone || customerInfo.phone || '',
+          address: shippingAddress.address || '',
+          city: shippingAddress.city || '',
+          state: shippingAddress.state || '',
+          country: shippingAddress.country || country,
+          zipCode: shippingAddress.zipCode || '',
+          marketingConsent: customerInfo.marketingConsent || false,
+          termsAccepted: true,
+          privacyPolicyAccepted: true,
+          dataCollectionConsent: true,
+          emailNotifications: customerInfo.emailNotifications || false,
+          mobileAppPush: false,
+          totalSpent: calculation.finalTotal,
+          isActive: true
+        };
         
-        const [guestCustomer] = await db.insert(customers).values({
-          id: guestCustomerId,
-          ...guestCustomerData
-        }).returning();
-        
-        console.log("Guest customer created successfully:", guestCustomer.id);
-      } catch (error) {
-        console.error("Failed to create guest customer:", error);
-        return res.status(500).json({ 
-          message: "Failed to create guest customer",
-          error: error instanceof Error ? error.message : String(error)
-        });
+        try {
+          // Insert guest customer directly into database
+          const { db } = await import('./db');
+          const { customers } = await import('../shared/schema');
+          
+          console.log("Creating guest customer with ID:", guestCustomerId);
+          console.log("Guest customer email:", guestCustomerData.email);
+          console.log("Full guest customer data:", JSON.stringify(guestCustomerData, null, 2));
+          
+          const [guestCustomer] = await db.insert(customers).values({
+            id: guestCustomerId,
+            ...guestCustomerData
+          }).returning();
+          
+          console.log("Guest customer created successfully:", guestCustomer.id);
+        } catch (error) {
+          console.error("Failed to create guest customer:", error);
+          return res.status(500).json({ 
+            message: "Failed to create guest customer",
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
       }
       
       // Get or create default payment method
@@ -1919,7 +1969,7 @@ Full OpenAPI JSON specification available at: /api/spec
       // Prepare order data
       const orderData = {
         orderNumber,
-        customerId: guestCustomerId,
+        customerId: finalCustomerId,
         status: "pending",
         totalAmount: calculation.finalTotal,
         subtotalAmount: calculation.subtotal,
