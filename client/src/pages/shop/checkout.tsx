@@ -658,73 +658,56 @@ export default function Checkout() {
                       // For Hong Kong: show shipping methods only after region is selected
                       if (formData.country === "HK") {
                         if (formData.state) {
+                          // Use actual shipping methods from admin configuration
+                          const availableMethods = orderSummary?.shipping?.availableMethods || [];
+                          
+                          if (availableMethods.length === 0) {
+                            return "No shipping methods configured for this region.";
+                          }
+                          
                           return (
                             <div className="space-y-2">
-                              {/* Free Shipping Option - Only show if order qualifies */}
-                              {orderSummary?.shipping?.qualifiesForFreeShipping && (
-                                <label className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
-                                  formData.shippingMethod === "free" 
-                                  ? "border-black bg-gray-50" 
-                                  : "border-gray-200 bg-white hover:border-gray-300"
-                                }`}>
-                                  <div className="flex items-center space-x-3">
-                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                      formData.shippingMethod === "free" 
-                                      ? "border-black bg-black" 
-                                      : "border-gray-300"
-                                    }`}>
-                                      {formData.shippingMethod === "free" && (
-                                        <div className="w-2 h-2 rounded-full bg-white"></div>
-                                      )}
+                              {availableMethods.map((method) => {
+                                const methodId = method.id.toString();
+                                const isSelected = formData.shippingMethod === methodId;
+                                const displayPrice = method.price === 0 ? "Free" : `HK$${method.price.toFixed(2)}`;
+                                
+                                return (
+                                  <label 
+                                    key={methodId}
+                                    className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
+                                      isSelected 
+                                      ? "border-black bg-gray-50" 
+                                      : "border-gray-200 bg-white hover:border-gray-300"
+                                    }`}
+                                  >
+                                    <div className="flex items-center space-x-3">
+                                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                                        isSelected 
+                                        ? "border-black bg-black" 
+                                        : "border-gray-300"
+                                      }`}>
+                                        {isSelected && (
+                                          <div className="w-2 h-2 rounded-full bg-white"></div>
+                                        )}
+                                      </div>
+                                      <div>
+                                        <p className="font-medium">{method.name}</p>
+                                        <p className="text-xs text-gray-500">{method.estimatedDays}</p>
+                                      </div>
                                     </div>
-                                    <div>
-                                      <p className="font-medium">Free Shipping</p>
-                                      <p className="text-xs text-gray-500">5-7 business days</p>
-                                    </div>
-                                  </div>
-                                  <p className="font-medium">Free</p>
-                                  <input
-                                    type="radio"
-                                    name="shippingMethod"
-                                    value="free"
-                                    checked={formData.shippingMethod === "free"}
-                                    onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
-                                    className="sr-only"
-                                  />
-                                </label>
-                              )}
-                              
-                              {/* Standard Shipping Option */}
-                              <label className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
-                                formData.shippingMethod === "standard" 
-                                ? "border-black bg-gray-50" 
-                                : "border-gray-200 bg-white hover:border-gray-300"
-                              }`}>
-                                <div className="flex items-center space-x-3">
-                                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                    formData.shippingMethod === "standard" 
-                                    ? "border-black bg-black" 
-                                    : "border-gray-300"
-                                  }`}>
-                                    {formData.shippingMethod === "standard" && (
-                                      <div className="w-2 h-2 rounded-full bg-white"></div>
-                                    )}
-                                  </div>
-                                  <div>
-                                    <p className="font-medium">Standard Shipping</p>
-                                    <p className="text-xs text-gray-500">3-5 business days</p>
-                                  </div>
-                                </div>
-                                <p className="font-medium">HK$10.00</p>
-                                <input
-                                  type="radio"
-                                  name="shippingMethod"
-                                  value="standard"
-                                  checked={formData.shippingMethod === "standard"}
-                                  onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
-                                  className="sr-only"
-                                />
-                              </label>
+                                    <p className="font-medium">{displayPrice}</p>
+                                    <input
+                                      type="radio"
+                                      name="shippingMethod"
+                                      value={methodId}
+                                      checked={isSelected}
+                                      onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
+                                      className="sr-only"
+                                    />
+                                  </label>
+                                );
+                              })}
                             </div>
                           );
                         } else {
