@@ -42,6 +42,7 @@ import MenuSettings from "@/pages/settings/menu";
 import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
+import MarketDetailPage from "@/pages/admin/market-detail";
 import ShippingMarketsPage from "@/pages/admin/shipping-markets";
 
 // Shop pages
@@ -155,6 +156,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
+        <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
         <Route path="/admin/system-health" component={Dashboard} />

@@ -4528,6 +4528,35 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  app.get("/api/markets/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const market = await storage.getMarket(id);
+      if (!market) {
+        return res.status(404).json({ message: "Market not found" });
+      }
+      res.json(market);
+    } catch (error) {
+      console.error("Error fetching market:", error);
+      res.status(500).json({ message: "Failed to get market" });
+    }
+  });
+
+  app.patch("/api/markets/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updateData = req.body;
+      const market = await storage.updateMarket(id, updateData);
+      if (!market) {
+        return res.status(404).json({ message: "Market not found" });
+      }
+      res.json(market);
+    } catch (error) {
+      console.error("Error updating market:", error);
+      res.status(500).json({ message: "Failed to update market" });
+    }
+  });
+
   app.post("/api/markets", adminAuth, async (req, res) => {
     try {
       const marketData = req.body;

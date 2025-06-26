@@ -2,6 +2,7 @@ import { useState } from "react";
 import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, Globe } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -683,7 +684,13 @@ function MarketsPage() {
             <TableBody>
               {paginatedMarkets.map((market: Market) => (
                 <TableRow key={market.id}>
-                  <TableCell className="font-medium">{market.name}</TableCell>
+                  <TableCell className="font-medium">
+                    <Link href={`/admin/markets/${market.id}`}>
+                      <span className="text-blue-600 hover:text-blue-800 cursor-pointer hover:underline">
+                        {market.name}
+                      </span>
+                    </Link>
+                  </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1 max-w-md">
                       {getCountryNames(market.countries).slice(0, 5).map((countryName, index) => (
