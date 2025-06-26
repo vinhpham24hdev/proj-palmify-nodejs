@@ -653,3 +653,22 @@ export const insertMarketShippingMethodSchema = createInsertSchema(marketShippin
 
 export type MarketShippingMethod = typeof marketShippingMethods.$inferSelect;
 export type InsertMarketShippingMethod = z.infer<typeof insertMarketShippingMethodSchema>;
+
+// Exchange Rates Schema
+export const exchangeRates = pgTable("exchange_rates", {
+  id: serial("id").primaryKey(),
+  fromCurrency: text("from_currency").notNull(),
+  toCurrency: text("to_currency").notNull(),
+  rate: doublePrecision("rate").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_exchange_rates_currencies").on(table.fromCurrency, table.toCurrency),
+]);
+
+export const insertExchangeRateSchema = createInsertSchema(exchangeRates).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export type ExchangeRate = typeof exchangeRates.$inferSelect;
+export type InsertExchangeRate = z.infer<typeof insertExchangeRateSchema>;
