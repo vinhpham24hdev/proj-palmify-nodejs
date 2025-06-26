@@ -211,63 +211,110 @@ export default function Checkout() {
   // Place order mutation
   const placeOrderMutation = useMutation({
     mutationFn: async () => {
-      // Generate unique order number
-      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      
-      const orderData = {
-        customerId: customer?.id || `guest-${Date.now()}`,
-        orderNumber,
-        status: "paid",
-        fulfillmentStatus: "unfulfilled",
-        subtotalAmount: orderSummary?.breakdown.subtotal || 0,
-        discountAmount: orderSummary?.breakdown.totalDiscount || 0,
-        shippingAmount: orderSummary?.breakdown.shippingCost || 0,
-        taxAmount: orderSummary?.breakdown.taxAmount || 0,
-        totalAmount: orderSummary?.breakdown.finalTotal || 0,
-        shippingMethodId: 1, // Default shipping method ID
-        paymentMethodId: 1, // Default payment method ID
-        shippingAddress: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          address: formData.address,
-          apartment: formData.apartment,
-          city: formData.city,
-          state: formData.state,
-          country: formData.country,
-          zipCode: formData.zipCode,
-          phone: formData.phone,
-          email: formData.email
-        },
-        billingAddress: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-          address: formData.address,
-          apartment: formData.apartment,
-          city: formData.city,
-          state: formData.state,
-          country: formData.country,
-          zipCode: formData.zipCode,
-          phone: formData.phone,
-          email: formData.email
-        }
-      };
-
-      const response = await apiRequest("/api/orders", "POST", orderData);
-
-      // Create order items
-      const order = response;
-      const itemsToCreate = orderSummary?.items || cartItems;
-      for (const item of itemsToCreate) {
-        await apiRequest(`/api/orders/${order.id}/items`, "POST", {
+      if (!customer) {
+        // Guest user - use the dedicated guest order API
+        const guestCartItems = cartItems.map(item => ({
           productId: item.productId,
-          quantity: item.quantity,
-          unitPrice: item.product?.price || 0,
-          totalPrice: (item.product?.price || 0) * item.quantity,
-          fulfillmentStatus: "pending"
-        });
-      }
+          quantity: item.quantity
+        }));
 
-      return order;
+        const guestOrderData = {
+          cartItems: guestCartItems,
+          shippingAddress: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            address: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            country: formData.country,
+            zipCode: formData.zipCode,
+            phone: formData.phone,
+            email: formData.email
+          },
+          billingAddress: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            address: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            country: formData.country,
+            zipCode: formData.zipCode,
+            phone: formData.phone,
+            email: formData.email
+          },
+          paymentMethod: formData.paymentMethod,
+          country: formData.country,
+          shippingMethod: formData.shippingMethod,
+          promoCodes: appliedPromos || [],
+          customerInfo: {
+            marketingConsent: formData.emailNewsOffers,
+            emailNotifications: formData.emailNewsOffers
+          }
+        };
+
+        const response = await apiRequest("/api/shop/orders/guest", "POST", guestOrderData);
+        return response.order;
+      } else {
+        // Authenticated user - use existing order creation flow
+        const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        
+        const orderData = {
+          customerId: customer.id,
+          orderNumber,
+          status: "paid",
+          fulfillmentStatus: "unfulfilled",
+          subtotalAmount: orderSummary?.breakdown.subtotal || 0,
+          discountAmount: orderSummary?.breakdown.totalDiscount || 0,
+          shippingAmount: orderSummary?.breakdown.shippingCost || 0,
+          taxAmount: orderSummary?.breakdown.taxAmount || 0,
+          totalAmount: orderSummary?.breakdown.finalTotal || 0,
+          shippingMethodId: 1,
+          paymentMethodId: 1,
+          shippingAddress: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            address: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            country: formData.country,
+            zipCode: formData.zipCode,
+            phone: formData.phone,
+            email: formData.email
+          },
+          billingAddress: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            address: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            country: formData.country,
+            zipCode: formData.zipCode,
+            phone: formData.phone,
+            email: formData.email
+          }
+        };
+
+        const response = await apiRequest("/api/orders", "POST", orderData);
+
+        // Create order items
+        const order = response;
+        const itemsToCreate = orderSummary?.items || cartItems;
+        for (const item of itemsToCreate) {
+          await apiRequest(`/api/orders/${order.id}/items`, "POST", {
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice: item.product?.price || 0,
+            totalPrice: (item.product?.price || 0) * item.quantity,
+            fulfillmentStatus: "pending"
+          });
+        }
+
+        return order;
+      }
     },
     onSuccess: (order) => {
       // Clear cart and redirect to success page
