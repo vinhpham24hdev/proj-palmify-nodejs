@@ -151,41 +151,31 @@ export async function calculateShippingCost(
     const markets = await storage.getMarkets();
     const allShippingMethods = await storage.getMarketShippingMethods();
     
-    console.log('DEBUG SHIPPING - selectedRegion:', selectedRegion);
+    // Country to region mapping for market matching
+    const countryToRegionMap: { [key: string]: string } = {
+      'HK': selectedRegion || 'Hong Kong',
+      'MO': 'Macau',
+      'GB': 'United Kingdom',
+      'US': 'United States',
+      'AU': 'Australia',
+      'NL': 'Netherlands',
+      'AF': 'Afghanistan'
+    };
     
-    // Find market by checking if the selected region matches market name
-    // OR if the country code is in the market's countries array
-    let market = null;
-    
-    // First, try to find by matching the selectedRegion with market name
-    if (selectedRegion) {
-      market = markets.find((m: any) => 
-        m.name.toLowerCase() === selectedRegion.toLowerCase()
-      );
+    const targetRegion = countryToRegionMap[country];
+    if (!targetRegion) {
+      console.log(`No region mapping found for country: ${country}`);
+      return 0;
     }
     
-    // If not found by name, look for market that contains the country code
-    if (!market && country) {
-      // Map common region names to country codes
-      const regionToCountryCode: { [key: string]: string } = {
-        'United States': 'US',
-        'Hong Kong': 'HK',
-        'Macau': 'MO',
-        'United Kingdom': 'GB',
-        'United Arab Emirates': 'AE'
-      };
-      
-      const countryCode = regionToCountryCode[selectedRegion || ''] || country;
-      
-      market = markets.find((m: any) => 
-        m.countries && m.countries.includes(countryCode)
-      );
-    }
-    
-    console.log('DEBUG SHIPPING - found market:', market?.name);
+    // Find the market that serves this region (case-insensitive)
+    const market = markets.find((m: any) => 
+      m.name.toLowerCase() === targetRegion.toLowerCase() ||
+      (m.countries && m.countries.some((c: string) => c === country))
+    );
     
     if (!market) {
-      console.log('DEBUG SHIPPING - using fallback methods');
+      console.log(`No market found for region: ${targetRegion}`);
       return 0;
     }
     
