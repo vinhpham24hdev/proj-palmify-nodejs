@@ -85,6 +85,16 @@ export default function Checkout() {
     selectedRegion: ""
   });
 
+  // Auto-populate email for authenticated users
+  useEffect(() => {
+    if (isAuthenticated && customer?.email && !formData.email) {
+      setFormData(prev => ({
+        ...prev,
+        email: customer.email
+      }));
+    }
+  }, [isAuthenticated, customer?.email, formData.email]);
+
   // Fetch authenticated user cart items
   const { data: authCartItems = [], isLoading: authCartLoading } = useQuery({
     queryKey: ["/api/shop/cart", customer?.id],
