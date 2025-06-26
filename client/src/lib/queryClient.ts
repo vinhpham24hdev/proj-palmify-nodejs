@@ -23,11 +23,12 @@ export async function apiRequest(
                           url.includes('/api/banner-slides') ||
                           url.includes('/api/brands') ||
                           url.includes('/api/categories') ||
+                          url.includes('/api/markets') ||
+                          url.includes('/api/market-shipping-methods') ||
                           url.includes('/api/shop/calculate-price');
 
   // Always add auth for admin endpoints
-  const isAdminEndpoint = url.includes('/api/markets') || 
-                         url.includes('/api/admin') ||
+  const isAdminEndpoint = url.includes('/api/admin') ||
                          url.includes('/api/dashboard') ||
                          url.includes('/api/users') ||
                          url.includes('/api/customers') ||
