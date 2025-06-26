@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -131,26 +131,28 @@ export default function Checkout() {
     }
   }, [customerDetails]);
 
-  // Convert applied promos to API format
-  const promoCodesForAPI = appliedPromos.map(promo => ({
-    code: promo.id,
-    type: promo.type,
-    discount: promo.discount
-  }));
+  // Convert applied promos to API format - memoize to prevent re-renders
+  const promoCodesForAPI = useMemo(() => 
+    appliedPromos.map(promo => ({
+      code: promo.id,
+      type: promo.type,
+      discount: promo.discount
+    })), [appliedPromos]
+  );
 
-  // Use the order summary API with shipping calculation
+  // Use the order summary API with shipping calculation - only when we have stable data
   const { 
     data: orderSummary, 
     isLoading: isLoadingOrderSummary,
     refetch: refetchOrderSummary 
   } = useOrderSummary({
     customerId: customer?.id || "guest",
-    country: getCountryCodeFromRegion(formData.selectedRegion),
-    regionCode: formData.selectedRegion,
-    shippingMethod: formData.shippingMethod,
+    country: formData.selectedRegion ? getCountryCodeFromRegion(formData.selectedRegion) : "HK",
+    regionCode: formData.selectedRegion || "",
+    shippingMethod: formData.shippingMethod || "",
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined,
-    enabled: cartItems.length > 0 && !!formData.selectedRegion
+    enabled: cartItems.length > 0 && !!formData.selectedRegion && !!formData.shippingMethod
   });
 
   // Helper function to get country code from region name
@@ -199,35 +201,12 @@ export default function Checkout() {
       } else {
         setAvailableShippingMethods([]);
         setShippingCalculated(false);
-        setFormData(prev => ({ ...prev, shippingMethod: "" }));
       }
     } else if (!formData.selectedRegion) {
       setAvailableShippingMethods([]);
       setShippingCalculated(false);
-      setFormData(prev => ({ ...prev, shippingMethod: "" }));
     }
-  }, [formData.selectedRegion, marketMethods.length, markets.length]);
-
-  // Separate effect for auto-selecting free shipping when qualified
-  useEffect(() => {
-    if (orderSummary && availableShippingMethods.length > 0 && shippingCalculated) {
-      const freeShippingMethod = availableShippingMethods.find(method => 
-        method.type === 'free_shipping' && 
-        orderSummary.breakdown && orderSummary.breakdown.subtotal >= (method.minAmount || 0)
-      );
-      
-      // Only auto-select free shipping if currently no method selected or not free shipping
-      if (freeShippingMethod && (!formData.shippingMethod || formData.shippingMethod !== freeShippingMethod.id)) {
-        const currentMethod = availableShippingMethods.find(m => m.id === formData.shippingMethod);
-        if (!currentMethod || currentMethod.type !== 'free_shipping') {
-          setFormData(prev => ({
-            ...prev,
-            shippingMethod: freeShippingMethod.id
-          }));
-        }
-      }
-    }
-  }, [orderSummary?.breakdown?.subtotal, availableShippingMethods, shippingCalculated]);
+  }, [formData.selectedRegion]);
 
   const updateFormData = (field: keyof CheckoutFormData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
