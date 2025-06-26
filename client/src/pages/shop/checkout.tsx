@@ -473,13 +473,32 @@ export default function Checkout() {
   // Create order mutation
   const createOrderMutation = useMutation({
     mutationFn: async (orderData: any) => {
+      console.log("=== ORDER SUBMISSION DEBUG ===");
+      console.log("Order data being submitted:", orderData);
+      console.log("Is authenticated:", isAuthenticated);
+      
       const endpoint = isAuthenticated ? "/api/shop/orders" : "/api/shop/orders/guest";
-      return apiRequest(endpoint, "POST", orderData);
+      console.log("Using endpoint:", endpoint);
+      
+      try {
+        const result = await apiRequest(endpoint, "POST", orderData);
+        console.log("Order creation response:", result);
+        return result;
+      } catch (error) {
+        console.error("Order creation error:", error);
+        throw error;
+      }
     },
     onSuccess: (data) => {
+      console.log("Order creation successful:", data);
       // Handle different response formats for authenticated vs guest orders
       const orderId = data.orderId || data.order?.id;
+      console.log("Redirecting to order confirmation with ID:", orderId);
       setLocation(`/shop/order-confirmation/${orderId}`);
+    },
+    onError: (error) => {
+      console.error("Order creation mutation error:", error);
+      // Add user-friendly error handling here
     },
   });
 
@@ -489,7 +508,21 @@ export default function Checkout() {
   }, [formData]);
 
   const handleSubmit = useCallback(async () => {
-    if (!validateForm() || !formData.shippingMethod) return;
+    console.log("=== HANDLE SUBMIT DEBUG ===");
+    console.log("Form validation:", validateForm());
+    console.log("Shipping method:", formData.shippingMethod);
+    console.log("Payment method:", formData.paymentMethod);
+    console.log("Form data:", formData);
+    
+    if (!validateForm()) {
+      console.log("Form validation failed");
+      return;
+    }
+    
+    if (!formData.shippingMethod) {
+      console.log("No shipping method selected");
+      return;
+    }
 
     const shippingAddress = {
       firstName: formData.firstName,
@@ -519,6 +552,7 @@ export default function Checkout() {
       }
     };
 
+    console.log("Calling createOrderMutation.mutate with data:", orderData);
     createOrderMutation.mutate(orderData);
   }, [formData, isAuthenticated, cartItems, createOrderMutation]);
 
