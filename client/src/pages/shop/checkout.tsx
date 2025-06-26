@@ -252,13 +252,13 @@ export default function Checkout() {
         }
       };
 
-      const response = await apiRequest("POST", "/api/orders", orderData);
+      const response = await apiRequest("/api/orders", "POST", orderData);
 
       // Create order items
       const order = response;
       const itemsToCreate = orderSummary?.items || cartItems;
       for (const item of itemsToCreate) {
-        await apiRequest("POST", `/api/orders/${order.id}/items`, {
+        await apiRequest(`/api/orders/${order.id}/items`, "POST", {
           productId: item.productId,
           quantity: item.quantity,
           unitPrice: item.product?.price || 0,

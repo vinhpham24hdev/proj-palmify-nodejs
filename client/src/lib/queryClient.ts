@@ -42,34 +42,22 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const headers: Record<string, string> = {
-        ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
-      };
+    const { data: { session } } = await supabase.auth.getSession();
+    const headers: Record<string, string> = {
+      ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
+    };
 
-      const url = queryKey[0] as string;
-      console.log('Fetching:', url);
-      
-      const res = await fetch(url, {
-        headers,
-        credentials: "include",
-      });
+    const res = await fetch(queryKey[0] as string, {
+      headers,
+      credentials: "include",
+    });
 
-      console.log('Response status:', res.status, 'for', url);
-
-      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-        return null;
-      }
-
-      await throwIfResNotOk(res);
-      const data = await res.json();
-      console.log('Data received for', url, ':', data?.length ? `${data.length} items` : 'data');
-      return data;
-    } catch (error) {
-      console.error('Query error for', queryKey[0], ':', error);
-      throw error;
+    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+      return null;
     }
+
+    await throwIfResNotOk(res);
+    return await res.json();
   };
 
 export const queryClient = new QueryClient({

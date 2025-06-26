@@ -41,7 +41,7 @@ export function useShopAuth() {
 
       // Call backend logout endpoint if available
       try {
-        await apiRequest("POST", "/api/shop/logout", {});
+        await apiRequest("/api/shop/logout", "POST", {});
       } catch (error) {
         console.error("Backend logout error:", error);
         // Continue with logout even if backend call fails
