@@ -137,6 +137,17 @@ export default function Checkout() {
     enabled: cartItems.length > 0
   });
 
+  // Auto-adjust shipping method when order doesn't qualify for free shipping
+  useEffect(() => {
+    if (orderSummary && formData.shippingMethod === "free" && !orderSummary.shipping?.qualifiesForFreeShipping) {
+      // Automatically switch to standard shipping if free shipping is no longer available
+      setFormData(prev => ({
+        ...prev,
+        shippingMethod: "standard"
+      }));
+    }
+  }, [orderSummary, formData.shippingMethod]);
+
   // Legacy functions for backward compatibility
   const calculateTotalItems = () => {
     return cartItems.reduce((total: number, item: any) => total + item.quantity, 0);
@@ -649,37 +660,39 @@ export default function Checkout() {
                         if (formData.state) {
                           return (
                             <div className="space-y-2">
-                              {/* Free Shipping Option */}
-                              <label className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
-                                formData.shippingMethod === "free" 
-                                ? "border-black bg-gray-50" 
-                                : "border-gray-200 bg-white hover:border-gray-300"
-                              }`}>
-                                <div className="flex items-center space-x-3">
-                                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                    formData.shippingMethod === "free" 
-                                    ? "border-black bg-black" 
-                                    : "border-gray-300"
-                                  }`}>
-                                    {formData.shippingMethod === "free" && (
-                                      <div className="w-2 h-2 rounded-full bg-white"></div>
-                                    )}
+                              {/* Free Shipping Option - Only show if order qualifies */}
+                              {orderSummary?.shipping?.qualifiesForFreeShipping && (
+                                <label className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
+                                  formData.shippingMethod === "free" 
+                                  ? "border-black bg-gray-50" 
+                                  : "border-gray-200 bg-white hover:border-gray-300"
+                                }`}>
+                                  <div className="flex items-center space-x-3">
+                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                                      formData.shippingMethod === "free" 
+                                      ? "border-black bg-black" 
+                                      : "border-gray-300"
+                                    }`}>
+                                      {formData.shippingMethod === "free" && (
+                                        <div className="w-2 h-2 rounded-full bg-white"></div>
+                                      )}
+                                    </div>
+                                    <div>
+                                      <p className="font-medium">Free Shipping</p>
+                                      <p className="text-xs text-gray-500">5-7 business days</p>
+                                    </div>
                                   </div>
-                                  <div>
-                                    <p className="font-medium">Free Shipping</p>
-                                    <p className="text-xs text-gray-500">5-7 business days</p>
-                                  </div>
-                                </div>
-                                <p className="font-medium">Free</p>
-                                <input
-                                  type="radio"
-                                  name="shippingMethod"
-                                  value="free"
-                                  checked={formData.shippingMethod === "free"}
-                                  onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
-                                  className="sr-only"
-                                />
-                              </label>
+                                  <p className="font-medium">Free</p>
+                                  <input
+                                    type="radio"
+                                    name="shippingMethod"
+                                    value="free"
+                                    checked={formData.shippingMethod === "free"}
+                                    onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
+                                    className="sr-only"
+                                  />
+                                </label>
+                              )}
                               
                               {/* Standard Shipping Option */}
                               <label className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
