@@ -53,8 +53,7 @@ export default function Settings() {
       ),
       title: 'Markets',
       description: 'Manage the different countries/regions you sell to',
-      badge: 'Coming soon',
-      href: '/settings/markets'
+      href: '/admin/markets'
     },
     {
       id: 'payments',

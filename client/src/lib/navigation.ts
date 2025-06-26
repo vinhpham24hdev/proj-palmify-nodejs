@@ -57,21 +57,9 @@ export const navigationConfig: NavSection[] = [
         ]
       },
       {
-        title: "Shipping",
+        title: "Shipping by Markets",
         href: "/admin/shipping-markets",
-        icon: "truck-line",
-        children: [
-          {
-            title: "Shipping by Markets",
-            href: "/admin/shipping-markets",
-            icon: "global-line"
-          },
-          {
-            title: "Markets",
-            href: "/admin/markets",
-            icon: "map-line"
-          }
-        ]
+        icon: "truck-line"
       },
       {
         title: "Payment Methods",
