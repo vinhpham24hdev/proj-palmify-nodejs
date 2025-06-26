@@ -684,13 +684,6 @@ export default function Checkout() {
                           return (
                             <div className="space-y-2">
                               {availableMethods
-                                .filter((method: any) => {
-                                  // Show all non-free shipping methods
-                                  if (method.type !== 'free_shipping') return true;
-                                  
-                                  // For free shipping methods, only show if order qualifies
-                                  return orderSummary?.shipping?.qualifiesForFreeShipping;
-                                })
                                 .map((method) => {
                                 const methodId = method.id.toString();
                                 const isSelected = formData.shippingMethod === methodId;
