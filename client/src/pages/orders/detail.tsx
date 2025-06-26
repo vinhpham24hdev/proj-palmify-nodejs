@@ -19,6 +19,18 @@ interface Order {
   taxAmount: number;
   totalAmount: number;
   createdAt: string;
+  paymentMethod?: {
+    id: number;
+    name: string;
+    type: string;
+    isActive: boolean;
+  };
+  shippingMethod?: {
+    id: number;
+    name: string;
+    price: number;
+    isActive: boolean;
+  };
   shippingAddress: {
     firstName: string;
     lastName: string;
@@ -64,6 +76,149 @@ interface Customer {
   firstName: string;
   lastName: string;
 }
+
+// Country code to name mapping
+const getCountryName = (countryCode: string): string => {
+  const countryMap: Record<string, string> = {
+    'HK': 'Hong Kong',
+    'US': 'United States',
+    'CA': 'Canada',
+    'GB': 'United Kingdom',
+    'AU': 'Australia',
+    'DE': 'Germany',
+    'FR': 'France',
+    'JP': 'Japan',
+    'CN': 'China',
+    'SG': 'Singapore',
+    'MY': 'Malaysia',
+    'TH': 'Thailand',
+    'PH': 'Philippines',
+    'ID': 'Indonesia',
+    'VN': 'Vietnam',
+    'KR': 'South Korea',
+    'TW': 'Taiwan',
+    'IN': 'India',
+    'NZ': 'New Zealand',
+    'MX': 'Mexico',
+    'BR': 'Brazil',
+    'AR': 'Argentina',
+    'CL': 'Chile',
+    'CO': 'Colombia',
+    'PE': 'Peru',
+    'EC': 'Ecuador',
+    'UY': 'Uruguay',
+    'PY': 'Paraguay',
+    'BO': 'Bolivia',
+    'VE': 'Venezuela',
+    'GY': 'Guyana',
+    'SR': 'Suriname',
+    'GF': 'French Guiana',
+    'IT': 'Italy',
+    'ES': 'Spain',
+    'PT': 'Portugal',
+    'NL': 'Netherlands',
+    'BE': 'Belgium',
+    'LU': 'Luxembourg',
+    'CH': 'Switzerland',
+    'AT': 'Austria',
+    'DK': 'Denmark',
+    'SE': 'Sweden',
+    'NO': 'Norway',
+    'FI': 'Finland',
+    'IS': 'Iceland',
+    'IE': 'Ireland',
+    'PL': 'Poland',
+    'CZ': 'Czech Republic',
+    'SK': 'Slovakia',
+    'HU': 'Hungary',
+    'RO': 'Romania',
+    'BG': 'Bulgaria',
+    'HR': 'Croatia',
+    'SI': 'Slovenia',
+    'EE': 'Estonia',
+    'LV': 'Latvia',
+    'LT': 'Lithuania',
+    'RU': 'Russia',
+    'UA': 'Ukraine',
+    'BY': 'Belarus',
+    'MD': 'Moldova',
+    'GE': 'Georgia',
+    'AM': 'Armenia',
+    'AZ': 'Azerbaijan',
+    'KZ': 'Kazakhstan',
+    'UZ': 'Uzbekistan',
+    'TM': 'Turkmenistan',
+    'KG': 'Kyrgyzstan',
+    'TJ': 'Tajikistan',
+    'MN': 'Mongolia',
+    'TR': 'Turkey',
+    'GR': 'Greece',
+    'CY': 'Cyprus',
+    'MT': 'Malta',
+    'AL': 'Albania',
+    'BA': 'Bosnia and Herzegovina',
+    'RS': 'Serbia',
+    'ME': 'Montenegro',
+    'MK': 'North Macedonia',
+    'XK': 'Kosovo',
+    'ZA': 'South Africa',
+    'EG': 'Egypt',
+    'MA': 'Morocco',
+    'TN': 'Tunisia',
+    'DZ': 'Algeria',
+    'LY': 'Libya',
+    'SD': 'Sudan',
+    'ET': 'Ethiopia',
+    'KE': 'Kenya',
+    'UG': 'Uganda',
+    'TZ': 'Tanzania',
+    'RW': 'Rwanda',
+    'BI': 'Burundi',
+    'DJ': 'Djibouti',
+    'SO': 'Somalia',
+    'ER': 'Eritrea',
+    'SS': 'South Sudan',
+    'TD': 'Chad',
+    'CF': 'Central African Republic',
+    'CM': 'Cameroon',
+    'GQ': 'Equatorial Guinea',
+    'GA': 'Gabon',
+    'CG': 'Republic of the Congo',
+    'CD': 'Democratic Republic of the Congo',
+    'AO': 'Angola',
+    'ZM': 'Zambia',
+    'ZW': 'Zimbabwe',
+    'BW': 'Botswana',
+    'NA': 'Namibia',
+    'SZ': 'Eswatini',
+    'LS': 'Lesotho',
+    'MW': 'Malawi',
+    'MZ': 'Mozambique',
+    'MG': 'Madagascar',
+    'MU': 'Mauritius',
+    'SC': 'Seychelles',
+    'KM': 'Comoros',
+    'CV': 'Cape Verde',
+    'ST': 'São Tomé and Príncipe',
+    'GH': 'Ghana',
+    'NG': 'Nigeria',
+    'BJ': 'Benin',
+    'TG': 'Togo',
+    'BF': 'Burkina Faso',
+    'CI': 'Côte d\'Ivoire',
+    'LR': 'Liberia',
+    'SL': 'Sierra Leone',
+    'GN': 'Guinea',
+    'GW': 'Guinea-Bissau',
+    'SN': 'Senegal',
+    'GM': 'Gambia',
+    'ML': 'Mali',
+    'MR': 'Mauritania',
+    'NE': 'Niger'
+  };
+  
+  return countryMap[countryCode] || countryCode;
+};
 
 export default function OrderDetail() {
   const [, params] = useRoute("/admin/orders/:orderId");
@@ -327,13 +482,52 @@ export default function OrderDetail() {
                   {order.shippingAddress.city && `${order.shippingAddress.city}, `}
                   {order.shippingAddress.state} {order.shippingAddress.zipCode}
                 </p>
-                <p>{order.shippingAddress.country}</p>
+                <p>{getCountryName(order.shippingAddress.country)}</p>
                 <p className="pt-2">
                   <span className="font-medium">Phone:</span> {order.shippingAddress.phone}
                 </p>
                 <p>
                   <span className="font-medium">Email:</span> {order.shippingAddress.email}
                 </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Payment & Shipping Methods */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Payment & Shipping
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {/* Payment Method */}
+              <div>
+                <p className="font-medium text-sm mb-1">Payment Method</p>
+                {order.paymentMethod ? (
+                  <div className="text-sm text-gray-600">
+                    <p>{order.paymentMethod.name}</p>
+                    <p className="text-xs text-gray-500 capitalize">{order.paymentMethod.type}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500">Not specified</p>
+                )}
+              </div>
+              
+              <Separator />
+              
+              {/* Shipping Method */}
+              <div>
+                <p className="font-medium text-sm mb-1">Shipping Method</p>
+                {order.shippingMethod ? (
+                  <div className="text-sm text-gray-600">
+                    <p>{order.shippingMethod.name}</p>
+                    <p className="text-xs text-gray-500">${order.shippingMethod.price.toFixed(2)}</p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500">Not specified</p>
+                )}
               </div>
             </CardContent>
           </Card>
