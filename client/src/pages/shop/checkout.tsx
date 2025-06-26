@@ -14,6 +14,74 @@ import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
 
+// Currency conversion functionality
+const currencies = [
+  { code: 'HKD', name: 'Hong Kong Dollar', symbol: 'HK$', flag: '🇭🇰' },
+  { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
+  { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧' },
+  { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺' },
+  { code: 'AUD', name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺' },
+  { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦' },
+  { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬' },
+  { code: 'JPY', name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵' }
+];
+
+// Currency conversion hook
+const useCurrencyConversion = () => {
+  const [selectedCurrency, setSelectedCurrency] = useState(() => {
+    return localStorage.getItem('selectedCurrency') || 'HKD';
+  });
+  const [conversionRates, setConversionRates] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    localStorage.setItem('selectedCurrency', selectedCurrency);
+  }, [selectedCurrency]);
+
+  const fetchConversionRate = async (fromCurrency: string, toCurrency: string) => {
+    if (fromCurrency === toCurrency) return 1;
+    
+    const cacheKey = `${fromCurrency}_${toCurrency}`;
+    if (conversionRates[cacheKey]) {
+      return conversionRates[cacheKey];
+    }
+
+    try {
+      const response = await fetch(`/api/exchange-rates/${fromCurrency}/${toCurrency}`);
+      const data = await response.json();
+      const rate = data.rate;
+      
+      setConversionRates(prev => ({ ...prev, [cacheKey]: rate }));
+      return rate;
+    } catch (error) {
+      console.error('Error fetching conversion rate:', error);
+      return 1;
+    }
+  };
+
+  const convertPrice = async (price: number, fromCurrency: string = 'HKD', toCurrency: string = selectedCurrency) => {
+    const rate = await fetchConversionRate(fromCurrency, toCurrency);
+    return price * rate;
+  };
+
+  const formatPrice = (price: number, currency: string = selectedCurrency) => {
+    const currencyData = currencies.find(c => c.code === currency);
+    const symbol = currencyData?.symbol || currency;
+    
+    if (currency === 'JPY') {
+      return `${symbol}${Math.round(price)}`;
+    }
+    return `${symbol}${price.toFixed(2)}`;
+  };
+
+  return {
+    selectedCurrency,
+    setSelectedCurrency,
+    convertPrice,
+    formatPrice,
+    fetchConversionRate
+  };
+};
+
 interface CheckoutFormData {
   firstName: string;
   lastName: string;
@@ -649,43 +717,6 @@ export default function Checkout() {
             </div>
             
             <div className="flex items-center space-x-4">
-              {/* Currency Selector */}
-              <div className="relative">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCurrencySelector(!showCurrencySelector)}
-                  className="flex items-center space-x-2"
-                >
-                  <span>{currentCurrency.flag}</span>
-                  <span>{currentCurrency.code}</span>
-                  <span className="text-xs">▼</span>
-                </Button>
-                
-                {showCurrencySelector && (
-                  <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-gray-800 border rounded-lg shadow-lg py-2 z-50">
-                    {currencies.map((currency) => (
-                      <button
-                        key={currency.code}
-                        onClick={() => handleCurrencyChange(currency.code)}
-                        className={`w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-3 ${
-                          selectedCurrency === currency.code ? 'bg-blue-50 dark:bg-blue-900' : ''
-                        }`}
-                      >
-                        <span className="text-lg">{currency.flag}</span>
-                        <div>
-                          <div className="font-medium">{currency.code}</div>
-                          <div className="text-sm text-gray-500">{currency.name}</div>
-                        </div>
-                        <div className="ml-auto text-sm font-medium">
-                          {currency.symbol}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
               <Button
                 variant="outline"
                 size="sm"
