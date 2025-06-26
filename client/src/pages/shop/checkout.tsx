@@ -304,21 +304,9 @@ export default function Checkout() {
         };
 
         const response = await apiRequest("/api/orders", "POST", orderData);
-
-        // Create order items
-        const order = response;
-        const itemsToCreate = orderSummary?.items || cartItems;
-        for (const item of itemsToCreate) {
-          await apiRequest(`/api/orders/${order.id}/items`, "POST", {
-            productId: item.productId,
-            quantity: item.quantity,
-            unitPrice: item.product?.price || 0,
-            totalPrice: (item.product?.price || 0) * item.quantity,
-            fulfillmentStatus: "pending"
-          });
-        }
-
-        return order;
+        
+        // Order creation already handles creating order items from cart
+        return response;
       }
     },
     onSuccess: (order) => {
@@ -669,13 +657,7 @@ export default function Checkout() {
                           // Use actual shipping methods from admin configuration
                           const availableMethods = orderSummary?.shipping?.availableMethods || [];
                           
-                          // Debug logging for shipping methods
-                          console.log("=== CHECKOUT SHIPPING DEBUG ===");
-                          console.log("Available methods:", availableMethods);
-                          console.log("Qualifies for free shipping:", orderSummary?.shipping?.qualifiesForFreeShipping);
-                          console.log("Free shipping threshold:", orderSummary?.shipping?.freeShippingThreshold);
-                          console.log("Order total:", orderSummary?.breakdown?.finalTotal);
-                          console.log("===============================");
+
                           
                           if (availableMethods.length === 0) {
                             return "No shipping methods configured for this region.";
