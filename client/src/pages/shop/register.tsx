@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft, UserPlus } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function ShopRegister() {
   const [formData, setFormData] = useState({
@@ -76,7 +77,19 @@ export default function ShopRegister() {
       
       const data = await apiRequest("/api/shop/register", "POST", dataToSend);
       
-      if (data.customer) {
+      if (data.customer && data.session) {
+        // Set the Supabase session
+        const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token
+        });
+        
+        if (sessionError) {
+          console.error("Session error:", sessionError);
+        } else {
+          console.log("Session established successfully");
+        }
+        
         localStorage.setItem("customer", JSON.stringify(data.customer));
         toast({
           title: "Registration Successful",

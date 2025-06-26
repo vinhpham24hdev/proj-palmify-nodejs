@@ -2241,35 +2241,65 @@ Full OpenAPI JSON specification available at: /api/spec
           entityType: "customer"
         });
 
-        // Generate a session for immediate login after registration
-        const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.admin.generateLink({
-          type: 'magiclink',
+        // Sign in the user immediately after registration
+        const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
           email: email.toLowerCase().trim(),
-          options: {
-            redirectTo: 'https://your-app.com/auth/callback'
-          }
+          password: password
         });
 
-        res.status(201).json({ 
-          message: "Registration successful",
-          customer: {
-            id: customer.id,
-            firstName: customer.firstName,
-            lastName: customer.lastName,
-            name: customer.name,
-            email: customer.email,
-            ageGroup: customer.ageGroup,
-            languagePreference: customer.languagePreference,
-            gender: customer.gender,
-            marketingConsent: customer.marketingConsent,
-            createdAt: customer.createdAt
-          },
-          auth: {
-            userId: authData.user.id,
-            emailConfirmed: true,
-            needsLogin: true
-          }
-        });
+        if (signInError) {
+          console.error("Auto sign-in failed:", signInError);
+          // Return success but indicate manual login needed
+          res.status(201).json({ 
+            message: "Registration successful",
+            customer: {
+              id: customer.id,
+              firstName: customer.firstName,
+              lastName: customer.lastName,
+              name: customer.name,
+              email: customer.email,
+              ageGroup: customer.ageGroup,
+              languagePreference: customer.languagePreference,
+              gender: customer.gender,
+              marketingConsent: customer.marketingConsent,
+              createdAt: customer.createdAt
+            },
+            auth: {
+              userId: authData.user.id,
+              emailConfirmed: true,
+              needsLogin: true
+            }
+          });
+        } else {
+          // Return session tokens for immediate authentication
+          res.status(201).json({ 
+            message: "Registration successful",
+            customer: {
+              id: customer.id,
+              firstName: customer.firstName,
+              lastName: customer.lastName,
+              name: customer.name,
+              email: customer.email,
+              ageGroup: customer.ageGroup,
+              languagePreference: customer.languagePreference,
+              gender: customer.gender,
+              marketingConsent: customer.marketingConsent,
+              createdAt: customer.createdAt
+            },
+            session: {
+              access_token: signInData.session.access_token,
+              refresh_token: signInData.session.refresh_token,
+              expires_at: signInData.session.expires_at,
+              expires_in: signInData.session.expires_in,
+              token_type: signInData.session.token_type
+            },
+            auth: {
+              userId: authData.user.id,
+              emailConfirmed: true,
+              needsLogin: false
+            }
+          });
+        }
       } catch (dbError) {
         // If database creation fails, clean up the Supabase Auth user
         console.error("Database creation failed, cleaning up auth user:", dbError);
