@@ -2776,12 +2776,18 @@ Full OpenAPI JSON specification available at: /api/spec
             items: [],
             totalItemsValue: 0,
             productDiscount: 0,
+            salesDiscount: 0,
             promoDiscount: 0,
             totalDiscount: 0,
             subtotal: 0,
             shippingCost: 0,
             taxAmount: 0,
-            finalTotal: 0
+            finalTotal: 0,
+            salesDiscountDetails: {
+              itemsOnSale: 0,
+              totalSavings: 0,
+              averageDiscountPercentage: 0
+            }
           }
         });
       }
@@ -2979,12 +2985,18 @@ Full OpenAPI JSON specification available at: /api/spec
             items: [],
             totalItemsValue: 0,
             productDiscount: 0,
+            salesDiscount: 0,
             promoDiscount: 0,
             totalDiscount: 0,
             subtotal: 0,
             shippingCost: 0,
             taxAmount: 0,
-            finalTotal: 0
+            finalTotal: 0,
+            salesDiscountDetails: {
+              itemsOnSale: 0,
+              totalSavings: 0,
+              averageDiscountPercentage: 0
+            }
           }
         });
       }

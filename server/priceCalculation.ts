@@ -16,12 +16,19 @@ export interface CartItemWithProduct {
 export interface PriceCalculationResult {
   totalItemsValue: number;
   productDiscount: number;
+  salesDiscount: number; // Added dedicated sales discount tracking
   promoDiscount: number;
   totalDiscount: number;
   subtotal: number;
   shippingCost: number;
   taxAmount: number;
   finalTotal: number;
+  // Additional sales discount details
+  salesDiscountDetails: {
+    itemsOnSale: number;
+    totalSavings: number;
+    averageDiscountPercentage: number;
+  };
 }
 
 export interface ShippingZone {
@@ -71,6 +78,38 @@ export function calculateProductDiscount(cartItems: CartItemWithProduct[]): numb
     }
     return total;
   }, 0);
+}
+
+/**
+ * Calculate detailed sales discount information
+ */
+export function calculateSalesDiscountDetails(cartItems: CartItemWithProduct[]) {
+  let itemsOnSale = 0;
+  let totalOriginalValue = 0;
+  let totalDiscountValue = 0;
+
+  cartItems.forEach(item => {
+    if (!item.product) return;
+    
+    const hasDiscount = item.product.comparePrice && item.product.comparePrice > item.product.price;
+    if (hasDiscount) {
+      itemsOnSale += item.quantity;
+      const originalPrice = item.product.comparePrice!;
+      const discountPerItem = originalPrice - item.product.price;
+      totalOriginalValue += originalPrice * item.quantity;
+      totalDiscountValue += discountPerItem * item.quantity;
+    }
+  });
+
+  const averageDiscountPercentage = totalOriginalValue > 0 
+    ? Math.round((totalDiscountValue / totalOriginalValue) * 100)
+    : 0;
+
+  return {
+    itemsOnSale,
+    totalSavings: totalDiscountValue,
+    averageDiscountPercentage
+  };
 }
 
 /**
@@ -179,22 +218,26 @@ export async function calculateOrderTotal(
 
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
+  const salesDiscount = productDiscount; // Sales discount is same as product discount
   const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
   const totalDiscount = productDiscount + promoDiscount;
   const subtotal = totalItemsValue - totalDiscount;
   const shippingCost = await calculateShippingCost(country, shippingMethod);
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
+  const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
   return {
     totalItemsValue,
     productDiscount,
+    salesDiscount,
     promoDiscount,
     totalDiscount,
     subtotal,
     shippingCost,
     taxAmount,
-    finalTotal
+    finalTotal,
+    salesDiscountDetails
   };
 }
 
