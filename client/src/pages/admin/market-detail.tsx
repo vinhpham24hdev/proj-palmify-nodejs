@@ -381,7 +381,6 @@ export default function MarketDetailPage() {
           </DropdownMenu>
         </div>
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
@@ -462,7 +461,7 @@ export default function MarketDetailPage() {
                         <div className="border rounded-lg max-h-96 overflow-y-auto">
                           {filteredCountries ? (
                             // Search results
-                            <div className="p-4 space-y-3">
+                            (<div className="p-4 space-y-3">
                               {filteredCountries.map((country) => (
                                 <div key={country.code} className="flex items-center space-x-3">
                                   <Checkbox
@@ -476,10 +475,10 @@ export default function MarketDetailPage() {
                               {filteredCountries.length === 0 && (
                                 <p className="text-gray-500 text-sm">No countries found</p>
                               )}
-                            </div>
+                            </div>)
                           ) : (
                             // Continent view
-                            <div className="divide-y">
+                            (<div className="divide-y">
                               {Object.entries(COUNTRIES_BY_CONTINENT).map(([continent, countries]) => (
                                 <Collapsible
                                   key={continent}
@@ -526,7 +525,7 @@ export default function MarketDetailPage() {
                                   </CollapsibleContent>
                                 </Collapsible>
                               ))}
-                            </div>
+                            </div>)
                           )}
                         </div>
                       </div>
@@ -572,7 +571,7 @@ export default function MarketDetailPage() {
           {/* Customized Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Customized</CardTitle>
+              <CardTitle>Currency</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div 
@@ -581,7 +580,10 @@ export default function MarketDetailPage() {
               >
                 <div className="flex items-center gap-3">
                   <div className="text-lg">{getCurrencyInfo(selectedCurrency).flag}</div>
-                  <span className="font-medium">Currency</span>
+                  <div>
+                    <span className="font-medium">Currency</span>
+                    <div className="text-xs text-gray-500">Default currency for this market</div>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-600">
@@ -696,7 +698,6 @@ export default function MarketDetailPage() {
           </Card>
         </div>
       </div>
-
       {/* Currency Selection Dialog */}
       <Dialog open={isCurrencyDialogOpen} onOpenChange={setIsCurrencyDialogOpen}>
         <DialogContent className="max-w-md">
