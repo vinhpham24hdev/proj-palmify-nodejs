@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, CreditCard, Shield, Lock } from "lucide-react";
+import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 
@@ -63,7 +63,7 @@ const getCountryName = (countryCode: string) => {
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { customer, isAuthenticated } = useShopAuth();
+  const { customer, isAuthenticated, logout } = useShopAuth();
   const [guestCartItems, setGuestCartItems] = useState<any[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
 
@@ -270,14 +270,77 @@ export default function Checkout() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" onClick={() => setLocation("/shop/cart")}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Cart
-        </Button>
-        <h1 className="text-2xl font-bold">Checkout</h1>
-      </div>
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      {/* Header */}
+      <header className="bg-white dark:bg-gray-800 shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center space-x-4">
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">OLIVE YOUNG</h1>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLocation("/shop/cart")}
+                className="relative"
+              >
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                Cart
+              </Button>
+              
+              {customer ? (
+                <div className="flex items-center space-x-4">
+                  <span className="text-sm text-gray-600 dark:text-gray-300">
+                    Welcome, {customer.name}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLocation("/shop/account")}
+                  >
+                    My Account
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={logout}
+                  >
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Logout
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLocation("/shop/login")}
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setLocation("/shop/register")}
+                  >
+                    Register
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="ghost" onClick={() => setLocation("/shop/cart")}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Cart
+          </Button>
+          <h1 className="text-2xl font-bold">Checkout</h1>
+        </div>
 
       <div className="grid lg:grid-cols-2 gap-8">
         {/* Checkout Form */}
@@ -514,6 +577,7 @@ export default function Checkout() {
             </CardContent>
           </Card>
         </div>
+      </div>
       </div>
     </div>
   );
