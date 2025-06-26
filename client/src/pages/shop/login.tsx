@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function ShopLogin() {
   const [email, setEmail] = useState("");
@@ -25,11 +26,17 @@ export default function ShopLogin() {
         password,
       });
       
-      if (data.customer) {
+      if (data.customer && data.auth) {
+        // Store customer data
         localStorage.setItem("customer", JSON.stringify(data.customer));
-        if (data.auth) {
-          localStorage.setItem("auth", JSON.stringify(data.auth));
-        }
+        localStorage.setItem("auth", JSON.stringify(data.auth));
+        
+        // Set Supabase session to enable authenticated API calls
+        await supabase.auth.setSession({
+          access_token: data.auth.access_token,
+          refresh_token: data.auth.refresh_token
+        });
+        
         toast({
           title: "Login Successful",
           description: `Welcome back, ${data.customer.name}!`,
