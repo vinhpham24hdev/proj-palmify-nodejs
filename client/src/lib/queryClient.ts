@@ -13,22 +13,38 @@ export async function apiRequest(
   method: string,
   data?: unknown | undefined,
 ): Promise<any> {
-  const { data: { session } } = await supabase.auth.getSession();
   const headers: Record<string, string> = {
     ...(data ? { "Content-Type": "application/json" } : {}),
-    ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
   };
+
+  // Only add auth headers for non-public endpoints
+  const isPublicEndpoint = url.includes('/api/shop/products') || 
+                          url.includes('/api/shop/categories') || 
+                          url.includes('/api/banner-slides') ||
+                          url.includes('/api/brands') ||
+                          url.includes('/api/categories') ||
+                          url.includes('/api/shop/calculate-price');
+
+  if (!isPublicEndpoint) {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers["Authorization"] = `Bearer ${session.access_token}`;
+      }
+    } catch (error) {
+      // Silently continue without auth for public endpoints
+      console.warn("Auth session unavailable:", error);
+    }
+  }
 
   const res = await fetch(url, {
     method,
     headers,
     body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
   });
 
   await throwIfResNotOk(res);
   
-  // Handle responses with no content (like 204 for DELETE operations)
   if (res.status === 204 || res.headers.get('content-length') === '0') {
     return null;
   }
@@ -42,14 +58,31 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const headers: Record<string, string> = {
-      ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
-    };
+    const url = queryKey[0] as string;
+    
+    const headers: Record<string, string> = {};
 
-    const res = await fetch(queryKey[0] as string, {
+    // Check if this is a public endpoint
+    const isPublicEndpoint = url.includes('/api/shop/products') || 
+                            url.includes('/api/shop/categories') || 
+                            url.includes('/api/banner-slides') ||
+                            url.includes('/api/brands') ||
+                            url.includes('/api/categories') ||
+                            url.includes('/api/shop/calculate-price');
+
+    if (!isPublicEndpoint) {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+        }
+      } catch (error) {
+        console.warn("Auth session unavailable for query:", error);
+      }
+    }
+
+    const res = await fetch(url, {
       headers,
-      credentials: "include",
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {

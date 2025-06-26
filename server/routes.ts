@@ -1615,8 +1615,60 @@ Full OpenAPI JSON specification available at: /api/spec
       // Import price calculation functions
       const { validatePriceCalculation, calculateOrderTotal } = await import('./priceCalculation');
       
+      // Handle guest customers by creating a customer record if needed
+      let customerId = orderData.customerId;
+      if (customerId.startsWith('guest-')) {
+        // Create a guest customer record
+        const shippingAddress = orderData.shippingAddress as any;
+        const guestCustomerData = {
+          email: shippingAddress?.email || 'guest@example.com',
+          firstName: shippingAddress?.firstName || 'Guest',
+          lastName: shippingAddress?.lastName || 'Customer',
+          name: `${shippingAddress?.firstName || 'Guest'} ${shippingAddress?.lastName || 'Customer'}`,
+          password: 'guest', // Placeholder password for guest accounts
+          phone: shippingAddress?.phone || '',
+          address: shippingAddress?.address || '',
+          city: shippingAddress?.city || '',
+          state: shippingAddress?.state || '',
+          country: shippingAddress?.country || '',
+          zipCode: shippingAddress?.zipCode || '',
+          marketingConsent: false,
+          termsAccepted: true,
+          privacyPolicyAccepted: true,
+          dataCollectionConsent: true,
+          emailNotifications: false,
+          mobileAppPush: false,
+          totalSpent: orderData.totalAmount || 0,
+          isActive: true
+        };
+        
+        try {
+          // Insert guest customer directly into database with specified ID
+          const { db } = await import('./db');
+          const { customers } = await import('../shared/schema');
+          
+          console.log("Creating guest customer with ID:", customerId);
+          console.log("Guest customer data:", guestCustomerData);
+          
+          const [guestCustomer] = await db.insert(customers).values({
+            id: customerId,
+            ...guestCustomerData
+          }).returning();
+          
+          console.log("Guest customer created successfully:", guestCustomer.id);
+          customerId = guestCustomer.id;
+          orderData.customerId = customerId;
+        } catch (error) {
+          console.error("Failed to create guest customer:", error);
+          console.error("Error details:", error);
+          return res.status(500).json({ 
+            message: "Failed to create guest customer",
+            error: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+      
       // Get cart items for price validation
-      const customerId = orderData.customerId;
       let cartItems = [];
       
       try {
@@ -1666,7 +1718,10 @@ Full OpenAPI JSON specification available at: /api/spec
         orderData.taxAmount = validation.serverCalculation.taxAmount;
       }
       
+      console.log("Creating order with data:", orderData);
+      
       const order = await storage.createOrder(orderData);
+      console.log("Order created successfully:", order.id);
       
       // Create order items from cart
       if (cartItems.length > 0) {
@@ -1709,8 +1764,11 @@ Full OpenAPI JSON specification available at: /api/spec
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
-      console.error("Error creating order:", error);
-      res.status(500).json({ message: "Failed to create order" });
+      console.error("Order creation endpoint error:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 
