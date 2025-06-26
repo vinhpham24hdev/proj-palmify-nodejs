@@ -98,7 +98,8 @@ export default function Checkout() {
   // Fetch authenticated user cart items
   const { data: authCartItems = [], isLoading: authCartLoading } = useQuery({
     queryKey: ["/api/shop/cart", customer?.id],
-    enabled: !!customer,
+    queryFn: () => fetch(`/api/shop/cart/${customer?.id}`).then(res => res.json()),
+    enabled: !!customer?.id,
   });
 
   // Load guest cart from localStorage
