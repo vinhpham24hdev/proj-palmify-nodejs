@@ -263,7 +263,9 @@ export default function ShopCart() {
       if (customer) {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
       }
-      // Refresh order summary when quantities change
+      // Force refresh order summary when quantities change
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
       refetchOrderSummary();
     },
   });
@@ -290,7 +292,9 @@ export default function ShopCart() {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
         await refetchCart();
       }
-      // Refresh order summary when items are removed
+      // Force refresh order summary when items are removed
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
       refetchOrderSummary();
       toast({
         title: "Item Removed",
@@ -349,6 +353,10 @@ export default function ShopCart() {
         await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
         await refetchCart();
       }
+      // Force refresh order summary when cart is cleared
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
+      refetchOrderSummary();
       // Clear applied promos when cart is cleared
       setAppliedPromos([]);
       localStorage.setItem("appliedPromos", JSON.stringify([]));

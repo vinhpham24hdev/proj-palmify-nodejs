@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from "@/components/AuthProvider";
 
 import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
-import { TestComponent } from "@/components/TestComponent";
 import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
@@ -152,7 +151,7 @@ function AdminRoutes() {
         <Route path="/admin/reports/inventory" component={Dashboard} />
         
         {/* Admin root - must come after all specific routes */}
-        <Route path="/admin" component={TestComponent} />
+        <Route path="/admin" component={Dashboard} />
         
         {/* 404 fallback */}
         <Route component={NotFound} />
