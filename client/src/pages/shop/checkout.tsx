@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut } from "lucide-react";
+import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut, Package } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
@@ -848,11 +848,29 @@ export default function Checkout() {
                   {/* Cart Items */}
                   <div className="space-y-3">
                     {cartItems.map((item: any) => (
-                      <div key={item.id} className="flex justify-between items-center">
+                      <div key={item.id} className="flex items-center gap-3">
+                        {/* Product Image */}
+                        <div className="flex-shrink-0">
+                          {item.product?.imageUrl ? (
+                            <img
+                              src={item.product.imageUrl}
+                              alt={item.product?.name || 'Product'}
+                              className="w-12 h-12 object-cover rounded-md"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 rounded-md flex items-center justify-center">
+                              <Package className="h-6 w-6 text-gray-500" />
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Product Details */}
                         <div className="flex-1">
                           <p className="font-medium">{item.product?.name || 'Product'}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
                         </div>
+                        
+                        {/* Price */}
                         <p className="font-medium">HK${((item.product?.price || 0) * item.quantity).toFixed(2)}</p>
                       </div>
                     ))}
