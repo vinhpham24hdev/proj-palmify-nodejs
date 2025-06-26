@@ -581,7 +581,7 @@ export default function MarketDetailPage() {
                 <div className="flex items-center gap-3">
                   <div className="text-lg">{getCurrencyInfo(selectedCurrency).flag}</div>
                   <div>
-                    <span className="font-medium">Currency</span>
+                    <span className="font-medium">{getCurrencyInfo(selectedCurrency).name}</span>
                     <div className="text-xs text-gray-500">Default currency for this market</div>
                   </div>
                 </div>
@@ -704,7 +704,7 @@ export default function MarketDetailPage() {
           <DialogHeader>
             <DialogTitle>Select Currency</DialogTitle>
             <DialogDescription>
-              Choose the currency for this market.
+              Choose the default currency for this market. This will be used for all pricing and transactions.
             </DialogDescription>
           </DialogHeader>
           
