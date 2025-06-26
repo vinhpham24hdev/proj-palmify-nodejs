@@ -17,31 +17,33 @@ export async function apiRequest(
     ...(data ? { "Content-Type": "application/json" } : {}),
   };
 
-  // Only add auth headers for non-public endpoints
-  const isPublicEndpoint = url.includes('/api/shop/products') || 
+  // Only add auth headers for non-public endpoints (read-only GET requests)
+  const isPublicEndpoint = (method === 'GET' && (
+                          url.includes('/api/shop/products') || 
                           url.includes('/api/shop/categories') || 
                           url.includes('/api/banner-slides') ||
                           url.includes('/api/brands') ||
                           url.includes('/api/categories') ||
                           url.includes('/api/markets') ||
-                          url.includes('/api/market-shipping-methods') ||
+                          url.includes('/api/market-shipping-methods'))) ||
                           url.includes('/api/shop/calculate-price');
 
-  // Always add auth for admin endpoints
+  // Always add auth for admin endpoints and any write operations
   const isAdminEndpoint = url.includes('/api/admin') ||
                          url.includes('/api/dashboard') ||
                          url.includes('/api/users') ||
                          url.includes('/api/customers') ||
-                         url.includes('/api/products') && !url.includes('/api/shop/products');
+                         (url.includes('/api/products') && !url.includes('/api/shop/products')) ||
+                         (method !== 'GET' && (url.includes('/api/markets') || url.includes('/api/market-shipping-methods')));
 
-  if (!isPublicEndpoint || isAdminEndpoint) {
+  // Add auth headers for admin endpoints or non-public endpoints
+  if (isAdminEndpoint || !isPublicEndpoint) {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.access_token) {
         headers["Authorization"] = `Bearer ${session.access_token}`;
       }
     } catch (error) {
-      // Silently continue without auth for public endpoints
       console.warn("Auth session unavailable:", error);
     }
   }
