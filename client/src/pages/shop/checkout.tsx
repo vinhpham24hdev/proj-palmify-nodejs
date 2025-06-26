@@ -162,9 +162,17 @@ export default function Checkout() {
     
     if (!selectedMarket) return [];
 
-    return marketMethods.filter((method: any) => 
+    const filteredMethods = marketMethods.filter((method: any) => 
       method.marketId === selectedMarket.id && method.isActive
-    ).map((method: any) => ({
+    );
+    
+    console.log('Shipping debug - filtering methods:', {
+      selectedMarketId: selectedMarket.id,
+      allMethods: marketMethods,
+      filteredMethods: filteredMethods
+    });
+
+    return filteredMethods.map((method: any) => ({
       id: method.id.toString(),
       name: method.name,
       price: parseFloat(method.price?.toString() || '0'),
