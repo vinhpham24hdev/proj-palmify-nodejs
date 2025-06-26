@@ -669,6 +669,14 @@ export default function Checkout() {
                           // Use actual shipping methods from admin configuration
                           const availableMethods = orderSummary?.shipping?.availableMethods || [];
                           
+                          // Debug logging for shipping methods
+                          console.log("=== CHECKOUT SHIPPING DEBUG ===");
+                          console.log("Available methods:", availableMethods);
+                          console.log("Qualifies for free shipping:", orderSummary?.shipping?.qualifiesForFreeShipping);
+                          console.log("Free shipping threshold:", orderSummary?.shipping?.freeShippingThreshold);
+                          console.log("Order total:", orderSummary?.breakdown?.finalTotal);
+                          console.log("===============================");
+                          
                           if (availableMethods.length === 0) {
                             return "No shipping methods configured for this region.";
                           }
