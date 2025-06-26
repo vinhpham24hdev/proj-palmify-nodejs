@@ -141,12 +141,24 @@ export default function Checkout() {
   // Calculate shipping methods directly
   const getAvailableShippingMethods = () => {
     if (!formData.selectedRegion || !marketMethods.length || !markets.length) {
+      console.log('Shipping debug - missing data:', {
+        selectedRegion: formData.selectedRegion,
+        marketMethodsLength: marketMethods.length,
+        marketsLength: markets.length
+      });
       return [];
     }
 
+    // Find market by country code (selectedRegion now contains country codes like "HK", "MO")
     const selectedMarket = markets.find((market: Market) => 
-      market.name.toLowerCase() === formData.selectedRegion.toLowerCase()
+      market.countries.includes(formData.selectedRegion)
     );
+
+    console.log('Shipping debug - market matching:', {
+      selectedRegion: formData.selectedRegion,
+      markets: markets,
+      selectedMarket: selectedMarket
+    });
     
     if (!selectedMarket) return [];
 
