@@ -94,7 +94,7 @@ export function useOrderSummary({
     queryFn: () => {
       // Use guest API for guest users
       if (customerId === "guest" && cartItems) {
-        return apiRequest("POST", "/api/shop/calculate-price", {
+        return apiRequest("/api/shop/calculate-price", "POST", {
           cartItems,
           country,
           shippingMethod,
@@ -103,7 +103,7 @@ export function useOrderSummary({
       }
       
       // Use authenticated API for logged-in users (customerId extracted from JWT)
-      return apiRequest("POST", "/api/shop/order-summary", {
+      return apiRequest("/api/shop/order-summary", "POST", {
         country,
         regionCode,
         shippingMethod,

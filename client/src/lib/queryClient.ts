@@ -42,39 +42,53 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const headers: Record<string, string> = {
-      ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
-    };
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {
+        ...(session?.access_token ? { "Authorization": `Bearer ${session.access_token}` } : {}),
+      };
 
-    const res = await fetch(queryKey[0] as string, {
-      headers,
-      credentials: "include",
-    });
+      const url = queryKey[0] as string;
+      console.log('Fetching:', url);
+      
+      const res = await fetch(url, {
+        headers,
+        credentials: "include",
+      });
 
-    if (unauthorizedBehavior === "returnNull" && res.status === 401) {
-      return null;
+      console.log('Response status:', res.status, 'for', url);
+
+      if (unauthorizedBehavior === "returnNull" && res.status === 401) {
+        return null;
+      }
+
+      await throwIfResNotOk(res);
+      const data = await res.json();
+      console.log('Data received for', url, ':', data?.length ? `${data.length} items` : 'data');
+      return data;
+    } catch (error) {
+      console.error('Query error for', queryKey[0], ':', error);
+      throw error;
     }
-
-    await throwIfResNotOk(res);
-    return await res.json();
   };
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      queryFn: getQueryFn({ on401: "throw" }),
+      queryFn: getQueryFn({ on401: "returnNull" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      retry: 1,
     },
     mutations: {
       retry: false,
       onError: (error: any) => {
-        if (error.message?.includes('401') || error.message?.includes('403')) {
-      window.location.href = '/admin/login';
-    }
+        // Only redirect to admin login for admin-specific endpoints
+        if ((error.message?.includes('401') || error.message?.includes('403')) && 
+            window.location.pathname.startsWith('/admin')) {
+          window.location.href = '/admin/login';
+        }
       },
     },
   },
