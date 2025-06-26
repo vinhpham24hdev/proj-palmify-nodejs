@@ -66,11 +66,26 @@ export default function ShopCart() {
     queryKey: ["/api/market-shipping-methods"],
   });
 
+  // Helper function to get free shipping threshold for a market
+  const getMarketFreeShippingThreshold = (marketName: string) => {
+    const freeShippingMethods = marketMethods.filter((method: any) => 
+      method.marketName === marketName && 
+      method.freeShippingThreshold && 
+      method.freeShippingThreshold > 0
+    );
+    
+    if (freeShippingMethods.length > 0) {
+      // Return the lowest free shipping threshold
+      return Math.min(...freeShippingMethods.map((method: any) => method.freeShippingThreshold));
+    }
+    return null;
+  };
+
   // Helper function to check if a market has free shipping available
   const marketHasFreeShipping = (marketName: string) => {
     return marketMethods.some((method: any) => 
       method.marketName === marketName && 
-      (method.price === 0 || method.name.toLowerCase().includes('free'))
+      (method.price === 0 || method.name.toLowerCase().includes('free') || method.freeShippingThreshold > 0)
     );
   };
 
@@ -78,12 +93,14 @@ export default function ShopCart() {
   const regions = markets && markets.length > 0 ? markets.map((market: any) => {
     // Get the first country from the market's countries array for the flag
     const firstCountry = market.countries?.[0] || market.name;
+    const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
+    
     return {
       code: market.name.toLowerCase().replace(/\s+/g, '-'),
       name: market.name,
       flag: getCountryFlag(firstCountry),
       currency: market.currency || "HK$",
-      freeShippingThreshold: 500, // Default threshold
+      freeShippingThreshold: freeShippingThreshold,
       hasFreeShipping: marketHasFreeShipping(market.name)
     };
   }) : [
@@ -93,8 +110,8 @@ export default function ShopCart() {
       name: "Hong Kong",
       flag: "🇭🇰",
       currency: "HK$",
-      freeShippingThreshold: 500,
-      hasFreeShipping: true
+      freeShippingThreshold: null,
+      hasFreeShipping: false
     }
   ];
   
@@ -545,7 +562,12 @@ export default function ShopCart() {
                         <div className="text-left">
                           <div className="font-medium">{region.name}</div>
                           <div className="text-xs text-gray-500 dark:text-gray-400">
-                            Free shipping over {region.currency}{region.freeShippingThreshold}
+                            {region.freeShippingThreshold ? 
+                              `Free shipping over ${region.currency}${region.freeShippingThreshold}` :
+                              region.hasFreeShipping ? 
+                                'Free shipping available' : 
+                                'Standard shipping rates apply'
+                            }
                           </div>
                         </div>
                       </div>
