@@ -37,7 +37,7 @@ import type { Customer, MembershipLevel } from "@shared/schema";
 export default function Customers() {
   const [search, setSearch] = useState("");
   const [isImporting, setIsImporting] = useState(false);
-  const [sortBy, setSortBy] = useState<string>("lastUpdate");
+  const [sortBy, setSortBy] = useState<string>("dateAdded");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();

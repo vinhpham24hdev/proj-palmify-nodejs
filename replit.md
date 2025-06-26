@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 26, 2025: ✅ COMPLETED: Updated customer list default sorting to newest first - Changed default customer sorting from "lastUpdate" to "dateAdded" with descending order, displaying newest customers at the top of the list for improved admin workflow and easier access to recently registered customers
 - June 26, 2025: ✅ COMPLETED: Enhanced order detail page with payment method information and country name display - Added dedicated "Payment & Shipping" section showing payment method name/type and shipping method details with pricing. Implemented country code to readable name conversion (HK displays as "Hong Kong") for better address readability. Enhanced order interface to include payment and shipping method data with proper fallback handling
 - June 26, 2025: ✅ COMPLETED: Changed admin orders default sorting to newest first - Updated orders page to sort by creation date in descending order, displaying most recent orders at the top of the list for better administrative workflow and easier access to latest order activity
 - June 26, 2025: ✅ COMPLETED: Added product image thumbnails to checkout page - Enhanced cart items display in checkout with 12x12 pixel product images, elegant fallback placeholders using Package icon for products without images, and improved horizontal layout with image, product details, and pricing properly aligned for better visual experience
