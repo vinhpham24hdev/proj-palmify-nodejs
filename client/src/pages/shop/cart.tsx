@@ -75,24 +75,42 @@ export default function ShopCart() {
 
   // Helper function to get free shipping threshold for a market
   const getMarketFreeShippingThreshold = (marketName: string) => {
+    // Find the market to get its ID (case-insensitive)
+    const market = markets.find((m: any) => 
+      m.name.toLowerCase() === marketName.toLowerCase()
+    );
+    if (!market) return null;
+    
     const freeShippingMethods = marketMethods.filter((method: any) => 
-      method.marketName === marketName && 
-      method.freeShippingThreshold && 
-      method.freeShippingThreshold > 0
+      method.marketId === market.id && 
+      method.type === "free_shipping" &&
+      method.minAmount && 
+      method.minAmount > 0 &&
+      method.isActive
     );
     
     if (freeShippingMethods.length > 0) {
       // Return the lowest free shipping threshold
-      return Math.min(...freeShippingMethods.map((method: any) => method.freeShippingThreshold));
+      return Math.min(...freeShippingMethods.map((method: any) => method.minAmount));
     }
     return null;
   };
 
   // Helper function to check if a market has free shipping available
   const marketHasFreeShipping = (marketName: string) => {
+    // Find the market to get its ID (case-insensitive)
+    const market = markets.find((m: any) => 
+      m.name.toLowerCase() === marketName.toLowerCase()
+    );
+    if (!market) return false;
+    
     return marketMethods.some((method: any) => 
-      method.marketName === marketName && 
-      (method.price === 0 || method.name.toLowerCase().includes('free') || method.freeShippingThreshold > 0)
+      method.marketId === market.id && 
+      method.isActive &&
+      (method.type === "free_shipping" || 
+       method.price === 0 || 
+       method.name.toLowerCase().includes('free') || 
+       (method.minAmount && method.minAmount > 0))
     );
   };
 
