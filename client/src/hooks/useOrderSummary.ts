@@ -97,6 +97,7 @@ export function useOrderSummary({
         return apiRequest("/api/shop/calculate-price", "POST", {
           cartItems,
           country,
+          regionCode,
           shippingMethod,
           promoCodes
         });

@@ -3125,7 +3125,14 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       
       // Use region or regionCode as fallback for market matching
-      const selectedRegion = region || regionCode;
+      let selectedRegion = region || regionCode;
+      console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode);
+      
+      // If no region specified, default to Hong Kong for now
+      if (!selectedRegion) {
+        console.log("DEBUG - No region specified, defaulting to Hong Kong");
+        selectedRegion = "Hong Kong";
+      }
       
       // Import price calculation functions
       const { calculateOrderTotal } = await import('./priceCalculation');
