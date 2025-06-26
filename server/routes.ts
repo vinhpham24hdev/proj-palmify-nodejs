@@ -1399,11 +1399,36 @@ Full OpenAPI JSON specification available at: /api/spec
       const orderItemsWithProducts = await Promise.all(
         orderItems.map(async (item) => {
           const product = await storage.getProduct(item.productId);
-          return { ...item, product };
+          return { 
+            ...item, 
+            product,
+            productName: product?.name || `Product ${item.productId}`,
+            unitPrice: item.unitPrice || product?.price || 0,
+            totalPrice: item.totalPrice || (product?.price || 0) * item.quantity
+          };
         })
       );
-      res.json({ ...order, items: orderItemsWithProducts });
+
+      // Get payment method information
+      let paymentMethod = null;
+      if (order.paymentMethodId) {
+        paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
+      }
+
+      // Get shipping method information
+      let shippingMethod = null;
+      if (order.shippingMethodId) {
+        shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
+      }
+      
+      res.json({ 
+        ...order, 
+        items: orderItemsWithProducts,
+        paymentMethod,
+        shippingMethod
+      });
     } catch (error) {
+      console.error("Error fetching order details:", error);
       res.status(500).json({ message: "Failed to get order" });
     }
   });

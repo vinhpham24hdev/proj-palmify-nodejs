@@ -91,14 +91,41 @@ export default function OrderConfirmation() {
             <CardContent>
               <div className="space-y-4">
                 {order.items.map((item: any, index: number) => (
-                  <div key={index} className="flex justify-between items-center">
-                    <div className="flex-1">
-                      <p className="font-medium">{item.productName}</p>
-                      <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                  <div key={index} className="flex items-center gap-4 p-4 border rounded-lg">
+                    {/* Product Image */}
+                    <div className="flex-shrink-0">
+                      {item.product?.imageUrl ? (
+                        <img
+                          src={item.product.imageUrl}
+                          alt={item.productName}
+                          className="w-16 h-16 object-cover rounded-md"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900 dark:to-purple-900 rounded-md flex items-center justify-center">
+                          <Package className="h-8 w-8 text-gray-500" />
+                        </div>
+                      )}
                     </div>
+                    
+                    {/* Product Details */}
+                    <div className="flex-1">
+                      <h4 className="font-medium">{item.productName}</h4>
+                      {item.product?.sku && (
+                        <p className="text-sm text-gray-500">SKU: {item.product.sku}</p>
+                      )}
+                      {item.product?.description && (
+                        <p className="text-sm text-gray-600 mt-1 line-clamp-2">{item.product.description}</p>
+                      )}
+                      <p className="text-sm text-gray-600 mt-2">Quantity: {item.quantity}</p>
+                    </div>
+                    
+                    {/* Price Details */}
                     <div className="text-right">
                       <p className="font-medium">HK${item.totalPrice}</p>
                       <p className="text-sm text-gray-600">HK${item.unitPrice} each</p>
+                      {item.product?.comparePrice && item.product.comparePrice > item.unitPrice && (
+                        <p className="text-sm text-gray-400 line-through">HK${item.product.comparePrice}</p>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -138,39 +165,63 @@ export default function OrderConfirmation() {
         )}
 
         {/* Payment Information */}
-        <Card className="mb-8">
+        <Card className="mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CreditCard className="h-5 w-5" />
-              Payment
+              Payment Details
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <span>Subtotal:</span>
-                <span>HK${order.subtotalAmount}</span>
-              </div>
-              {order.discountAmount > 0 && (
-                <div className="flex justify-between text-green-600">
-                  <span>Discount:</span>
-                  <span>-HK${order.discountAmount}</span>
+            <div className="space-y-3">
+              {order.paymentMethod && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Payment Method:</span>
+                  <div className="text-right">
+                    <p className="font-medium">{order.paymentMethod.name}</p>
+                    {order.paymentMethod.description && (
+                      <p className="text-sm text-gray-500">{order.paymentMethod.description}</p>
+                    )}
+                  </div>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span>Shipping:</span>
-                <span>HK${order.shippingAmount}</span>
-              </div>
-              {order.taxAmount > 0 && (
+              {order.shippingMethod && (
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-gray-600">Shipping Method:</span>
+                  <div className="text-right">
+                    <p className="font-medium">{order.shippingMethod.name}</p>
+                    {order.shippingMethod.description && (
+                      <p className="text-sm text-gray-500">{order.shippingMethod.description}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              <div className="border-t pt-3 space-y-2">
                 <div className="flex justify-between">
-                  <span>Tax:</span>
-                  <span>HK${order.taxAmount}</span>
+                  <span>Subtotal:</span>
+                  <span>HK${order.subtotalAmount}</span>
                 </div>
-              )}
-              <div className="border-t pt-2">
-                <div className="flex justify-between font-bold text-lg">
-                  <span>Total:</span>
-                  <span>HK${order.totalAmount}</span>
+                {order.discountAmount > 0 && (
+                  <div className="flex justify-between text-green-600">
+                    <span>Discount:</span>
+                    <span>-HK${order.discountAmount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>Shipping:</span>
+                  <span>HK${order.shippingAmount}</span>
+                </div>
+                {order.taxAmount > 0 && (
+                  <div className="flex justify-between">
+                    <span>Tax:</span>
+                    <span>HK${order.taxAmount}</span>
+                  </div>
+                )}
+                <div className="border-t pt-2">
+                  <div className="flex justify-between font-bold text-lg">
+                    <span>Total:</span>
+                    <span>HK${order.totalAmount}</span>
+                  </div>
                 </div>
               </div>
             </div>
