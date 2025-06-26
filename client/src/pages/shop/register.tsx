@@ -74,7 +74,7 @@ export default function ShopRegister() {
         termsAccepted: agreeToTerms,
       };
       
-      const data = await apiRequest("POST", "/api/shop/register", dataToSend);
+      const data = await apiRequest("/api/shop/register", "POST", dataToSend);
       
       if (data.customer) {
         localStorage.setItem("customer", JSON.stringify(data.customer));

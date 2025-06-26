@@ -4848,8 +4848,8 @@ Full OpenAPI JSON specification available at: /api/spec
         totalAmount: calculation.finalTotal,
         shippingAddress: JSON.stringify(shippingAddress),
         billingAddress: JSON.stringify(billingAddress || shippingAddress),
-        paymentMethod: paymentMethod || 'Credit Card',
-        shippingMethod: shippingMethod || 'Standard',
+        paymentMethodId: parseInt(paymentMethod) || null,
+        shippingMethodId: parseInt(shippingMethod) || null,
         orderNotes: ''
       };
       
