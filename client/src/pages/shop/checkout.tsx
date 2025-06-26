@@ -504,7 +504,16 @@ export default function Checkout() {
   const hasShippingMethod = !!formData.shippingMethod;
   const notPending = !createOrderMutation.isPending;
   
-  // Debug logging removed - issue identified
+  // Check what's missing for better user feedback
+  const missingFields = [];
+  if (!formData.firstName) missingFields.push("First name");
+  if (!formData.lastName) missingFields.push("Last name");
+  if (!formData.address) missingFields.push("Address");
+  if (!formData.city) missingFields.push("City");
+  if (!formData.selectedRegion) missingFields.push("Country/Region");
+  if (!formData.phone) missingFields.push("Phone");
+  
+  const isFormComplete = missingFields.length === 0;
   
   const canPlaceOrder = formValid && isShippingCalculated && hasShippingMethod && notPending;
 
@@ -631,7 +640,7 @@ export default function Checkout() {
                 />
               </div>
 
-              <Select onValueChange={(value) => updateFormData("selectedRegion", value)}>
+              <Select value={formData.selectedRegion} onValueChange={(value) => updateFormData("selectedRegion", value)}>
                 <SelectTrigger>
                   <SelectValue placeholder="Country/Region" />
                 </SelectTrigger>
@@ -839,6 +848,20 @@ export default function Checkout() {
                 <p>No items in cart</p>
               )}
 
+              {/* Show helpful error message when form is incomplete */}
+              {!canPlaceOrder && missingFields.length > 0 && (
+                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4">
+                  <h4 className="font-medium text-red-800 dark:text-red-200 mb-2">
+                    Please complete the following required fields:
+                  </h4>
+                  <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
+                    {missingFields.map((field, index) => (
+                      <li key={index}>• {field}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <Button
                 onClick={handleSubmit}
                 disabled={!canPlaceOrder}
@@ -847,8 +870,12 @@ export default function Checkout() {
               >
                 {createOrderMutation.isPending ? (
                   "Placing Order..."
-                ) : !isShippingCalculated || !formData.shippingMethod || !orderSummary ? (
+                ) : !formValid ? (
+                  "Complete Required Fields"
+                ) : !isShippingCalculated || !formData.shippingMethod ? (
                   "Select Shipping Method"
+                ) : !orderSummary ? (
+                  "Calculating Order..."
                 ) : (
                   `Place Order • ${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
                 )}
