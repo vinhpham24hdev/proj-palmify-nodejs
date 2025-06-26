@@ -39,6 +39,13 @@ export default function ShopCart() {
   });
   const [showRegionSelector, setShowRegionSelector] = useState(false);
 
+  // Force refresh order summary on component mount to get latest data
+  useEffect(() => {
+    // Invalidate order summary cache to force fresh data fetch
+    queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
+  }, [queryClient]);
+
   // Helper function to get country flags (defined before use)
   const getCountryFlag = (countryName: string) => {
     const flagMap: { [key: string]: string } = {
