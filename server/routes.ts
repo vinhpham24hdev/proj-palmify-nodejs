@@ -1772,6 +1772,246 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Guest order creation API - accepts cart items in request body
+  app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
+    try {
+      const { 
+        cartItems = [], 
+        shippingAddress, 
+        billingAddress, 
+        paymentMethod, 
+        country = "HK", 
+        promoCodes = [], 
+        shippingMethod,
+        customerInfo = {}
+      } = req.body;
+      
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart items array is required and cannot be empty" 
+        });
+      }
+      
+      if (!shippingAddress) {
+        return res.status(400).json({ 
+          message: "Shipping address is required" 
+        });
+      }
+      
+      // Import price calculation functions
+      const { calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Generate unique guest customer ID
+      const guestCustomerId = `guest-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Enrich cart items with full product data for calculation
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await storage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            id: item.id || Math.floor(Math.random() * 1000000),
+            customerId: guestCustomerId,
+            productId: item.productId,
+            quantity: item.quantity,
+            product,
+            originalPrice: product.comparePrice || product.price || 0,
+            currentPrice: product.price || 0,
+            discount: product.comparePrice && product.comparePrice > product.price 
+              ? product.comparePrice - product.price 
+              : 0,
+            subtotal: (product.price || 0) * item.quantity,
+            originalSubtotal: ((product.comparePrice || product.price) || 0) * item.quantity
+          };
+        })
+      );
+      
+      // Calculate comprehensive pricing
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        country,
+        promoCodes,
+        shippingMethod
+      );
+      
+      // Generate unique order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+      
+      // Create guest customer record
+      const guestCustomerData = {
+        email: shippingAddress.email || customerInfo.email || 'guest@example.com',
+        firstName: shippingAddress.firstName || customerInfo.firstName || 'Guest',
+        lastName: shippingAddress.lastName || customerInfo.lastName || 'Customer',
+        name: `${shippingAddress.firstName || customerInfo.firstName || 'Guest'} ${shippingAddress.lastName || customerInfo.lastName || 'Customer'}`,
+        password: 'guest', // Placeholder password for guest accounts
+        phone: shippingAddress.phone || customerInfo.phone || '',
+        address: shippingAddress.address || '',
+        city: shippingAddress.city || '',
+        state: shippingAddress.state || '',
+        country: shippingAddress.country || country,
+        zipCode: shippingAddress.zipCode || '',
+        marketingConsent: customerInfo.marketingConsent || false,
+        termsAccepted: true,
+        privacyPolicyAccepted: true,
+        dataCollectionConsent: true,
+        emailNotifications: customerInfo.emailNotifications || false,
+        mobileAppPush: false,
+        totalSpent: calculation.finalTotal,
+        isActive: true
+      };
+      
+      try {
+        // Insert guest customer directly into database
+        const { db } = await import('./db');
+        const { customers } = await import('../shared/schema');
+        
+        console.log("Creating guest customer with ID:", guestCustomerId);
+        
+        const [guestCustomer] = await db.insert(customers).values({
+          id: guestCustomerId,
+          ...guestCustomerData
+        }).returning();
+        
+        console.log("Guest customer created successfully:", guestCustomer.id);
+      } catch (error) {
+        console.error("Failed to create guest customer:", error);
+        return res.status(500).json({ 
+          message: "Failed to create guest customer",
+          error: error instanceof Error ? error.message : String(error)
+        });
+      }
+      
+      // Get or create default payment method
+      let paymentMethodId = 1; // Default to first payment method
+      try {
+        const paymentMethods = await storage.getPaymentMethods();
+        if (paymentMethods.length > 0) {
+          paymentMethodId = paymentMethods[0].id;
+        }
+      } catch (error) {
+        console.warn("Could not fetch payment methods, using default ID 1");
+      }
+
+      // Get or create shipping method based on selected method
+      let shippingMethodId = 1; // Default to first shipping method
+      try {
+        if (shippingMethod) {
+          // Try to find the shipping method by name or ID
+          const shippingZones = await storage.getShippingZones();
+          for (const zone of shippingZones) {
+            const zoneMethods = await storage.getShippingMethods(zone.id);
+            const foundMethod = zoneMethods.find((m: any) => 
+              m.id.toString() === shippingMethod || 
+              m.name.toLowerCase() === shippingMethod.toLowerCase()
+            );
+            if (foundMethod) {
+              shippingMethodId = foundMethod.id;
+              break;
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not resolve shipping method, using default ID 1");
+      }
+
+      // Prepare order data
+      const orderData = {
+        orderNumber,
+        customerId: guestCustomerId,
+        status: "pending",
+        totalAmount: calculation.finalTotal,
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        discountAmount: calculation.totalDiscount,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId,
+        paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      console.log("Creating guest order with data:", orderData);
+      
+      // Create the order
+      const order = await storage.createOrder(orderData);
+      console.log("Guest order created successfully:", order.id);
+      
+      // Create order items from enriched cart items
+      for (const cartItem of enrichedCartItems) {
+        await storage.createOrderItem({
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.currentPrice,
+          totalPrice: cartItem.subtotal
+        });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "order_created",
+        description: `Guest order ${order.orderNumber} created with ${enrichedCartItems.length} items`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          totalAmount: order.totalAmount,
+          customerId: guestCustomerId,
+          itemCount: enrichedCartItems.length,
+          isGuestOrder: true
+        }
+      });
+      
+      // Return comprehensive order response
+      const response = {
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          totalAmount: order.totalAmount,
+          customerId: guestCustomerId,
+          createdAt: order.createdAt
+        },
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        items: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          productName: item.product?.name,
+          quantity: item.quantity,
+          unitPrice: item.currentPrice,
+          totalPrice: item.subtotal,
+          imageUrl: item.product?.imageUrl
+        })),
+        currency: country === 'HK' ? 'HK$' : 
+                 country === 'US' ? '$' : 
+                 country === 'GB' ? '£' : 
+                 country === 'AU' ? 'A$' : '$',
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      res.status(201).json(response);
+    } catch (error) {
+      console.error("Guest order creation error:", error);
+      res.status(500).json({ 
+        message: "Failed to create guest order",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   app.patch("/api/orders/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
