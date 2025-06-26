@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -398,6 +398,9 @@ export default function MarketDetailPage() {
                   <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
                       <DialogTitle>Edit market</DialogTitle>
+                      <DialogDescription>
+                        Update the market name and select which countries/regions this market should include.
+                      </DialogDescription>
                     </DialogHeader>
                     
                     <div className="space-y-6">
@@ -456,12 +459,11 @@ export default function MarketDetailPage() {
                                   open={expandedContinents.has(continent)}
                                   onOpenChange={() => toggleContinentExpansion(continent)}
                                 >
-                                  <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-gray-50">
+                                  <div className="flex items-center justify-between w-full p-4 hover:bg-gray-50">
                                     <div className="flex items-center space-x-3">
                                       <Checkbox
                                         checked={countries.every(country => selectedCountries.has(country.code))}
                                         onCheckedChange={() => handleContinentToggle(continent)}
-                                        onClick={(e) => e.stopPropagation()}
                                       />
                                       <span className="font-medium">{continent}</span>
                                     </div>
@@ -469,13 +471,17 @@ export default function MarketDetailPage() {
                                       <span className="text-sm text-gray-500">
                                         {getSelectedCountForContinent(continent)}/{countries.length}
                                       </span>
-                                      {expandedContinents.has(continent) ? (
-                                        <ChevronDown className="h-4 w-4" />
-                                      ) : (
-                                        <ChevronRight className="h-4 w-4" />
-                                      )}
+                                      <CollapsibleTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="p-1">
+                                          {expandedContinents.has(continent) ? (
+                                            <ChevronDown className="h-4 w-4" />
+                                          ) : (
+                                            <ChevronRight className="h-4 w-4" />
+                                          )}
+                                        </Button>
+                                      </CollapsibleTrigger>
                                     </div>
-                                  </CollapsibleTrigger>
+                                  </div>
                                   
                                   <CollapsibleContent>
                                     <div className="pl-8 pr-4 pb-4 space-y-3">
@@ -499,12 +505,20 @@ export default function MarketDetailPage() {
                       </div>
                     </div>
 
-                    <div className="flex justify-end space-x-3 pt-4 border-t">
-                      <Button variant="outline" onClick={handleEditCancel}>
+                    <div className="flex justify-end space-x-3 pt-6 mt-6 border-t bg-gray-50 -mx-6 px-6 py-4 rounded-b-lg">
+                      <Button 
+                        variant="outline" 
+                        onClick={handleEditCancel}
+                        className="min-w-[80px]"
+                      >
                         Cancel
                       </Button>
-                      <Button onClick={handleEditSave} disabled={!editMarketName.trim() || selectedCountries.size === 0}>
-                        Save
+                      <Button 
+                        onClick={handleEditSave} 
+                        disabled={!editMarketName.trim() || selectedCountries.size === 0}
+                        className="min-w-[80px] bg-blue-600 hover:bg-blue-700"
+                      >
+                        Save changes
                       </Button>
                     </div>
                   </DialogContent>
