@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
+import { useOrderSummary } from "@/hooks/useOrderSummary";
 
 interface CheckoutFormData {
   firstName: string;
@@ -139,6 +140,24 @@ export default function Checkout() {
   const cartItems = isAuthenticated ? authCartItems : guestCartItems;
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
+  // Get region from localStorage for order summary
+  const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
+  
+  // Use the same order summary hook as cart page
+  const { 
+    data: orderSummary, 
+    isLoading: isLoadingOrderSummary, 
+    refetch: refetchOrderSummary 
+  } = useOrderSummary({
+    customerId: customer?.id || "guest",
+    regionCode: selectedRegion,
+    cartItems: !customer ? cartItems.map(item => ({
+      productId: item.productId,
+      quantity: item.quantity
+    })) : undefined,
+    enabled: cartItems.length > 0
+  });
+
   // Debug cart data
   useEffect(() => {
     console.log("=== CHECKOUT CART DEBUG ===");
@@ -148,8 +167,9 @@ export default function Checkout() {
     console.log("guestCartItems:", guestCartItems);
     console.log("final cartItems:", cartItems);
     console.log("cartLoading:", cartLoading);
+    console.log("orderSummary:", orderSummary);
     console.log("========================");
-  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading]);
+  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading, orderSummary]);
 
   // Fetch markets
   const { data: markets = [] } = useQuery({
@@ -192,18 +212,13 @@ export default function Checkout() {
   const calculatedShippingMethods = getAvailableShippingMethods();
   const isShippingCalculated = calculatedShippingMethods.length > 0;
 
-  // Calculate totals directly from cart
-  const subtotal = cartItems.reduce((total: number, item: any) => 
-    total + (item.product?.price || 0) * item.quantity, 0
-  );
-
-  // Calculate shipping cost based on selected method
+  // Use order summary data for calculations (same as cart page)
+  const subtotal = orderSummary?.breakdown?.subtotal || 0;
   const getShippingCost = () => {
     if (!formData.shippingMethod || !calculatedShippingMethods.length) return 0;
     const selectedMethod = calculatedShippingMethods.find(method => method.id === formData.shippingMethod);
     return selectedMethod ? selectedMethod.price : 0;
   };
-
   const shippingCost = getShippingCost();
   const total = subtotal + shippingCost;
 
@@ -547,23 +562,39 @@ export default function Checkout() {
 
                   <Separator />
 
-                  {/* Price Breakdown */}
+                  {/* Price Breakdown - Using server-side order summary */}
                   <div className="space-y-2">
-                    <div className="flex justify-between">
-                      <span>Subtotal</span>
-                      <span>HK${subtotal.toFixed(2)}</span>
-                    </div>
-
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span>
-                        {!isShippingCalculated || !formData.shippingMethod ? (
-                          <span className="text-gray-500 dark:text-gray-400">Calculated at next step</span>
-                        ) : (
-                          `HK$${shippingCost.toFixed(2)}`
+                    {orderSummary && (
+                      <>
+                        <div className="flex justify-between">
+                          <span>Total Items Value</span>
+                          <span>{orderSummary.display.totalItemsValue}</span>
+                        </div>
+                        
+                        {orderSummary.display.totalDiscount && (
+                          <div className="flex justify-between text-green-600">
+                            <span>Total Discount</span>
+                            <span>-{orderSummary.display.totalDiscount}</span>
+                          </div>
                         )}
-                      </span>
-                    </div>
+                        
+                        <div className="flex justify-between">
+                          <span>Subtotal</span>
+                          <span>{orderSummary.display.subtotal}</span>
+                        </div>
+
+                        <div className="flex justify-between">
+                          <span>Shipping</span>
+                          <span>
+                            {!isShippingCalculated || !formData.shippingMethod ? (
+                              <span className="text-gray-500 dark:text-gray-400">Calculated at next step</span>
+                            ) : (
+                              `${orderSummary.currency}${shippingCost.toFixed(2)}`
+                            )}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <Separator />
@@ -571,10 +602,10 @@ export default function Checkout() {
                   <div className="flex justify-between text-xl font-bold">
                     <span>Total</span>
                     <span>
-                      {!isShippingCalculated || !formData.shippingMethod ? (
+                      {!isShippingCalculated || !formData.shippingMethod || !orderSummary ? (
                         <span className="text-gray-500 dark:text-gray-400">-</span>
                       ) : (
-                        `HK$${total.toFixed(2)}`
+                        `${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
                       )}
                     </span>
                   </div>
@@ -591,10 +622,10 @@ export default function Checkout() {
               >
                 {createOrderMutation.isPending ? (
                   "Placing Order..."
-                ) : !isShippingCalculated || !formData.shippingMethod ? (
+                ) : !isShippingCalculated || !formData.shippingMethod || !orderSummary ? (
                   "Select Shipping Method"
                 ) : (
-                  `Place Order • HK$${total.toFixed(2)}`
+                  `Place Order • ${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
                 )}
               </Button>
             </CardContent>
