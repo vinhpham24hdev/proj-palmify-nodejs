@@ -16,17 +16,64 @@ export function useShopAuth() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // Check for stored customer data on mount
-    const storedCustomer = localStorage.getItem("customer");
-    if (storedCustomer) {
+    const initializeAuth = async () => {
       try {
-        setCustomer(JSON.parse(storedCustomer));
+        // Get current Supabase session
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session?.user) {
+          // User is authenticated with Supabase, sync customer data
+          const authenticatedCustomer = {
+            id: session.user.id,
+            name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Customer',
+            email: session.user.email || '',
+            role: 'customer'
+          };
+          
+          // Update localStorage with correct customer ID
+          localStorage.setItem("customer", JSON.stringify(authenticatedCustomer));
+          setCustomer(authenticatedCustomer);
+        } else {
+          // No authenticated session, check for stored customer data
+          const storedCustomer = localStorage.getItem("customer");
+          if (storedCustomer) {
+            try {
+              setCustomer(JSON.parse(storedCustomer));
+            } catch (error) {
+              console.error("Error parsing stored customer:", error);
+              localStorage.removeItem("customer");
+            }
+          }
+        }
       } catch (error) {
-        console.error("Error parsing stored customer:", error);
-        localStorage.removeItem("customer");
+        console.error("Error initializing auth:", error);
+      } finally {
+        setIsLoading(false);
       }
-    }
-    setIsLoading(false);
+    };
+
+    initializeAuth();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          const authenticatedCustomer = {
+            id: session.user.id,
+            name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Customer',
+            email: session.user.email || '',
+            role: 'customer'
+          };
+          localStorage.setItem("customer", JSON.stringify(authenticatedCustomer));
+          setCustomer(authenticatedCustomer);
+        } else if (event === 'SIGNED_OUT') {
+          localStorage.removeItem("customer");
+          setCustomer(null);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const logout = async () => {

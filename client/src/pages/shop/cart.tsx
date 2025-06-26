@@ -158,7 +158,7 @@ export default function ShopCart() {
     hasFreeShipping: false
   };
   
-  // Get customer from localStorage
+  // Get customer from localStorage (now properly synchronized with Supabase auth)
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
   // Guest cart functions
@@ -435,6 +435,26 @@ export default function ShopCart() {
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
   });
+
+  // Debug cart data synchronization and fix customer ID mismatch
+  useEffect(() => {
+    if (customer && orderSummary) {
+      console.log('=== CART DATA DEBUG ===');
+      console.log('Frontend cartItems:', cartItems.length);
+      console.log('Auth cartItems:', authCartItems.length);
+      console.log('Order Summary itemCount:', orderSummary.itemCount);
+      console.log('Order Summary items:', orderSummary.items?.length);
+      console.log('Using customer ID:', customer.id);
+      console.log('========================');
+      
+      // Check if there's a customer ID mismatch and force cart refresh
+      if (cartItems.length !== orderSummary.itemCount && customer.id) {
+        console.log('Cart data mismatch detected, forcing refresh...');
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        refetchOrderSummary();
+      }
+    }
+  }, [customer, orderSummary, cartItems, authCartItems, queryClient, refetchOrderSummary]);
 
   // Legacy calculation functions for backward compatibility (fallback)
   const calculateTotalItems = () => {
@@ -918,7 +938,7 @@ export default function ShopCart() {
                         <div className="text-sm font-medium">Sale</div>
                       </div>
                       <span className="text-sm text-blue-600 dark:text-blue-400">
-                        {orderSummary?.display?.productDiscount || '-$0.00'}
+                        {orderSummary?.display?.productDiscount || orderSummary?.display?.salesDiscount || '-$0.00'}
                       </span>
                     </div>
                   </div>
