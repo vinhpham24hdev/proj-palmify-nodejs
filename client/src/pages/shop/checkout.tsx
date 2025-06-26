@@ -141,11 +141,6 @@ export default function Checkout() {
   // Calculate shipping methods directly
   const getAvailableShippingMethods = () => {
     if (!formData.selectedRegion || !marketMethods.length || !markets.length) {
-      console.log('Shipping debug - missing data:', {
-        selectedRegion: formData.selectedRegion,
-        marketMethodsLength: marketMethods.length,
-        marketsLength: markets.length
-      });
       return [];
     }
 
@@ -153,24 +148,12 @@ export default function Checkout() {
     const selectedMarket = markets.find((market: Market) => 
       market.countries.includes(formData.selectedRegion)
     );
-
-    console.log('Shipping debug - market matching:', {
-      selectedRegion: formData.selectedRegion,
-      markets: markets,
-      selectedMarket: selectedMarket
-    });
     
     if (!selectedMarket) return [];
 
     const filteredMethods = marketMethods.filter((method: any) => 
       method.marketId === selectedMarket.id && method.isActive
     );
-    
-    console.log('Shipping debug - filtering methods:', {
-      selectedMarketId: selectedMarket.id,
-      allMethods: marketMethods,
-      filteredMethods: filteredMethods
-    });
 
     return filteredMethods.map((method: any) => ({
       id: method.id.toString(),
@@ -237,13 +220,32 @@ export default function Checkout() {
   const handleSubmit = async () => {
     if (!validateForm() || !formData.shippingMethod) return;
 
+    const shippingAddress = {
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      address: formData.address,
+      apartment: formData.apartment,
+      city: formData.city,
+      state: formData.state,
+      country: formData.selectedRegion, // Use selectedRegion as country code
+      zipCode: formData.zipCode,
+      phone: formData.phone,
+      email: formData.email
+    };
+
     const orderData = {
-      ...formData,
       cartItems: isAuthenticated ? undefined : cartItems,
-      customerId: customer?.id,
-      totalAmount: total,
-      shippingCost,
-      subtotal
+      shippingAddress,
+      billingAddress: shippingAddress, // Use same as shipping for now
+      paymentMethod: formData.paymentMethod,
+      shippingMethod: formData.shippingMethod,
+      country: formData.selectedRegion,
+      customerInfo: {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        marketingConsent: formData.emailNewsOffers
+      }
     };
 
     createOrderMutation.mutate(orderData);
