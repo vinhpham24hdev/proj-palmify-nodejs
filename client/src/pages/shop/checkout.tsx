@@ -47,6 +47,20 @@ interface Market {
   countries: string[];
 }
 
+// Helper function to get country name from code
+const getCountryName = (countryCode: string) => {
+  const countryNames: { [key: string]: string } = {
+    'HK': 'Hong Kong',
+    'MO': 'Macau',
+    'US': 'United States',
+    'GB': 'United Kingdom',
+    'CN': 'China',
+    'JP': 'Japan',
+    'TW': 'Taiwan',
+  };
+  return countryNames[countryCode] || countryCode;
+};
+
 export default function Checkout() {
   const [, setLocation] = useLocation();
   const { customer, isAuthenticated } = useShopAuth();
