@@ -1624,9 +1624,9 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async getMarket(id: number): Promise<Market | null> {
+  async getMarket(id: number): Promise<Market | undefined> {
     const result = await db.select().from(markets).where(eq(markets.id, id));
-    return result[0] || null;
+    return result[0] || undefined;
   }
 
   async createMarket(market: InsertMarket): Promise<Market> {
