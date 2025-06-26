@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
+import { useOrderSummary } from "@/hooks/useOrderSummary";
 
 interface CheckoutFormData {
   firstName: string;
@@ -138,6 +139,19 @@ export default function Checkout() {
   // Determine which cart to use
   const cartItems = isAuthenticated ? authCartItems : guestCartItems;
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
+
+  // Get selected region for order summary
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    return localStorage.getItem("selectedRegion") || "hong kong";
+  });
+
+  // Order summary with server-side calculations
+  const { data: orderSummary, isLoading: isLoadingOrderSummary, refetch: refetchOrderSummary } = useOrderSummary({
+    customerId: customer?.id || "guest",
+    country: "HK",
+    regionCode: selectedRegion,
+    cartItems: !customer ? guestCartItems.map(item => ({ productId: item.productId, quantity: item.quantity })) : undefined
+  });
 
   // Debug cart data
   useEffect(() => {
@@ -530,9 +544,96 @@ export default function Checkout() {
               <CardTitle>Order Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {cartItems && cartItems.length > 0 ? (
+              {isLoadingOrderSummary ? (
+                <div className="space-y-3">
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              ) : orderSummary && !orderSummary.isEmpty && orderSummary.display ? (
                 <>
                   {/* Cart Items */}
+                  <div className="space-y-3">
+                    {cartItems.map((item: any) => (
+                      <div key={item.id} className="flex justify-between items-center">
+                        <div className="flex-1">
+                          <p className="font-medium">{item.product?.name || 'Product'}</p>
+                          <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
+                        </div>
+                        <p className="font-medium">{orderSummary.currency}{((item.product?.price || 0) * item.quantity).toFixed(2)}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Separator />
+
+                  {/* Order Summary - Match Cart Format */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span>Subtotal ({orderSummary.itemCount} items)</span>
+                      <span>{orderSummary.display.subtotal}</span>
+                    </div>
+                    
+                    {/* Total Items Value */}
+                    <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+                      <span>Total Items Value</span>
+                      <span>{orderSummary.display.totalItemsValue}</span>
+                    </div>
+                    
+                    {/* Total Discount Section */}
+                    {orderSummary.breakdown.totalDiscount > 0 && (
+                      <>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <span>Total Discount</span>
+                            <span>{orderSummary.display.totalDiscount}</span>
+                          </div>
+                          
+                          {orderSummary.breakdown.promoDiscount > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Coupon Discount</span>
+                              <span>{orderSummary.display.promoDiscount}</span>
+                            </div>
+                          )}
+                          
+                          {orderSummary.breakdown.productDiscount > 0 && (
+                            <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
+                              <span>• Sale</span>
+                              <span>{orderSummary.display.productDiscount}</span>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+
+                    <div className="flex justify-between">
+                      <span>Shipping</span>
+                      <span>
+                        {!isShippingCalculated || !formData.shippingMethod ? (
+                          <span className="text-gray-500 dark:text-gray-400">Calculated at next step</span>
+                        ) : (
+                          `${orderSummary.currency}${shippingCost.toFixed(2)}`
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex justify-between text-xl font-bold">
+                    <span>Total</span>
+                    <span>
+                      {!isShippingCalculated || !formData.shippingMethod ? (
+                        <span className="text-gray-500 dark:text-gray-400">-</span>
+                      ) : (
+                        `${orderSummary.currency}${total.toFixed(2)}`
+                      )}
+                    </span>
+                  </div>
+                </>
+              ) : cartItems && cartItems.length > 0 ? (
+                <>
+                  {/* Fallback for when order summary fails but cart has items */}
                   <div className="space-y-3">
                     {cartItems.map((item: any) => (
                       <div key={item.id} className="flex justify-between items-center">
@@ -547,7 +648,6 @@ export default function Checkout() {
 
                   <Separator />
 
-                  {/* Price Breakdown */}
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span>Subtotal</span>

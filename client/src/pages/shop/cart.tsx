@@ -114,19 +114,58 @@ export default function ShopCart() {
     );
   };
 
-  // Transform markets into selectable regions with fallback
+  // Helper function to get country/region display name
+  const getCountryDisplayName = (countryCode: string, marketName: string) => {
+    const countryNames: { [key: string]: string } = {
+      'HK': 'Hong Kong',
+      'MO': 'Macau',
+      'CN': 'China',
+      'TW': 'Taiwan',
+      'SG': 'Singapore',
+      'MY': 'Malaysia',
+      'TH': 'Thailand',
+      'PH': 'Philippines',
+      'ID': 'Indonesia',
+      'VN': 'Vietnam',
+      'JP': 'Japan',
+      'KR': 'South Korea',
+      'AU': 'Australia',
+      'NZ': 'New Zealand',
+      'US': 'United States',
+      'CA': 'Canada',
+      'GB': 'United Kingdom',
+      'DE': 'Germany',
+      'FR': 'France',
+      'IT': 'Italy',
+      'ES': 'Spain',
+      'NL': 'Netherlands',
+      'BE': 'Belgium',
+      'CH': 'Switzerland',
+      'AT': 'Austria',
+      'SE': 'Sweden',
+      'NO': 'Norway',
+      'DK': 'Denmark',
+      'FI': 'Finland'
+    };
+    
+    return countryNames[countryCode] || marketName;
+  };
+
+  // Transform markets into selectable regions with proper country names
   const regions = markets && markets.length > 0 ? markets.map((market: any) => {
-    // Get the first country from the market's countries array for the flag
-    const firstCountry = market.countries?.[0] || market.name;
+    // Get the first country from the market's countries array
+    const firstCountry = market.countries?.[0] || 'HK';
+    const displayName = getCountryDisplayName(firstCountry, market.name);
     const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
     
     return {
       code: market.name.toLowerCase().replace(/\s+/g, '-'),
-      name: market.name,
+      name: displayName, // Use country name instead of market name
       flag: getCountryFlag(firstCountry),
       currency: market.currency || "HK$",
       freeShippingThreshold: freeShippingThreshold,
-      hasFreeShipping: marketHasFreeShipping(market.name)
+      hasFreeShipping: marketHasFreeShipping(market.name),
+      marketName: market.name // Keep original market name for API calls
     };
   }) : [
     // Fallback region if no markets configured
