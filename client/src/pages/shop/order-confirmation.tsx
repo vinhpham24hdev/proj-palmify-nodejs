@@ -64,9 +64,15 @@ export default function OrderConfirmation() {
               <span>{order.orderNumber}</span>
             </div>
             <div className="flex justify-between">
-              <span className="font-medium">Status:</span>
-              <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                {order.status}
+              <span className="font-medium">Payment Status:</span>
+              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                order.status === 'paid' 
+                  ? 'bg-green-100 text-green-800' 
+                  : order.status === 'failed'
+                  ? 'bg-red-100 text-red-800'
+                  : 'bg-yellow-100 text-yellow-800'
+              }`}>
+                {order.status === 'paid' ? 'Paid' : order.status === 'failed' ? 'Failed' : 'Pending'}
               </span>
             </div>
             <div className="flex justify-between">
