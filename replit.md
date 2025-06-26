@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 26, 2025: ✅ COMPLETED: Changed admin orders default sorting to newest first - Updated orders page to sort by creation date in descending order, displaying most recent orders at the top of the list for better administrative workflow and easier access to latest order activity
 - June 26, 2025: ✅ COMPLETED: Added product image thumbnails to checkout page - Enhanced cart items display in checkout with 12x12 pixel product images, elegant fallback placeholders using Package icon for products without images, and improved horizontal layout with image, product details, and pricing properly aligned for better visual experience
 - June 26, 2025: ✅ COMPLETED: Enhanced order confirmation page display - Removed SKU and product descriptions from order items for cleaner presentation, added country code to readable country name conversion (HK displays as "Hong Kong"), streamlined product display to show only essential information (name, quantity, pricing), and improved shipping address readability with proper country names instead of codes
 - June 26, 2025: ✅ COMPLETED: Implemented delete functionality for payment methods - Added delete mutation with confirmation dialog, proper error handling, and visual feedback. Delete button shows red icon, includes safety confirmation prompt, and properly invalidates cache after successful deletion. Payment methods can now be safely removed from the system

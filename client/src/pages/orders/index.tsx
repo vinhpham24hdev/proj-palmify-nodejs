@@ -89,6 +89,9 @@ export default function Orders() {
     }
     
     return true;
+  })?.sort((a, b) => {
+    // Sort by creation date, newest first (descending order)
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   });
 
   const formatDate = (dateString: string | Date) => {
