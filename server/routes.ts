@@ -3291,7 +3291,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Market Shipping Methods Routes
-  app.get("/api/market-shipping-methods", adminAuth, async (req: Request, res: Response) => {
+  app.get("/api/market-shipping-methods", async (req: Request, res: Response) => {
     try {
       const marketId = req.query.marketId ? parseInt(req.query.marketId as string) : undefined;
       const methods = await storage.getMarketShippingMethods(marketId);
@@ -4608,7 +4608,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Markets API
-  app.get("/api/markets", adminAuth, async (req, res) => {
+  app.get("/api/markets", async (req, res) => {
     try {
       const markets = await storage.getMarkets();
       res.json(markets);
