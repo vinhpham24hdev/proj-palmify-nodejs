@@ -196,7 +196,7 @@ export default function Checkout() {
   });
 
   const validateForm = () => {
-    const requiredFields = ['firstName', 'lastName', 'address', 'city', 'country', 'email'];
+    const requiredFields = ['firstName', 'lastName', 'address', 'city', 'selectedRegion', 'email'];
     return requiredFields.every(field => formData[field as keyof CheckoutFormData]);
   };
 
@@ -215,7 +215,21 @@ export default function Checkout() {
     createOrderMutation.mutate(orderData);
   };
 
-  const canPlaceOrder = validateForm() && isShippingCalculated && formData.shippingMethod && !createOrderMutation.isPending;
+  const formValid = validateForm();
+  const hasShippingMethod = !!formData.shippingMethod;
+  const notPending = !createOrderMutation.isPending;
+  
+  // Debug logging
+  console.log('Order validation:', {
+    formValid,
+    isShippingCalculated,
+    hasShippingMethod,
+    notPending,
+    formData: formData,
+    shippingMethod: formData.shippingMethod
+  });
+  
+  const canPlaceOrder = formValid && isShippingCalculated && hasShippingMethod && notPending;
 
   if (cartLoading) {
     return (
