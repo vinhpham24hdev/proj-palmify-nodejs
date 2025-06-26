@@ -84,27 +84,13 @@ export default function Checkout() {
     enabled: cartItems.length > 0,
   });
 
-  // Get shipping zones with their regions and methods for shipping calculation
-  const { data: shippingZones = [] } = useQuery<any[]>({
-    queryKey: ["/api/shipping-zones"],
+  // Use markets-based shipping instead of zones
+  const { data: markets = [] } = useQuery({
+    queryKey: ["/api/markets"],
   });
 
-  const { data: shippingData = [] } = useQuery({
-    queryKey: ["/api/shipping-zones", "with-details"],
-    queryFn: async () => {
-      const zones = await fetch("/api/shipping-zones").then(r => r.json());
-      const zonesWithDetails = await Promise.all(
-        zones.map(async (zone: any) => {
-          const [regions, methods] = await Promise.all([
-            fetch(`/api/shipping-zones/${zone.id}/regions`).then(r => r.json()),
-            fetch(`/api/shipping-zones/${zone.id}/methods`).then(r => r.json())
-          ]);
-          return { ...zone, regions, methods };
-        })
-      );
-      return zonesWithDetails;
-    },
-    enabled: shippingZones.length > 0,
+  const { data: marketMethods = [] } = useQuery({
+    queryKey: ["/api/market-shipping-methods"],
   });
 
   // Get customer details for pre-filling form

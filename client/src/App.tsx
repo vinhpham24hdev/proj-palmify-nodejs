@@ -16,14 +16,7 @@ import Collections from "@/pages/products/collections";
 import Categories from "@/pages/products/categories";
 import Brands from "@/pages/brands";
 import Inventory from "@/pages/products/inventory";
-import ShippingZones from "@/pages/shipping-zones/index";
-import AddShippingZone from "@/pages/shipping-zones/add";
-import ZoneRegions from "@/pages/shipping-zones/[zoneId]/regions";
-import ZoneMethods from "@/pages/shipping-zones/[zoneId]/methods";
-import EditShippingZone from "@/pages/shipping-zones/edit-final";
 
-
-import ShippingMethods from "@/pages/shipping";
 import PaymentMethods from "@/pages/payment";
 import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
@@ -143,17 +136,8 @@ function AdminRoutes() {
         <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
-        {/* Shipping zones - specific routes first */}
-        <Route path="/admin/shipping-zones/add" component={AddShippingZone} />
-        <Route path="/admin/shipping-zones/:zoneId/edit" component={EditShippingZone} />
-        <Route path="/admin/shipping-zones/:zoneId/regions" component={ZoneRegions} />
-        <Route path="/admin/shipping-zones/:zoneId/methods" component={ZoneMethods} />
-        <Route path="/admin/shipping-zones" component={ShippingZones} />
-        
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
-
-        <Route path="/admin/shipping" component={ShippingMethods} />
         <Route path="/admin/payment" component={PaymentMethods} />
         <Route path="/admin/orders/:orderId" component={OrderDetail} />
         <Route path="/admin/orders" component={Orders} />
@@ -202,13 +186,7 @@ function Router() {
       <Route path="/admin/products/inventory" component={AdminRoutes} />
       <Route path="/admin/products" component={AdminRoutes} />
       <Route path="/admin/brands" component={AdminRoutes} />
-      <Route path="/admin/shipping-zones/add" component={AdminRoutes} />
-      <Route path="/admin/shipping-zones/:zoneId/edit" component={AdminRoutes} />
-      <Route path="/admin/shipping-zones/:zoneId/regions" component={AdminRoutes} />
-      <Route path="/admin/shipping-zones/:zoneId/methods" component={AdminRoutes} />
-      <Route path="/admin/shipping-zones" component={AdminRoutes} />
-
-      <Route path="/admin/shipping" component={AdminRoutes} />
+      <Route path="/admin/shipping-markets" component={AdminRoutes} />
       <Route path="/admin/payment" component={AdminRoutes} />
       <Route path="/admin/orders/:orderId" component={AdminRoutes} />
       <Route path="/admin/orders" component={AdminRoutes} />

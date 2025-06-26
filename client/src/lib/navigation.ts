@@ -58,18 +58,18 @@ export const navigationConfig: NavSection[] = [
       },
       {
         title: "Shipping",
-        href: "/admin/shipping",
+        href: "/admin/shipping-markets",
         icon: "truck-line",
         children: [
           {
-            title: "Shipping Zones",
-            href: "/admin/shipping-zones",
+            title: "Shipping by Markets",
+            href: "/admin/shipping-markets",
             icon: "global-line"
           },
           {
-            title: "All Methods",
-            href: "/admin/shipping",
-            icon: "truck-line"
+            title: "Markets",
+            href: "/admin/markets",
+            icon: "map-line"
           }
         ]
       },
@@ -102,16 +102,6 @@ export const navigationConfig: NavSection[] = [
         title: "Reward Points",
         href: "/admin/reward-points",
         icon: "gift-line"
-      },
-      {
-        title: "Markets",
-        href: "/admin/markets",
-        icon: "global-line"
-      },
-      {
-        title: "Shipping by markets",
-        href: "/admin/shipping-markets",
-        icon: "truck-line"
       }
     ]
   },
