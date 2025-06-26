@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/components/AuthProvider";
 
 import Layout from "@/components/layout/layout";
 import Dashboard from "@/pages/dashboard";
+import { TestComponent } from "@/components/TestComponent";
 import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
@@ -151,7 +152,7 @@ function AdminRoutes() {
         <Route path="/admin/reports/inventory" component={Dashboard} />
         
         {/* Admin root - must come after all specific routes */}
-        <Route path="/admin" component={Dashboard} />
+        <Route path="/admin" component={TestComponent} />
         
         {/* 404 fallback */}
         <Route component={NotFound} />
@@ -211,8 +212,17 @@ function Router() {
       <Route path="/admin/reports/inventory" component={AdminRoutes} />
       <Route path="/admin" component={AdminRoutes} />
       
-      {/* Root path redirects to shop */}
-      <Route path="/" component={() => <Redirect to="/shop" />} />
+      {/* Root path redirects based on auth status */}
+      <Route path="/" component={() => {
+        const { user } = useAuth();
+        const userRole = user?.role || user?.user_metadata?.role;
+        const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+        
+        if (user && isAdminUser) {
+          return <Redirect to="/admin" />;
+        }
+        return <Redirect to="/shop" />;
+      }} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

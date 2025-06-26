@@ -210,7 +210,7 @@ export default function ShopCart() {
   const updateQuantityMutation = useMutation({
     mutationFn: async ({ itemId, quantity }: { itemId: number; quantity: number }) => {
       if (customer) {
-        return await apiRequest("PATCH", `/api/shop/cart/${itemId}`, { quantity });
+        return await apiRequest(`/api/shop/cart/${itemId}`, "PATCH", { quantity });
       } else {
         // Handle guest cart
         const guestCart = getGuestCart();
@@ -272,7 +272,7 @@ export default function ShopCart() {
   const removeItemMutation = useMutation({
     mutationFn: async (itemId: number) => {
       if (customer) {
-        return await apiRequest("DELETE", `/api/shop/cart/${itemId}`);
+        return await apiRequest(`/api/shop/cart/${itemId}`, "DELETE");
       } else {
         // Handle guest cart
         const guestCart = getGuestCart();
