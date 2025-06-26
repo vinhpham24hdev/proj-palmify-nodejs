@@ -972,28 +972,25 @@ export default function ShopCart() {
                       
                       {/* Total Discount Section */}
                       {orderSummary.breakdown.totalDiscount > 0 && (
-                        <>
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
-                              <span>Total Discount</span>
-                              <span>{orderSummary.display.totalDiscount}</span>
-                            </div>
-                            
-                            {orderSummary.breakdown.promoDiscount > 0 && (
-                              <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                                <span>• Coupon Discount</span>
-                                <span>{orderSummary.display.promoDiscount}</span>
-                              </div>
-                            )}
-                            
-                            {orderSummary.breakdown.productDiscount > 0 && (
-                              <div className="flex justify-between text-xs text-green-600 dark:text-green-400 ml-4">
-                                <span>• Sale</span>
-                                <span>{orderSummary.display.productDiscount}</span>
-                              </div>
-                            )}
-                          </div>
-                        </>
+                        <div className="flex justify-between text-green-600">
+                          <span>Total Discount</span>
+                          <span>{orderSummary.display.totalDiscount}</span>
+                        </div>
+                      )}
+                      
+                      {/* Individual Discount Lines */}
+                      {orderSummary.display.productDiscount && (
+                        <div className="flex justify-between text-green-600 text-sm ml-4">
+                          <span>• Sale</span>
+                          <span>{orderSummary.display.productDiscount}</span>
+                        </div>
+                      )}
+                      
+                      {orderSummary.display.promoDiscount && (
+                        <div className="flex justify-between text-green-600 text-sm ml-4">
+                          <span>• Coupon</span>
+                          <span>{orderSummary.display.promoDiscount}</span>
+                        </div>
                       )}
                       
                       <div className="flex justify-between">
