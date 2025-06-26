@@ -157,7 +157,14 @@ export default function Checkout() {
     total + (item.product?.price || 0) * item.quantity, 0
   );
 
-  const shippingCost = formData.shippingMethod ? 10 : 0;
+  // Calculate shipping cost based on selected method
+  const getShippingCost = () => {
+    if (!formData.shippingMethod || !calculatedShippingMethods.length) return 0;
+    const selectedMethod = calculatedShippingMethods.find(method => method.id === formData.shippingMethod);
+    return selectedMethod ? selectedMethod.price : 0;
+  };
+
+  const shippingCost = getShippingCost();
   const total = subtotal + shippingCost;
 
   // Auto-select free shipping when qualified
