@@ -219,15 +219,7 @@ export default function Checkout() {
   const hasShippingMethod = !!formData.shippingMethod;
   const notPending = !createOrderMutation.isPending;
   
-  // Debug logging
-  console.log('Order validation:', {
-    formValid,
-    isShippingCalculated,
-    hasShippingMethod,
-    notPending,
-    formData: formData,
-    shippingMethod: formData.shippingMethod
-  });
+  // Debug logging removed - issue identified
   
   const canPlaceOrder = formValid && isShippingCalculated && hasShippingMethod && notPending;
 
