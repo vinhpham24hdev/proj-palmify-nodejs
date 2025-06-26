@@ -169,7 +169,7 @@ function Router() {
       <Route path="/shop/cart" component={ShopCart} />
       <Route path="/shop/wishlist" component={ShopWishlist} />
       <Route path="/shop/checkout" component={ShopCheckout} />
-      <Route path="/shop/orders/:orderId" component={ShopOrderConfirmation} />
+      <Route path="/shop/order-confirmation/:orderId" component={ShopOrderConfirmation} />
       <Route path="/shop/account" component={ShopAccount} />
       <Route path="/shop" component={Shop} />
       
