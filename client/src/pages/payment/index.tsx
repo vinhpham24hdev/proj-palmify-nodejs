@@ -84,6 +84,26 @@ export default function PaymentMethods() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest(`/api/payment-methods/${id}`, "DELETE");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
+      toast({
+        title: "Payment method deleted",
+        description: "Payment method has been deleted successfully",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: `Failed to delete payment method: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
   const filteredMethods = paymentMethods?.filter(method => 
     method.name.toLowerCase().includes(search.toLowerCase()) ||
     (method.description && method.description.toLowerCase().includes(search.toLowerCase()))
@@ -269,8 +289,17 @@ export default function PaymentMethods() {
                             <Button variant="ghost" size="icon">
                               <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
-                            <Button variant="ghost" size="icon">
-                              <i className="ri-delete-bin-line text-gray-500 dark:text-gray-400"></i>
+                            <Button 
+                              variant="ghost" 
+                              size="icon"
+                              onClick={() => {
+                                if (window.confirm(`Are you sure you want to delete "${method.name}"? This action cannot be undone.`)) {
+                                  deleteMutation.mutate(method.id);
+                                }
+                              }}
+                              disabled={deleteMutation.isPending}
+                            >
+                              <i className="ri-delete-bin-line text-red-500 dark:text-red-400"></i>
                             </Button>
                           </div>
                         </td>
