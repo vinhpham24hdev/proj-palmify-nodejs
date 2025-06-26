@@ -613,7 +613,7 @@ export default function ShopCart() {
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {orderSummary.display.subtotal} / {orderSummary.currency}{orderSummary.shipping.freeShippingThreshold.toFixed(2)}
+                    {orderSummary.display.subtotal} / {orderSummary.currency}{orderSummary.shipping.freeShippingThreshold ? orderSummary.shipping.freeShippingThreshold.toFixed(2) : '0.00'}
                   </span>
                 </div>
                 
