@@ -78,7 +78,15 @@ export const getQueryFn: <T>(options: {
                             url.includes('/api/categories') ||
                             url.includes('/api/shop/calculate-price');
 
-    if (!isPublicEndpoint) {
+    // Always add auth for admin endpoints
+    const isAdminEndpoint = url.includes('/api/markets') || 
+                           url.includes('/api/admin') ||
+                           url.includes('/api/dashboard') ||
+                           url.includes('/api/users') ||
+                           url.includes('/api/customers') ||
+                           url.includes('/api/products') && !url.includes('/api/shop/products');
+
+    if (!isPublicEndpoint || isAdminEndpoint) {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session?.access_token) {
