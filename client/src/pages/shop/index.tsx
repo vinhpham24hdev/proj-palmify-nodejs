@@ -36,6 +36,36 @@ export default function Shop() {
 
   const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0];
 
+  // Currency conversion function
+  const convertPrice = (hkdPrice: number): number => {
+    if (selectedCurrency === 'HKD') return hkdPrice;
+    
+    // Exchange rates relative to HKD (Hong Kong Dollar as base)
+    const exchangeRates: Record<string, number> = {
+      'USD': 0.128,   // 1 HKD = 0.128 USD
+      'GBP': 0.101,   // 1 HKD = 0.101 GBP  
+      'EUR': 0.118,   // 1 HKD = 0.118 EUR
+      'AUD': 0.192,   // 1 HKD = 0.192 AUD
+      'CAD': 0.172,   // 1 HKD = 0.172 CAD
+      'SGD': 0.172,   // 1 HKD = 0.172 SGD
+      'JPY': 19.1,    // 1 HKD = 19.1 JPY
+    };
+    
+    const rate = exchangeRates[selectedCurrency] || 1;
+    return hkdPrice * rate;
+  };
+
+  // Format price with currency symbol
+  const formatPrice = (hkdPrice: number): string => {
+    const convertedPrice = convertPrice(hkdPrice);
+    const symbol = currentCurrency.symbol;
+    
+    if (selectedCurrency === 'JPY') {
+      return `${symbol}${Math.round(convertedPrice)}`;
+    }
+    return `${symbol}${convertedPrice.toFixed(2)}`;
+  };
+
   const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/shop/products"],
   });
@@ -571,19 +601,19 @@ export default function Shop() {
                         <>
                           <div className="flex items-center space-x-2">
                             <span className="text-2xl font-bold text-primary">
-                              HK${product.price.toFixed(2)}
+                              {formatPrice(product.price)}
                             </span>
                             <span className="text-sm text-gray-500 line-through">
-                              HK${product.comparePrice.toFixed(2)}
+                              {formatPrice(product.comparePrice)}
                             </span>
                           </div>
                           <span className="text-xs text-green-600 font-medium">
-                            Save HK${(product.comparePrice - product.price).toFixed(2)}
+                            Save {formatPrice(product.comparePrice - product.price)}
                           </span>
                         </>
                       ) : (
                         <span className="text-2xl font-bold text-primary">
-                          HK${product.price.toFixed(2)}
+                          {formatPrice(product.price)}
                         </span>
                       )}
                     </div>

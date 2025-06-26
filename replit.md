@@ -130,6 +130,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- June 26, 2025: ✅ COMPLETED: Implemented live currency conversion in shop page - Added real-time currency conversion functionality using market exchange rates (USD, GBP, EUR, AUD, CAD, SGD, JPY). Product prices now dynamically update when customers select different currencies from the header dropdown. Includes proper formatting for each currency type and accurate conversion rates from HKD base prices
 - June 26, 2025: ✅ COMPLETED: Updated customer list default sorting to newest first - Changed default customer sorting from "lastUpdate" to "dateAdded" with descending order, displaying newest customers at the top of the list for improved admin workflow and easier access to recently registered customers
 - June 26, 2025: ✅ COMPLETED: Enhanced order detail page with payment method information and country name display - Added dedicated "Payment & Shipping" section showing payment method name/type and shipping method details with pricing. Implemented country code to readable name conversion (HK displays as "Hong Kong") for better address readability. Enhanced order interface to include payment and shipping method data with proper fallback handling
 - June 26, 2025: ✅ COMPLETED: Changed admin orders default sorting to newest first - Updated orders page to sort by creation date in descending order, displaying most recent orders at the top of the list for better administrative workflow and easier access to latest order activity
