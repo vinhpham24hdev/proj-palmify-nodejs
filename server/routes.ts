@@ -3232,7 +3232,22 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Calculate item count and free shipping progress
       const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
-      const freeShippingThreshold = 300; // HK$300 for free shipping
+      
+      // Get actual free shipping threshold from market shipping methods
+      let freeShippingThreshold = 0;
+      try {
+        const marketMethods = await storage.getMarketShippingMethods();
+        const freeShippingMethods = marketMethods.filter(method => 
+          method.type === "free_shipping" && method.isActive && method.minAmount && method.minAmount > 0
+        );
+        
+        if (freeShippingMethods.length > 0) {
+          freeShippingThreshold = Math.min(...freeShippingMethods.map(method => method.minAmount || 0));
+        }
+      } catch (error) {
+        console.error("Error getting free shipping threshold:", error);
+      }
+      
       const freeShippingProgress = freeShippingThreshold > 0 ? Math.min((calculation.subtotal / freeShippingThreshold) * 100, 100) : 0;
       const amountForFreeShipping = freeShippingThreshold > 0 ? Math.max(freeShippingThreshold - calculation.subtotal, 0) : 0;
       
