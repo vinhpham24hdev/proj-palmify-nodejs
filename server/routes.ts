@@ -2966,7 +2966,8 @@ Full OpenAPI JSON specification available at: /api/spec
         enrichedCartItems,
         country,
         promoCodes,
-        shippingMethod
+        shippingMethod,
+        selectedRegion
       );
       
       // Format currency based on region
@@ -3213,7 +3214,8 @@ Full OpenAPI JSON specification available at: /api/spec
         cartItems,
         countryToUse,
         promoCodes,
-        shippingMethod
+        shippingMethod,
+        selectedRegion
       );
       
       // Format currency based on region

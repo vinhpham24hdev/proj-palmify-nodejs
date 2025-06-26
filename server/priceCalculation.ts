@@ -138,49 +138,100 @@ export function calculatePromoDiscount(
 }
 
 /**
- * Calculate shipping cost based on country and shipping zones
+ * Calculate shipping cost based on country and market shipping methods
  */
 export async function calculateShippingCost(
   country: string, 
-  shippingMethod?: string
+  shippingMethod?: string,
+  selectedRegion?: string,
+  orderSubtotal?: number
 ): Promise<number> {
-  // Hong Kong specific rates
-  if (country === "HK") {
-    return shippingMethod === "free" ? 0 : 10;
-  }
-
-  // Fetch shipping zones from database
-  const shippingZones = await storage.getShippingZones();
-  
-  // Country code mapping
-  const countryMap: { [key: string]: string } = {
-    'AF': 'Afghanistan',
-    'GB': 'United Kingdom', 
-    'US': 'United States',
-    'AU': 'Australia',
-    'NL': 'Netherlands'
-  };
-
-  const countryName = countryMap[country];
-  if (!countryName) {
-    return 0; // No shipping available
-  }
-
-  // Find matching shipping zone and method
-  for (const zone of shippingZones) {
-    const zoneRegions = await storage.getShippingRegions(zone.id);
-    const region = zoneRegions.find((r: any) => r.name === countryName);
+  try {
+    // Get markets and their shipping methods
+    const markets = await storage.getMarkets();
+    const allShippingMethods = await storage.getMarketShippingMethods();
     
-    if (region) {
-      const zoneMethods = await storage.getShippingMethods(zone.id);
-      if (zoneMethods && zoneMethods.length > 0) {
-        const method = zoneMethods[0]; // Use first available method
-        return parseFloat(method.price?.toString() || '0');
+    // Country to region mapping for market matching
+    const countryToRegionMap: { [key: string]: string } = {
+      'HK': selectedRegion || 'Hong Kong',
+      'MO': 'Macau',
+      'GB': 'United Kingdom',
+      'US': 'United States',
+      'AU': 'Australia',
+      'NL': 'Netherlands',
+      'AF': 'Afghanistan'
+    };
+    
+    const targetRegion = countryToRegionMap[country];
+    if (!targetRegion) {
+      console.log(`No region mapping found for country: ${country}`);
+      return 0;
+    }
+    
+    // Find the market that serves this region (case-insensitive)
+    const market = markets.find((m: any) => 
+      m.name.toLowerCase() === targetRegion.toLowerCase() ||
+      (m.countries && m.countries.some((c: string) => c === country))
+    );
+    
+    if (!market) {
+      console.log(`No market found for region: ${targetRegion}`);
+      return 0;
+    }
+    
+    // Get shipping methods for this market
+    const marketMethods = allShippingMethods.filter((method: any) => 
+      method.marketId === market.id && method.isActive
+    );
+    
+    if (marketMethods.length === 0) {
+      console.log(`No active shipping methods found for market: ${market.name}`);
+      return 0;
+    }
+    
+    // If a specific shipping method is requested, find it
+    if (shippingMethod) {
+      const selectedMethod = marketMethods.find((method: any) => 
+        method.id.toString() === shippingMethod
+      );
+      
+      if (selectedMethod) {
+        // Check if it's free shipping and if order qualifies
+        if (selectedMethod.type === 'free_shipping') {
+          const minAmount = parseFloat(selectedMethod.minAmount?.toString() || '0');
+          if (orderSubtotal && orderSubtotal >= minAmount) {
+            return 0; // Qualified for free shipping
+          } else {
+            return parseFloat(selectedMethod.price?.toString() || '0'); // Not qualified, use backup price
+          }
+        }
+        return parseFloat(selectedMethod.price?.toString() || '0');
       }
     }
+    
+    // If no specific method selected, use the first non-free shipping method
+    // or the cheapest method if all are free shipping
+    const nonFreeMethod = marketMethods.find((method: any) => method.type !== 'free_shipping');
+    if (nonFreeMethod) {
+      return parseFloat(nonFreeMethod.price?.toString() || '0');
+    }
+    
+    // If only free shipping methods available, check qualification
+    const freeMethod = marketMethods[0];
+    if (freeMethod && freeMethod.type === 'free_shipping') {
+      const minAmount = parseFloat(freeMethod.minAmount?.toString() || '0');
+      if (orderSubtotal && orderSubtotal >= minAmount) {
+        return 0; // Qualified for free shipping
+      } else {
+        return parseFloat(freeMethod.price?.toString() || '0'); // Not qualified, use backup price
+      }
+    }
+    
+    return 0;
+  } catch (error) {
+    console.error('Error calculating shipping cost:', error);
+    return 0;
   }
-
-  return 0; // No shipping method found
 }
 
 /**
@@ -203,7 +254,8 @@ export async function calculateOrderTotal(
   cartItems: CartItemWithProduct[],
   country: string,
   promoCodes: PromoCode[] = [],
-  shippingMethod?: string
+  shippingMethod?: string,
+  selectedRegion?: string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -222,7 +274,9 @@ export async function calculateOrderTotal(
   const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
   const totalDiscount = productDiscount + promoDiscount;
   const subtotal = totalItemsValue - totalDiscount;
-  const shippingCost = await calculateShippingCost(country, shippingMethod);
+  
+  // Pass subtotal to shipping calculation for free shipping qualification
+  const shippingCost = await calculateShippingCost(country, shippingMethod, selectedRegion, subtotal);
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
