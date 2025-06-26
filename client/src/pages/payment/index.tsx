@@ -44,7 +44,7 @@ export default function PaymentMethods() {
 
   const createMutation = useMutation({
     mutationFn: async (data: PaymentMethodForm) => {
-      return apiRequest("POST", "/api/payment-methods", data);
+      return apiRequest("/api/payment-methods", "POST", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
@@ -66,7 +66,7 @@ export default function PaymentMethods() {
 
   const toggleStatusMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number, isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/payment-methods/${id}`, { isActive });
+      return apiRequest(`/api/payment-methods/${id}`, "PATCH", { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/payment-methods"] });
