@@ -4786,6 +4786,130 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Shop order creation endpoint for authenticated users
+  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      console.log("=== SHOP ORDER CREATION DEBUG ===");
+      console.log("Request body:", JSON.stringify(req.body, null, 2));
+      console.log("User:", req.user);
+      
+      const { shippingAddress, billingAddress, paymentMethod, shippingMethod, country, customerInfo } = req.body;
+      
+      // Extract customer ID from authenticated user
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        console.log("No customer ID found");
+        return res.status(401).json({ 
+          message: "Authentication required" 
+        });
+      }
+      
+      console.log("Creating order for customer:", customerId);
+      
+      // Get customer's cart items
+      const cartItems = await storage.getCartItems(customerId);
+      console.log("Cart items:", cartItems);
+      
+      if (!cartItems || cartItems.length === 0) {
+        console.log("No cart items found");
+        return res.status(400).json({
+          message: "No items in cart"
+        });
+      }
+      
+      // Import price calculation functions
+      const { calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Calculate order totals
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        country || 'MO',
+        [],
+        shippingMethod
+      );
+      
+      console.log("Price calculation:", calculation);
+      
+      // Generate order number
+      const timestamp = Date.now();
+      const randomSuffix = Math.random().toString(36).substr(2, 6).toUpperCase();
+      const orderNumber = `ORD-${timestamp}-${randomSuffix}`;
+      
+      // Create order data
+      const orderData = {
+        orderNumber,
+        customerId,
+        status: 'paid',
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        taxAmount: calculation.taxAmount || 0,
+        discountAmount: calculation.totalDiscount || 0,
+        totalAmount: calculation.finalTotal,
+        shippingAddress: JSON.stringify(shippingAddress),
+        billingAddress: JSON.stringify(billingAddress || shippingAddress),
+        paymentMethod: paymentMethod || 'Credit Card',
+        shippingMethod: shippingMethod || 'Standard',
+        orderNotes: ''
+      };
+      
+      console.log("Creating order with data:", orderData);
+      
+      // Create the order
+      const order = await storage.createOrder(orderData);
+      console.log("Order created:", order);
+      
+      // Create order items
+      for (const cartItem of cartItems) {
+        const orderItemData = {
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.product?.price || 0,
+          totalPrice: (cartItem.product?.price || 0) * cartItem.quantity
+        };
+        
+        console.log("Creating order item:", orderItemData);
+        await storage.createOrderItem(orderItemData);
+      }
+      
+      // Clear the cart
+      await storage.clearCart(customerId);
+      console.log("Cart cleared for customer:", customerId);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "order_created",
+        description: `Order ${order.orderNumber} created for customer ${customerId}`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          totalAmount: order.totalAmount,
+          customerId: customerId,
+          paymentMethod: paymentMethod
+        }
+      });
+      
+      console.log("Order creation successful, returning:", { orderId: order.id, orderNumber: order.orderNumber });
+      
+      // Return success response with order ID
+      res.status(201).json({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        totalAmount: order.totalAmount,
+        status: order.status
+      });
+      
+    } catch (error) {
+      console.error("Shop order creation error:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
