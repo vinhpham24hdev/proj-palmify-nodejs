@@ -73,6 +73,9 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
   // Check if user has admin role from metadata
   const userRole = user.role || user.user_metadata?.role;
   const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+  
+  console.log('AdminWrapper - User role:', userRole, 'isAdmin:', isAdminUser, 'user:', user);
+  
   if (!isAdminUser) {
     return <Redirect to="/shop" />;
   }
@@ -95,11 +98,19 @@ function AdminRoutes() {
     );
   }
 
-  // Allow unauthenticated access to admin for now to fix blank page issue
-  const userRole = user?.role || user?.user_metadata?.role;
-  const isAdminUser = true; // Allow all users to access admin temporarily
+  if (!isAuthenticated || !user) {
+    return <Redirect to="/admin/login" />;
+  }
+
+  // Check if user has admin role from metadata
+  const userRole = user.role || user.user_metadata?.role;
+  const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
   
-  console.log('AdminWrapper - User role:', userRole, 'isAdmin:', isAdminUser, 'user:', user);
+  console.log('AdminRoutes - User role:', userRole, 'isAdmin:', isAdminUser, 'user:', user);
+  
+  if (!isAdminUser) {
+    return <Redirect to="/shop" />;
+  }
 
   return (
     <Layout>

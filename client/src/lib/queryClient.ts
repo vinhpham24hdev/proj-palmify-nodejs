@@ -17,19 +17,23 @@ export async function apiRequest(
     ...(data ? { "Content-Type": "application/json" } : {}),
   };
 
-  // Only add auth headers for non-public endpoints (read-only GET requests)
-  const isPublicEndpoint = (method === 'GET' && (
+  // Check if we're in admin context
+  const isAdminContext = window.location.pathname.startsWith('/admin');
+  
+  // Only add auth headers for non-public endpoints (read-only GET requests from shop)
+  const isPublicEndpoint = !isAdminContext && method === 'GET' && (
                           url.includes('/api/shop/products') || 
                           url.includes('/api/shop/categories') || 
                           url.includes('/api/banner-slides') ||
                           url.includes('/api/brands') ||
                           url.includes('/api/categories') ||
                           url.includes('/api/markets') ||
-                          url.includes('/api/market-shipping-methods'))) ||
+                          url.includes('/api/market-shipping-methods')) ||
                           url.includes('/api/shop/calculate-price');
 
-  // Always add auth for admin endpoints and any write operations
-  const isAdminEndpoint = url.includes('/api/admin') ||
+  // Always add auth for admin context, admin endpoints, or write operations
+  const isAdminEndpoint = isAdminContext ||
+                         url.includes('/api/admin') ||
                          url.includes('/api/dashboard') ||
                          url.includes('/api/users') ||
                          url.includes('/api/customers') ||

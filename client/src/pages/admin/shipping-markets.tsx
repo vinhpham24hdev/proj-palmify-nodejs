@@ -803,9 +803,12 @@ function ShippingMarketsPage() {
     queryKey: ["/api/markets"],
   });
 
-  // Fetch all shipping methods
+  // Fetch all shipping methods with refresh enabled
   const { data: allMethods = [], isLoading: methodsLoading } = useQuery({
     queryKey: ["/api/market-shipping-methods"],
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    staleTime: 0, // Always consider data stale to force refresh
   });
 
   // Group methods by market
