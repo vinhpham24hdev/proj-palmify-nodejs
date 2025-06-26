@@ -216,6 +216,8 @@ function Router() {
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
 
+      <Route path="/admin/markets/:id" component={AdminRoutes} />
+      <Route path="/admin/markets" component={AdminRoutes} />
       <Route path="/admin/shipping-markets" component={AdminRoutes} />
       <Route path="/admin/settings/users/add" component={AdminRoutes} />
       <Route path="/admin/settings/users" component={AdminRoutes} />
