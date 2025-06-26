@@ -10,7 +10,7 @@ export default function OrderConfirmation() {
 
   // Fetch order details
   const { data: order, isLoading, error } = useQuery({
-    queryKey: ["/api/shop/orders", orderId],
+    queryKey: [`/api/orders/${orderId}`],
     enabled: !!orderId,
   });
 
