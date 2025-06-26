@@ -687,38 +687,58 @@ export default function Checkout() {
                                 .map((method) => {
                                 const methodId = method.id.toString();
                                 const isSelected = formData.shippingMethod === methodId;
-                                const displayPrice = method.price === 0 ? "Free" : `HK$${method.price.toFixed(2)}`;
+                                const isFreeShipping = method.type === 'free_shipping';
+                                const qualifiesForFreeShipping = orderSummary?.shipping?.qualifiesForFreeShipping;
+                                const isDisabled = isFreeShipping && !qualifiesForFreeShipping;
+                                
+                                let displayPrice = method.price === 0 ? "Free" : `HK$${method.price.toFixed(2)}`;
+                                let subtitle = method.estimatedDays;
+                                
+                                // Add qualification message for free shipping
+                                if (isFreeShipping && !qualifiesForFreeShipping) {
+                                  const amountNeeded = orderSummary?.shipping?.amountForFreeShipping;
+                                  subtitle = `Qualify with ${amountNeeded} more`;
+                                }
                                 
                                 return (
                                   <label 
                                     key={methodId}
-                                    className={`flex justify-between items-center p-3 border-2 rounded cursor-pointer transition-colors ${
-                                      isSelected 
-                                      ? "border-black bg-gray-50" 
-                                      : "border-gray-200 bg-white hover:border-gray-300"
+                                    className={`flex justify-between items-center p-3 border-2 rounded transition-colors ${
+                                      isDisabled
+                                        ? "border-gray-200 bg-gray-50 cursor-not-allowed opacity-60"
+                                        : isSelected 
+                                        ? "border-black bg-gray-50 cursor-pointer" 
+                                        : "border-gray-200 bg-white hover:border-gray-300 cursor-pointer"
                                     }`}
                                   >
                                     <div className="flex items-center space-x-3">
                                       <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                        isSelected 
-                                        ? "border-black bg-black" 
-                                        : "border-gray-300"
+                                        isDisabled
+                                          ? "border-gray-300"
+                                          : isSelected 
+                                          ? "border-black bg-black" 
+                                          : "border-gray-300"
                                       }`}>
-                                        {isSelected && (
+                                        {isSelected && !isDisabled && (
                                           <div className="w-2 h-2 rounded-full bg-white"></div>
                                         )}
                                       </div>
                                       <div>
-                                        <p className="font-medium">{method.name}</p>
-                                        <p className="text-xs text-gray-500">{method.estimatedDays}</p>
+                                        <p className={`font-medium ${isDisabled ? 'text-gray-500' : ''}`}>
+                                          {method.name}
+                                        </p>
+                                        <p className="text-xs text-gray-500">{subtitle}</p>
                                       </div>
                                     </div>
-                                    <p className="font-medium">{displayPrice}</p>
+                                    <p className={`font-medium ${isDisabled ? 'text-gray-500' : ''}`}>
+                                      {displayPrice}
+                                    </p>
                                     <input
                                       type="radio"
                                       name="shippingMethod"
                                       value={methodId}
                                       checked={isSelected}
+                                      disabled={isDisabled}
                                       onChange={(e) => handleInputChange("shippingMethod", e.target.value)}
                                       className="sr-only"
                                     />
