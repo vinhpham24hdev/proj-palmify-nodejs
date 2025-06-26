@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -197,9 +197,9 @@ export default function Checkout() {
     }
   }, [calculatedShippingMethods, subtotal, formData.shippingMethod]);
 
-  const updateFormData = (field: keyof CheckoutFormData, value: string | boolean) => {
+  const updateFormData = useCallback((field: keyof CheckoutFormData, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-  };
+  }, []);
 
   // Create order mutation
   const createOrderMutation = useMutation({
@@ -214,12 +214,12 @@ export default function Checkout() {
     },
   });
 
-  const validateForm = () => {
+  const validateForm = useCallback(() => {
     const requiredFields = ['firstName', 'lastName', 'address', 'city', 'selectedRegion', 'email'];
     return requiredFields.every(field => formData[field as keyof CheckoutFormData]);
-  };
+  }, [formData]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     if (!validateForm() || !formData.shippingMethod) return;
 
     const shippingAddress = {
@@ -251,7 +251,7 @@ export default function Checkout() {
     };
 
     createOrderMutation.mutate(orderData);
-  };
+  }, [formData, isAuthenticated, cartItems, createOrderMutation]);
 
   const formValid = validateForm();
   const hasShippingMethod = !!formData.shippingMethod;
