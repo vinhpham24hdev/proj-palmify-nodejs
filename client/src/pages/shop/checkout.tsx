@@ -284,6 +284,63 @@ export default function Checkout() {
   const [guestCartItems, setGuestCartItems] = useState<any[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
 
+  // Currency state and conversion functionality
+  const [selectedCurrency, setSelectedCurrency] = useState(() => {
+    return localStorage.getItem("selectedCurrency") || "HKD";
+  });
+
+  const [showCurrencySelector, setShowCurrencySelector] = useState(false);
+
+  const currencies = [
+    { code: "HKD", name: "Hong Kong", symbol: "HK$", flag: "🇭🇰" },
+    { code: "USD", name: "United States", symbol: "$", flag: "🇺🇸" },
+    { code: "GBP", name: "United Kingdom", symbol: "£", flag: "🇬🇧" },
+    { code: "EUR", name: "European Union", symbol: "€", flag: "🇪🇺" },
+    { code: "AUD", name: "Australia", symbol: "A$", flag: "🇦🇺" },
+    { code: "CAD", name: "Canada", symbol: "C$", flag: "🇨🇦" },
+    { code: "SGD", name: "Singapore", symbol: "S$", flag: "🇸🇬" },
+    { code: "JPY", name: "Japan", symbol: "¥", flag: "🇯🇵" }
+  ];
+
+  const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0];
+
+  // Currency conversion function
+  const convertPrice = (hkdPrice: number): number => {
+    if (selectedCurrency === 'HKD') return hkdPrice;
+    
+    // Exchange rates relative to HKD (Hong Kong Dollar as base)
+    const exchangeRates: Record<string, number> = {
+      'USD': 0.128,   // 1 HKD = 0.128 USD
+      'GBP': 0.101,   // 1 HKD = 0.101 GBP  
+      'EUR': 0.118,   // 1 HKD = 0.118 EUR
+      'AUD': 0.192,   // 1 HKD = 0.192 AUD
+      'CAD': 0.172,   // 1 HKD = 0.172 CAD
+      'SGD': 0.172,   // 1 HKD = 0.172 SGD
+      'JPY': 19.1,    // 1 HKD = 19.1 JPY
+    };
+    
+    const rate = exchangeRates[selectedCurrency] || 1;
+    return hkdPrice * rate;
+  };
+
+  // Format price with currency symbol
+  const formatPrice = (hkdPrice: number): string => {
+    const convertedPrice = convertPrice(hkdPrice);
+    const symbol = currentCurrency.symbol;
+    
+    if (selectedCurrency === 'JPY') {
+      return `${symbol}${Math.round(convertedPrice)}`;
+    }
+    return `${symbol}${convertedPrice.toFixed(2)}`;
+  };
+
+  // Handle currency change
+  const handleCurrencyChange = (currencyCode: string) => {
+    setSelectedCurrency(currencyCode);
+    localStorage.setItem("selectedCurrency", currencyCode);
+    setShowCurrencySelector(false);
+  };
+
   const [formData, setFormData] = useState<CheckoutFormData>({
     firstName: "",
     lastName: "",
@@ -592,6 +649,43 @@ export default function Checkout() {
             </div>
             
             <div className="flex items-center space-x-4">
+              {/* Currency Selector */}
+              <div className="relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCurrencySelector(!showCurrencySelector)}
+                  className="flex items-center space-x-2"
+                >
+                  <span>{currentCurrency.flag}</span>
+                  <span>{currentCurrency.code}</span>
+                  <span className="text-xs">▼</span>
+                </Button>
+                
+                {showCurrencySelector && (
+                  <div className="absolute top-full left-0 mt-1 w-48 bg-white dark:bg-gray-800 border rounded-lg shadow-lg py-2 z-50">
+                    {currencies.map((currency) => (
+                      <button
+                        key={currency.code}
+                        onClick={() => handleCurrencyChange(currency.code)}
+                        className={`w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-3 ${
+                          selectedCurrency === currency.code ? 'bg-blue-50 dark:bg-blue-900' : ''
+                        }`}
+                      >
+                        <span className="text-lg">{currency.flag}</span>
+                        <div>
+                          <div className="font-medium">{currency.code}</div>
+                          <div className="text-sm text-gray-500">{currency.name}</div>
+                        </div>
+                        <div className="ml-auto text-sm font-medium">
+                          {currency.symbol}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -781,7 +875,7 @@ export default function Checkout() {
                             </p>
                           </div>
                           <span className="font-medium">
-                            {method.price === 0 ? 'Free' : `HK$${method.price.toFixed(2)}`}
+                            {method.price === 0 ? 'Free' : formatPrice(method.price)}
                           </span>
                         </Label>
                       </div>
@@ -871,7 +965,7 @@ export default function Checkout() {
                         </div>
                         
                         {/* Price */}
-                        <p className="font-medium">HK${((item.product?.price || 0) * item.quantity).toFixed(2)}</p>
+                        <p className="font-medium">{formatPrice((item.product?.price || 0) * item.quantity)}</p>
                       </div>
                     ))}
                   </div>
@@ -884,14 +978,14 @@ export default function Checkout() {
                       <>
                         <div className="flex justify-between">
                           <span>Total Items Value</span>
-                          <span>{orderSummary.display.totalItemsValue}</span>
+                          <span>{formatPrice(orderSummary.breakdown.totalItemsValue)}</span>
                         </div>
                         
                         {/* Total Discount Section - Only show if there are individual discounts */}
                         {(orderSummary.breakdown.productDiscount > 0 || orderSummary.breakdown.promoDiscount > 0) && (
                           <div className="flex justify-between text-green-600">
                             <span>Total Discount</span>
-                            <span>-{orderSummary.currency}{(orderSummary.breakdown.productDiscount + orderSummary.breakdown.promoDiscount).toFixed(2)}</span>
+                            <span>-{formatPrice(orderSummary.breakdown.productDiscount + orderSummary.breakdown.promoDiscount)}</span>
                           </div>
                         )}
                         
@@ -899,20 +993,20 @@ export default function Checkout() {
                         {orderSummary.breakdown.productDiscount > 0 && (
                           <div className="flex justify-between text-green-600 text-sm ml-4">
                             <span>• Sale</span>
-                            <span>-{orderSummary.currency}{orderSummary.breakdown.productDiscount.toFixed(2)}</span>
+                            <span>-{formatPrice(orderSummary.breakdown.productDiscount)}</span>
                           </div>
                         )}
                         
                         {orderSummary.breakdown.promoDiscount > 0 && (
                           <div className="flex justify-between text-green-600 text-sm ml-4">
                             <span>• Coupon</span>
-                            <span>-{orderSummary.currency}{orderSummary.breakdown.promoDiscount.toFixed(2)}</span>
+                            <span>-{formatPrice(orderSummary.breakdown.promoDiscount)}</span>
                           </div>
                         )}
                         
                         <div className="flex justify-between">
                           <span>Subtotal</span>
-                          <span>{orderSummary.display.subtotal}</span>
+                          <span>{formatPrice(orderSummary.breakdown.subtotal)}</span>
                         </div>
 
                         <div className="flex justify-between">
@@ -921,7 +1015,7 @@ export default function Checkout() {
                             {!isShippingCalculated || !formData.shippingMethod ? (
                               <span className="text-gray-500 dark:text-gray-400">Calculated at next step</span>
                             ) : (
-                              `${orderSummary.currency}${shippingCost.toFixed(2)}`
+                              formatPrice(shippingCost)
                             )}
                           </span>
                         </div>
@@ -937,7 +1031,7 @@ export default function Checkout() {
                       {!isShippingCalculated || !formData.shippingMethod || !orderSummary ? (
                         <span className="text-gray-500 dark:text-gray-400">-</span>
                       ) : (
-                        `${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
+                        formatPrice(orderSummary.breakdown.subtotal + shippingCost)
                       )}
                     </span>
                   </div>

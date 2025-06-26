@@ -38,6 +38,67 @@ export default function ShopCart() {
     return localStorage.getItem("selectedRegion") || "";
   });
   const [showRegionSelector, setShowRegionSelector] = useState(false);
+  
+  // Currency state and conversion functionality
+  const [selectedCurrency, setSelectedCurrency] = useState(() => {
+    return localStorage.getItem("selectedCurrency") || "HKD";
+  });
+
+  const [showCurrencySelector, setShowCurrencySelector] = useState(false);
+
+  const currencies = [
+    { code: "HKD", name: "Hong Kong", symbol: "HK$", flag: "🇭🇰" },
+    { code: "USD", name: "United States", symbol: "$", flag: "🇺🇸" },
+    { code: "GBP", name: "United Kingdom", symbol: "£", flag: "🇬🇧" },
+    { code: "EUR", name: "European Union", symbol: "€", flag: "🇪🇺" },
+    { code: "AUD", name: "Australia", symbol: "A$", flag: "🇦🇺" },
+    { code: "CAD", name: "Canada", symbol: "C$", flag: "🇨🇦" },
+    { code: "SGD", name: "Singapore", symbol: "S$", flag: "🇸🇬" },
+    { code: "JPY", name: "Japan", symbol: "¥", flag: "🇯🇵" }
+  ];
+
+  const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0];
+
+  // Currency conversion function
+  const convertPrice = (hkdPrice: number): number => {
+    if (selectedCurrency === 'HKD') return hkdPrice;
+    
+    // Exchange rates relative to HKD (Hong Kong Dollar as base)
+    const exchangeRates: Record<string, number> = {
+      'USD': 0.128,   // 1 HKD = 0.128 USD
+      'GBP': 0.101,   // 1 HKD = 0.101 GBP  
+      'EUR': 0.118,   // 1 HKD = 0.118 EUR
+      'AUD': 0.192,   // 1 HKD = 0.192 AUD
+      'CAD': 0.172,   // 1 HKD = 0.172 CAD
+      'SGD': 0.172,   // 1 HKD = 0.172 SGD
+      'JPY': 19.1,    // 1 HKD = 19.1 JPY
+    };
+    
+    const rate = exchangeRates[selectedCurrency] || 1;
+    return hkdPrice * rate;
+  };
+
+  // Format price with currency symbol
+  const formatPrice = (hkdPrice: number): string => {
+    const convertedPrice = convertPrice(hkdPrice);
+    const symbol = currentCurrency.symbol;
+    
+    if (selectedCurrency === 'JPY') {
+      return `${symbol}${Math.round(convertedPrice)}`;
+    }
+    return `${symbol}${convertedPrice.toFixed(2)}`;
+  };
+
+  // Handle currency change
+  const handleCurrencyChange = (currencyCode: string) => {
+    setSelectedCurrency(currencyCode);
+    localStorage.setItem("selectedCurrency", currencyCode);
+    setShowCurrencySelector(false);
+    toast({
+      title: "Currency Updated",
+      description: `Currency changed to ${currencies.find(c => c.code === currencyCode)?.name}`,
+    });
+  };
 
   // Force refresh order summary on component mount to get latest data
   useEffect(() => {
@@ -564,6 +625,54 @@ export default function ShopCart() {
             </div>
             
             <div className="flex items-center space-x-4">
+              {/* Currency Selector */}
+              <div className="relative">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowCurrencySelector(!showCurrencySelector)}
+                  className="flex items-center space-x-2"
+                >
+                  <span className="text-lg">{currentCurrency.flag}</span>
+                  <span className="text-sm font-medium">
+                    Eng ({currentCurrency.symbol})
+                  </span>
+                </Button>
+                
+                {showCurrencySelector && (
+                  <div className="absolute top-full right-0 z-50 mt-2 w-64 p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg border">
+                    <div className="space-y-1">
+                      {currencies.map((currency) => (
+                        <Button
+                          key={currency.code}
+                          variant={selectedCurrency === currency.code ? "default" : "ghost"}
+                          className="w-full justify-start h-auto p-3"
+                          onClick={() => handleCurrencyChange(currency.code)}
+                        >
+                          <div className="flex items-center space-x-3">
+                            <span className="text-lg">{currency.flag}</span>
+                            <div className="text-left">
+                              <div className="font-medium">{currency.name}</div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400">
+                                {currency.code} ({currency.symbol})
+                              </div>
+                            </div>
+                          </div>
+                        </Button>
+                      ))}
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setShowCurrencySelector(false)}
+                      className="mt-2 w-full"
+                    >
+                      Close
+                    </Button>
+                  </div>
+                )}
+              </div>
+              
               {customer ? (
                 <span className="text-sm text-gray-600 dark:text-gray-300">
                   Welcome, {customer.name}
@@ -784,20 +893,20 @@ export default function ShopCart() {
                         {item.product.comparePrice && item.product.comparePrice > item.product.price ? (
                           <>
                             <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                              {currentRegion.currency}{(item.product.price * item.quantity).toFixed(2)}
+                              {formatPrice(item.product.price * item.quantity)}
                             </div>
 
                             <div className="text-xs text-gray-500 mt-1 line-through">
-                              {currentRegion.currency}{(item.product.comparePrice * item.quantity).toFixed(2)}
+                              {formatPrice(item.product.comparePrice * item.quantity)}
                             </div>
                             
                             <div className="text-xs text-green-600 dark:text-green-400 mt-1">
-                              Save {currentRegion.currency}{((item.product.comparePrice - item.product.price) * item.quantity).toFixed(2)}
+                              Save {formatPrice((item.product.comparePrice - item.product.price) * item.quantity)}
                             </div>
                           </>
                         ) : (
                           <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                            {currentRegion.currency}{(item.product.price * item.quantity).toFixed(2)}
+                            {formatPrice(item.product.price * item.quantity)}
                           </div>
                         )}
                       </div>
@@ -880,7 +989,7 @@ export default function ShopCart() {
                               {promo.name}
                             </Badge>
                             <span className="text-sm text-green-600 dark:text-green-400">
-                              -{promo.type === 'percentage' ? `${promo.discount}%` : `${currentRegion.currency}${promo.discount.toFixed(2)}`}
+                              -{promo.type === 'percentage' ? `${promo.discount}%` : formatPrice(promo.discount)}
                             </span>
                           </div>
                           <Button
@@ -1011,7 +1120,7 @@ export default function ShopCart() {
                     <>
                       <div className="flex justify-between">
                         <span>Subtotal ({calculateTotalItems()} items)</span>
-                        <span>{currentRegion.currency}0.00</span>
+                        <span>{currentCurrency.symbol}0.00</span>
                       </div>
                       
                       <div className="flex justify-between">
@@ -1025,7 +1134,7 @@ export default function ShopCart() {
                       
                       <div className="flex justify-between text-lg font-semibold">
                         <span>Total</span>
-                        <span>{currentRegion.currency}0.00</span>
+                        <span>{currentCurrency.symbol}0.00</span>
                       </div>
                     </>
                   )}
