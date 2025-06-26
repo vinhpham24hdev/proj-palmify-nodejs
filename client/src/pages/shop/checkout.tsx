@@ -571,17 +571,26 @@ export default function Checkout() {
                           <span>{orderSummary.display.totalItemsValue}</span>
                         </div>
                         
-                        {orderSummary.display.promoDiscount && (
+                        {/* Total Discount Section - Only show if there are individual discounts */}
+                        {(orderSummary.breakdown.productDiscount > 0 || orderSummary.breakdown.promoDiscount > 0) && (
                           <div className="flex justify-between text-green-600">
-                            <span>Coupon</span>
-                            <span>-{orderSummary.display.promoDiscount}</span>
+                            <span>Total Discount</span>
+                            <span>-{orderSummary.currency}{(orderSummary.breakdown.productDiscount + orderSummary.breakdown.promoDiscount).toFixed(2)}</span>
                           </div>
                         )}
                         
-                        {orderSummary.display.productDiscount && (
-                          <div className="flex justify-between text-green-600">
-                            <span>Sale</span>
-                            <span>-{orderSummary.display.productDiscount}</span>
+                        {/* Individual Discount Lines */}
+                        {orderSummary.breakdown.productDiscount > 0 && (
+                          <div className="flex justify-between text-green-600 text-sm ml-4">
+                            <span>• Sale</span>
+                            <span>-{orderSummary.currency}{orderSummary.breakdown.productDiscount.toFixed(2)}</span>
+                          </div>
+                        )}
+                        
+                        {orderSummary.breakdown.promoDiscount > 0 && (
+                          <div className="flex justify-between text-green-600 text-sm ml-4">
+                            <span>• Coupon</span>
+                            <span>-{orderSummary.currency}{orderSummary.breakdown.promoDiscount.toFixed(2)}</span>
                           </div>
                         )}
                         
