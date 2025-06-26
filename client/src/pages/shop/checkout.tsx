@@ -571,10 +571,17 @@ export default function Checkout() {
                           <span>{orderSummary.display.totalItemsValue}</span>
                         </div>
                         
-                        {orderSummary.display.totalDiscount && (
+                        {orderSummary.display.promoDiscount && (
                           <div className="flex justify-between text-green-600">
-                            <span>Total Discount</span>
-                            <span>-{orderSummary.display.totalDiscount}</span>
+                            <span>Coupon</span>
+                            <span>-{orderSummary.display.promoDiscount}</span>
+                          </div>
+                        )}
+                        
+                        {orderSummary.display.productDiscount && (
+                          <div className="flex justify-between text-green-600">
+                            <span>Sale</span>
+                            <span>-{orderSummary.display.productDiscount}</span>
                           </div>
                         )}
                         
