@@ -4773,6 +4773,19 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Shop endpoint for active payment methods only
+  app.get("/api/shop/payment-methods", async (req, res) => {
+    try {
+      const paymentMethods = await storage.getPaymentMethods();
+      // Filter to only return active payment methods for shop
+      const activePaymentMethods = paymentMethods.filter(method => method.isActive);
+      res.json(activePaymentMethods);
+    } catch (error) {
+      console.error("Error fetching shop payment methods:", error);
+      res.status(500).json({ error: "Failed to fetch payment methods" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

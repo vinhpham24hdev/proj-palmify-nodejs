@@ -48,6 +48,13 @@ interface Market {
   countries: string[];
 }
 
+interface PaymentMethod {
+  id: number;
+  name: string;
+  description?: string;
+  isActive: boolean;
+}
+
 // Comprehensive country mapping from markets page
 const COUNTRIES_BY_CONTINENT: Record<string, any[]> = {
   Africa: [
@@ -389,6 +396,21 @@ export default function Checkout() {
   const { data: marketMethods = [] } = useQuery({
     queryKey: ["/api/market-shipping-methods"],
   });
+
+  // Fetch active payment methods
+  const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
+    queryKey: ["/api/shop/payment-methods"],
+  });
+
+  // Function to get payment method icons
+  const getPaymentIcon = (name: string) => {
+    const nameLower = name.toLowerCase();
+    if (nameLower.includes("credit") || nameLower.includes("card")) return "bank-card-line";
+    if (nameLower.includes("paypal")) return "paypal-line";
+    if (nameLower.includes("bank")) return "bank-line";
+    if (nameLower.includes("cash")) return "money-dollar-box-line";
+    return "wallet-3-line";
+  };
 
   // Calculate shipping methods directly
   const getAvailableShippingMethods = () => {
@@ -742,16 +764,40 @@ export default function Checkout() {
           <div>
             <h2 className="text-lg font-semibold mb-4">PAYMENT</h2>
             <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="flex items-center space-x-2">
-                  <CreditCard className="w-5 h-5" />
-                  <span>Credit Card</span>
-                </div>
-                <div className="flex items-center space-x-2 text-gray-500">
-                  <Shield className="w-4 h-4" />
-                  <Lock className="w-4 h-4" />
-                </div>
-              </div>
+              {paymentMethods.length > 0 ? (
+                <RadioGroup
+                  value={formData.paymentMethod}
+                  onValueChange={(value) => setFormData({ ...formData, paymentMethod: value })}
+                  className="space-y-2"
+                >
+                  {paymentMethods.map((method) => (
+                    <div
+                      key={method.id}
+                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <RadioGroupItem 
+                          value={method.id.toString()} 
+                          id={method.id.toString()}
+                        />
+                        <Label
+                          htmlFor={method.id.toString()}
+                          className="flex items-center space-x-2 cursor-pointer"
+                        >
+                          <i className={`ri-${getPaymentIcon(method.name)} w-5 h-5`}></i>
+                          <span>{method.name}</span>
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 text-gray-500">
+                        <Shield className="w-4 h-4" />
+                        <Lock className="w-4 h-4" />
+                      </div>
+                    </div>
+                  ))}
+                </RadioGroup>
+              ) : (
+                <p className="text-gray-500">No payment methods available</p>
+              )}
             </div>
           </div>
         </div>
