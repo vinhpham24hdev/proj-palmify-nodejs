@@ -43,6 +43,7 @@ export interface OrderSummaryData {
       name: string;
       price: number;
       estimatedDays: string;
+      type: string;
     }>;
     freeShippingThreshold: number;
     freeShippingProgress: number;
