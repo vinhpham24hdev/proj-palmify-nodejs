@@ -20,7 +20,7 @@ export default function ShopLogin() {
     setIsLoading(true);
 
     try {
-      const data = await apiRequest("POST", "/api/shop/login", {
+      const data = await apiRequest("/api/shop/login", "POST", {
         email,
         password,
       });
