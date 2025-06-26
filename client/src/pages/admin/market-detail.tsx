@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
-import { ArrowLeft, Globe, Edit, Plus, ChevronRight, MoreVertical } from "lucide-react";
+import { ArrowLeft, Globe, Edit, Plus, ChevronRight, MoreVertical, Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +21,62 @@ interface Market {
   countries: string[];
   createdAt: string;
 }
+
+interface Country {
+  code: string;
+  name: string;
+  flag: string;
+  continent: string;
+}
+
+const COUNTRIES_BY_CONTINENT: Record<string, Country[]> = {
+  Asia: [
+    { code: "AF", name: "Afghanistan", flag: "🇦🇫", continent: "Asia" },
+    { code: "BD", name: "Bangladesh", flag: "🇧🇩", continent: "Asia" },
+    { code: "BT", name: "Bhutan", flag: "🇧🇹", continent: "Asia" },
+    { code: "BN", name: "Brunei", flag: "🇧🇳", continent: "Asia" },
+    { code: "KH", name: "Cambodia", flag: "🇰🇭", continent: "Asia" },
+    { code: "CN", name: "China", flag: "🇨🇳", continent: "Asia" },
+    { code: "HK", name: "Hong Kong SAR", flag: "🇭🇰", continent: "Asia" },
+    { code: "IN", name: "India", flag: "🇮🇳", continent: "Asia" },
+    { code: "ID", name: "Indonesia", flag: "🇮🇩", continent: "Asia" },
+    { code: "JP", name: "Japan", flag: "🇯🇵", continent: "Asia" },
+    { code: "KZ", name: "Kazakhstan", flag: "🇰🇿", continent: "Asia" },
+    { code: "KR", name: "Korea, South", flag: "🇰🇷", continent: "Asia" },
+    { code: "LA", name: "Laos", flag: "🇱🇦", continent: "Asia" },
+    { code: "MO", name: "Macau SAR", flag: "🇲🇴", continent: "Asia" },
+    { code: "MY", name: "Malaysia", flag: "🇲🇾", continent: "Asia" },
+    { code: "MV", name: "Maldives", flag: "🇲🇻", continent: "Asia" },
+    { code: "MN", name: "Mongolia", flag: "🇲🇳", continent: "Asia" },
+    { code: "MM", name: "Myanmar", flag: "🇲🇲", continent: "Asia" },
+    { code: "NP", name: "Nepal", flag: "🇳🇵", continent: "Asia" },
+    { code: "PH", name: "Philippines", flag: "🇵🇭", continent: "Asia" },
+    { code: "SG", name: "Singapore", flag: "🇸🇬", continent: "Asia" },
+    { code: "LK", name: "Sri Lanka", flag: "🇱🇰", continent: "Asia" },
+    { code: "TW", name: "Taiwan", flag: "🇹🇼", continent: "Asia" },
+    { code: "TH", name: "Thailand", flag: "🇹🇭", continent: "Asia" },
+    { code: "VN", name: "Vietnam", flag: "🇻🇳", continent: "Asia" },
+  ],
+  Europe: [
+    { code: "AT", name: "Austria", flag: "🇦🇹", continent: "Europe" },
+    { code: "BE", name: "Belgium", flag: "🇧🇪", continent: "Europe" },
+    { code: "FR", name: "France", flag: "🇫🇷", continent: "Europe" },
+    { code: "DE", name: "Germany", flag: "🇩🇪", continent: "Europe" },
+    { code: "IT", name: "Italy", flag: "🇮🇹", continent: "Europe" },
+    { code: "NL", name: "Netherlands", flag: "🇳🇱", continent: "Europe" },
+    { code: "ES", name: "Spain", flag: "🇪🇸", continent: "Europe" },
+    { code: "CH", name: "Switzerland", flag: "🇨🇭", continent: "Europe" },
+    { code: "GB", name: "United Kingdom", flag: "🇬🇧", continent: "Europe" },
+  ],
+  "North America": [
+    { code: "CA", name: "Canada", flag: "🇨🇦", continent: "North America" },
+    { code: "US", name: "United States", flag: "🇺🇸", continent: "North America" },
+  ],
+  Oceania: [
+    { code: "AU", name: "Australia", flag: "🇦🇺", continent: "Oceania" },
+    { code: "NZ", name: "New Zealand", flag: "🇳🇿", continent: "Oceania" },
+  ],
+};
 
 const countryData = [
   { code: "AU", name: "Australia", flag: "🇦🇺" },
@@ -56,6 +114,88 @@ export default function MarketDetailPage() {
   const [marketName, setMarketName] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [isEditingName, setIsEditingName] = useState(false);
+  
+  // Edit dialog state
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editMarketName, setEditMarketName] = useState("");
+  const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedContinents, setExpandedContinents] = useState<Set<string>>(new Set(["Asia", "Europe"]));
+
+  // Get all countries for selection
+  const allCountries = Object.values(COUNTRIES_BY_CONTINENT).flat();
+  
+  // Filter countries based on search
+  const filteredCountries = searchQuery 
+    ? allCountries.filter(country => 
+        country.name.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : null;
+
+  // Helper functions for edit dialog
+  const handleCountryToggle = (countryCode: string) => {
+    const newSelected = new Set(selectedCountries);
+    if (newSelected.has(countryCode)) {
+      newSelected.delete(countryCode);
+    } else {
+      newSelected.add(countryCode);
+    }
+    setSelectedCountries(newSelected);
+  };
+
+  const handleContinentToggle = (continent: string) => {
+    const continentCountries = COUNTRIES_BY_CONTINENT[continent];
+    const newSelected = new Set(selectedCountries);
+    const allSelected = continentCountries.every(country => selectedCountries.has(country.code));
+    
+    if (allSelected) {
+      continentCountries.forEach(country => newSelected.delete(country.code));
+    } else {
+      continentCountries.forEach(country => newSelected.add(country.code));
+    }
+    setSelectedCountries(newSelected);
+  };
+
+  const toggleContinentExpansion = (continent: string) => {
+    const newExpanded = new Set(expandedContinents);
+    if (newExpanded.has(continent)) {
+      newExpanded.delete(continent);
+    } else {
+      newExpanded.add(continent);
+    }
+    setExpandedContinents(newExpanded);
+  };
+
+  const getSelectedCountForContinent = (continent: string) => {
+    const continentCountries = COUNTRIES_BY_CONTINENT[continent];
+    return continentCountries.filter(country => selectedCountries.has(country.code)).length;
+  };
+
+  const handleEditDialogOpen = () => {
+    if (market) {
+      setEditMarketName(market.name);
+      setSelectedCountries(new Set(market.countries));
+      setSearchQuery("");
+      setIsEditDialogOpen(true);
+    }
+  };
+
+  const handleEditCancel = () => {
+    setIsEditDialogOpen(false);
+    setEditMarketName("");
+    setSelectedCountries(new Set());
+    setSearchQuery("");
+  };
+
+  const handleEditSave = () => {
+    if (editMarketName.trim() && selectedCountries.size > 0) {
+      updateMarketWithCountriesMutation.mutate({ 
+        name: editMarketName.trim(), 
+        countries: Array.from(selectedCountries) 
+      });
+      setIsEditDialogOpen(false);
+    }
+  };
 
   // Fetch market details
   const { data: market, isLoading } = useQuery<Market>({
@@ -81,6 +221,28 @@ export default function MarketDetailPage() {
       toast({
         title: "Error",
         description: "Failed to update market settings.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Update market with countries mutation
+  const updateMarketWithCountriesMutation = useMutation({
+    mutationFn: async (data: { name: string; countries: string[] }) => {
+      return await apiRequest(`/api/markets/${id}`, "PATCH", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/markets"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/markets/${id}`] });
+      toast({
+        title: "Market Updated",
+        description: "Market has been updated successfully.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update market.",
         variant: "destructive",
       });
     },
@@ -226,10 +388,127 @@ export default function MarketDetailPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Includes</CardTitle>
-                <Button variant="outline" size="sm">
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
-                </Button>
+                <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" onClick={handleEditDialogOpen}>
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Edit market</DialogTitle>
+                    </DialogHeader>
+                    
+                    <div className="space-y-6">
+                      <div>
+                        <label className="text-sm font-medium text-gray-900 mb-2 block">Market name</label>
+                        <p className="text-sm text-gray-500 mb-2">Customers won't see this.</p>
+                        <Input
+                          value={editMarketName}
+                          onChange={(e) => setEditMarketName(e.target.value)}
+                          placeholder="Enter market name"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <label className="text-sm font-medium text-gray-900">Countries/regions</label>
+                          <span className="text-sm text-gray-500">
+                            {selectedCountries.size} of {allCountries.length} selected
+                          </span>
+                        </div>
+
+                        <div className="relative mb-4">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+
+                        <div className="border rounded-lg max-h-96 overflow-y-auto">
+                          {filteredCountries ? (
+                            // Search results
+                            <div className="p-4 space-y-3">
+                              {filteredCountries.map((country) => (
+                                <div key={country.code} className="flex items-center space-x-3">
+                                  <Checkbox
+                                    checked={selectedCountries.has(country.code)}
+                                    onCheckedChange={() => handleCountryToggle(country.code)}
+                                  />
+                                  <span className="text-lg">{country.flag}</span>
+                                  <span className="text-sm">{country.name}</span>
+                                </div>
+                              ))}
+                              {filteredCountries.length === 0 && (
+                                <p className="text-gray-500 text-sm">No countries found</p>
+                              )}
+                            </div>
+                          ) : (
+                            // Continent view
+                            <div className="divide-y">
+                              {Object.entries(COUNTRIES_BY_CONTINENT).map(([continent, countries]) => (
+                                <Collapsible
+                                  key={continent}
+                                  open={expandedContinents.has(continent)}
+                                  onOpenChange={() => toggleContinentExpansion(continent)}
+                                >
+                                  <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-gray-50">
+                                    <div className="flex items-center space-x-3">
+                                      <Checkbox
+                                        checked={countries.every(country => selectedCountries.has(country.code))}
+                                        onCheckedChange={() => handleContinentToggle(continent)}
+                                        onClick={(e) => e.stopPropagation()}
+                                      />
+                                      <span className="font-medium">{continent}</span>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                      <span className="text-sm text-gray-500">
+                                        {getSelectedCountForContinent(continent)}/{countries.length}
+                                      </span>
+                                      {expandedContinents.has(continent) ? (
+                                        <ChevronDown className="h-4 w-4" />
+                                      ) : (
+                                        <ChevronRight className="h-4 w-4" />
+                                      )}
+                                    </div>
+                                  </CollapsibleTrigger>
+                                  
+                                  <CollapsibleContent>
+                                    <div className="pl-8 pr-4 pb-4 space-y-3">
+                                      {countries.map((country) => (
+                                        <div key={country.code} className="flex items-center space-x-3">
+                                          <Checkbox
+                                            checked={selectedCountries.has(country.code)}
+                                            onCheckedChange={() => handleCountryToggle(country.code)}
+                                          />
+                                          <span className="text-lg">{country.flag}</span>
+                                          <span className="text-sm">{country.name}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </CollapsibleContent>
+                                </Collapsible>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end space-x-3 pt-4 border-t">
+                      <Button variant="outline" onClick={handleEditCancel}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleEditSave} disabled={!editMarketName.trim() || selectedCountries.size === 0}>
+                        Save
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
             </CardHeader>
             <CardContent>
