@@ -49,7 +49,9 @@ interface Market {
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const { user } = useShopAuth();
+  const { customer, isAuthenticated } = useShopAuth();
+  const [guestCartItems, setGuestCartItems] = useState<any[]>([]);
+  const [isLoadingGuest, setIsLoadingGuest] = useState(false);
 
   const [formData, setFormData] = useState<CheckoutFormData>({
     firstName: "",
@@ -69,11 +71,48 @@ export default function Checkout() {
     selectedRegion: ""
   });
 
-  // Fetch cart items
-  const { data: cartItems = [], isLoading: cartLoading } = useQuery({
-    queryKey: user ? ["/api/shop/cart", user.id] : [],
-    enabled: !!user,
+  // Fetch authenticated user cart items
+  const { data: authCartItems = [], isLoading: authCartLoading } = useQuery({
+    queryKey: ["/api/shop/cart", customer?.id],
+    enabled: !!customer,
   });
+
+  // Load guest cart from localStorage
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setIsLoadingGuest(true);
+      const loadGuestCart = async () => {
+        try {
+          const guestCart = JSON.parse(localStorage.getItem("guestCart") || "[]");
+          
+          if (guestCart.length > 0) {
+            // Fetch product details for guest cart items
+            const productPromises = guestCart.map(async (item: any) => {
+              const response = await fetch(`/api/shop/products/${item.productId}`);
+              const product = await response.json();
+              return {
+                ...item,
+                product
+              };
+            });
+            
+            const cartItemsWithProducts = await Promise.all(productPromises);
+            setGuestCartItems(cartItemsWithProducts);
+          }
+        } catch (error) {
+          console.error("Error loading guest cart:", error);
+        } finally {
+          setIsLoadingGuest(false);
+        }
+      };
+      
+      loadGuestCart();
+    }
+  }, [isAuthenticated]);
+
+  // Determine which cart to use
+  const cartItems = isAuthenticated ? authCartItems : guestCartItems;
+  const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
   // Fetch markets
   const { data: markets = [] } = useQuery({
@@ -141,7 +180,7 @@ export default function Checkout() {
   // Create order mutation
   const createOrderMutation = useMutation({
     mutationFn: async (orderData: any) => {
-      const endpoint = user ? "/api/shop/orders" : "/api/shop/orders/guest";
+      const endpoint = isAuthenticated ? "/api/shop/orders" : "/api/shop/orders/guest";
       return apiRequest(endpoint, "POST", orderData);
     },
     onSuccess: (data) => {
@@ -159,8 +198,8 @@ export default function Checkout() {
 
     const orderData = {
       ...formData,
-      cartItems: user ? undefined : cartItems,
-      customerId: user?.id,
+      cartItems: isAuthenticated ? undefined : cartItems,
+      customerId: customer?.id,
       totalAmount: total,
       shippingCost,
       subtotal
