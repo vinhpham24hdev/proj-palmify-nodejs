@@ -139,12 +139,20 @@ export default function Checkout() {
 
   // Auto-adjust shipping method when order doesn't qualify for free shipping
   useEffect(() => {
-    if (orderSummary && formData.shippingMethod === "free" && !orderSummary.shipping?.qualifiesForFreeShipping) {
-      // Automatically switch to standard shipping if free shipping is no longer available
-      setFormData(prev => ({
-        ...prev,
-        shippingMethod: "standard"
-      }));
+    if (orderSummary && orderSummary.shipping?.availableMethods) {
+      const currentMethodId = formData.shippingMethod;
+      const currentMethod = orderSummary.shipping.availableMethods.find((m: any) => m.id.toString() === currentMethodId);
+      
+      // If current method is free shipping but order doesn't qualify, switch to first non-free method
+      if (currentMethod && currentMethod.type === 'free_shipping' && !orderSummary.shipping.qualifiesForFreeShipping) {
+        const firstNonFreeMethod = orderSummary.shipping.availableMethods.find((m: any) => m.type !== 'free_shipping');
+        if (firstNonFreeMethod) {
+          setFormData(prev => ({
+            ...prev,
+            shippingMethod: firstNonFreeMethod.id.toString()
+          }));
+        }
+      }
     }
   }, [orderSummary, formData.shippingMethod]);
 
@@ -667,7 +675,15 @@ export default function Checkout() {
                           
                           return (
                             <div className="space-y-2">
-                              {availableMethods.map((method) => {
+                              {availableMethods
+                                .filter((method: any) => {
+                                  // Show all non-free shipping methods
+                                  if (method.type !== 'free_shipping') return true;
+                                  
+                                  // For free shipping methods, only show if order qualifies
+                                  return orderSummary?.shipping?.qualifiesForFreeShipping;
+                                })
+                                .map((method) => {
                                 const methodId = method.id.toString();
                                 const isSelected = formData.shippingMethod === methodId;
                                 const displayPrice = method.price === 0 ? "Free" : `HK$${method.price.toFixed(2)}`;
