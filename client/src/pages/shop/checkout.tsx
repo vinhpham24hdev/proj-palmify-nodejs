@@ -208,7 +208,9 @@ export default function Checkout() {
       return apiRequest(endpoint, "POST", orderData);
     },
     onSuccess: (data) => {
-      setLocation(`/shop/order-confirmation/${data.orderId}`);
+      // Handle different response formats for authenticated vs guest orders
+      const orderId = data.orderId || data.order?.id;
+      setLocation(`/shop/order-confirmation/${orderId}`);
     },
   });
 
