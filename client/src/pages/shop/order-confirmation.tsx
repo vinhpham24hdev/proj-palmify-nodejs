@@ -4,6 +4,47 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle, Package, MapPin, CreditCard } from "lucide-react";
 
+// Country code to country name mapping
+const getCountryName = (countryCode: string): string => {
+  const countryMap: { [key: string]: string } = {
+    'HK': 'Hong Kong',
+    'MO': 'Macau',
+    'CN': 'China',
+    'TW': 'Taiwan',
+    'JP': 'Japan',
+    'KR': 'South Korea',
+    'SG': 'Singapore',
+    'MY': 'Malaysia',
+    'TH': 'Thailand',
+    'VN': 'Vietnam',
+    'PH': 'Philippines',
+    'ID': 'Indonesia',
+    'IN': 'India',
+    'AU': 'Australia',
+    'NZ': 'New Zealand',
+    'US': 'United States',
+    'CA': 'Canada',
+    'GB': 'United Kingdom',
+    'FR': 'France',
+    'DE': 'Germany',
+    'IT': 'Italy',
+    'ES': 'Spain',
+    'NL': 'Netherlands',
+    'BE': 'Belgium',
+    'CH': 'Switzerland',
+    'AT': 'Austria',
+    'SE': 'Sweden',
+    'NO': 'Norway',
+    'DK': 'Denmark',
+    'FI': 'Finland',
+    'BR': 'Brazil',
+    'MX': 'Mexico',
+    'AR': 'Argentina'
+  };
+  
+  return countryMap[countryCode] || countryCode;
+};
+
 export default function OrderConfirmation() {
   const { orderId } = useParams();
   const [, setLocation] = useLocation();
@@ -110,12 +151,6 @@ export default function OrderConfirmation() {
                     {/* Product Details */}
                     <div className="flex-1">
                       <h4 className="font-medium">{item.productName}</h4>
-                      {item.product?.sku && (
-                        <p className="text-sm text-gray-500">SKU: {item.product.sku}</p>
-                      )}
-                      {item.product?.description && (
-                        <p className="text-sm text-gray-600 mt-1 line-clamp-2">{item.product.description}</p>
-                      )}
                       <p className="text-sm text-gray-600 mt-2">Quantity: {item.quantity}</p>
                     </div>
                     
@@ -155,7 +190,7 @@ export default function OrderConfirmation() {
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zipCode}
                 </p>
-                <p>{order.shippingAddress.country}</p>
+                <p>{getCountryName(order.shippingAddress.country)}</p>
                 {order.shippingAddress.phone && (
                   <p className="text-sm text-gray-600">Phone: {order.shippingAddress.phone}</p>
                 )}
