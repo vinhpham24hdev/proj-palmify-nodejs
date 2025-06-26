@@ -97,6 +97,16 @@ const countryData = [
   { code: "US", name: "United States", flag: "🇺🇸" },
 ];
 
+const currencyData = [
+  { code: "HKD", name: "Hong Kong Dollar", symbol: "HK$", flag: "🇭🇰" },
+  { code: "EUR", name: "Euro", symbol: "€", flag: "🇪🇺" },
+  { code: "GBP", name: "British Pound Sterling", symbol: "£", flag: "🇬🇧" },
+  { code: "CNY", name: "Chinese Yuan", symbol: "¥", flag: "🇨🇳" },
+  { code: "JPY", name: "Japanese Yen", symbol: "¥", flag: "🇯🇵" },
+  { code: "USD", name: "US Dollar", symbol: "$", flag: "🇺🇸" },
+  { code: "TWD", name: "Taiwan Dollar", symbol: "NT$", flag: "🇹🇼" },
+];
+
 const getCountryName = (code: string) => {
   const country = countryData.find(c => c.code === code);
   return country ? country.name : code;
@@ -105,6 +115,10 @@ const getCountryName = (code: string) => {
 const getCountryFlag = (code: string) => {
   const country = countryData.find(c => c.code === code);
   return country ? country.flag : "🌍";
+};
+
+const getCurrencyInfo = (code: string) => {
+  return currencyData.find(c => c.code === code) || currencyData[0];
 };
 
 export default function MarketDetailPage() {
@@ -118,6 +132,10 @@ export default function MarketDetailPage() {
   // Edit dialog state
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editMarketName, setEditMarketName] = useState("");
+  
+  // Currency dialog state
+  const [isCurrencyDialogOpen, setIsCurrencyDialogOpen] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState("HKD");
   const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedContinents, setExpandedContinents] = useState<Set<string>>(new Set(["Asia", "Europe"]));
@@ -195,6 +213,15 @@ export default function MarketDetailPage() {
       });
       setIsEditDialogOpen(false);
     }
+  };
+
+  const handleCurrencyChange = (currencyCode: string) => {
+    setSelectedCurrency(currencyCode);
+    setIsCurrencyDialogOpen(false);
+    toast({
+      title: "Currency Updated",
+      description: `Currency changed to ${getCurrencyInfo(currencyCode).name}`,
+    });
   };
 
   // Fetch market details
@@ -548,13 +575,18 @@ export default function MarketDetailPage() {
               <CardTitle>Customized</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div 
+                className="flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:bg-gray-50"
+                onClick={() => setIsCurrencyDialogOpen(true)}
+              >
                 <div className="flex items-center gap-3">
-                  <div className="text-lg">💲</div>
+                  <div className="text-lg">{getCurrencyInfo(selectedCurrency).flag}</div>
                   <span className="font-medium">Currency</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-600">Use local currencies</span>
+                  <span className="text-sm text-gray-600">
+                    {getCurrencyInfo(selectedCurrency).symbol} {getCurrencyInfo(selectedCurrency).code}
+                  </span>
                   <ChevronRight className="h-4 w-4 text-gray-400" />
                 </div>
               </div>
@@ -664,6 +696,51 @@ export default function MarketDetailPage() {
           </Card>
         </div>
       </div>
+
+      {/* Currency Selection Dialog */}
+      <Dialog open={isCurrencyDialogOpen} onOpenChange={setIsCurrencyDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Select Currency</DialogTitle>
+            <DialogDescription>
+              Choose the currency for this market.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-2">
+            {currencyData.map((currency) => (
+              <div
+                key={currency.code}
+                className={`flex items-center justify-between p-3 rounded-lg cursor-pointer border ${
+                  selectedCurrency === currency.code 
+                    ? 'border-blue-500 bg-blue-50' 
+                    : 'border-gray-200 hover:bg-gray-50'
+                }`}
+                onClick={() => handleCurrencyChange(currency.code)}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-lg">{currency.flag}</span>
+                  <div>
+                    <div className="font-medium">{currency.name}</div>
+                    <div className="text-sm text-gray-500">{currency.code}</div>
+                  </div>
+                </div>
+                <div className="text-lg font-medium">{currency.symbol}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex justify-end space-x-3 pt-4 border-t">
+            <Button 
+              variant="outline" 
+              onClick={() => setIsCurrencyDialogOpen(false)}
+              className="min-w-[80px]"
+            >
+              Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
