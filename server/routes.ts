@@ -3246,9 +3246,10 @@ Full OpenAPI JSON specification available at: /api/spec
           console.log("DEBUG SHIPPING - market methods:", marketShippingMethods.length);
           
           marketShippingMethods.forEach((method: any) => {
+            // Use actual delivery days if stored, otherwise use clean description based on type
             const estimatedDays = method.estimatedDeliveryDays 
               ? `${method.estimatedDeliveryDays} business days`
-              : (method.type === 'free_shipping' ? '5-7 business days' : '3-5 business days');
+              : (method.type === 'free_shipping' ? 'Free shipping' : 'Standard delivery');
               
             availableShippingMethods.push({
               id: method.id.toString(),
