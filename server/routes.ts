@@ -2903,7 +2903,10 @@ Full OpenAPI JSON specification available at: /api/spec
   // Guest mode price calculation API - accepts cart items directly
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod } = req.body;
+      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode } = req.body;
+      
+      // Use region or regionCode as fallback for market matching
+      const selectedRegion = region || regionCode;
       
       if (!Array.isArray(frontendCartItems)) {
         return res.status(400).json({ 
@@ -3009,16 +3012,30 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Calculate item count and free shipping progress
       const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
-      // Get actual free shipping threshold from market shipping methods
+      // Get actual free shipping threshold from market shipping methods based on region
       let freeShippingThreshold = 0;
       try {
+        const markets = await storage.getMarkets();
         const marketMethods = await storage.getMarketShippingMethods();
-        const freeShippingMethods = marketMethods.filter(method => 
-          method.type === "free_shipping" && method.isActive && method.minAmount && method.minAmount > 0
+        
+        // Find the market that matches the current region
+        const currentMarket = markets.find((market: any) => 
+          market.name.toLowerCase() === (selectedRegion || '').toLowerCase()
         );
         
-        if (freeShippingMethods.length > 0) {
-          freeShippingThreshold = Math.min(...freeShippingMethods.map(method => method.minAmount || 0));
+        if (currentMarket) {
+          // Get free shipping methods for this specific market only
+          const marketFreeShippingMethods = marketMethods.filter(method => 
+            method.marketId === currentMarket.id &&
+            method.type === "free_shipping" && 
+            method.isActive && 
+            method.minAmount && 
+            method.minAmount > 0
+          );
+          
+          if (marketFreeShippingMethods.length > 0) {
+            freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
+          }
         }
       } catch (error) {
         console.error("Error getting free shipping threshold:", error);
@@ -3096,7 +3113,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Comprehensive order summary API for frontend display (authenticated users only)
   app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems } = req.body;
+      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region } = req.body;
       
       // Extract customer ID from authenticated user
       const customerId = req.user?.id;
@@ -3106,6 +3123,9 @@ Full OpenAPI JSON specification available at: /api/spec
           message: "Authentication required" 
         });
       }
+      
+      // Use region or regionCode as fallback for market matching
+      const selectedRegion = region || regionCode;
       
       // Import price calculation functions
       const { calculateOrderTotal } = await import('./priceCalculation');
@@ -3233,16 +3253,30 @@ Full OpenAPI JSON specification available at: /api/spec
       // Calculate item count and free shipping progress
       const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
       
-      // Get actual free shipping threshold from market shipping methods
+      // Get actual free shipping threshold from market shipping methods based on region
       let freeShippingThreshold = 0;
       try {
+        const markets = await storage.getMarkets();
         const marketMethods = await storage.getMarketShippingMethods();
-        const freeShippingMethods = marketMethods.filter(method => 
-          method.type === "free_shipping" && method.isActive && method.minAmount && method.minAmount > 0
+        
+        // Find the market that matches the current region
+        const currentMarket = markets.find((market: any) => 
+          market.name.toLowerCase() === (selectedRegion || '').toLowerCase()
         );
         
-        if (freeShippingMethods.length > 0) {
-          freeShippingThreshold = Math.min(...freeShippingMethods.map(method => method.minAmount || 0));
+        if (currentMarket) {
+          // Get free shipping methods for this specific market only
+          const marketFreeShippingMethods = marketMethods.filter(method => 
+            method.marketId === currentMarket.id &&
+            method.type === "free_shipping" && 
+            method.isActive && 
+            method.minAmount && 
+            method.minAmount > 0
+          );
+          
+          if (marketFreeShippingMethods.length > 0) {
+            freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
+          }
         }
       } catch (error) {
         console.error("Error getting free shipping threshold:", error);
