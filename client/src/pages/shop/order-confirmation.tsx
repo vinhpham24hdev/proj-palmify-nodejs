@@ -1,75 +1,38 @@
-import { useRoute } from "wouter";
+import { useParams, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle, Package, Truck, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "wouter";
-
-interface Order {
-  id: number;
-  orderNumber: string;
-  status: string;
-  totalAmount: number;
-  createdAt: string;
-  shippingAddress: {
-    firstName: string;
-    lastName: string;
-    address: string;
-    city: string;
-    state: string;
-    country: string;
-    zipCode: string;
-  };
-}
-
-interface OrderItem {
-  id: number;
-  productId: number;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-  product?: {
-    name: string;
-    images: string[];
-  };
-}
+import { CheckCircle, Package, MapPin, CreditCard } from "lucide-react";
 
 export default function OrderConfirmation() {
-  const [, params] = useRoute("/shop/orders/:orderId");
-  const orderId = params?.orderId;
+  const { orderId } = useParams();
+  const [, setLocation] = useLocation();
 
-  const { data: order, isLoading: orderLoading } = useQuery<Order>({
-    queryKey: [`/api/orders/${orderId}`],
+  // Fetch order details
+  const { data: order, isLoading, error } = useQuery({
+    queryKey: ["/api/shop/orders", orderId],
     enabled: !!orderId,
   });
 
-  const { data: orderItems, isLoading: itemsLoading } = useQuery<OrderItem[]>({
-    queryKey: [`/api/orders/${orderId}/items`],
-    enabled: !!orderId,
-  });
-
-  if (orderLoading || itemsLoading) {
+  if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded mb-4"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
-          </div>
+        <div className="max-w-2xl mx-auto text-center">
+          <p>Loading order details...</p>
         </div>
       </div>
     );
   }
 
-  if (!order) {
+  if (error || !order) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Order Not Found</h1>
-          <p className="text-gray-600 mb-8">The order you're looking for doesn't exist or has been removed.</p>
-          <Link href="/shop">
-            <Button>Continue Shopping</Button>
-          </Link>
+          <p className="text-gray-600 mb-6">We couldn't find the order you're looking for.</p>
+          <Button onClick={() => setLocation("/shop")}>
+            Continue Shopping
+          </Button>
         </div>
       </div>
     );
@@ -80,77 +43,56 @@ export default function OrderConfirmation() {
       <div className="max-w-2xl mx-auto">
         {/* Success Header */}
         <div className="text-center mb-8">
-          <CheckCircle className="h-16 w-16 text-green-600 mx-auto mb-4" />
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Order Confirmed!</h1>
+          <CheckCircle className="h-16 w-16 text-green-500 mx-auto mb-4" />
+          <h1 className="text-3xl font-bold text-green-600 mb-2">Order Confirmed!</h1>
           <p className="text-gray-600">
             Thank you for your order. We'll send you a confirmation email shortly.
           </p>
         </div>
 
-        {/* Order Summary Card */}
+        {/* Order Summary */}
         <Card className="mb-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Package className="h-5 w-5" />
-              Order #{order.orderNumber}
+              Order Details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Order Date</span>
-              <span className="font-medium">
-                {new Date(order.createdAt).toLocaleDateString()}
+            <div className="flex justify-between">
+              <span className="font-medium">Order Number:</span>
+              <span>{order.orderNumber}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="font-medium">Status:</span>
+              <span className="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                {order.status}
               </span>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Status</span>
-              <span className={`px-2 py-1 rounded-full text-sm font-medium ${
-                order.status === 'paid' 
-                  ? 'bg-green-100 text-green-800' 
-                  : order.status === 'pending'
-                  ? 'bg-yellow-100 text-yellow-800'
-                  : 'bg-blue-100 text-blue-800'
-              }`}>
-                {order.status === 'paid' ? 'Payment Successful' : order.status}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">Total Amount</span>
-              <span className="font-bold text-lg">
-                ${order.totalAmount.toFixed(2)}
-              </span>
+            <div className="flex justify-between">
+              <span className="font-medium">Total Amount:</span>
+              <span className="font-bold text-lg">HK${order.totalAmount}</span>
             </div>
           </CardContent>
         </Card>
 
         {/* Order Items */}
-        {orderItems && orderItems.length > 0 && (
+        {order.items && order.items.length > 0 && (
           <Card className="mb-6">
             <CardHeader>
-              <CardTitle>Order Items</CardTitle>
+              <CardTitle>Items Ordered</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center gap-4 py-2 border-b last:border-b-0">
-                    <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center">
-                      {item.product?.images?.[0] ? (
-                        <img
-                          src={item.product.images[0]}
-                          alt={item.product.name}
-                          className="w-full h-full object-cover rounded-lg"
-                        />
-                      ) : (
-                        <Package className="h-6 w-6 text-gray-400" />
-                      )}
-                    </div>
+                {order.items.map((item: any, index: number) => (
+                  <div key={index} className="flex justify-between items-center">
                     <div className="flex-1">
-                      <h4 className="font-medium">{item.product?.name || `Product ${item.productId}`}</h4>
+                      <p className="font-medium">{item.productName}</p>
                       <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-medium">${item.totalPrice.toFixed(2)}</p>
-                      <p className="text-sm text-gray-600">${item.unitPrice.toFixed(2)} each</p>
+                      <p className="font-medium">HK${item.totalPrice}</p>
+                      <p className="text-sm text-gray-600">HK${item.unitPrice} each</p>
                     </div>
                   </div>
                 ))}
@@ -160,39 +102,83 @@ export default function OrderConfirmation() {
         )}
 
         {/* Shipping Address */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Truck className="h-5 w-5" />
-              Shipping Address
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-gray-700">
-              <p className="font-medium">
-                {order.shippingAddress.firstName} {order.shippingAddress.lastName}
-              </p>
-              <p>{order.shippingAddress.address}</p>
-              {order.shippingAddress.city && (
+        {order.shippingAddress && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="h-5 w-5" />
+                Shipping Address
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-1">
+                <p className="font-medium">
+                  {order.shippingAddress.firstName} {order.shippingAddress.lastName}
+                </p>
+                <p>{order.shippingAddress.address}</p>
+                {order.shippingAddress.apartment && (
+                  <p>{order.shippingAddress.apartment}</p>
+                )}
                 <p>
                   {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zipCode}
                 </p>
+                <p>{order.shippingAddress.country}</p>
+                {order.shippingAddress.phone && (
+                  <p className="text-sm text-gray-600">Phone: {order.shippingAddress.phone}</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Payment Information */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5" />
+              Payment
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span>Subtotal:</span>
+                <span>HK${order.subtotalAmount}</span>
+              </div>
+              {order.discountAmount > 0 && (
+                <div className="flex justify-between text-green-600">
+                  <span>Discount:</span>
+                  <span>-HK${order.discountAmount}</span>
+                </div>
               )}
-              {order.shippingAddress.state && !order.shippingAddress.city && (
-                <p>{order.shippingAddress.state}, {order.shippingAddress.country}</p>
+              <div className="flex justify-between">
+                <span>Shipping:</span>
+                <span>HK${order.shippingAmount}</span>
+              </div>
+              {order.taxAmount > 0 && (
+                <div className="flex justify-between">
+                  <span>Tax:</span>
+                  <span>HK${order.taxAmount}</span>
+                </div>
               )}
+              <div className="border-t pt-2">
+                <div className="flex justify-between font-bold text-lg">
+                  <span>Total:</span>
+                  <span>HK${order.totalAmount}</span>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Action Buttons */}
         <div className="flex gap-4 justify-center">
-          <Link href="/shop">
-            <Button variant="outline">Continue Shopping</Button>
-          </Link>
-          <Link href="/shop/account">
-            <Button>View Order History</Button>
-          </Link>
+          <Button variant="outline" onClick={() => setLocation("/shop")}>
+            Continue Shopping
+          </Button>
+          <Button onClick={() => setLocation("/shop/orders")}>
+            View All Orders
+          </Button>
         </div>
       </div>
     </div>
