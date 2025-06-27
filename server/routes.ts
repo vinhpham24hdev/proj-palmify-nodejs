@@ -2960,8 +2960,9 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode } = req.body;
       
-      // Use region or regionCode as fallback for market matching, with country fallback
-      const selectedRegion = region || regionCode || (country === 'HK' ? 'Hong Kong' : country === 'MO' ? 'Macau' : '');
+      // Check if region/regionCode is provided - if not, exclude shipping from calculation
+      const hasRegionData = !!(region || regionCode);
+      const selectedRegion = region || regionCode || (hasRegionData ? '' : ''); // Don't auto-fallback to avoid unexpected shipping charges
       
       if (!Array.isArray(frontendCartItems)) {
         return res.status(400).json({ 
@@ -3016,13 +3017,14 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
-      // Calculate comprehensive pricing
+      // Calculate comprehensive pricing - exclude shipping if no region provided (cart page)
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         country,
         promoCodes,
         shippingMethod,
-        selectedRegion
+        selectedRegion,
+        hasRegionData // Only include shipping when region/regionCode is provided
       );
       
       // Format currency based on region
@@ -3205,8 +3207,9 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region } = req.body;
       
-      // Use region or regionCode as fallback for market matching, with country fallback
-      let selectedRegion = region || regionCode || (country === 'HK' ? 'Hong Kong' : country === 'MO' ? 'Macau' : '');
+      // Check if region/regionCode is provided for shipping calculation
+      const hasRegionData = !!(region || regionCode);
+      let selectedRegion = region || regionCode || '';
       
       // Extract customer ID from authenticated user
       const customerId = req.user?.id;
@@ -3298,14 +3301,15 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
-      // Calculate comprehensive pricing
+      // Calculate comprehensive pricing - exclude shipping if no region provided (cart page)
       const countryToUse = country || regionCode || 'HK';
       const calculation = await calculateOrderTotal(
         cartItems,
         countryToUse,
         promoCodes,
         shippingMethod,
-        selectedRegion
+        selectedRegion,
+        hasRegionData // Only include shipping when region/regionCode is provided
       );
       
       // Format currency based on region
