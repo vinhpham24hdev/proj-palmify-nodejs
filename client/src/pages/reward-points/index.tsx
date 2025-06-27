@@ -89,15 +89,9 @@ export default function RewardPointsSettings() {
   const updateMutation = useMutation({
     mutationFn: async (data: RewardPointsSettingsForm) => {
       if (currentSettings) {
-        return apiRequest(`/api/reward-points-settings/${currentSettings.id}`, {
-          method: "PATCH",
-          body: JSON.stringify(data),
-        });
+        return apiRequest(`/api/reward-points-settings/${currentSettings.id}`, "PATCH", data);
       } else {
-        return apiRequest("/api/reward-points-settings", {
-          method: "POST",
-          body: JSON.stringify(data),
-        });
+        return apiRequest("/api/reward-points-settings", "POST", data);
       }
     },
     onSuccess: () => {
