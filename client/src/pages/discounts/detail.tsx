@@ -98,6 +98,12 @@ export default function DiscountDetailPage() {
   const [selectedModalCollections, setSelectedModalCollections] = useState<number[]>([]);
   const [codeError, setCodeError] = useState<string | null>(null);
 
+  // Fetch discount data
+  const { data: discount, isLoading: isLoadingDiscount } = useQuery<Discount>({
+    queryKey: ['/api/discounts', id],
+    enabled: !!id,
+  });
+
   // Get discount type from existing discount data
   const getDiscountType = () => {
     if (!discount) return "amount_off_order";
@@ -144,12 +150,6 @@ export default function DiscountDetailPage() {
         return "Amount off order";
     }
   };
-
-  // Fetch discount data
-  const { data: discount, isLoading: isLoadingDiscount } = useQuery<Discount>({
-    queryKey: ['/api/discounts', id],
-    enabled: !!id,
-  });
 
   // Fetch collections
   const { data: collections = [] } = useQuery<Collection[]>({
