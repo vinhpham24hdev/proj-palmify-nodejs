@@ -37,12 +37,7 @@ export default function DiscountDetail() {
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
 
   const { data: discount, isLoading } = useQuery({
-    queryKey: ["/api/discounts", id],
-    queryFn: async () => {
-      const response = await fetch(`/api/discounts/${id}`);
-      if (!response.ok) throw new Error("Failed to fetch discount");
-      return response.json();
-    },
+    queryKey: [`/api/discounts/${id}`],
   });
 
   const form = useForm<DiscountFormData>({
