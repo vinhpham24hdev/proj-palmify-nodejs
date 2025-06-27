@@ -823,8 +823,9 @@ export default function AddDiscountPage() {
                                     <Input
                                       {...field}
                                       type="number"
-                                      placeholder="0.00"
+                                      placeholder="$ 0.00"
                                       className="pl-12 max-w-xs"
+                                      value={field.value || ''}
                                       onChange={(e) => {
                                         const value = e.target.value;
                                         field.onChange(value === '' ? undefined : Number(value));
