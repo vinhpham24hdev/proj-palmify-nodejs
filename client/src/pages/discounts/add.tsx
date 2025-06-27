@@ -1129,9 +1129,8 @@ export default function AddDiscountPage() {
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary">Amount off products</Badge>
+                  <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
                   <Edit className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm">Product discount</span>
                 </div>
               </div>
 
