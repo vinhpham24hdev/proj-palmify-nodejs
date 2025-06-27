@@ -1117,12 +1117,31 @@ export default function DiscountDetail() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">
-                    {form.watch("method") === "discount_code" 
-                      ? (form.watch("code") || discount.code || "No discount code yet")
-                      : (form.watch("title") || discount.name || "No title yet")
-                    }
-                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-lg">
+                      {form.watch("method") === "discount_code" 
+                        ? (form.watch("code") || discount.code || "No discount code yet")
+                        : (form.watch("title") || discount.name || "No title yet")
+                      }
+                    </CardTitle>
+                    {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-6 w-6 p-0"
+                        onClick={() => {
+                          const codeValue = form.watch("code") || discount.code;
+                          navigator.clipboard.writeText(codeValue);
+                          toast({
+                            title: "Copied to clipboard",
+                            description: "Discount code has been copied to your clipboard.",
+                          });
+                        }}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                   {form.watch("method") === "discount_code" && (
                     <p className="text-sm text-gray-500 mt-1">Code</p>
                   )}
@@ -1130,22 +1149,6 @@ export default function DiscountDetail() {
                     <p className="text-sm text-gray-500 mt-1">Automatic</p>
                   )}
                 </div>
-                {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => {
-                      const codeValue = form.watch("code") || discount.code;
-                      navigator.clipboard.writeText(codeValue);
-                      toast({
-                        title: "Copied to clipboard",
-                        description: "Discount code has been copied to your clipboard.",
-                      });
-                    }}
-                  >
-                    <Copy className="h-4 w-4" />
-                  </Button>
-                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
