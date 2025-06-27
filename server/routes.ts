@@ -3031,39 +3031,73 @@ Full OpenAPI JSON specification available at: /api/spec
                            country === 'GB' ? '£' : 
                            country === 'AU' ? 'A$' : '$';
       
-      // Get available shipping methods for the country
-      const shippingZones = await storage.getShippingZones();
+      // Get available shipping methods for the country using market-based system
       const availableShippingMethods = [];
       
-      if (country === 'HK') {
-        availableShippingMethods.push(
-          { id: 'free', name: 'Free Shipping', price: 0, estimatedDays: '5-7 business days' },
-          { id: 'standard', name: 'Standard Shipping', price: 10, estimatedDays: '3-5 business days' }
-        );
-      } else {
-        // Find shipping methods for other countries
-        const countryMap: { [key: string]: string } = {
-          'AF': 'Afghanistan', 'GB': 'United Kingdom', 'US': 'United States',
-          'AU': 'Australia', 'NL': 'Netherlands'
-        };
+      try {
+        const markets = await storage.getMarkets();
+        const marketMethods = await storage.getMarketShippingMethods();
         
-        const countryName = countryMap[country];
-        for (const zone of shippingZones) {
-          const zoneRegions = await storage.getShippingRegions(zone.id);
-          const region = zoneRegions.find((r: any) => r.name === countryName);
-          
-          if (region) {
-            const zoneMethods = await storage.getShippingMethods(zone.id);
-            zoneMethods.forEach((method: any) => {
-              availableShippingMethods.push({
-                id: method.id.toString(),
-                name: method.name,
-                price: parseFloat(method.price?.toString() || '0'),
-                estimatedDays: method.estimatedDeliveryDays ? `${method.estimatedDeliveryDays} business days` : 'Standard delivery'
-              });
-            });
+        // Find the market that matches the current region/country
+        const currentMarket = markets.find((market: any) => {
+          // Try to match by region name first, then by country code
+          if (selectedRegion) {
+            return market.name.toLowerCase() === selectedRegion.toLowerCase() ||
+                   market.countries.includes(selectedRegion.toUpperCase()) ||
+                   market.countries.includes(country);
           }
+          return market.countries.includes(country);
+        });
+        
+        console.log("DEBUG SHIPPING - selectedRegion:", selectedRegion);
+        console.log("DEBUG SHIPPING - country:", country);
+        console.log("DEBUG SHIPPING - found market:", currentMarket?.name);
+        
+        if (currentMarket) {
+          // Get all active shipping methods for this market
+          const marketShippingMethods = marketMethods.filter(method => 
+            method.marketId === currentMarket.id && method.isActive
+          );
+          
+          console.log("DEBUG SHIPPING - market methods:", marketShippingMethods.length);
+          
+          marketShippingMethods.forEach((method: any) => {
+            // Use actual delivery days if stored, otherwise use clean description based on type
+            const estimatedDays = method.estimatedDeliveryDays 
+              ? `${method.estimatedDeliveryDays} business days`
+              : (method.type === 'free_shipping' ? 'Free shipping' : 'Standard delivery');
+              
+            availableShippingMethods.push({
+              id: method.id.toString(),
+              name: method.name,
+              price: parseFloat(method.price?.toString() || '0'),
+              estimatedDays: estimatedDays,
+              type: method.type
+            });
+          });
         }
+        
+        // Only use fallback if no market methods found and no configured markets
+        if (availableShippingMethods.length === 0 && markets.length === 0) {
+          console.log("DEBUG SHIPPING - No markets configured, using basic fallback");
+          availableShippingMethods.push({
+            id: 'standard',
+            name: 'Standard Shipping',
+            price: 10,
+            estimatedDays: '3-5 business days',
+            type: 'flat_rate'
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching market shipping methods:", error);
+        // Only provide fallback if there's a system error
+        availableShippingMethods.push({
+          id: 'standard',
+          name: 'Standard Shipping',
+          price: 10,
+          estimatedDays: '3-5 business days',
+          type: 'flat_rate'
+        });
       }
       
       // Calculate item count and free shipping progress
@@ -3318,20 +3352,62 @@ Full OpenAPI JSON specification available at: /api/spec
           });
         }
         
-        // Fallback to hardcoded methods if no market methods found
-        if (availableShippingMethods.length === 0 && countryToUse === 'HK') {
-          console.log("DEBUG SHIPPING - using fallback methods");
-          availableShippingMethods.push(
-            { id: 'standard', name: 'Standard Shipping', price: 10, estimatedDays: '3-5 business days', type: 'flat_rate' }
+        // Enhanced market matching with country code fallback
+        if (!currentMarket && countryToUse) {
+          // Try to find market by country code if region matching failed
+          const marketByCountry = markets.find((market: any) => 
+            market.countries.includes(countryToUse.toUpperCase())
           );
+          
+          if (marketByCountry) {
+            console.log("DEBUG SHIPPING - found market by country code:", marketByCountry.name);
+            const marketShippingMethods = marketMethods.filter(method => 
+              method.marketId === marketByCountry.id && method.isActive
+            );
+            
+            marketShippingMethods.forEach((method: any) => {
+              const estimatedDays = method.estimatedDeliveryDays 
+                ? `${method.estimatedDeliveryDays} business days`
+                : (method.type === 'free_shipping' ? 'Free shipping' : 'Standard delivery');
+                
+              availableShippingMethods.push({
+                id: method.id.toString(),
+                name: method.name,
+                price: parseFloat(method.price?.toString() || '0'),
+                estimatedDays: estimatedDays,
+                type: method.type
+              });
+            });
+          }
+        }
+        
+        // Only use minimal fallback if no markets are configured at all
+        if (availableShippingMethods.length === 0 && markets.length === 0) {
+          console.log("DEBUG SHIPPING - No markets configured, using minimal fallback");
+          availableShippingMethods.push({
+            id: 'standard',
+            name: 'Standard Shipping',
+            price: 10,
+            estimatedDays: '3-5 business days',
+            type: 'flat_rate'
+          });
         }
       } catch (error) {
         console.error("Error fetching market shipping methods:", error);
-        // Fallback to hardcoded methods
-        if (countryToUse === 'HK') {
-          availableShippingMethods.push(
-            { id: 'standard', name: 'Standard Shipping', price: 10, estimatedDays: '3-5 business days', type: 'flat_rate' }
-          );
+        // Only provide fallback if there's a system error and no markets configured
+        try {
+          const markets = await storage.getMarkets();
+          if (markets.length === 0) {
+            availableShippingMethods.push({
+              id: 'standard',
+              name: 'Standard Shipping',
+              price: 10,
+              estimatedDays: '3-5 business days',
+              type: 'flat_rate'
+            });
+          }
+        } catch (marketError) {
+          console.error("Error checking markets for fallback:", marketError);
         }
       }
       
