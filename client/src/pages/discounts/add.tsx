@@ -190,7 +190,7 @@ export default function AddDiscountPage() {
   const watchHasEndDate = form.watch("hasEndDate");
 
   const generateRandomCode = () => {
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase() + Date.now().toString().slice(-3);
     form.setValue("code", code);
   };
 
