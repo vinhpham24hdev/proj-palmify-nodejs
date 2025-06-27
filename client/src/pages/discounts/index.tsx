@@ -283,7 +283,7 @@ export default function DiscountsPage() {
                     <TableCell>
                       <div>
                         <div className="flex items-center gap-2">
-                          <Link href={`/discounts/${discount.id}`}>
+                          <Link href={`/admin/discounts/${discount.id}`}>
                             <span className="font-medium hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
                               {discount.name}
                             </span>
@@ -336,7 +336,7 @@ export default function DiscountsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <Link href={`/discounts/${discount.id}/edit`}>
+                          <Link href={`/admin/discounts/${discount.id}`}>
                             <DropdownMenuItem>
                               <Edit className="mr-2 h-4 w-4" />
                               Edit
