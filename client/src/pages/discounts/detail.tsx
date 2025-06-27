@@ -28,7 +28,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
 import type { InsertDiscount, Collection, Discount } from "@shared/schema";
-import { ArrowLeft, Search, Edit, X, Package, Filter, Users } from "lucide-react";
+import { ArrowLeft, Search, Edit, X, Package, Filter, Users, Copy } from "lucide-react";
 import { z } from "zod";
 
 // Extended form schema for the UI
@@ -1131,8 +1131,19 @@ export default function DiscountDetail() {
                   )}
                 </div>
                 {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
-                  <Button variant="ghost" size="sm">
-                    <Edit className="h-4 w-4" />
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => {
+                      const codeValue = form.watch("code") || discount.code;
+                      navigator.clipboard.writeText(codeValue);
+                      toast({
+                        title: "Copied to clipboard",
+                        description: "Discount code has been copied to your clipboard.",
+                      });
+                    }}
+                  >
+                    <Copy className="h-4 w-4" />
                   </Button>
                 )}
               </div>
