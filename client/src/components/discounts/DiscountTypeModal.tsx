@@ -21,28 +21,28 @@ const discountTypes: DiscountTypeOption[] = [
     title: "Amount off products",
     description: "Discount specific products or collections of products",
     icon: Percent,
-    route: "/admin/discounts/add?type=amount_off_products",
+    route: "/admin/discounts/amount-off-products",
   },
   {
     id: "buy_x_get_y", 
     title: "Buy X get Y",
     description: "Discount specific products when customers buy others",
     icon: Gift,
-    route: "/admin/discounts/add?type=buy_x_get_y",
+    route: "/admin/discounts/buy-x-get-y",
   },
   {
     id: "amount_off_order",
     title: "Amount off order", 
     description: "Discount the total order amount",
     icon: Receipt,
-    route: "/admin/discounts/add?type=amount_off_order",
+    route: "/admin/discounts/amount-off-order",
   },
   {
     id: "free_shipping",
     title: "Free shipping",
     description: "Offer free shipping on an order",
     icon: Truck,
-    route: "/admin/discounts/add?type=free_shipping",
+    route: "/admin/discounts/free-shipping",
   },
 ];
 

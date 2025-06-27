@@ -23,6 +23,10 @@ import OrderDetail from "@/pages/orders/detail";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
 import DiscountDetail from "@/pages/discounts/detail";
+import AmountOffProductsPage from "@/pages/discounts/amount-off-products";
+import BuyXGetYPage from "@/pages/discounts/buy-x-get-y";
+import AmountOffOrderPage from "@/pages/discounts/amount-off-order";
+import FreeShippingPage from "@/pages/discounts/free-shipping";
 import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
@@ -122,6 +126,10 @@ function AdminRoutes() {
         <Route path="/admin/products" component={ProductListing} />
         
         {/* Discounts - specific routes first */}
+        <Route path="/admin/discounts/amount-off-products" component={AmountOffProductsPage} />
+        <Route path="/admin/discounts/buy-x-get-y" component={BuyXGetYPage} />
+        <Route path="/admin/discounts/amount-off-order" component={AmountOffOrderPage} />
+        <Route path="/admin/discounts/free-shipping" component={FreeShippingPage} />
         <Route path="/admin/discounts/add" component={AddDiscount} />
         <Route path="/admin/discounts/:id" component={DiscountDetail} />
         <Route path="/admin/discounts" component={DiscountsPage} />
