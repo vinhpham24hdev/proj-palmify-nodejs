@@ -874,7 +874,7 @@ export default function AddDiscountPage() {
                               <Input
                                 {...field}
                                 type="number"
-                                placeholder="1"
+
                                 min="1"
                                 className="max-w-32"
                                 value={field.value === undefined ? '' : field.value}
@@ -906,17 +906,18 @@ export default function AddDiscountPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between rounded-lg border p-4">
+                <CardContent className="space-y-0">
+                  <div className="flex items-start gap-3 p-4">
+                    <Checkbox
+                      checked={watchMaxUses}
+                      onCheckedChange={(checked) => form.setValue("maxUses", !!checked)}
+                      className="mt-1"
+                    />
                     <div className="space-y-0.5">
                       <label className="text-base font-medium">
                         Limit number of times this discount can be used in total
                       </label>
                     </div>
-                    <Checkbox
-                      checked={watchMaxUses}
-                      onCheckedChange={(checked) => form.setValue("maxUses", !!checked)}
-                    />
                   </div>
 
                   {watchMaxUses && (
@@ -939,16 +940,17 @@ export default function AddDiscountPage() {
                     />
                   )}
 
-                  <div className="flex items-center justify-between rounded-lg border p-4">
+                  <div className="flex items-start gap-3 p-4">
+                    <Checkbox
+                      checked={watchMaxUsesPerCustomer}
+                      onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
+                      className="mt-1"
+                    />
                     <div className="space-y-0.5">
                       <label className="text-base font-medium">
                         Limit to one use per customer
                       </label>
                     </div>
-                    <Checkbox
-                      checked={watchMaxUsesPerCustomer}
-                      onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
-                    />
                   </div>
 
 
@@ -960,8 +962,8 @@ export default function AddDiscountPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
+                <CardContent className="space-y-0">
+                  <div className="space-y-0">
                     <div className="flex items-start gap-3 p-3">
                       <Checkbox
                         checked={form.watch("combineWithProductDiscounts")}
@@ -972,9 +974,11 @@ export default function AddDiscountPage() {
                         <label className="text-base font-medium">
                           Product discounts
                         </label>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          Each eligible item in the cart may receive up to one product discount
-                        </p>
+                        {form.watch("combineWithProductDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Each eligible item in the cart may receive up to one product discount
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -988,9 +992,11 @@ export default function AddDiscountPage() {
                         <label className="text-base font-medium">
                           Order discounts
                         </label>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          All eligible order discounts will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithOrderDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            All eligible order discounts will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1004,9 +1010,11 @@ export default function AddDiscountPage() {
                         <label className="text-base font-medium">
                           Shipping discounts
                         </label>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          The largest eligible shipping discount will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithShippingDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            The largest eligible shipping discount will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

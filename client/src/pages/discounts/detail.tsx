@@ -908,37 +908,63 @@ export default function DiscountDetail() {
                 <CardHeader>
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center space-x-2">
+                <CardContent className="space-y-0">
+                  <div className="space-y-0">
+                    <div className="flex items-start gap-3 p-3">
                       <Checkbox
                         id="combine_product_discounts"
                         checked={form.watch("combineWithProductDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", checked as boolean)}
+                        className="mt-1"
                       />
-                      <label htmlFor="combine_product_discounts" className="text-sm font-medium">
-                        Combines with product discounts
-                      </label>
+                      <div className="space-y-1">
+                        <label htmlFor="combine_product_discounts" className="text-base font-medium">
+                          Product discounts
+                        </label>
+                        {form.watch("combineWithProductDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Each eligible item in the cart may receive up to one product discount
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2">
+
+                    <div className="flex items-start gap-3 p-3">
                       <Checkbox
                         id="combine_order_discounts"
                         checked={form.watch("combineWithOrderDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", checked as boolean)}
+                        className="mt-1"
                       />
-                      <label htmlFor="combine_order_discounts" className="text-sm font-medium">
-                        Combines with order discounts
-                      </label>
+                      <div className="space-y-1">
+                        <label htmlFor="combine_order_discounts" className="text-base font-medium">
+                          Order discounts
+                        </label>
+                        {form.watch("combineWithOrderDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            All eligible order discounts will apply in addition to eligible product discounts
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2">
+
+                    <div className="flex items-start gap-3 p-3">
                       <Checkbox
                         id="combine_shipping_discounts"
                         checked={form.watch("combineWithShippingDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", checked as boolean)}
+                        className="mt-1"
                       />
-                      <label htmlFor="combine_shipping_discounts" className="text-sm font-medium">
-                        Combines with shipping discounts
-                      </label>
+                      <div className="space-y-1">
+                        <label htmlFor="combine_shipping_discounts" className="text-base font-medium">
+                          Shipping discounts
+                        </label>
+                        {form.watch("combineWithShippingDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            The largest eligible shipping discount will apply in addition to eligible product discounts
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </CardContent>
