@@ -788,26 +788,34 @@ export default function DiscountDetail() {
                   />
 
                   {watchMinimumRequirement === "minimum_purchase_amount" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumPurchaseAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm font-medium">
-                            Minimum purchase amount ($)
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="number"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                              placeholder="0.00"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="space-y-3">
+                      <FormField
+                        control={form.control}
+                        name="minimumPurchaseAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <div className="relative">
+                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                  $
+                                </span>
+                                <Input
+                                  {...field}
+                                  type="number"
+                                  placeholder="0.00"
+                                  className="pl-12 max-w-xs"
+                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                />
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <p className="text-sm text-gray-500">
+                        Applies only to selected products.
+                      </p>
+                    </div>
                   )}
 
                   {watchMinimumRequirement === "minimum_quantity" && (
