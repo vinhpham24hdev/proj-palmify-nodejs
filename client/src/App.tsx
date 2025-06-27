@@ -22,6 +22,7 @@ import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
 import DiscountsPage from "@/pages/discounts";
 import AddDiscount from "@/pages/discounts/add";
+import DiscountDetail from "@/pages/discounts/detail";
 import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
@@ -122,6 +123,7 @@ function AdminRoutes() {
         
         {/* Discounts - specific routes first */}
         <Route path="/admin/discounts/add" component={AddDiscount} />
+        <Route path="/admin/discounts/:id" component={DiscountDetail} />
         <Route path="/admin/discounts" component={DiscountsPage} />
         
         {/* Banner slides - specific routes first */}
