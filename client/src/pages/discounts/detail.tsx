@@ -28,7 +28,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
 import type { InsertDiscount, Collection, Discount } from "@shared/schema";
-import { ArrowLeft, Search, Edit, X, Package, Filter } from "lucide-react";
+import { ArrowLeft, Search, Edit, X, Package, Filter, Users } from "lucide-react";
 import { z } from "zod";
 
 // Extended form schema for the UI
@@ -93,6 +93,7 @@ export default function DiscountDetail() {
   const [searchTerm, setSearchTerm] = useState("");
   const [productSearchTerm, setProductSearchTerm] = useState("");
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
+  const [showCustomerBrowseDialog, setShowCustomerBrowseDialog] = useState(false);
   const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
   const [modalProductSearch, setModalProductSearch] = useState("");
   const [selectedModalProducts, setSelectedModalProducts] = useState<number[]>([]);
@@ -716,7 +717,11 @@ export default function DiscountDetail() {
                             className="pl-10"
                           />
                         </div>
-                        <Button variant="outline" type="button">
+                        <Button 
+                          variant="outline" 
+                          type="button"
+                          onClick={() => setShowCustomerBrowseDialog(true)}
+                        >
                           Browse
                         </Button>
                       </div>
@@ -1183,6 +1188,140 @@ export default function DiscountDetail() {
             </Button>
             <Button onClick={handleConfirmProductSelection}>
               Add selected products
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Customer Browse Dialog */}
+      <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Select Customers</DialogTitle>
+            <DialogDescription>
+              Choose customers to apply this discount to. You can search and filter customers below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search Bar */}
+            <div className="pb-4 border-b">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search customers by name or email..."
+                  value={customerSearchTerm}
+                  onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            {/* Selection Summary */}
+            {form.watch("selectedCustomers").length > 0 && (
+              <div className="py-3 px-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md my-3">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  {form.watch("selectedCustomers").length} customer(s) selected
+                </p>
+              </div>
+            )}
+
+            {/* Customers List */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 gap-2 p-2">
+                {customers
+                  .filter((customer: any) =>
+                    customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                    customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                  )
+                  .map((customer: any) => {
+                    const isSelected = form.watch("selectedCustomers").includes(customer.id);
+                    return (
+                      <div
+                        key={customer.id}
+                        className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                          isSelected 
+                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                        }`}
+                        onClick={() => {
+                          const selectedCustomers = form.getValues("selectedCustomers");
+                          if (selectedCustomers.includes(customer.id)) {
+                            form.setValue(
+                              "selectedCustomers",
+                              selectedCustomers.filter((id: number) => id !== customer.id)
+                            );
+                          } else {
+                            form.setValue("selectedCustomers", [...selectedCustomers, customer.id]);
+                          }
+                        }}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => {}} // Handled by parent onClick
+                          className="mr-3"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-sm truncate">{customer.name}</h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-xs text-gray-500 dark:text-gray-400">
+                                  {customer.email}
+                                </span>
+                                {customer.totalSpent && (
+                                  <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                                    Total: HK${customer.totalSpent}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          {customer.phone && (
+                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                              Phone: {customer.phone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {customers.filter((customer: any) =>
+                customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+              ).length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Users className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No customers found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                    {customerSearchTerm 
+                      ? "Try adjusting your search terms or browse all customers."
+                      : "No customers available to select."}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="border-t pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowCustomerBrowseDialog(false);
+                setCustomerSearchTerm("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              setShowCustomerBrowseDialog(false);
+              setCustomerSearchTerm("");
+            }}>
+              Confirm Selection ({form.watch("selectedCustomers").length})
             </Button>
           </DialogFooter>
         </DialogContent>
