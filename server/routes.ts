@@ -3017,14 +3017,13 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
-      // Calculate comprehensive pricing - exclude shipping if no region provided (cart page)
+      // Calculate comprehensive pricing
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         country,
         promoCodes,
         shippingMethod,
-        selectedRegion,
-        hasRegionData // Only include shipping when region/regionCode is provided
+        selectedRegion
       );
       
       // Format currency based on region
@@ -3301,15 +3300,14 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
-      // Calculate comprehensive pricing - exclude shipping if no region provided (cart page)
+      // Calculate comprehensive pricing
       const countryToUse = country || regionCode || 'HK';
       const calculation = await calculateOrderTotal(
         cartItems,
         countryToUse,
         promoCodes,
         shippingMethod,
-        selectedRegion,
-        hasRegionData // Only include shipping when region/regionCode is provided
+        selectedRegion
       );
       
       // Format currency based on region

@@ -255,8 +255,7 @@ export async function calculateOrderTotal(
   country: string,
   promoCodes: PromoCode[] = [],
   shippingMethod?: string,
-  selectedRegion?: string,
-  includeShipping: boolean = true
+  selectedRegion?: string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -276,9 +275,9 @@ export async function calculateOrderTotal(
   const totalDiscount = productDiscount + promoDiscount;
   const subtotal = totalItemsValue - totalDiscount;
   
-  // Calculate shipping cost only if includeShipping is true (for checkout) 
-  // Skip shipping calculation for cart page when no region/shipping method selected
-  const shippingCost = includeShipping ? 
+  // Calculate shipping cost only if shipping method is selected (for checkout)
+  // Cart page passes region for free shipping thresholds but no shipping method
+  const shippingCost = shippingMethod ? 
     await calculateShippingCost(country, shippingMethod, selectedRegion, subtotal) : 0;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
