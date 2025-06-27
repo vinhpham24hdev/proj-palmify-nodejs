@@ -1023,7 +1023,6 @@ export default function DiscountDetail() {
                 <div className="flex items-center gap-2 mt-1">
                   <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
                   <Edit className="h-4 w-4 text-gray-400" />
-                  <span className="text-sm">Product discount</span>
                 </div>
               </div>
 
