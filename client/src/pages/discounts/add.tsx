@@ -616,6 +616,88 @@ export default function AddDiscountPage() {
                       </div>
                     </div>
                   )}
+
+                  {form.watch("customerBuysType") === "minimum_purchase_amount" && (
+                    <div className="space-y-4">
+                      <div className="flex gap-4">
+                        <div className="flex-1">
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
+                          <FormField
+                            control={form.control}
+                            name="customerBuysAmount"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                      $
+                                    </span>
+                                    <Input
+                                      {...field}
+                                      type="number"
+                                      placeholder="0.00"
+                                      step="0.01"
+                                      min="0"
+                                      className="pl-8"
+                                      value={field.value === undefined ? '' : field.value}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        if (value === '' || value === null) {
+                                          field.onChange(undefined);
+                                        } else {
+                                          const numValue = parseFloat(value);
+                                          field.onChange(isNaN(numValue) ? undefined : numValue);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Any items from</label>
+                          <FormField
+                            control={form.control}
+                            name="customerBuysFrom"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Specific products" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="specific_products">Specific products</SelectItem>
+                                      <SelectItem value="specific_collections">Specific collections</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search products"
+                            value={productSearchTerm}
+                            onChange={(e) => setProductSearchTerm(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                        <Button variant="outline" type="button" onClick={handleOpenProductBrowser}>
+                          Browse
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -703,29 +785,114 @@ export default function AddDiscountPage() {
                     <div>
                       <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">At a discounted value</label>
                       <div className="space-y-3">
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="radio"
-                            id="percentage_discount"
-                            value="percentage"
-                            checked={form.watch("discountValueType") === "percentage"}
-                            onChange={(e) => form.setValue("discountValueType", e.target.value as "percentage")}
-                          />
-                          <label htmlFor="percentage_discount" className="font-medium">
-                            Percentage
-                          </label>
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="percentage_discount"
+                              value="percentage"
+                              checked={form.watch("discountValueType") === "percentage"}
+                              onChange={(e) => form.setValue("discountValueType", e.target.value as "percentage")}
+                            />
+                            <label htmlFor="percentage_discount" className="font-medium">
+                              Percentage
+                            </label>
+                          </div>
+                          {form.watch("discountValueType") === "percentage" && (
+                            <div className="ml-6 max-w-32">
+                              <FormField
+                                control={form.control}
+                                name="discountPercentage"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <div className="relative">
+                                        <Input
+                                          {...field}
+                                          type="number"
+                                          placeholder="0"
+                                          min="0"
+                                          max="100"
+                                          className="pr-8"
+                                          value={field.value === undefined ? '' : field.value}
+                                          onChange={(e) => {
+                                            const value = e.target.value;
+                                            if (value === '' || value === null) {
+                                              field.onChange(undefined);
+                                            } else {
+                                              const numValue = parseFloat(value);
+                                              field.onChange(isNaN(numValue) ? undefined : numValue);
+                                            }
+                                          }}
+                                        />
+                                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                                          %
+                                        </span>
+                                      </div>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="radio"
-                            id="amount_off_each"
-                            value="amount_off_each"
-                            checked={form.watch("discountValueType") === "amount_off_each"}
-                            onChange={(e) => form.setValue("discountValueType", e.target.value as "amount_off_each")}
-                          />
-                          <label htmlFor="amount_off_each" className="font-medium">
-                            Amount off each
-                          </label>
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="amount_off_each"
+                              value="amount_off_each"
+                              checked={form.watch("discountValueType") === "amount_off_each"}
+                              onChange={(e) => form.setValue("discountValueType", e.target.value as "amount_off_each")}
+                            />
+                            <label htmlFor="amount_off_each" className="font-medium">
+                              Amount off each
+                            </label>
+                          </div>
+                          {form.watch("discountValueType") === "amount_off_each" && (
+                            <div className="ml-6 space-y-2">
+                              <div className="max-w-48">
+                                <FormField
+                                  control={form.control}
+                                  name="discountAmountOffEach"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <div className="relative">
+                                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                            $
+                                          </span>
+                                          <Input
+                                            {...field}
+                                            type="number"
+                                            placeholder="0.00"
+                                            step="0.01"
+                                            min="0"
+                                            className="pl-8"
+                                            value={field.value === undefined ? '' : field.value}
+                                            onChange={(e) => {
+                                              const value = e.target.value;
+                                              if (value === '' || value === null) {
+                                                field.onChange(undefined);
+                                              } else {
+                                                const numValue = parseFloat(value);
+                                                field.onChange(isNaN(numValue) ? undefined : numValue);
+                                              }
+                                            }}
+                                          />
+                                        </div>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                              <p className="text-sm text-gray-500">
+                                For multiple quantities, the discount amount will be taken off each Y item.
+                              </p>
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center space-x-2">
                           <input
@@ -741,45 +908,6 @@ export default function AddDiscountPage() {
                         </div>
                       </div>
                     </div>
-
-                    {form.watch("discountValueType") === "percentage" && (
-                      <div className="max-w-32">
-                        <FormField
-                          control={form.control}
-                          name="discountPercentage"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <div className="relative">
-                                  <Input
-                                    {...field}
-                                    type="number"
-                                    placeholder="0"
-                                    min="0"
-                                    max="100"
-                                    className="pr-8"
-                                    value={field.value === undefined ? '' : field.value}
-                                    onChange={(e) => {
-                                      const value = e.target.value;
-                                      if (value === '' || value === null) {
-                                        field.onChange(undefined);
-                                      } else {
-                                        const numValue = parseFloat(value);
-                                        field.onChange(isNaN(numValue) ? undefined : numValue);
-                                      }
-                                    }}
-                                  />
-                                  <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
-                                    %
-                                  </span>
-                                </div>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    )}
 
                     <div className="flex items-center space-x-2">
                       <Checkbox
