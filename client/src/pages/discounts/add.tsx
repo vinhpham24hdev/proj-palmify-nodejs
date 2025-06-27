@@ -1185,10 +1185,21 @@ export default function AddDiscountPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">
-                  {form.watch("code") ? "Discount code" : "No discount code yet"}
-                </CardTitle>
-                {form.watch("code") && (
+                <div>
+                  <CardTitle className="text-lg">
+                    {form.watch("method") === "discount_code" 
+                      ? (form.watch("code") || "No discount code yet")
+                      : (form.watch("title") || "No title yet")
+                    }
+                  </CardTitle>
+                  {form.watch("method") === "discount_code" && form.watch("code") && (
+                    <p className="text-sm text-gray-500 mt-1">Code</p>
+                  )}
+                  {form.watch("method") === "automatic" && form.watch("title") && (
+                    <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                  )}
+                </div>
+                {form.watch("method") === "discount_code" && form.watch("code") && (
                   <Button variant="ghost" size="sm" onClick={generateRandomCode}>
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -1196,14 +1207,6 @@ export default function AddDiscountPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
-              {form.watch("code") && (
-                <div>
-                  <label className="text-sm font-medium">Code</label>
-                  <p className="text-lg font-mono bg-gray-100 dark:bg-gray-800 p-2 rounded">
-                    {form.watch("code")}
-                  </p>
-                </div>
-              )}
 
               <div>
                 <label className="text-sm font-medium">Type</label>

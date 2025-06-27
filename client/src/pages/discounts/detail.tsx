@@ -1103,7 +1103,27 @@ export default function DiscountDetail() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Summary</CardTitle>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg">
+                    {form.watch("method") === "discount_code" 
+                      ? (form.watch("code") || discount.code || "No discount code yet")
+                      : (form.watch("title") || discount.name || "No title yet")
+                    }
+                  </CardTitle>
+                  {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
+                    <p className="text-sm text-gray-500 mt-1">Code</p>
+                  )}
+                  {form.watch("method") === "automatic" && (form.watch("title") || discount.name) && (
+                    <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                  )}
+                </div>
+                {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
+                  <Button variant="ghost" size="sm">
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
@@ -1112,20 +1132,6 @@ export default function DiscountDetail() {
                   <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
                   <Edit className="h-4 w-4 text-gray-400" />
                 </div>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">Method</label>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                  Discount code
-                </p>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium">Discount code</label>
-                <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                  {discount.code}
-                </p>
               </div>
 
               {discount.appliesTo === "specific_products" && discount.eligibleProductIds?.length && (
