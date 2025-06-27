@@ -222,8 +222,8 @@ function Router() {
       <Route path="/admin/reports/inventory" component={AdminRoutes} />
       <Route path="/admin" component={AdminRoutes} />
       
-      {/* Root path redirects based on auth status */}
-      <Route path="/" component={() => <Redirect to="/admin" />} />
+      {/* Root path redirects to shop */}
+      <Route path="/" component={() => <Redirect to="/shop" />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
