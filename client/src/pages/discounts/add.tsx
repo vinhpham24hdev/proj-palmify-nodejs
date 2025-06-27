@@ -248,14 +248,20 @@ export default function AddDiscountPage() {
     onError: (error: any) => {
       console.error("Discount creation error:", error);
       
-      // Handle specific error cases
-      if (error.message && error.message.includes("duplicate key")) {
+      // Handle specific error cases - check multiple possible error message sources
+      const errorMessage = error?.message || error?.response?.data?.message || error?.toString() || "";
+      const errorCode = error?.response?.data?.error || error?.error;
+      
+      if (errorCode === "DUPLICATE_CODE" ||
+          errorMessage.includes("duplicate key") || 
+          errorMessage.includes("already exists") ||
+          errorMessage.includes("unique constraint") ||
+          error?.code === '23505') {
         setCodeError("A discount with this name already exists. Try a new name.");
       } else {
-        let errorMessage = error.message || "Failed to create discount";
         toast({
           title: "Error",
-          description: errorMessage,
+          description: errorMessage || "Failed to create discount",
           variant: "destructive",
         });
       }

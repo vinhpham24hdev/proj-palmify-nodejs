@@ -2884,7 +2884,20 @@ Full OpenAPI JSON specification available at: /api/spec
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
+      
       console.error("Error creating discount:", error);
+      
+      // Handle duplicate key constraint violation
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+        const pgError = error as any;
+        if (pgError.constraint === 'discounts_code_unique') {
+          return res.status(400).json({ 
+            message: "A discount with this code already exists. Please use a different code.",
+            error: "DUPLICATE_CODE"
+          });
+        }
+      }
+      
       res.status(500).json({ message: "Failed to create discount" });
     }
   });
