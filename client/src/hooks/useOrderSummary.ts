@@ -79,6 +79,7 @@ interface UseOrderSummaryOptions {
     quantity: number;
   }>;
   enabled?: boolean;
+  includeShipping?: boolean; // New parameter to control shipping calculation
 }
 
 export function useOrderSummary({
@@ -88,7 +89,8 @@ export function useOrderSummary({
   shippingMethod,
   promoCodes = [],
   cartItems,
-  enabled = true
+  enabled = true,
+  includeShipping = true
 }: UseOrderSummaryOptions) {
   
   // Normalize region code and country for consistent API calls
@@ -115,18 +117,19 @@ export function useOrderSummary({
   };
 
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, shippingMethod, promoCodes, cartItems, includeShipping],
     queryFn: () => {
-      const regionFallback = getRegionFallback();
+      // Only provide region fallback when shipping should be included
+      const regionFallback = includeShipping ? getRegionFallback() : "";
       
       // Use guest API for guest users
       if (customerId === "guest" && cartItems) {
         return apiRequest("/api/shop/calculate-price", "POST", {
           cartItems,
           country: normalizedCountry,
-          regionCode: normalizedRegionCode,
-          region: regionFallback, // Add region fallback for better market matching
-          shippingMethod,
+          regionCode: includeShipping ? normalizedRegionCode : "",
+          region: regionFallback,
+          shippingMethod: includeShipping ? shippingMethod : "",
           promoCodes
         });
       }
@@ -134,9 +137,9 @@ export function useOrderSummary({
       // Use authenticated API for logged-in users (customerId extracted from JWT)
       return apiRequest("/api/shop/order-summary", "POST", {
         country: normalizedCountry,
-        regionCode: normalizedRegionCode,
-        region: regionFallback, // Add region fallback for better market matching
-        shippingMethod,
+        regionCode: includeShipping ? normalizedRegionCode : "",
+        region: regionFallback,
+        shippingMethod: includeShipping ? shippingMethod : "",
         promoCodes
       });
     },

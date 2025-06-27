@@ -494,7 +494,8 @@ export default function ShopCart() {
     regionCode: currentRegion.name, // Pass the current region name for market matching
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
-    enabled: cartItems.length > 0
+    enabled: cartItems.length > 0,
+    includeShipping: false // Exclude shipping costs from cart calculation
   });
 
   // Debug cart data synchronization and fix customer ID mismatch
