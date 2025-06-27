@@ -1073,17 +1073,7 @@ export default function DiscountDetail() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge variant="outline" className="text-xs">
-                    {getDiscountTypeTitle()}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-2 mb-1">
-                  <Badge variant="secondary" className="text-xs">
-                    {getMethodLabel()}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
                   <h3 className="font-medium text-lg">{displayTitle()}</h3>
                   {watchMethod === "discount_code" && form.watch("code") && (
                     <Button
@@ -1095,6 +1085,17 @@ export default function DiscountDetail() {
                       <Copy className="h-3 w-3" />
                     </Button>
                   )}
+                </div>
+                {watchMethod === "discount_code" && (
+                  <p className="text-sm text-gray-500 mt-1">Code</p>
+                )}
+                {watchMethod === "automatic_discount" && (
+                  <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                )}
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="outline" className="text-xs">
+                    {getDiscountTypeTitle()}
+                  </Badge>
                 </div>
               </div>
               

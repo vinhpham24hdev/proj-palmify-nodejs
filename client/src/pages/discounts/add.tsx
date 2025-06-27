@@ -1228,7 +1228,7 @@ export default function AddDiscountPage() {
                   {form.watch("method") === "discount_code" && (
                     <p className="text-sm text-gray-500 mt-1">Code</p>
                   )}
-                  {form.watch("method") === "automatic" && (
+                  {form.watch("method") === "automatic_discount" && (
                     <p className="text-sm text-gray-500 mt-1">Automatic</p>
                   )}
                 </div>
