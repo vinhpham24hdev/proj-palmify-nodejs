@@ -429,16 +429,18 @@ export default function DiscountDetail() {
                         name="code"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-sm font-medium">
-                              Discount Code
+                            <div className="flex items-center justify-between">
+                              <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Discount Code
+                              </FormLabel>
                               <button
                                 type="button"
                                 onClick={generateRandomCode}
-                                className="ml-2 text-blue-600 hover:text-blue-800 text-sm underline"
+                                className="text-blue-600 hover:text-blue-800 text-sm"
                               >
                                 Generate random code
                               </button>
-                            </FormLabel>
+                            </div>
                             <FormControl>
                               <Input {...field} placeholder="Enter discount code" />
                             </FormControl>
