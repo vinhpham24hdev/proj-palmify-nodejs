@@ -215,16 +215,7 @@ function Router() {
       <Route path="/admin" component={AdminRoutes} />
       
       {/* Root path redirects based on auth status */}
-      <Route path="/" component={() => {
-        const { user } = useAuth();
-        const userRole = user?.role || user?.user_metadata?.role;
-        const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
-        
-        if (user && isAdminUser) {
-          return <Redirect to="/admin" />;
-        }
-        return <Redirect to="/shop" />;
-      }} />
+      <Route path="/" component={() => <Redirect to="/admin" />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
