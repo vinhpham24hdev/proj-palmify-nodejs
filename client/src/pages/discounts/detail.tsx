@@ -121,6 +121,21 @@ export default function DiscountDetailPage() {
     }
   };
 
+  // Get page title showing actual code or title
+  const getPageTitle = () => {
+    if (!discount) return "Loading...";
+    
+    const method = form.watch("method");
+    const code = form.watch("code");
+    const title = form.watch("title");
+    
+    if (method === "discount_code") {
+      return code || "No discount code yet";
+    } else {
+      return title || "No title yet";
+    }
+  };
+
   const { data: collections = [] } = useQuery({
     queryKey: ["/api/collections"],
   });
@@ -459,7 +474,7 @@ export default function DiscountDetailPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          {getDiscountTypeTitle()}
+          {getPageTitle()}
         </h1>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
