@@ -389,9 +389,11 @@ export default function DiscountDetail() {
               {/* Method Section */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Method</CardTitle>
+                  <CardTitle className="text-lg">{getDiscountTypeTitle()}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">Method</label>
                   <div className="flex gap-6">
                     <div className="flex items-center space-x-2">
                       <input
@@ -416,6 +418,7 @@ export default function DiscountDetail() {
                       <label htmlFor="automatic_discount" className="font-medium">
                         Automatic discount
                       </label>
+                    </div>
                     </div>
                   </div>
 
