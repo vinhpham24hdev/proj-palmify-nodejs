@@ -474,22 +474,9 @@ export default function DiscountDetailPage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-              {getPageTitle()}
-            </h1>
-            {discount && (
-              <span
-                className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-                  discount.isActive
-                    ? "bg-green-100 text-green-800"
-                    : "bg-gray-100 text-gray-800"
-                }`}
-              >
-                {discount.isActive ? "Active" : "Inactive"}
-              </span>
-            )}
-          </div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            {getPageTitle()}
+          </h1>
         </div>
         
         <div className="flex items-center gap-2">
@@ -1413,6 +1400,13 @@ export default function DiscountDetailPage() {
                     <p className="text-sm text-gray-500 mt-1">Automatic</p>
                   )}
                 </div>
+                {discount && (
+                  <span
+                    className="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium bg-green-200 text-green-800 pl-[16px] pr-[16px] pt-[4px] pb-[4px]"
+                  >
+                    {discount.isActive ? "Active" : "Inactive"}
+                  </span>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1710,7 +1704,6 @@ export default function DiscountDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Collections Browse Dialog */}
       <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
