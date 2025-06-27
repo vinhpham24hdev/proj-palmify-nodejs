@@ -384,29 +384,7 @@ export default function DiscountDetail() {
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* Discount Name Section */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">General Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                          Discount Title
-                        </FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Enter discount name" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+
 
               {/* Method Section */}
               <Card>
