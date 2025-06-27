@@ -332,7 +332,6 @@ export default function AddDiscountPage() {
           {getDiscountTypeTitle()}
         </h1>
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Main Form */}
         <div className="lg:col-span-2 space-y-6">
@@ -805,9 +804,7 @@ export default function AddDiscountPage() {
                         checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
                         onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
                       />
-                      <label htmlFor="minimum_purchase_amount" className="font-medium">
-                        Minimum purchase amount (HK$)
-                      </label>
+                      <label htmlFor="minimum_purchase_amount" className="font-medium">Minimum purchase amount ($)</label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <input
@@ -1189,7 +1186,6 @@ export default function AddDiscountPage() {
           </Card>
         </div>
       </div>
-
       {/* Product Browser Modal */}
       <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
@@ -1304,7 +1300,6 @@ export default function AddDiscountPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Customer Browse Dialog */}
       <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
