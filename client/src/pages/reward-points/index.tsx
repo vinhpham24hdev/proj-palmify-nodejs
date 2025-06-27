@@ -57,17 +57,34 @@ export default function RewardPointsSettings() {
   const form = useForm<RewardPointsSettingsForm>({
     resolver: zodResolver(rewardPointsSettingsSchema),
     defaultValues: {
-      earnRateAmount: currentSettings?.earnRateAmount || 1.0,
-      earnRatePoints: currentSettings?.earnRatePoints || 1,
-      redeemRatePoints: currentSettings?.redeemRatePoints || 100,
-      redeemRateAmount: currentSettings?.redeemRateAmount || 1.0,
-      minimumRedemption: currentSettings?.minimumRedemption || 100,
-      maximumRedemption: currentSettings?.maximumRedemption || undefined,
-      pointsExpiry: currentSettings?.pointsExpiry || undefined,
-      isActive: currentSettings?.isActive ?? true,
-      description: currentSettings?.description || "",
+      earnRateAmount: 1.0,
+      earnRatePoints: 1,
+      redeemRatePoints: 100,
+      redeemRateAmount: 1.0,
+      minimumRedemption: 100,
+      maximumRedemption: undefined,
+      pointsExpiry: undefined,
+      isActive: true,
+      description: "",
     },
   });
+
+  // Update form values when currentSettings changes
+  React.useEffect(() => {
+    if (currentSettings) {
+      form.reset({
+        earnRateAmount: currentSettings.earnRateAmount,
+        earnRatePoints: currentSettings.earnRatePoints,
+        redeemRatePoints: currentSettings.redeemRatePoints,
+        redeemRateAmount: currentSettings.redeemRateAmount,
+        minimumRedemption: currentSettings.minimumRedemption,
+        maximumRedemption: currentSettings.maximumRedemption || undefined,
+        pointsExpiry: currentSettings.pointsExpiry || undefined,
+        isActive: currentSettings.isActive,
+        description: currentSettings.description || "",
+      });
+    }
+  }, [currentSettings, form]);
 
   const updateMutation = useMutation({
     mutationFn: async (data: RewardPointsSettingsForm) => {
