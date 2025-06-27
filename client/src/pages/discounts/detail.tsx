@@ -36,6 +36,7 @@ const extendedDiscountSchema = z.object({
   // Required base fields
   code: z.string().min(1, "Discount code is required"),
   name: z.string().min(1, "Discount name is required"),
+  title: z.string().optional(), // For automatic discounts
   description: z.string().optional(),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]).default("percentage"),
   value: z.number().min(0),
@@ -119,6 +120,7 @@ export default function DiscountDetail() {
       // Required fields
       name: "",
       code: "",
+      title: "",
       description: "",
       type: "percentage",
       value: 0,
@@ -169,7 +171,9 @@ export default function DiscountDetail() {
       const formData = {
         code: discount.code || "",
         name: discount.name || "",
+        title: discount.title || "", // For automatic discounts
         description: discount.description || "",
+        method: discount.code ? "discount_code" : "automatic_discount", // Determine method based on whether code exists
         discountType: discount.type === "percentage" ? "percentage" : "fixed_amount",
         discountValue: discount.value || 0,
         appliesTo: discount.appliesTo || "all_products",
@@ -240,8 +244,9 @@ export default function DiscountDetail() {
         : null;
 
       const discountData = {
-        code: data.code,
+        code: data.method === "discount_code" ? data.code : null,
         name: data.name,
+        title: data.method === "automatic_discount" ? data.title : null,
         description: data.description || null,
         type: data.discountType, // "percentage" or "fixed_amount"  
         value: data.discountValue,
@@ -458,6 +463,29 @@ export default function DiscountDetail() {
                             </FormControl>
                             <p className="text-sm text-gray-500">
                               Customers must enter this code at checkout.
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  {watchMethod === "automatic_discount" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              Title
+                            </FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="Enter discount title" />
+                            </FormControl>
+                            <p className="text-sm text-gray-500">
+                              Customers will see this in their cart and at checkout.
                             </p>
                             <FormMessage />
                           </FormItem>
