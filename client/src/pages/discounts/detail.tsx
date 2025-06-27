@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertDiscountSchema } from "@shared/schema";
-import type { InsertDiscount, Collection, Discount } from "@shared/schema";
+import type { InsertDiscount, Collection } from "@shared/schema";
 import { ArrowLeft, Search, Edit, X, Package, Filter, Users, Copy } from "lucide-react";
 import { z } from "zod";
 
@@ -39,42 +39,45 @@ const extendedDiscountSchema = z.object({
   title: z.string().optional(), // For automatic discounts
   description: z.string().optional(),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]).default("percentage"),
-  value: z.number().min(0).default(0),
+  value: z.number().min(0),
   
   // Extended UI fields
   method: z.enum(["discount_code", "automatic_discount"]).default("discount_code"),
-  discountValue: z.number().min(0).default(0),
+  discountValue: z.number().min(0),
   discountType: z.enum(["percentage", "fixed_amount"]).default("percentage"),
   appliesTo: z.enum(["all_products", "specific_collections", "specific_products"]).default("all_products"),
   eligibility: z.enum(["all_customers", "specific_customer_segments", "specific_customers"]).default("all_customers"),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]).default("no_minimum"),
-  
-  // Additional fields
+  minimumPurchaseAmount: z.number().optional(),
+  minimumQuantity: z.number().optional(),
   maxUses: z.boolean().default(false),
   maxUsesPerCustomer: z.boolean().default(false),
+  totalUsageLimit: z.number().optional(),
+  customerUsageLimit: z.number().optional(),
   combineWithProductDiscounts: z.boolean().default(false),
   combineWithOrderDiscounts: z.boolean().default(false),
   combineWithShippingDiscounts: z.boolean().default(false),
-  
-  // Collection and product selections
   selectedCollections: z.array(z.number()).default([]),
   selectedProducts: z.array(z.number()).default([]),
-  selectedCustomers: z.array(z.number()).default([]),
-  
-  // Sales channel and dates
+  selectedCustomers: z.array(z.string()).default([]),
   salesChannelAccess: z.boolean().default(false),
-  startDate: z.string().default(""),
-  startTime: z.string().default(""),
+  startDate: z.string().default(new Date().toISOString().split('T')[0]),
+  startTime: z.string().default("10:49"),
   hasEndDate: z.boolean().default(false),
-  endDate: z.string().default(""),
-  endTime: z.string().default(""),
+  endDate: z.string().optional(),
+  endTime: z.string().optional(),
   isActive: z.boolean().default(true),
   
-  // Backend compatibility fields
-  customerEligibility: z.enum(["all", "specific_segments", "specific_customers"]).default("all"),
-  eligibleProductIds: z.array(z.number()).default([]),
-  eligibleCollectionIds: z.array(z.number()).default([]),
-  eligibleCustomerIds: z.array(z.string()).default([]),
+  // Optional fields from discount schema
+  minimumOrderAmount: z.number().optional(),
+  maximumDiscountAmount: z.number().optional(),
+  usageLimit: z.number().optional(),
+  startsAt: z.date().optional(),
+  expiresAt: z.date().optional(),
+  customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
+  eligibleProductIds: z.array(z.number()).optional(),
+  eligibleCollectionIds: z.array(z.number()).optional(),
+  eligibleCustomerIds: z.array(z.number()).optional(),
   isFirstTimeCustomerOnly: z.boolean().default(false),
   combinable: z.boolean().default(false),
 });
@@ -82,10 +85,11 @@ const extendedDiscountSchema = z.object({
 type ExtendedDiscountForm = z.infer<typeof extendedDiscountSchema>;
 
 export default function DiscountDetailPage() {
+  const params = useParams();
+  const discountId = params.id;
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { id } = useParams<{ id: string }>();
   const [searchTerm, setSearchTerm] = useState("");
   const [productSearchTerm, setProductSearchTerm] = useState("");
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
@@ -98,27 +102,9 @@ export default function DiscountDetailPage() {
   const [selectedModalCollections, setSelectedModalCollections] = useState<number[]>([]);
   const [codeError, setCodeError] = useState<string | null>(null);
 
-  // Fetch discount data
-  const { data: discount, isLoading: isLoadingDiscount } = useQuery<Discount>({
-    queryKey: ['/api/discounts', id],
-    enabled: !!id,
-  });
-
-  // Get discount type from existing discount data
-  const getDiscountType = () => {
-    if (!discount) return "amount_off_order";
-    
-    // Determine discount type based on actual discount properties
-    if (discount.type === "free_shipping") {
-      return "free_shipping";
-    } else if (discount.appliesTo === "all_products" || discount.appliesTo === "specific_products" || discount.appliesTo === "specific_collections") {
-      return "amount_off_products";
-    } else {
-      return "amount_off_order";
-    }
-  };
-
-  const discountType = getDiscountType();
+  // Get discount type from URL params
+  const urlParams = new URLSearchParams(window.location.search);
+  const discountType = urlParams.get('type') || 'amount_off_products';
 
   // Get product type category based on discount type
   const getProductTypeCategory = () => {
@@ -131,56 +117,47 @@ export default function DiscountDetailPage() {
       case "free_shipping":
         return "Free Shipping Discount";
       default:
-        return "Order Discount";
+        return "Product Discount";
     }
   };
 
-  // Get discount type title
-  const getDiscountTypeTitle = () => {
-    switch (discountType) {
-      case "amount_off_products":
-        return "Amount off products";
-      case "buy_x_get_y":
-        return "Buy X get Y";
-      case "amount_off_order":
-        return "Amount off order";
-      case "free_shipping":
-        return "Free shipping";
-      default:
-        return "Amount off order";
-    }
-  };
-
-  // Fetch collections
-  const { data: collections = [] } = useQuery<Collection[]>({
-    queryKey: ['/api/collections'],
+  const { data: collections = [] } = useQuery({
+    queryKey: ["/api/collections"],
   });
 
-  // Fetch products
   const { data: products = [] } = useQuery({
-    queryKey: ['/api/products'],
+    queryKey: ["/api/products"],
   });
 
-  // Fetch customers
   const { data: customers = [] } = useQuery({
-    queryKey: ['/api/customers'],
+    queryKey: ["/api/customers"],
+  });
+
+  // Fetch discount data for editing
+  const { data: discount, isLoading: isLoadingDiscount } = useQuery({
+    queryKey: ['/api/discounts', discountId],
+    enabled: !!discountId,
   });
 
   const form = useForm<ExtendedDiscountForm>({
     resolver: zodResolver(extendedDiscountSchema),
     defaultValues: {
-      code: "",
+      // Required fields
       name: "",
+      code: "",
       title: "",
       description: "",
       type: "percentage",
       value: 0,
+      
+      // UI fields
       method: "discount_code",
-      discountValue: 10,
       discountType: "percentage",
-      appliesTo: "all_products",
+      discountValue: 10,
+      appliesTo: "specific_products",
       eligibility: "all_customers",
       minimumRequirement: "no_minimum",
+      isActive: true,
       maxUses: false,
       maxUsesPerCustomer: false,
       combineWithProductDiscounts: false,
@@ -190,12 +167,20 @@ export default function DiscountDetailPage() {
       selectedProducts: [],
       selectedCustomers: [],
       salesChannelAccess: false,
+      minimumPurchaseAmount: undefined,
+      minimumQuantity: undefined,
       startDate: new Date().toISOString().split('T')[0],
-      startTime: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
+      startTime: "22:49",
       hasEndDate: false,
       endDate: new Date().toISOString().split('T')[0],
-      endTime: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
-      isActive: true,
+      endTime: "22:49",
+      
+      // Optional schema fields
+      minimumOrderAmount: undefined,
+      maximumDiscountAmount: undefined,
+      usageLimit: undefined,
+      startsAt: undefined,
+      expiresAt: undefined,
       customerEligibility: "all",
       eligibleProductIds: [],
       eligibleCollectionIds: [],
@@ -219,24 +204,33 @@ export default function DiscountDetailPage() {
         discountValue: discount.value || 0,
         discountType: discount.type === "fixed_amount" ? "fixed_amount" : "percentage",
         appliesTo: discount.appliesTo as "all_products" | "specific_collections" | "specific_products" || "all_products",
-        eligibility: "all_customers", // Map from backend data
+        eligibility: "all_customers",
         minimumRequirement: discount.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
+        minimumPurchaseAmount: discount.minimumOrderAmount || undefined,
+        minimumQuantity: undefined,
         maxUses: !!discount.usageLimit,
-        maxUsesPerCustomer: false, // Will need to map from backend
+        maxUsesPerCustomer: false,
+        totalUsageLimit: discount.usageLimit || undefined,
+        customerUsageLimit: undefined,
         combineWithProductDiscounts: discount.combinable || false,
         combineWithOrderDiscounts: discount.combinable || false,
         combineWithShippingDiscounts: discount.combinable || false,
         selectedCollections: discount.eligibleCollectionIds || [],
         selectedProducts: discount.eligibleProductIds || [],
-        selectedCustomers: [],
+        selectedCustomers: discount.eligibleCustomerIds || [],
         salesChannelAccess: false,
         startDate: discount.startsAt ? new Date(discount.startsAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        startTime: discount.startsAt ? new Date(discount.startsAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : "00:00",
+        startTime: discount.startsAt ? new Date(discount.startsAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : "10:49",
         hasEndDate: !!discount.expiresAt,
         endDate: discount.expiresAt ? new Date(discount.expiresAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        endTime: discount.expiresAt ? new Date(discount.expiresAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : "23:59",
+        endTime: discount.expiresAt ? new Date(discount.expiresAt).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : "22:49",
         isActive: discount.isActive,
-        customerEligibility: discount.customerEligibility as "all" | "specific_segments" | "specific_customers" || "all",
+        minimumOrderAmount: discount.minimumOrderAmount || undefined,
+        maximumDiscountAmount: discount.maximumDiscountAmount || undefined,
+        usageLimit: discount.usageLimit || undefined,
+        startsAt: discount.startsAt ? new Date(discount.startsAt) : undefined,
+        expiresAt: discount.expiresAt ? new Date(discount.expiresAt) : undefined,
+        customerEligibility: discount.customerEligibility as "all" | "specific_customers" | "customer_groups" || "all",
         eligibleProductIds: discount.eligibleProductIds || [],
         eligibleCollectionIds: discount.eligibleCollectionIds || [],
         eligibleCustomerIds: discount.eligibleCustomerIds || [],
@@ -244,75 +238,76 @@ export default function DiscountDetailPage() {
         combinable: discount.combinable || false,
       };
       
-      // Reset form with new data
       form.reset(formData);
     }
   }, [discount, form]);
 
   const watchMethod = form.watch("method");
+  const watchAppliesTo = form.watch("appliesTo");
+  const watchEligibility = form.watch("eligibility");
+  const watchMinimumRequirement = form.watch("minimumRequirement");
+  const watchMaxUses = form.watch("maxUses");
+  const watchMaxUsesPerCustomer = form.watch("maxUsesPerCustomer");
+  const watchHasEndDate = form.watch("hasEndDate");
 
-  // Generate random code
   const generateRandomCode = () => {
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase() + Date.now().toString().slice(-3);
     form.setValue("code", code);
-    // Clear any existing error when generating new code
-    if (codeError) {
-      setCodeError(null);
-    }
   };
 
-  // Update mutation to handle discount updates
-  const updateDiscountMutation = useMutation({
+  const createDiscountMutation = useMutation({
     mutationFn: async (data: ExtendedDiscountForm) => {
-      console.log("=== FORM SUBMISSION DEBUG ===");
-      console.log("Form submission data:", data);
-      console.log("Form validation errors:", form.formState.errors);
-      console.log("Form state isValid:", form.formState.isValid);
-      console.log("Form state isSubmitting:", form.formState.isSubmitting);
-      console.log("Mutation is pending:", updateDiscountMutation.isPending);
-
-      // Transform form data to backend format
       console.log("=== MUTATION DATA TRANSFORMATION ===");
       console.log("Raw form data:", data);
+      
+      // Transform the form data to match the API schema
+      const startDateTime = data.startDate && data.startTime 
+        ? new Date(`${data.startDate}T${data.startTime}:00`) 
+        : new Date();
+      
+      const endDateTime = data.hasEndDate && data.endDate && data.endTime 
+        ? new Date(`${data.endDate}T${data.endTime}:00`) 
+        : null;
 
-      const discountData: Partial<InsertDiscount> = {
-        code: data.code,
+      const discountData = {
+        code: data.method === "discount_code" ? data.code : null,
         name: data.method === "discount_code" ? data.code : data.title,
         title: data.method === "automatic_discount" ? data.title : null,
         description: data.description || null,
-        type: data.discountType === "fixed_amount" ? "fixed_amount" : "percentage",
+        type: data.discountType, // "percentage" or "fixed_amount"  
         value: data.discountValue,
-        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? 50 : null,
-        usageLimit: data.maxUses ? 100 : null,
+        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumPurchaseAmount || null : null,
+        usageLimit: data.maxUses ? data.totalUsageLimit || null : null,
         isActive: data.isActive,
-        startsAt: new Date(`${data.startDate}T${data.startTime}:00.000Z`),
-        expiresAt: data.hasEndDate ? new Date(`${data.endDate}T${data.endTime}:00.000Z`) : null,
-        appliesTo: data.appliesTo,
+        startsAt: startDateTime,
+        expiresAt: endDateTime,
+        appliesTo: data.appliesTo === "specific_products" ? "specific_products" : "specific_collections",
         eligibleProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
-        customerEligibility: data.customerEligibility,
-        eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers.map(String) : null,
-        isFirstTimeCustomerOnly: data.isFirstTimeCustomerOnly,
-        combinable: data.combineWithOrderDiscounts || data.combineWithProductDiscounts || data.combineWithShippingDiscounts,
+        customerEligibility: data.eligibility === "all_customers" ? "all" : data.eligibility === "specific_customers" ? "specific_customers" : "customer_groups",
+        eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
+        isFirstTimeCustomerOnly: false,
+        combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         maximumDiscountAmount: null,
       };
 
       console.log("Transformed discount data:", discountData);
       console.log("StartsAt type:", typeof discountData.startsAt, discountData.startsAt);
       console.log("ExpiresAt:", discountData.expiresAt);
-
-      return apiRequest(`/api/discounts/${id}`, "PUT", discountData);
+      
+      return apiRequest(`/api/discounts/${discountId}`, "PUT", discountData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/discounts'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/discounts', id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/discounts', discountId] });
       toast({
         title: "Success",
         description: "Discount updated successfully",
       });
+      setLocation("/admin/discounts");
     },
     onError: (error: any) => {
-      console.error("Discount update error:", error);
+      console.error("Discount creation error:", error);
       
       // Handle specific error cases - check multiple possible error message sources
       const errorMessage = error?.message || error?.response?.data?.message || error?.toString() || "";
@@ -335,145 +330,157 @@ export default function DiscountDetailPage() {
   });
 
   const onSubmit = (data: ExtendedDiscountForm) => {
-    console.log("Save button clicked!");
-    console.log("Form errors:", form.formState.errors);
-    console.log("Form values:", form.getValues());
-    console.log("Form is valid:", form.formState.isValid);
-
-    // Check for missing required fields
-    const missingFields = [];
-    if (!data.name && !data.code && !data.title) {
-      missingFields.push("name");
+    console.log("=== FORM SUBMISSION DEBUG ===");
+    console.log("Form submission data:", data);
+    console.log("Form validation errors:", form.formState.errors);
+    console.log("Form state isValid:", form.formState.isValid);
+    console.log("Form state isSubmitting:", form.formState.isSubmitting);
+    console.log("Mutation is pending:", createDiscountMutation.isPending);
+    
+    // Check for any missing required fields
+    const requiredFields = ['name', 'code', 'discountValue'];
+    const missingFields = requiredFields.filter(field => !data[field as keyof ExtendedDiscountForm]);
+    if (missingFields.length > 0) {
+      console.log("Missing required fields:", missingFields);
     }
-
-    console.log("Missing required fields:", missingFields);
-    console.log("Attempting to update discount...");
-
-    updateDiscountMutation.mutate(data);
+    
+    console.log("Attempting to create discount...");
+    createDiscountMutation.mutate(data);
   };
 
-  // Filter collections based on search
   const filteredCollections = collections.filter((collection: Collection) =>
     collection.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Filter modal collections based on search
-  const filteredModalCollections = collections.filter((collection: Collection) => {
-    return collection.name.toLowerCase().includes(modalCollectionSearch.toLowerCase());
+  const filteredProducts = products.filter((product: any) => {
+    if (!productSearchTerm) return true; // Show all products when no search term
+    const searchLower = productSearchTerm.toLowerCase();
+    return (
+      product.name.toLowerCase().includes(searchLower) ||
+      product.sku?.toLowerCase().includes(searchLower) ||
+      product.description?.toLowerCase().includes(searchLower)
+    );
   });
 
-  // Filter products based on search
-  const filteredProducts = products.filter((product: any) =>
-    product.name.toLowerCase().includes(productSearchTerm.toLowerCase())
-  );
+  const getDiscountTypeTitle = () => {
+    switch (discountType) {
+      case "amount_off_products":
+        return "Amount off products";
+      case "buy_x_get_y":
+        return "Buy X get Y";
+      case "amount_off_order":
+        return "Amount off order";
+      case "free_shipping":
+        return "Free shipping";
+      default:
+        return "Create discount";
+    }
+  };
 
-  // Filter customers based on search
-  const filteredCustomers = customers.filter((customer: any) =>
-    customer.name.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
-    customer.email.toLowerCase().includes(customerSearchTerm.toLowerCase())
-  );
+  const filteredModalProducts = products.filter((product: any) => {
+    if (!modalProductSearch) return true;
+    const searchLower = modalProductSearch.toLowerCase();
+    return (
+      product.name.toLowerCase().includes(searchLower) ||
+      product.sku?.toLowerCase().includes(searchLower) ||
+      product.description?.toLowerCase().includes(searchLower)
+    );
+  });
 
-  // Handle opening collection browser
+  const handleOpenProductBrowser = () => {
+    setSelectedModalProducts([...form.watch("selectedProducts")]);
+    setIsProductBrowserOpen(true);
+  };
+
+  const handleConfirmProductSelection = () => {
+    form.setValue("selectedProducts", selectedModalProducts);
+    setIsProductBrowserOpen(false);
+    setModalProductSearch("");
+    toast({
+      title: "Products selected",
+      description: `${selectedModalProducts.length} products have been selected for this discount.`,
+    });
+  };
+
+  const handleToggleModalProduct = (productId: number) => {
+    setSelectedModalProducts(prev => 
+      prev.includes(productId) 
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
+  };
+
   const handleOpenCollectionBrowser = () => {
     setSelectedModalCollections([...form.watch("selectedCollections")]);
     setShowCollectionBrowseDialog(true);
   };
 
-  // Handle confirming collection selection
   const handleConfirmCollectionSelection = () => {
     form.setValue("selectedCollections", selectedModalCollections);
-    form.setValue("eligibleCollectionIds", selectedModalCollections);
     setShowCollectionBrowseDialog(false);
+    setModalCollectionSearch("");
     toast({
-      title: "Collections Updated",
-      description: `${selectedModalCollections.length} collection(s) selected`,
+      title: "Collections selected",
+      description: `${selectedModalCollections.length} collections have been selected for this discount.`,
     });
   };
 
-  // Handle opening customer browser
-  const handleOpenCustomerBrowser = () => {
-    setShowCustomerBrowseDialog(true);
+  const handleToggleModalCollection = (collectionId: number) => {
+    setSelectedModalCollections(prev => 
+      prev.includes(collectionId) 
+        ? prev.filter(id => id !== collectionId)
+        : [...prev, collectionId]
+    );
   };
 
-  if (isLoadingDiscount) {
-    return <div>Loading...</div>;
-  }
+  const filteredModalCollections = collections.filter((collection: Collection) => {
+    if (!modalCollectionSearch) return true;
+    const searchLower = modalCollectionSearch.toLowerCase();
+    return collection.name.toLowerCase().includes(searchLower);
+  });
 
-  if (!discount) {
-    return <div>Discount not found</div>;
+  // Show loading state while fetching discount data
+  if (isLoadingDiscount) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-lg">Loading discount details...</div>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setLocation("/admin/discounts")}
-            className="flex items-center space-x-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back</span>
-          </Button>
-          
-          <div className="flex items-center space-x-3">
-            <h1 className="text-2xl font-bold">
-              {form.watch("method") === "discount_code" 
-                ? (form.watch("code") || "No discount code yet")
-                : (form.watch("title") || "No title yet")
-              }
-            </h1>
-            {form.watch("method") === "discount_code" && form.watch("code") && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(form.watch("code"));
-                  toast({
-                    title: "Copied",
-                    description: "Discount code copied to clipboard",
-                  });
-                }}
-                className="h-6 w-6 p-0"
-              >
-                <Copy className="h-3 w-3" />
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center space-x-2">
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-            {getProductTypeCategory()}
-          </Badge>
-          <Badge variant="secondary">
-            {getDiscountTypeTitle()}
-          </Badge>
-        </div>
+    <div className="container mx-auto p-6">
+      <div className="flex items-center gap-4 mb-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setLocation("/admin/discounts")}
+          className="p-0"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          {getDiscountTypeTitle()}
+        </h1>
       </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column - Main Form */}
+        <div className="lg:col-span-2 space-y-6">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
-      {/* Method label - always show the current method */}
-      <div className="flex items-center space-x-2 text-sm text-gray-600">
-        <span className="font-medium">
-          {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
-        </span>
-      </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Method Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">{getDiscountTypeTitle()}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-4">
-                <div className="space-y-3">
-                  <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Method
-                  </FormLabel>
-                  <div className="space-y-3">
+              {/* Method Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">{getDiscountTypeTitle()}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">Method</label>
+                    <div className="flex gap-6">
                     <div className="flex items-center space-x-2">
                       <input
                         type="radio"
@@ -498,651 +505,1147 @@ export default function DiscountDetailPage() {
                         Automatic discount
                       </label>
                     </div>
+                    </div>
                   </div>
-                </div>
 
-                {watchMethod === "discount_code" && (
-                  <div className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="code"
-                      render={({ field }) => (
-                        <FormItem>
-                          <div className="flex items-center justify-between">
-                            <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                              Discount Code
+                  {watchMethod === "discount_code" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="code"
+                        render={({ field }) => (
+                          <FormItem>
+                            <div className="flex items-center justify-between">
+                              <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Discount Code
+                              </FormLabel>
+                              <button
+                                type="button"
+                                onClick={generateRandomCode}
+                                className="text-blue-600 hover:text-blue-800 text-sm"
+                              >
+                                Generate random code
+                              </button>
+                            </div>
+                            <FormControl>
+                              <Input 
+                                {...field} 
+                                placeholder="Enter discount code"
+                                onChange={(e) => {
+                                  field.onChange(e);
+                                  // Clear error when user starts typing
+                                  if (codeError) {
+                                    setCodeError(null);
+                                  }
+                                }}
+                              />
+                            </FormControl>
+                            <p className="text-sm text-gray-500">
+                              Customers must enter this code at checkout.
+                            </p>
+                            <FormMessage />
+                            {codeError && (
+                              <div className="flex items-center space-x-2 text-red-600 text-sm bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md p-3">
+                                <span className="text-red-600">⚠</span>
+                                <span>{codeError}</span>
+                              </div>
+                            )}
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+
+                  {watchMethod === "automatic_discount" && (
+                    <div className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">
+                              Title
                             </FormLabel>
-                            <button
-                              type="button"
-                              onClick={generateRandomCode}
-                              className="text-blue-600 hover:text-blue-800 text-sm"
-                            >
-                              Generate random code
-                            </button>
-                          </div>
-                          <FormControl>
-                            <Input 
-                              {...field} 
-                              placeholder="Enter discount code"
-                              onChange={(e) => {
-                                field.onChange(e);
-                                // Clear error when user starts typing
-                                if (codeError) {
-                                  setCodeError(null);
-                                }
-                              }}
-                            />
-                          </FormControl>
-                          <p className="text-sm text-gray-500">
-                            Customers must enter this code at checkout.
+                            <FormControl>
+                              <Input {...field} placeholder="Enter discount title" />
+                            </FormControl>
+                            <p className="text-sm text-gray-500">
+                              Customers will see this in their cart and at checkout.
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Discount Value Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Discount Value</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex gap-4">
+                    <div className="flex-1">
+                      <FormField
+                        control={form.control}
+                        name="discountType"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="percentage">Percentage</SelectItem>
+                                  <SelectItem value="fixed_amount">Fixed amount</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <FormField
+                        control={form.control}
+                        name="discountValue"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <div className="relative">
+                                <Input
+                                  {...field}
+                                  type="number"
+                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                  className="pr-8"
+                                />
+                                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">
+                                  {form.watch("discountType") === "percentage" ? "%" : "$"}
+                                </span>
+                              </div>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Applies to Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Applies to</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="appliesTo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="specific_collections">Specific collections</SelectItem>
+                              <SelectItem value="specific_products">Specific products</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {watchAppliesTo === "specific_collections" && (
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search collections"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                        <Button variant="outline" type="button" onClick={handleOpenCollectionBrowser}>
+                          Browse
+                        </Button>
+                      </div>
+                      
+                      {filteredCollections.length > 0 && (
+                        <div className="space-y-2 max-h-40 overflow-y-auto border rounded-md p-2">
+                          {filteredCollections.map((collection: Collection) => (
+                            <div key={collection.id} className="flex items-center space-x-2">
+                              <Checkbox
+                                id={`collection-${collection.id}`}
+                                checked={form.watch("selectedCollections").includes(collection.id)}
+                                onCheckedChange={(checked) => {
+                                  const current = form.watch("selectedCollections");
+                                  if (checked) {
+                                    form.setValue("selectedCollections", [...current, collection.id]);
+                                  } else {
+                                    form.setValue("selectedCollections", current.filter(id => id !== collection.id));
+                                  }
+                                }}
+                              />
+                              <label htmlFor={`collection-${collection.id}`} className="text-sm font-normal">
+                                {collection.name}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {watchAppliesTo === "specific_products" && (
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search products"
+                            value={productSearchTerm}
+                            onChange={(e) => setProductSearchTerm(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                        <Button variant="outline" type="button" onClick={handleOpenProductBrowser}>
+                          Browse
+                        </Button>
+                      </div>
+                      
+                      {form.watch("selectedProducts").length > 0 && (
+                        <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+                          <p className="text-sm text-blue-700 dark:text-blue-300">
+                            {form.watch("selectedProducts").length} product(s) selected
                           </p>
-                          <FormMessage />
-                          {codeError && (
-                            <div className="flex items-center space-x-2 text-red-600 text-sm bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md p-3">
-                              <span className="text-red-600">⚠</span>
-                              <span>{codeError}</span>
+                        </div>
+                      )}
+
+                      {productSearchTerm && (
+                        <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
+                          {filteredProducts.length > 0 ? (
+                            filteredProducts.map((product: any) => (
+                              <div key={product.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded">
+                                <Checkbox
+                                  id={`product-${product.id}`}
+                                  checked={form.watch("selectedProducts").includes(product.id)}
+                                  onCheckedChange={(checked) => {
+                                    const current = form.watch("selectedProducts");
+                                    if (checked) {
+                                      form.setValue("selectedProducts", [...current, product.id]);
+                                    } else {
+                                      form.setValue("selectedProducts", current.filter(id => id !== product.id));
+                                    }
+                                  }}
+                                  className="mt-1"
+                                />
+                                <div className="flex-1 min-w-0">
+                                  <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
+                                    {product.name}
+                                  </label>
+                                  <p className="text-sm font-medium text-green-600 mt-1">
+                                    ${Number(product.price || 0).toFixed(2)}
+                                  </p>
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-center py-8 text-gray-500">
+                              <p>No products found matching "{productSearchTerm}"</p>
                             </div>
                           )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Eligibility Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Eligibility</CardTitle>
+                  <p className="text-sm text-gray-600">
+                    Redeemable on all sales channels you have set up
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="all_customers"
+                        value="all_customers"
+                        checked={form.watch("eligibility") === "all_customers"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "all_customers")}
+                      />
+                      <label htmlFor="all_customers" className="font-medium">
+                        All customers
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="specific_customer_segments"
+                        value="specific_customer_segments"
+                        checked={form.watch("eligibility") === "specific_customer_segments"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customer_segments")}
+                      />
+                      <label htmlFor="specific_customer_segments" className="font-medium">
+                        Specific customer segments
+                      </label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="specific_customers"
+                        value="specific_customers"
+                        checked={form.watch("eligibility") === "specific_customers"}
+                        onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customers")}
+                      />
+                      <label htmlFor="specific_customers" className="font-medium">
+                        Specific customers
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Customer Selection Interface */}
+                  {watchEligibility === "specific_customers" && (
+                    <div className="mt-4 space-y-4">
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                            <Input
+                              placeholder="Search customers..."
+                              value={customerSearchTerm}
+                              onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                              className="pl-10"
+                            />
+                          </div>
+                          <Button 
+                            variant="outline" 
+                            type="button"
+                            onClick={() => setShowCustomerBrowseDialog(true)}
+                          >
+                            Browse
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Customer Search Results */}
+                      {customerSearchTerm && (
+                        <div className="border rounded-lg max-h-48 overflow-y-auto">
+                          {customers
+                            .filter((customer: any) =>
+                              customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                              customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                            )
+                            .map((customer: any) => (
+                              <div
+                                key={customer.id}
+                                className="p-3 border-b last:border-b-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                                onClick={() => {
+                                  const selectedCustomers = form.getValues("selectedCustomers");
+                                  if (!selectedCustomers.includes(customer.id)) {
+                                    form.setValue("selectedCustomers", [...selectedCustomers, customer.id]);
+                                  }
+                                  setCustomerSearchTerm("");
+                                }}
+                              >
+                                <div className="flex justify-between items-center">
+                                  <div>
+                                    <div className="font-medium">{customer.name}</div>
+                                    <div className="text-sm text-gray-500">{customer.email}</div>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          {customers.filter((customer: any) =>
+                            customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                            customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                          ).length === 0 && (
+                            <div className="p-3 text-center text-gray-500">
+                              No customers found
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Selected Customers */}
+                      {form.watch("selectedCustomers").length > 0 && (
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Selected customers:</label>
+                          <div className="space-y-2 max-h-32 overflow-y-auto">
+                            {form.watch("selectedCustomers").map((customerId: number) => {
+                              const customer = customers.find((c: any) => c.id === customerId);
+                              if (!customer) return null;
+                              return (
+                                <div
+                                  key={customerId}
+                                  className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded"
+                                >
+                                  <div>
+                                    <div className="font-medium text-sm">{customer.name}</div>
+                                    <div className="text-xs text-gray-500">{customer.email}</div>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const selectedCustomers = form.getValues("selectedCustomers");
+                                      form.setValue(
+                                        "selectedCustomers",
+                                        selectedCustomers.filter((id: number) => id !== customerId)
+                                      );
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Minimum Purchase Requirements */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Minimum purchase requirements</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="no_minimum"
+                        value="no_minimum"
+                        checked={form.watch("minimumRequirement") === "no_minimum"}
+                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "no_minimum")}
+                      />
+                      <label htmlFor="no_minimum" className="font-medium">
+                        No minimum requirements
+                      </label>
+                    </div>
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="minimum_purchase_amount"
+                          value="minimum_purchase_amount"
+                          checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
+                          onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
+                        />
+                        <label htmlFor="minimum_purchase_amount" className="font-medium">Minimum purchase amount ($)</label>
+                      </div>
+                      
+                      {watchMinimumRequirement === "minimum_purchase_amount" && (
+                        <div className="ml-6 space-y-3">
+                          <FormField
+                            control={form.control}
+                            name="minimumPurchaseAmount"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <div className="relative max-w-32">
+                                    <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium flex items-center h-full">
+                                      $
+                                    </span>
+                                    <Input
+                                      {...field}
+                                      type="number"
+                                      placeholder="0.00"
+                                      className="pl-6 text-left w-full flex items-center"
+                                      value={field.value === undefined ? '' : field.value}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        if (value === '' || value === null) {
+                                          field.onChange(undefined);
+                                        } else {
+                                          const numValue = parseFloat(value);
+                                          field.onChange(isNaN(numValue) ? undefined : numValue);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <p className="text-sm text-gray-500">
+                            Applies only to selected products.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="radio"
+                        id="minimum_quantity"
+                        value="minimum_quantity"
+                        checked={form.watch("minimumRequirement") === "minimum_quantity"}
+                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_quantity")}
+                      />
+                      <label htmlFor="minimum_quantity" className="font-medium">
+                        Minimum quantity of items
+                      </label>
+                    </div>
+                  </div>
+
+                  {watchMinimumRequirement === "minimum_quantity" && (
+                    <div className="space-y-3">
+                      <FormField
+                        control={form.control}
+                        name="minimumQuantity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="number"
+
+                                min="1"
+                                className="max-w-32"
+                                value={field.value === undefined ? '' : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  if (value === '' || value === null) {
+                                    field.onChange(undefined);
+                                  } else {
+                                    const numValue = parseInt(value);
+                                    field.onChange(isNaN(numValue) ? undefined : numValue);
+                                  }
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <p className="text-sm text-gray-500">
+                        Applies only to selected products.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Maximum Discount Uses */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Maximum discount uses</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={watchMaxUses}
+                      onCheckedChange={(checked) => form.setValue("maxUses", !!checked)}
+                    />
+                    <label className="font-medium">
+                      Limit number of times this discount can be used in total
+                    </label>
+                  </div>
+
+                  {watchMaxUses && (
+                    <FormField
+                      control={form.control}
+                      name="totalUsageLimit"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              placeholder="1"
+                              value={field.value === undefined ? '' : field.value}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value === '' || value === null) {
+                                  field.onChange(undefined);
+                                } else {
+                                  const numValue = parseFloat(value);
+                                  field.onChange(isNaN(numValue) ? undefined : numValue);
+                                }
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
-                  </div>
-                )}
+                  )}
 
-                {watchMethod === "automatic_discount" && (
-                  <div className="space-y-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={watchMaxUsesPerCustomer}
+                      onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
+                    />
+                    <label className="font-medium">
+                      Limit to one use per customer
+                    </label>
+                  </div>
+
+
+                </CardContent>
+              </Card>
+
+              {/* Combinations */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Combinations</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithProductDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                      />
+                      <div className="space-y-1">
+                        <label className="font-medium">
+                          Product discounts
+                        </label>
+                        {form.watch("combineWithProductDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            Each eligible item in the cart may receive up to one product discount
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithOrderDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                      />
+                      <div className="space-y-1">
+                        <label className="font-medium">
+                          Order discounts
+                        </label>
+                        {form.watch("combineWithOrderDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            All eligible order discounts will apply in addition to eligible product discounts
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithShippingDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
+                      />
+                      <div className="space-y-1">
+                        <label className="font-medium">
+                          Shipping discounts
+                        </label>
+                        {form.watch("combineWithShippingDiscounts") && (
+                          <p className="text-sm text-gray-600 dark:text-gray-400">
+                            The largest eligible shipping discount will apply in addition to eligible product discounts
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-lg">
+                    <p className="text-sm text-gray-700 dark:text-gray-300">
+                      This discount won't combine with any other discount at checkout
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Active dates */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Active dates</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormField
                       control={form.control}
-                      name="title"
+                      name="startDate"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Title
-                          </FormLabel>
+                          <FormLabel>Start date</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter discount title" />
+                            <Input
+                              {...field}
+                              type="date"
+                            />
                           </FormControl>
-                          <p className="text-sm text-gray-500">
-                            Customers will see this in their cart and at checkout.
-                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="startTime"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Start time (HKT)</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="time"
+                            />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Value Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Value</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    Discount type
-                  </FormLabel>
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="radio"
-                        id="percentage"
-                        value="percentage"
-                        checked={form.watch("discountType") === "percentage"}
-                        onChange={(e) => form.setValue("discountType", e.target.value as "percentage")}
-                      />
-                      <label htmlFor="percentage" className="font-medium">
-                        Percentage
-                      </label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="radio"
-                        id="fixed_amount"
-                        value="fixed_amount"
-                        checked={form.watch("discountType") === "fixed_amount"}
-                        onChange={(e) => form.setValue("discountType", e.target.value as "fixed_amount")}
-                      />
-                      <label htmlFor="fixed_amount" className="font-medium">
-                        Fixed amount
+                  <div className="flex items-start gap-3 p-3">
+                    <Checkbox
+                      checked={watchHasEndDate}
+                      onCheckedChange={(checked) => form.setValue("hasEndDate", !!checked)}
+                      className="mt-1"
+                    />
+                    <div className="space-y-1">
+                      <label className="text-base font-medium">
+                        Set end date
                       </label>
                     </div>
                   </div>
-                </div>
 
-                <div className="space-y-3">
-                  <FormField
-                    control={form.control}
-                    name="discountValue"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          Discount value
-                        </FormLabel>
-                        <FormControl>
-                          <div className="flex items-center">
-                            {form.watch("discountType") === "percentage" && (
-                              <span className="text-gray-500 mr-2">%</span>
-                            )}
-                            {form.watch("discountType") === "fixed_amount" && (
-                              <span className="text-gray-500 mr-2">HK$</span>
-                            )}
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                              placeholder="0"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  {watchHasEndDate && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="endDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End date</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="date"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="endTime"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End time (HKT)</FormLabel>
+                            <FormControl>
+                              <Input
+                                {...field}
+                                type="time"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <div className="flex justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setLocation("/admin/discounts")}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={createDiscountMutation.isPending}
+                  onClick={(e) => {
+                    console.log("Save button clicked!");
+                    console.log("Form errors:", form.formState.errors);
+                    console.log("Form values:", form.getValues());
+                    console.log("Form is valid:", form.formState.isValid);
+                    // Let the form submission proceed normally
+                  }}
+                >
+                  {createDiscountMutation.isPending ? "Saving..." : "Save discount"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </div>
+
+        {/* Right Column - Summary */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="text-lg">
+                      {form.watch("method") === "discount_code" 
+                        ? (form.watch("code") || "No discount code yet")
+                        : (form.watch("title") || "No title yet")
+                      }
+                    </CardTitle>
+                    {form.watch("method") === "discount_code" && form.watch("code") && (
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="h-6 w-6 p-0"
+                        onClick={() => {
+                          navigator.clipboard.writeText(form.watch("code"));
+                          toast({
+                            title: "Copied to clipboard",
+                            description: "Discount code has been copied to your clipboard.",
+                          });
+                        }}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
                     )}
-                  />
+                  </div>
+                  {form.watch("method") === "discount_code" && (
+                    <p className="text-sm text-gray-500 mt-1">Code</p>
+                  )}
+                  {form.watch("method") === "automatic_discount" && (
+                    <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                  )}
                 </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+
+              <div>
+                <label className="text-sm font-medium">Type</label>
+                <div className="space-y-2 mt-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium">Details</label>
+                <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
+                  <li>• For Online Store</li>
+                  <li>• No minimum purchase requirement</li>
+                  <li>• All customers</li>
+                  <li>• No usage limits</li>
+                  <li>• Can't combine with other discounts</li>
+                  <li>• Active from today</li>
+                </ul>
               </div>
             </CardContent>
           </Card>
 
-          {/* Applies to Section */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Applies to</CardTitle>
+              <CardTitle className="text-lg">Sales channel access</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="all_products"
-                    value="all_products"
-                    checked={form.watch("appliesTo") === "all_products"}
-                    onChange={(e) => form.setValue("appliesTo", e.target.value as "all_products")}
-                  />
-                  <label htmlFor="all_products" className="font-medium">
-                    All products
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <label className="text-sm">
+                    Allow discount to be featured on selected channels
                   </label>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="specific_collections"
-                    value="specific_collections"
-                    checked={form.watch("appliesTo") === "specific_collections"}
-                    onChange={(e) => form.setValue("appliesTo", e.target.value as "specific_collections")}
-                  />
-                  <label htmlFor="specific_collections" className="font-medium">
-                    Specific collections
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="specific_products"
-                    value="specific_products"
-                    checked={form.watch("appliesTo") === "specific_products"}
-                    onChange={(e) => form.setValue("appliesTo", e.target.value as "specific_products")}
-                  />
-                  <label htmlFor="specific_products" className="font-medium">
-                    Specific products
-                  </label>
-                </div>
+                <Checkbox
+                  checked={form.watch("salesChannelAccess")}
+                  onCheckedChange={(checked) => form.setValue("salesChannelAccess", !!checked)}
+                />
               </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+      {/* Product Browser Modal */}
+      <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Select Products</DialogTitle>
+            <DialogDescription>
+              Choose products to apply this discount to. You can search and filter products below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search Bar */}
+            <div className="pb-4 border-b">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search products by name, SKU, or description..."
+                  value={modalProductSearch}
+                  onChange={(e) => setModalProductSearch(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
 
-              {form.watch("appliesTo") === "specific_collections" && (
-                <div className="space-y-3 mt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Collections</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleOpenCollectionBrowser}
+            {/* Selection Summary */}
+            {selectedModalProducts.length > 0 && (
+              <div className="py-3 px-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md my-3">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  {selectedModalProducts.length} product(s) selected
+                </p>
+              </div>
+            )}
+
+            {/* Products List */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 gap-2 p-2">
+                {filteredModalProducts.map((product: any) => {
+                  const isSelected = selectedModalProducts.includes(product.id);
+                  return (
+                    <div
+                      key={product.id}
+                      className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                      }`}
+                      onClick={() => handleToggleModalProduct(product.id)}
                     >
-                      Browse
-                    </Button>
-                  </div>
-                  
-                  {form.watch("selectedCollections").length > 0 && (
-                    <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                      <p className="text-sm text-blue-700 dark:text-blue-300">
-                        {form.watch("selectedCollections").length} collection(s) selected
-                      </p>
-                    </div>
-                  )}
-
-                  {searchTerm && (
-                    <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
-                      {filteredCollections.length > 0 ? (
-                        filteredCollections.map((collection: Collection) => (
-                          <div key={collection.id} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`collection-${collection.id}`}
-                              checked={form.watch("selectedCollections").includes(collection.id)}
-                              onCheckedChange={(checked) => {
-                                const current = form.watch("selectedCollections");
-                                if (checked) {
-                                  form.setValue("selectedCollections", [...current, collection.id]);
-                                } else {
-                                  form.setValue("selectedCollections", current.filter(id => id !== collection.id));
-                                }
-                              }}
-                            />
-                            <label htmlFor={`collection-${collection.id}`} className="text-sm font-medium cursor-pointer">
-                              {collection.name}
-                            </label>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-8 text-gray-500">
-                          <p>No collections found matching "{searchTerm}"</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {form.watch("appliesTo") === "specific_products" && (
-                <div className="space-y-3 mt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Products</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsProductBrowserOpen(true)}
-                    >
-                      Browse
-                    </Button>
-                  </div>
-                  
-                  {form.watch("selectedProducts").length > 0 && (
-                    <div className="mb-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                      <p className="text-sm text-blue-700 dark:text-blue-300">
-                        {form.watch("selectedProducts").length} product(s) selected
-                      </p>
-                    </div>
-                  )}
-
-                  {productSearchTerm && (
-                    <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
-                      {filteredProducts.length > 0 ? (
-                        filteredProducts.map((product: any) => (
-                          <div key={product.id} className="flex items-start space-x-3 p-2 hover:bg-gray-50 dark:hover:bg-gray-800 rounded">
-                            <Checkbox
-                              id={`product-${product.id}`}
-                              checked={form.watch("selectedProducts").includes(product.id)}
-                              onCheckedChange={(checked) => {
-                                const current = form.watch("selectedProducts");
-                                if (checked) {
-                                  form.setValue("selectedProducts", [...current, product.id]);
-                                } else {
-                                  form.setValue("selectedProducts", current.filter(id => id !== product.id));
-                                }
-                              }}
-                              className="mt-1"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <label htmlFor={`product-${product.id}`} className="text-sm font-medium cursor-pointer block">
-                                {product.name}
-                              </label>
-                              <p className="text-sm font-medium text-green-600 mt-1">
-                                ${Number(product.price || 0).toFixed(2)}
-                              </p>
+                      <Checkbox
+                        checked={isSelected}
+                        onChange={() => {}} // Handled by parent onClick
+                        className="mr-3"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <h3 className="font-medium text-sm truncate">{product.name}</h3>
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                SKU: {product.sku}
+                              </span>
+                              <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                                ${product.price.toFixed(2)}
+                              </span>
                             </div>
                           </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-8 text-gray-500">
-                          <p>No products found matching "{productSearchTerm}"</p>
                         </div>
-                      )}
+                        {product.description && (
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 overflow-hidden" style={{
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical'
+                          }}>
+                            {product.description}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  )}
+                  );
+                })}
+              </div>
+
+              {filteredModalProducts.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Package className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No products found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                    {modalProductSearch 
+                      ? "Try adjusting your search terms or browse all products."
+                      : "No products available to select."}
+                  </p>
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Customer eligibility Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Customer eligibility</CardTitle>
-              <p className="text-sm text-gray-600">
-                Redeemable on all sales channels you have set up
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="all_customers"
-                    value="all_customers"
-                    checked={form.watch("eligibility") === "all_customers"}
-                    onChange={(e) => form.setValue("eligibility", e.target.value as "all_customers")}
-                  />
-                  <label htmlFor="all_customers" className="font-medium">
-                    All customers
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="specific_customer_segments"
-                    value="specific_customer_segments"
-                    checked={form.watch("eligibility") === "specific_customer_segments"}
-                    onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customer_segments")}
-                  />
-                  <label htmlFor="specific_customer_segments" className="font-medium">
-                    Specific customer segments
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="specific_customers"
-                    value="specific_customers"
-                    checked={form.watch("eligibility") === "specific_customers"}
-                    onChange={(e) => form.setValue("eligibility", e.target.value as "specific_customers")}
-                  />
-                  <label htmlFor="specific_customers" className="font-medium">
-                    Specific customers
-                  </label>
-                </div>
-              </div>
-
-              {form.watch("eligibility") === "specific_customers" && (
-                <div className="space-y-3 mt-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Customers</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleOpenCustomerBrowser}
-                    >
-                      Browse
-                    </Button>
-                  </div>
-
-                  {customerSearchTerm && (
-                    <div className="space-y-2 max-h-60 overflow-y-auto border rounded-md p-3">
-                      {filteredCustomers.length > 0 ? (
-                        filteredCustomers.map((customer: any) => (
-                          <div key={customer.id} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`customer-${customer.id}`}
-                              checked={form.watch("selectedCustomers").includes(customer.id)}
-                              onCheckedChange={(checked) => {
-                                const current = form.watch("selectedCustomers");
-                                if (checked) {
-                                  form.setValue("selectedCustomers", [...current, customer.id]);
-                                } else {
-                                  form.setValue("selectedCustomers", current.filter(id => id !== customer.id));
-                                }
-                              }}
-                            />
-                            <label htmlFor={`customer-${customer.id}`} className="text-sm font-medium cursor-pointer">
-                              {customer.name} ({customer.email})
-                            </label>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-8 text-gray-500">
-                          <p>No customers found matching "{customerSearchTerm}"</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Purchase requirements Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Purchase requirements</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="no_minimum"
-                    value="no_minimum"
-                    checked={form.watch("minimumRequirement") === "no_minimum"}
-                    onChange={(e) => form.setValue("minimumRequirement", e.target.value as "no_minimum")}
-                  />
-                  <label htmlFor="no_minimum" className="font-medium">
-                    No minimum requirements
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="minimum_purchase_amount"
-                    value="minimum_purchase_amount"
-                    checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
-                    onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
-                  />
-                  <label htmlFor="minimum_purchase_amount" className="font-medium">
-                    Minimum purchase amount (HK$)
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="radio"
-                    id="minimum_quantity"
-                    value="minimum_quantity"
-                    checked={form.watch("minimumRequirement") === "minimum_quantity"}
-                    onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_quantity")}
-                  />
-                  <label htmlFor="minimum_quantity" className="font-medium">
-                    Minimum quantity of items
-                  </label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Maximum discount uses Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Maximum discount uses</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="limit_uses"
-                    checked={form.watch("maxUses")}
-                    onCheckedChange={(checked) => form.setValue("maxUses", checked as boolean)}
-                  />
-                  <label htmlFor="limit_uses" className="font-medium">
-                    Limit number of times this discount can be used in total
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="limit_per_customer"
-                    checked={form.watch("maxUsesPerCustomer")}
-                    onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", checked as boolean)}
-                  />
-                  <label htmlFor="limit_per_customer" className="font-medium">
-                    Limit to one use per customer
-                  </label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Combinations Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Combinations</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="combine_product_discounts"
-                    checked={form.watch("combineWithProductDiscounts")}
-                    onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", checked as boolean)}
-                  />
-                  <label htmlFor="combine_product_discounts" className="font-medium">
-                    Combine with product discounts
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="combine_order_discounts"
-                    checked={form.watch("combineWithOrderDiscounts")}
-                    onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", checked as boolean)}
-                  />
-                  <label htmlFor="combine_order_discounts" className="font-medium">
-                    Combine with order discounts
-                  </label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="combine_shipping_discounts"
-                    checked={form.watch("combineWithShippingDiscounts")}
-                    onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", checked as boolean)}
-                  />
-                  <label htmlFor="combine_shipping_discounts" className="font-medium">
-                    Combine with shipping discounts
-                  </label>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Active dates Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Active dates</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Start date
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="startTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Start time
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="has_end_date"
-                  checked={form.watch("hasEndDate")}
-                  onCheckedChange={(checked) => form.setValue("hasEndDate", checked as boolean)}
-                />
-                <label htmlFor="has_end_date" className="font-medium">
-                  Set end date
-                </label>
-              </div>
-
-              {form.watch("hasEndDate") && (
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="endDate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          End date
-                        </FormLabel>
-                        <FormControl>
-                          <Input type="date" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="endTime"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          End time
-                        </FormLabel>
-                        <FormControl>
-                          <Input type="time" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Action Buttons */}
-          <div className="flex justify-between">
+          <DialogFooter className="border-t pt-4">
             <Button
-              type="button"
               variant="outline"
-              onClick={() => setLocation("/admin/discounts")}
+              onClick={() => {
+                setIsProductBrowserOpen(false);
+                setModalProductSearch("");
+              }}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={updateDiscountMutation.isPending}
-            >
-              {updateDiscountMutation.isPending ? "Saving..." : "Save discount"}
+            <Button onClick={handleConfirmProductSelection}>
+              Confirm Selection ({selectedModalProducts.length})
             </Button>
-          </div>
-        </form>
-      </Form>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Customer Browse Dialog */}
+      <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Select Customers</DialogTitle>
+            <DialogDescription>
+              Choose customers to apply this discount to. You can search and filter customers below.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search Bar */}
+            <div className="pb-4 border-b">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search customers by name or email..."
+                  value={customerSearchTerm}
+                  onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
 
-      {/* Collection Browse Dialog */}
+            {/* Selection Summary */}
+            {form.watch("selectedCustomers").length > 0 && (
+              <div className="py-3 px-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md my-3">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  {form.watch("selectedCustomers").length} customer(s) selected
+                </p>
+              </div>
+            )}
+
+            {/* Customers List */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 gap-2 p-2">
+                {customers
+                  .filter((customer: any) =>
+                    customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                    customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+                  )
+                  .map((customer: any) => {
+                    const isSelected = form.watch("selectedCustomers").includes(customer.id);
+                    return (
+                      <div
+                        key={customer.id}
+                        className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                          isSelected 
+                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                        }`}
+                        onClick={() => {
+                          const selectedCustomers = form.getValues("selectedCustomers");
+                          if (selectedCustomers.includes(customer.id)) {
+                            form.setValue(
+                              "selectedCustomers",
+                              selectedCustomers.filter((id: number) => id !== customer.id)
+                            );
+                          } else {
+                            form.setValue("selectedCustomers", [...selectedCustomers, customer.id]);
+                          }
+                        }}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => {}} // Handled by parent onClick
+                          className="mr-3"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-sm truncate">{customer.name}</h3>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="text-xs text-gray-500 dark:text-gray-400">
+                                  {customer.email}
+                                </span>
+                                {customer.totalSpent && (
+                                  <span className="text-xs font-medium text-green-600 dark:text-green-400">
+                                    Total: HK${customer.totalSpent}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          {customer.phone && (
+                            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                              Phone: {customer.phone}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {customers.filter((customer: any) =>
+                customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+                customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+              ).length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Users className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No customers found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                    {customerSearchTerm 
+                      ? "Try adjusting your search terms or browse all customers."
+                      : "No customers available to select."}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="border-t pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowCustomerBrowseDialog(false);
+                setCustomerSearchTerm("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              setShowCustomerBrowseDialog(false);
+              setCustomerSearchTerm("");
+            }}>
+              Confirm Selection ({form.watch("selectedCustomers").length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Collections Browse Dialog */}
       <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
             <DialogTitle>Browse Collections</DialogTitle>
             <DialogDescription>
-              Select collections for this discount
+              Search and select collections to apply this discount to
             </DialogDescription>
           </DialogHeader>
           
           <div className="flex-1 overflow-hidden flex flex-col space-y-4">
+            {/* Search Input */}
             <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
               <Input
                 placeholder="Search collections..."
                 value={modalCollectionSearch}
@@ -1151,235 +1654,77 @@ export default function DiscountDetailPage() {
               />
             </div>
 
+            {/* Selection Summary */}
             {selectedModalCollections.length > 0 && (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                <p className="text-sm text-blue-700 dark:text-blue-300">
+              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
                   {selectedModalCollections.length} collection(s) selected
                 </p>
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {filteredModalCollections.length > 0 ? (
-                filteredModalCollections.map((collection: Collection) => {
+            {/* Collections Grid */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="space-y-3">
+                {filteredModalCollections.map((collection: Collection) => {
                   const isSelected = selectedModalCollections.includes(collection.id);
                   return (
                     <div
                       key={collection.id}
-                      className={`p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 ${
-                        isSelected ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-gray-200 dark:border-gray-700'
+                      className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
                       }`}
-                      onClick={() => {
-                        if (isSelected) {
-                          setSelectedModalCollections(prev => prev.filter(id => id !== collection.id));
-                        } else {
-                          setSelectedModalCollections(prev => [...prev, collection.id]);
-                        }
-                      }}
+                      onClick={() => handleToggleModalCollection(collection.id)}
                     >
-                      <div className="flex items-center space-x-3">
-                        <Checkbox
-                          checked={isSelected}
-                          onChange={() => {}}
-                          className="pointer-events-none"
-                        />
-                        <div className="flex-1">
-                          <h4 className="font-medium">{collection.name}</h4>
-                          {collection.description && (
-                            <p className="text-sm text-gray-600 dark:text-gray-400">{collection.description}</p>
-                          )}
-                        </div>
+                      <Checkbox
+                        checked={isSelected}
+                        onChange={() => {}} // Handled by parent onClick
+                        className="mr-3"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-sm truncate">{collection.name}</h3>
+                        {collection.description && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                            {collection.description}
+                          </p>
+                        )}
                       </div>
                     </div>
                   );
-                })
-              ) : (
-                <div className="text-center py-8 text-gray-500">
-                  <Filter className="h-8 w-8 mx-auto mb-2" />
-                  <p>No collections found</p>
-                  {modalCollectionSearch && (
-                    <p className="text-sm">Try adjusting your search</p>
-                  )}
+                })}
+              </div>
+
+              {filteredModalCollections.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Package className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No collections found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400">
+                    {modalCollectionSearch ? `No collections match "${modalCollectionSearch}"` : "No collections available"}
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="flex-shrink-0">
             <Button
               variant="outline"
-              onClick={() => setShowCollectionBrowseDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleConfirmCollectionSelection}>
-              Confirm Selection
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Customer Browse Dialog */}
-      <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Browse Customers</DialogTitle>
-            <DialogDescription>
-              Select customers for this discount
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="flex-1 overflow-hidden flex flex-col space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search customers..."
-                value={customerSearchTerm}
-                onChange={(e) => setCustomerSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {filteredCustomers.length > 0 ? (
-                filteredCustomers.map((customer: any) => (
-                  <div key={customer.id} className="flex items-center space-x-3 p-3 border rounded hover:bg-gray-50 dark:hover:bg-gray-800">
-                    <Checkbox
-                      checked={form.watch("selectedCustomers").includes(customer.id)}
-                      onCheckedChange={(checked) => {
-                        const current = form.watch("selectedCustomers");
-                        if (checked) {
-                          form.setValue("selectedCustomers", [...current, customer.id]);
-                        } else {
-                          form.setValue("selectedCustomers", current.filter(id => id !== customer.id));
-                        }
-                      }}
-                    />
-                    <div className="flex-1">
-                      <p className="font-medium">{customer.name}</p>
-                      <p className="text-sm text-gray-600">{customer.email}</p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-8 text-gray-500">
-                  <Users className="h-8 w-8 mx-auto mb-2" />
-                  <p>No customers found</p>
-                  {customerSearchTerm && (
-                    <p className="text-sm">Try adjusting your search</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowCustomerBrowseDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={() => setShowCustomerBrowseDialog(false)}>
-              Done
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Product Browser Dialog */}
-      <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Browse Products</DialogTitle>
-            <DialogDescription>
-              Select products for this discount
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="flex-1 overflow-hidden flex flex-col space-y-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search products..."
-                value={modalProductSearch}
-                onChange={(e) => setModalProductSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-
-            {selectedModalProducts.length > 0 && (
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                <p className="text-sm text-blue-700 dark:text-blue-300">
-                  {selectedModalProducts.length} product(s) selected
-                </p>
-              </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto">
-              <div className="grid grid-cols-1 gap-2">
-                {products
-                  .filter((product: any) => 
-                    product.name.toLowerCase().includes(modalProductSearch.toLowerCase())
-                  )
-                  .map((product: any) => {
-                    const isSelected = selectedModalProducts.includes(product.id);
-                    return (
-                      <div
-                        key={product.id}
-                        className={`p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 ${
-                          isSelected ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' : 'border-gray-200 dark:border-gray-700'
-                        }`}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedModalProducts(prev => prev.filter(id => id !== product.id));
-                          } else {
-                            setSelectedModalProducts(prev => [...prev, product.id]);
-                          }
-                        }}
-                      >
-                        <div className="flex items-start space-x-3">
-                          <Checkbox
-                            checked={isSelected}
-                            onChange={() => {}}
-                            className="mt-1 pointer-events-none"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-medium">{product.name}</h4>
-                            <p className="text-sm font-medium text-green-600 mt-1">
-                              ${Number(product.price || 0).toFixed(2)}
-                            </p>
-                            {product.description && (
-                              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{product.description}</p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setIsProductBrowserOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button 
               onClick={() => {
-                form.setValue("selectedProducts", selectedModalProducts);
-                form.setValue("eligibleProductIds", selectedModalProducts);
-                setIsProductBrowserOpen(false);
-                toast({
-                  title: "Products Updated",
-                  description: `${selectedModalProducts.length} product(s) selected`,
-                });
+                setShowCollectionBrowseDialog(false);
+                setModalCollectionSearch("");
               }}
             >
-              Confirm Selection
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              handleConfirmCollectionSelection();
+              setModalCollectionSearch("");
+            }}>
+              Confirm Selection ({selectedModalCollections.length})
             </Button>
           </DialogFooter>
         </DialogContent>
