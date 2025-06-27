@@ -796,16 +796,50 @@ export default function AddDiscountPage() {
                         No minimum requirements
                       </label>
                     </div>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="radio"
-                        id="minimum_purchase_amount"
-                        value="minimum_purchase_amount"
-                        checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
-                        onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
-                      />
-                      <label htmlFor="minimum_purchase_amount" className="font-medium">Minimum purchase amount ($)</label>
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="minimum_purchase_amount"
+                          value="minimum_purchase_amount"
+                          checked={form.watch("minimumRequirement") === "minimum_purchase_amount"}
+                          onChange={(e) => form.setValue("minimumRequirement", e.target.value as "minimum_purchase_amount")}
+                        />
+                        <label htmlFor="minimum_purchase_amount" className="font-medium">Minimum purchase amount ($)</label>
+                      </div>
+                      
+                      {watchMinimumRequirement === "minimum_purchase_amount" && (
+                        <div className="ml-6 space-y-3">
+                          <FormField
+                            control={form.control}
+                            name="minimumPurchaseAmount"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                                      $
+                                    </span>
+                                    <Input
+                                      {...field}
+                                      type="number"
+                                      placeholder="0.00"
+                                      className="pl-12 max-w-xs"
+                                      onChange={(e) => field.onChange(Number(e.target.value))}
+                                    />
+                                  </div>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <p className="text-sm text-gray-500">
+                            Applies only to selected products.
+                          </p>
+                        </div>
+                      )}
                     </div>
+                    
                     <div className="flex items-center space-x-2">
                       <input
                         type="radio"
@@ -819,37 +853,6 @@ export default function AddDiscountPage() {
                       </label>
                     </div>
                   </div>
-
-                  {watchMinimumRequirement === "minimum_purchase_amount" && (
-                    <div className="space-y-3">
-                      <FormField
-                        control={form.control}
-                        name="minimumPurchaseAmount"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
-                                  $
-                                </span>
-                                <Input
-                                  {...field}
-                                  type="number"
-                                  placeholder="0.00"
-                                  className="pl-12 max-w-xs"
-                                  onChange={(e) => field.onChange(Number(e.target.value))}
-                                />
-                              </div>
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <p className="text-sm text-gray-500">
-                        Applies only to selected products.
-                      </p>
-                    </div>
-                  )}
 
                   {watchMinimumRequirement === "minimum_quantity" && (
                     <div className="space-y-3">
