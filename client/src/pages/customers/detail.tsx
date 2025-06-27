@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Customer, Tag, MembershipLevel } from "@shared/schema";
-import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus, Crown } from "lucide-react";
+import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus, Crown, Gift } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,6 +59,12 @@ export default function CustomerDetail() {
   // Get membership levels
   const { data: membershipLevels = [] } = useQuery<MembershipLevel[]>({
     queryKey: ["/api/membership-levels"],
+  });
+
+  // Get customer reward points
+  const { data: rewardPoints } = useQuery({
+    queryKey: [`/api/customers/${customerId}/reward-points`],
+    enabled: !!customerId,
   });
 
   // Get customer membership information
@@ -553,6 +559,87 @@ export default function CustomerDetail() {
                     <div className="font-medium text-gray-500 dark:text-gray-400">No membership level</div>
                     <div className="text-sm text-muted-foreground">
                       Customer hasn't reached minimum spending threshold
+                    </div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <Gift className="h-4 w-4" />
+                Reward Points
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {rewardPoints ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-2xl font-bold text-primary">
+                        {rewardPoints.totalPoints || 0} points
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Total earned points
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {rewardPoints.pointsExpiringSoon > 0 && (
+                    <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-amber-600" />
+                        <div className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                          {rewardPoints.pointsExpiringSoon} points expiring soon
+                        </div>
+                      </div>
+                      {rewardPoints.nextExpiryDate && (
+                        <div className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                          Next expiry: {new Date(rewardPoints.nextExpiryDate).toLocaleDateString()}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {rewardPoints.pointsHistory && rewardPoints.pointsHistory.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-sm font-medium">Recent Activity</div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {rewardPoints.pointsHistory.slice(0, 5).map((activity: any, index: number) => (
+                          <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <div className="flex-1">
+                              <div className="text-sm font-medium">
+                                +{activity.points} points
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {activity.description || `From order #${activity.earned_from_order_id}`}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {new Date(activity.earned_date).toLocaleDateString()}
+                              </div>
+                            </div>
+                            {activity.expiry_date && (
+                              <div className="text-xs text-muted-foreground">
+                                Expires: {new Date(activity.expiry_date).toLocaleDateString()}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+                    <Gift className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-500 dark:text-gray-400">No reward points</div>
+                    <div className="text-sm text-muted-foreground">
+                      Customer hasn't earned any points yet
                     </div>
                   </div>
                 </div>

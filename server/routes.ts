@@ -27,10 +27,13 @@ import {
   insertMembershipSettingsSchema,
   insertMenuSchema,
   insertMenuItemSchema,
-  insertMarketShippingMethodSchema
+  insertMarketShippingMethodSchema,
+  customerRewardPoints
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 
 
@@ -716,6 +719,18 @@ Full OpenAPI JSON specification available at: /api/spec
       res.status(204).end();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete customer" });
+    }
+  });
+
+  // Customer reward points
+  app.get("/api/customers/:id/reward-points", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.id;
+      const result = await storage.getCustomerRewardPoints(customerId);
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching customer reward points:", error);
+      res.status(500).json({ message: "Failed to get customer reward points" });
     }
   });
 

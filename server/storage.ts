@@ -60,6 +60,7 @@ export interface IStorage {
   updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined>;
   deleteCustomer(id: number): Promise<boolean>;
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
+  getCustomerRewardPoints(customerId: string): Promise<any>;
 
   // Shopping Cart
   getCartItems(customerId: string): Promise<CartItem[]>;
@@ -1138,6 +1139,43 @@ export class DatabaseStorage implements IStorage {
       .from(customers)
       .where(and(eq(customers.email, email), eq(customers.password, password)));
     return customer || undefined;
+  }
+
+  async getCustomerRewardPoints(customerId: string): Promise<any> {
+    // Query customer reward points from database
+    const result = await pool.query(`
+      SELECT 
+        id, customer_id, points, earned_from_order_id, 
+        earned_date, expiry_date, is_active, description, created_at
+      FROM customer_reward_points 
+      WHERE customer_id = $1 AND is_active = true
+      ORDER BY earned_date DESC
+    `, [customerId]);
+    
+    const pointsHistory = result.rows;
+    
+    // Calculate total points
+    const totalPoints = pointsHistory.reduce((sum, row) => sum + row.points, 0);
+    
+    // Calculate points expiring soon (next 30 days)
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+    
+    const pointsExpiringSoon = pointsHistory
+      .filter(row => row.expiry_date && new Date(row.expiry_date) <= thirtyDaysFromNow)
+      .reduce((sum, row) => sum + row.points, 0);
+
+    // Find next expiry date
+    const nextExpiryDate = pointsHistory
+      .filter(row => row.expiry_date)
+      .sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0]?.expiry_date;
+
+    return {
+      totalPoints,
+      pointsExpiringSoon,
+      pointsHistory,
+      nextExpiryDate
+    };
   }
 
   // Shopping Cart

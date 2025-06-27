@@ -527,6 +527,27 @@ export const insertRewardPointsSettingsSchema = createInsertSchema(rewardPointsS
 export type RewardPointsSettings = typeof rewardPointsSettings.$inferSelect;
 export type InsertRewardPointsSettings = z.infer<typeof insertRewardPointsSettingsSchema>;
 
+// Customer Reward Points Schema
+export const customerRewardPoints = pgTable("customer_reward_points", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  points: integer("points").notNull().default(0),
+  earnedFromOrderId: integer("earned_from_order_id").references(() => orders.id),
+  earnedDate: timestamp("earned_date").defaultNow(),
+  expiryDate: timestamp("expiry_date"), // null = never expires
+  isActive: boolean("is_active").default(true),
+  description: text("description"), // reason for earning/losing points
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertCustomerRewardPointsSchema = createInsertSchema(customerRewardPoints).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type CustomerRewardPoints = typeof customerRewardPoints.$inferSelect;
+export type InsertCustomerRewardPoints = z.infer<typeof insertCustomerRewardPointsSchema>;
+
 // Membership Reminders Schema
 export const membershipReminders = pgTable("membership_reminders", {
   id: serial("id").primaryKey(),
