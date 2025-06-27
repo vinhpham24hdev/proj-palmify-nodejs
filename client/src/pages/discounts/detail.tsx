@@ -1432,7 +1432,7 @@ export default function DiscountDetail() {
 
             {/* Collections Grid */}
             <div className="flex-1 overflow-y-auto">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-3">
                 {filteredModalCollections.map((collection: Collection) => {
                   const isSelected = selectedModalCollections.includes(collection.id);
                   return (
