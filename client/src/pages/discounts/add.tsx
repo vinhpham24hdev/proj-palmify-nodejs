@@ -141,7 +141,7 @@ export default function AddDiscountPage() {
       selectedCustomers: [],
       salesChannelAccess: false,
       minimumPurchaseAmount: undefined,
-      minimumQuantity: 1,
+      minimumQuantity: undefined,
       startDate: new Date().toISOString().split('T')[0],
       startTime: "22:49",
       hasEndDate: false,
@@ -876,8 +876,17 @@ export default function AddDiscountPage() {
                                 type="number"
                                 placeholder="1"
                                 min="1"
-                                className="max-w-xs"
-                                onChange={(e) => field.onChange(Number(e.target.value))}
+                                className="max-w-32"
+                                value={field.value === undefined ? '' : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  if (value === '' || value === null) {
+                                    field.onChange(undefined);
+                                  } else {
+                                    const numValue = parseInt(value);
+                                    field.onChange(isNaN(numValue) ? undefined : numValue);
+                                  }
+                                }}
                               />
                             </FormControl>
                             <FormMessage />
