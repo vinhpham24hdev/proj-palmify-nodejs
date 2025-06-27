@@ -292,10 +292,6 @@ export default function DiscountDetailPage() {
         maximumDiscountAmount: null,
       };
 
-      console.log("Transformed discount data:", discountData);
-      console.log("StartsAt type:", typeof discountData.startsAt, discountData.startsAt);
-      console.log("ExpiresAt:", discountData.expiresAt);
-      
       return apiRequest(`/api/discounts/${discountId}`, "PUT", discountData);
     },
     onSuccess: () => {
