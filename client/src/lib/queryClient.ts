@@ -13,13 +13,6 @@ export async function apiRequest(
   method: string,
   data?: unknown | undefined,
 ): Promise<any> {
-  // Debug: Check parameter order
-  if (url.startsWith('PUT') || url.startsWith('POST') || url.startsWith('DELETE')) {
-    console.error('Parameter order error - URL contains HTTP method:', url);
-    console.error('Method parameter:', method);
-    throw new Error(`Parameter order error: URL="${url}", Method="${method}"`);
-  }
-  
   const headers: Record<string, string> = {
     ...(data ? { "Content-Type": "application/json" } : {}),
   };
