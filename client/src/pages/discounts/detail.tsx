@@ -176,6 +176,18 @@ export default function DiscountDetail() {
     }
   }, [discount, form]);
 
+  // Get the proper discount type title based on the modal options
+  const getDiscountTypeTitle = () => {
+    if (!discount) return "Discount Details";
+    
+    // Based on the modal options: Amount off products, Buy X get Y, Amount off order, Free shipping
+    if (discount.type === "free_shipping") return "Free shipping";
+    if (discount.appliesTo === "specific_products" || discount.appliesTo === "specific_collections" || discount.appliesTo === "all_products") {
+      return "Amount off products";
+    }
+    return "Amount off order";
+  };
+
   const updateDiscountMutation = useMutation({
     mutationFn: async (data: ExtendedDiscountForm) => {
       const startDateTime = data.startDate && data.startTime 
@@ -334,7 +346,7 @@ export default function DiscountDetail() {
         </Button>
         <div className="flex-1">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-            Amount off products
+            {getDiscountTypeTitle()}
           </h1>
         </div>
         <AlertDialog>
@@ -1059,7 +1071,7 @@ export default function DiscountDetail() {
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary">Amount off products</Badge>
+                  <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
                   <Edit className="h-4 w-4 text-gray-400" />
                   <span className="text-sm">Product discount</span>
                 </div>
