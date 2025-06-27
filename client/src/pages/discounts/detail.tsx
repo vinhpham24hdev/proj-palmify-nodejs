@@ -143,7 +143,7 @@ export default function DiscountDetail() {
       selectedProducts: [],
       selectedCustomers: [],
       salesChannelAccess: false,
-      minimumPurchaseAmount: 0,
+      minimumPurchaseAmount: undefined,
       minimumQuantity: 1,
       startDate: new Date().toISOString().split('T')[0],
       startTime: "22:49",
@@ -795,19 +795,24 @@ export default function DiscountDetail() {
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
+                              <div className="relative max-w-32">
+                                <span className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium flex items-center h-full">
                                   $
                                 </span>
                                 <Input
                                   {...field}
                                   type="number"
-                                  placeholder="$ 0.00"
-                                  className="pl-12 max-w-xs"
-                                  value={field.value || ''}
+                                  placeholder="0.00"
+                                  className="pl-6 text-left w-full flex items-center"
+                                  value={field.value === undefined ? '' : field.value}
                                   onChange={(e) => {
                                     const value = e.target.value;
-                                    field.onChange(value === '' ? undefined : Number(value));
+                                    if (value === '' || value === null) {
+                                      field.onChange(undefined);
+                                    } else {
+                                      const numValue = parseFloat(value);
+                                      field.onChange(isNaN(numValue) ? undefined : numValue);
+                                    }
                                   }}
                                 />
                               </div>
