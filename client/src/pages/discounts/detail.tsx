@@ -464,18 +464,85 @@ export default function DiscountDetailPage() {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex items-center gap-4 mb-6">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLocation("/admin/discounts")}
-          className="p-0"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          {getPageTitle()}
-        </h1>
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/admin/discounts")}
+            className="p-0"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              {getPageTitle()}
+            </h1>
+            {discount && (
+              <span
+                className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
+                  discount.isActive
+                    ? "bg-green-100 text-green-800"
+                    : "bg-gray-100 text-gray-800"
+                }`}
+              >
+                {discount.isActive ? "Active" : "Inactive"}
+              </span>
+            )}
+          </div>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              // Create a duplicate discount
+              const duplicateData = {
+                ...form.getValues(),
+                code: form.getValues("code") + "-copy",
+                name: form.getValues("name") + " (Copy)"
+              };
+              // Navigate to add page with pre-filled data
+              setLocation("/admin/discounts/add?type=amount_off_products");
+            }}
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 border-0 rounded-lg px-4 py-2 text-sm font-medium h-9"
+          >
+            Duplicate
+          </Button>
+          
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              const currentStatus = form.getValues("isActive");
+              form.setValue("isActive", !currentStatus);
+              form.handleSubmit(onSubmit)();
+            }}
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 border-0 rounded-lg px-4 py-2 text-sm font-medium h-9"
+          >
+            {form.watch("isActive") ? "Deactivate" : "Activate"}
+          </Button>
+          
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setLocation("/admin/discounts")}
+            className="bg-gray-100 hover:bg-gray-200 text-gray-700 border-0 rounded-lg px-4 py-2 text-sm font-medium h-9"
+          >
+            Cancel
+          </Button>
+          
+          <Button
+            type="submit"
+            size="sm"
+            onClick={form.handleSubmit(onSubmit)}
+            disabled={createDiscountMutation.isPending}
+            className="bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-lg px-4 py-2 text-sm font-medium h-9"
+          >
+            {createDiscountMutation.isPending ? "Saving..." : "Save"}
+          </Button>
+        </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Main Form */}
