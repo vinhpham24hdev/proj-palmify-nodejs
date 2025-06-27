@@ -103,6 +103,21 @@ export default function AddDiscountPage() {
   const urlParams = new URLSearchParams(window.location.search);
   const discountType = urlParams.get('type') || 'amount_off_products';
 
+  // Get product type category based on discount type
+  const getProductTypeCategory = () => {
+    switch (discountType) {
+      case "amount_off_products":
+      case "buy_x_get_y":
+        return "Product Discount";
+      case "amount_off_order":
+        return "Order Discount";
+      case "free_shipping":
+        return "Free Shipping Discount";
+      default:
+        return "Product Discount";
+    }
+  };
+
   const { data: collections = [] } = useQuery({
     queryKey: ["/api/collections"],
   });
@@ -1210,9 +1225,14 @@ export default function AddDiscountPage() {
 
               <div>
                 <label className="text-sm font-medium">Type</label>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
-                  <Edit className="h-4 w-4 text-gray-400" />
+                <div className="space-y-2 mt-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
+                    <Edit className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
+                  </div>
                 </div>
               </div>
 

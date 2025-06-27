@@ -106,6 +106,18 @@ export default function DiscountDetail() {
     queryFn: () => apiRequest(`/api/discounts/${discountId}`, "GET"),
   });
 
+  // Get product type category based on discount type
+  const getProductTypeCategory = () => {
+    if (!discount) return "Product Discount";
+    
+    // Based on the discount configuration
+    if (discount.type === "free_shipping") return "Free Shipping Discount";
+    if (discount.appliesTo === "specific_products" || discount.appliesTo === "specific_collections" || discount.appliesTo === "all_products") {
+      return "Product Discount";
+    }
+    return "Order Discount";
+  };
+
   const { data: collections = [] } = useQuery({
     queryKey: ["/api/collections"],
   });
@@ -1128,9 +1140,14 @@ export default function DiscountDetail() {
             <CardContent className="space-y-4">
               <div>
                 <label className="text-sm font-medium">Type</label>
-                <div className="flex items-center gap-2 mt-1">
-                  <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
-                  <Edit className="h-4 w-4 text-gray-400" />
+                <div className="space-y-2 mt-1">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
+                    <Edit className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
+                  </div>
                 </div>
               </div>
 
