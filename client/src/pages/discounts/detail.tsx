@@ -98,7 +98,7 @@ export default function DiscountDetail() {
 
   const { data: discount, isLoading } = useQuery({
     queryKey: ["/api/discounts", discountId],
-    queryFn: () => apiRequest("GET", `/api/discounts/${discountId}`),
+    queryFn: () => apiRequest(`/api/discounts/${discountId}`, "GET"),
   });
 
   const { data: collections = [] } = useQuery({
@@ -262,7 +262,7 @@ export default function DiscountDetail() {
 
       console.log("Transformed discount data:", discountData);
       
-      return apiRequest("PATCH", `/api/discounts/${discountId}`, discountData);
+      return apiRequest(`/api/discounts/${discountId}`, "PATCH", discountData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
