@@ -803,7 +803,7 @@ export default function DiscountDetail() {
                                   {...field}
                                   type="number"
                                   placeholder="0.00"
-                                  className="pl-12 max-w-xs"
+                                  className="pl-12 max-w-xs rounded-lg border-2 border-blue-500 focus:border-blue-600 focus:ring-blue-500"
                                   onChange={(e) => field.onChange(Number(e.target.value))}
                                 />
                               </div>
