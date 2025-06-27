@@ -2960,8 +2960,8 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode } = req.body;
       
-      // Use region or regionCode as fallback for market matching
-      const selectedRegion = region || regionCode;
+      // Use region or regionCode as fallback for market matching, with country fallback
+      const selectedRegion = region || regionCode || (country === 'HK' ? 'Hong Kong' : country === 'MO' ? 'Macau' : '');
       
       if (!Array.isArray(frontendCartItems)) {
         return res.status(400).json({ 
@@ -3205,6 +3205,9 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region } = req.body;
       
+      // Use region or regionCode as fallback for market matching, with country fallback
+      let selectedRegion = region || regionCode || (country === 'HK' ? 'Hong Kong' : country === 'MO' ? 'Macau' : '');
+      
       // Extract customer ID from authenticated user
       const customerId = req.user?.id;
       
@@ -3214,8 +3217,6 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
       
-      // Use region or regionCode as fallback for market matching
-      let selectedRegion = region || regionCode;
       console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode);
       
       // If no region specified, default to Hong Kong for now

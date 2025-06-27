@@ -90,15 +90,42 @@ export function useOrderSummary({
   cartItems,
   enabled = true
 }: UseOrderSummaryOptions) {
+  
+  // Normalize region code and country for consistent API calls
+  const normalizedCountry = country || "HK";
+  const normalizedRegionCode = regionCode || "";
+  
+  // Provide region fallback mapping if regionCode is missing
+  const getRegionFallback = () => {
+    if (normalizedRegionCode) return normalizedRegionCode;
+    
+    // Map country codes to default region names for market matching
+    const countryToRegionMap: Record<string, string> = {
+      'HK': 'Hong Kong',
+      'MO': 'Macau',
+      'GB': 'United Kingdom',
+      'US': 'United States',
+      'AU': 'Australia',
+      'CA': 'Canada',
+      'SG': 'Singapore',
+      'JP': 'Japan'
+    };
+    
+    return countryToRegionMap[normalizedCountry] || "";
+  };
+
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, country, regionCode, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, shippingMethod, promoCodes, cartItems],
     queryFn: () => {
+      const regionFallback = getRegionFallback();
+      
       // Use guest API for guest users
       if (customerId === "guest" && cartItems) {
         return apiRequest("/api/shop/calculate-price", "POST", {
           cartItems,
-          country,
-          regionCode,
+          country: normalizedCountry,
+          regionCode: normalizedRegionCode,
+          region: regionFallback, // Add region fallback for better market matching
           shippingMethod,
           promoCodes
         });
@@ -106,8 +133,9 @@ export function useOrderSummary({
       
       // Use authenticated API for logged-in users (customerId extracted from JWT)
       return apiRequest("/api/shop/order-summary", "POST", {
-        country,
-        regionCode,
+        country: normalizedCountry,
+        regionCode: normalizedRegionCode,
+        region: regionFallback, // Add region fallback for better market matching
         shippingMethod,
         promoCodes
       });
