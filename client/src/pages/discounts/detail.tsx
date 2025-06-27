@@ -1402,7 +1402,7 @@ export default function DiscountDetailPage() {
                 </div>
                 {discount && (
                   <span
-                    className="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium bg-green-200 text-green-800 pl-[16px] pr-[16px] pt-[4px] pb-[4px]"
+                    className="inline-flex items-center px-4 py-2 rounded-full bg-green-200 text-green-800 pt-[2px] pb-[2px] pl-[12px] pr-[12px] font-bold text-[12px]"
                   >
                     {discount.isActive ? "Active" : "Inactive"}
                   </span>
