@@ -833,13 +833,13 @@ export default function AddDiscountPage() {
                             <FormControl>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 font-medium">
-                                  HK$
+                                  $
                                 </span>
                                 <Input
                                   {...field}
                                   type="number"
                                   placeholder="0.00"
-                                  className="pl-12"
+                                  className="pl-12 max-w-xs"
                                   onChange={(e) => field.onChange(Number(e.target.value))}
                                 />
                               </div>
