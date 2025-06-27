@@ -95,6 +95,9 @@ export default function AddDiscountPage() {
   const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
   const [modalProductSearch, setModalProductSearch] = useState("");
   const [selectedModalProducts, setSelectedModalProducts] = useState<number[]>([]);
+  const [showCollectionBrowseDialog, setShowCollectionBrowseDialog] = useState(false);
+  const [modalCollectionSearch, setModalCollectionSearch] = useState("");
+  const [selectedModalCollections, setSelectedModalCollections] = useState<number[]>([]);
 
   // Get discount type from URL params
   const urlParams = new URLSearchParams(window.location.search);
@@ -317,6 +320,35 @@ export default function AddDiscountPage() {
     );
   };
 
+  const handleOpenCollectionBrowser = () => {
+    setSelectedModalCollections([...form.watch("selectedCollections")]);
+    setShowCollectionBrowseDialog(true);
+  };
+
+  const handleConfirmCollectionSelection = () => {
+    form.setValue("selectedCollections", selectedModalCollections);
+    setShowCollectionBrowseDialog(false);
+    setModalCollectionSearch("");
+    toast({
+      title: "Collections selected",
+      description: `${selectedModalCollections.length} collections have been selected for this discount.`,
+    });
+  };
+
+  const handleToggleModalCollection = (collectionId: number) => {
+    setSelectedModalCollections(prev => 
+      prev.includes(collectionId) 
+        ? prev.filter(id => id !== collectionId)
+        : [...prev, collectionId]
+    );
+  };
+
+  const filteredModalCollections = collections.filter((collection: Collection) => {
+    if (!modalCollectionSearch) return true;
+    const searchLower = modalCollectionSearch.toLowerCase();
+    return collection.name.toLowerCase().includes(searchLower);
+  });
+
   return (
     <div className="container mx-auto p-6">
       <div className="flex items-center gap-4 mb-6">
@@ -528,7 +560,7 @@ export default function AddDiscountPage() {
                             className="pl-10"
                           />
                         </div>
-                        <Button variant="outline" type="button">
+                        <Button variant="outline" type="button" onClick={handleOpenCollectionBrowser}>
                           Browse
                         </Button>
                       </div>
@@ -1458,6 +1490,104 @@ export default function AddDiscountPage() {
               setCustomerSearchTerm("");
             }}>
               Confirm Selection ({form.watch("selectedCustomers").length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Collections Browse Dialog */}
+      <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Browse Collections</DialogTitle>
+            <DialogDescription>
+              Search and select collections to apply this discount to
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col space-y-4">
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="Search collections..."
+                value={modalCollectionSearch}
+                onChange={(e) => setModalCollectionSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+
+            {/* Selection Summary */}
+            {selectedModalCollections.length > 0 && (
+              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
+                  {selectedModalCollections.length} collection(s) selected
+                </p>
+              </div>
+            )}
+
+            {/* Collections Grid */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {filteredModalCollections.map((collection: Collection) => {
+                  const isSelected = selectedModalCollections.includes(collection.id);
+                  return (
+                    <div
+                      key={collection.id}
+                      className={`flex items-center p-3 border rounded-lg cursor-pointer transition-colors ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                      }`}
+                      onClick={() => handleToggleModalCollection(collection.id)}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onChange={() => {}} // Handled by parent onClick
+                        className="mr-3"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-medium text-sm truncate">{collection.name}</h3>
+                        {collection.description && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
+                            {collection.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {filteredModalCollections.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Package className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No collections found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400">
+                    {modalCollectionSearch ? `No collections match "${modalCollectionSearch}"` : "No collections available"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="flex-shrink-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowCollectionBrowseDialog(false);
+                setModalCollectionSearch("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              handleConfirmCollectionSelection();
+              setModalCollectionSearch("");
+            }}>
+              Confirm Selection ({selectedModalCollections.length})
             </Button>
           </DialogFooter>
         </DialogContent>
