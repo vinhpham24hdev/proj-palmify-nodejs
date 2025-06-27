@@ -1228,7 +1228,6 @@ export default function AddDiscountPage() {
                 <div className="space-y-2 mt-1">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
-                    <Edit className="h-4 w-4 text-gray-400" />
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
