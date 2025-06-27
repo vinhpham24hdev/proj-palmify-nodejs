@@ -906,18 +906,15 @@ export default function AddDiscountPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-0">
-                  <div className="flex items-start gap-3 p-4">
+                <CardContent className="space-y-4">
+                  <div className="flex items-center space-x-2">
                     <Checkbox
                       checked={watchMaxUses}
                       onCheckedChange={(checked) => form.setValue("maxUses", !!checked)}
-                      className="mt-1"
                     />
-                    <div className="space-y-0.5">
-                      <label className="text-base font-medium">
-                        Limit number of times this discount can be used in total
-                      </label>
-                    </div>
+                    <label className="font-medium">
+                      Limit number of times this discount can be used in total
+                    </label>
                   </div>
 
                   {watchMaxUses && (
@@ -931,7 +928,16 @@ export default function AddDiscountPage() {
                               {...field}
                               type="number"
                               placeholder="1"
-                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              value={field.value === undefined ? '' : field.value}
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                if (value === '' || value === null) {
+                                  field.onChange(undefined);
+                                } else {
+                                  const numValue = parseFloat(value);
+                                  field.onChange(isNaN(numValue) ? undefined : numValue);
+                                }
+                              }}
                             />
                           </FormControl>
                           <FormMessage />
@@ -940,17 +946,14 @@ export default function AddDiscountPage() {
                     />
                   )}
 
-                  <div className="flex items-start gap-3 p-4">
+                  <div className="flex items-center space-x-2">
                     <Checkbox
                       checked={watchMaxUsesPerCustomer}
                       onCheckedChange={(checked) => form.setValue("maxUsesPerCustomer", !!checked)}
-                      className="mt-1"
                     />
-                    <div className="space-y-0.5">
-                      <label className="text-base font-medium">
-                        Limit to one use per customer
-                      </label>
-                    </div>
+                    <label className="font-medium">
+                      Limit to one use per customer
+                    </label>
                   </div>
 
 
@@ -962,16 +965,15 @@ export default function AddDiscountPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-0">
-                  <div className="space-y-0">
-                    <div className="flex items-start gap-3 p-3">
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithProductDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label className="text-base font-medium">
+                        <label className="font-medium">
                           Product discounts
                         </label>
                         {form.watch("combineWithProductDiscounts") && (
@@ -982,14 +984,13 @@ export default function AddDiscountPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 p-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithOrderDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label className="text-base font-medium">
+                        <label className="font-medium">
                           Order discounts
                         </label>
                         {form.watch("combineWithOrderDiscounts") && (
@@ -1000,14 +1001,13 @@ export default function AddDiscountPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 p-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithShippingDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label className="text-base font-medium">
+                        <label className="font-medium">
                           Shipping discounts
                         </label>
                         {form.watch("combineWithShippingDiscounts") && (

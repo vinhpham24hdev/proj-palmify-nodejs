@@ -908,17 +908,16 @@ export default function DiscountDetail() {
                 <CardHeader>
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-0">
-                  <div className="space-y-0">
-                    <div className="flex items-start gap-3 p-3">
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         id="combine_product_discounts"
                         checked={form.watch("combineWithProductDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", checked as boolean)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label htmlFor="combine_product_discounts" className="text-base font-medium">
+                        <label htmlFor="combine_product_discounts" className="font-medium">
                           Product discounts
                         </label>
                         {form.watch("combineWithProductDiscounts") && (
@@ -929,15 +928,14 @@ export default function DiscountDetail() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 p-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         id="combine_order_discounts"
                         checked={form.watch("combineWithOrderDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", checked as boolean)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label htmlFor="combine_order_discounts" className="text-base font-medium">
+                        <label htmlFor="combine_order_discounts" className="font-medium">
                           Order discounts
                         </label>
                         {form.watch("combineWithOrderDiscounts") && (
@@ -948,15 +946,14 @@ export default function DiscountDetail() {
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-3 p-3">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         id="combine_shipping_discounts"
                         checked={form.watch("combineWithShippingDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", checked as boolean)}
-                        className="mt-1"
                       />
                       <div className="space-y-1">
-                        <label htmlFor="combine_shipping_discounts" className="text-base font-medium">
+                        <label htmlFor="combine_shipping_discounts" className="font-medium">
                           Shipping discounts
                         </label>
                         {form.watch("combineWithShippingDiscounts") && (
