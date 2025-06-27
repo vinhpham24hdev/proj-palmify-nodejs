@@ -34,6 +34,7 @@ import { ZodError } from "zod";
 import { z } from "zod";
 import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
+import { getCountriesWithNames } from "./utils/countries";
 
 
 
@@ -4893,7 +4894,16 @@ Full OpenAPI JSON specification available at: /api/spec
   app.get("/api/markets", async (req, res) => {
     try {
       const markets = await storage.getMarkets();
-      res.json(markets);
+      
+      // Enhance markets with country names
+      const enhancedMarkets = markets.map(market => ({
+        ...market,
+        countriesWithNames: getCountriesWithNames(market.countries || []),
+        // Keep the original countries array for backward compatibility
+        countries: market.countries || []
+      }));
+      
+      res.json(enhancedMarkets);
     } catch (error) {
       console.error("Error fetching markets:", error);
       res.status(500).json({ error: "Failed to fetch markets" });
