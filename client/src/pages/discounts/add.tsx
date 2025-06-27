@@ -34,8 +34,8 @@ import { z } from "zod";
 // Extended form schema for the UI
 const extendedDiscountSchema = z.object({
   // Required base fields
-  code: z.string().min(1, "Discount code is required"),
-  name: z.string().min(1, "Discount name is required"),
+  code: z.string().optional(),
+  name: z.string().optional(),
   title: z.string().optional(), // For automatic discounts
   description: z.string().optional(),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]).default("percentage"),
@@ -59,7 +59,7 @@ const extendedDiscountSchema = z.object({
   combineWithShippingDiscounts: z.boolean().default(false),
   selectedCollections: z.array(z.number()).default([]),
   selectedProducts: z.array(z.number()).default([]),
-  selectedCustomers: z.array(z.number()).default([]),
+  selectedCustomers: z.array(z.string()).default([]),
   salesChannelAccess: z.boolean().default(false),
   startDate: z.string().default(new Date().toISOString().split('T')[0]),
   startTime: z.string().default("10:49"),
@@ -210,7 +210,7 @@ export default function AddDiscountPage() {
 
       const discountData = {
         code: data.method === "discount_code" ? data.code : null,
-        name: data.name,
+        name: data.method === "discount_code" ? data.code : data.title,
         title: data.method === "automatic_discount" ? data.title : null,
         description: data.description || null,
         type: data.discountType, // "percentage" or "fixed_amount"  
@@ -234,7 +234,7 @@ export default function AddDiscountPage() {
       console.log("StartsAt type:", typeof discountData.startsAt, discountData.startsAt);
       console.log("ExpiresAt:", discountData.expiresAt);
       
-      return apiRequest("POST", "/api/discounts", discountData);
+      return apiRequest("/api/discounts", "POST", discountData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
