@@ -1439,6 +1439,31 @@ export default function DiscountDetailPage() {
 
           <Card>
             <CardHeader>
+              <CardTitle className="text-lg">Performance</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <ul className="text-sm text-gray-600 dark:text-gray-300 space-y-1">
+                  <li>• {discount?.usedCount || 0} used</li>
+                </ul>
+              </div>
+              <div>
+                <a 
+                  href="#" 
+                  className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm font-medium"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    // TODO: Navigate to sales by discount report
+                  }}
+                >
+                  View the sales by discount report
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-lg">Sales channel access</CardTitle>
             </CardHeader>
             <CardContent>
