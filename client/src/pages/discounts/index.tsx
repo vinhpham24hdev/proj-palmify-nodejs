@@ -65,7 +65,7 @@ export default function DiscountsPage() {
 
   const toggleDiscountMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/discounts/${id}`, {
+      return apiRequest(`/api/discounts/${id}`, "PATCH", {
         isActive: !isActive,
       });
     },
@@ -80,7 +80,7 @@ export default function DiscountsPage() {
 
   const deleteDiscountMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest("DELETE", `/api/discounts/${id}`);
+      return apiRequest(`/api/discounts/${id}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
