@@ -246,9 +246,18 @@ export default function AddDiscountPage() {
     },
     onError: (error: any) => {
       console.error("Discount creation error:", error);
+      let errorMessage = "Failed to create discount";
+      
+      // Handle specific error cases
+      if (error.message && error.message.includes("duplicate key")) {
+        errorMessage = "This discount code already exists. Please use a different code.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Error",
-        description: error.message || "Failed to create discount",
+        description: errorMessage,
         variant: "destructive",
       });
     },
