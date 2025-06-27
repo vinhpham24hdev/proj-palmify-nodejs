@@ -98,6 +98,7 @@ export default function AddDiscountPage() {
   const [showCollectionBrowseDialog, setShowCollectionBrowseDialog] = useState(false);
   const [modalCollectionSearch, setModalCollectionSearch] = useState("");
   const [selectedModalCollections, setSelectedModalCollections] = useState<number[]>([]);
+  const [codeError, setCodeError] = useState<string | null>(null);
 
   // Get discount type from URL params
   const urlParams = new URLSearchParams(window.location.search);
@@ -246,20 +247,18 @@ export default function AddDiscountPage() {
     },
     onError: (error: any) => {
       console.error("Discount creation error:", error);
-      let errorMessage = "Failed to create discount";
       
       // Handle specific error cases
       if (error.message && error.message.includes("duplicate key")) {
-        errorMessage = "This discount code already exists. Please use a different code.";
-      } else if (error.message) {
-        errorMessage = error.message;
+        setCodeError("A discount with this name already exists. Try a new name.");
+      } else {
+        let errorMessage = error.message || "Failed to create discount";
+        toast({
+          title: "Error",
+          description: errorMessage,
+          variant: "destructive",
+        });
       }
-      
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive",
-      });
     },
   });
 
@@ -451,12 +450,28 @@ export default function AddDiscountPage() {
                               </button>
                             </div>
                             <FormControl>
-                              <Input {...field} placeholder="Enter discount code" />
+                              <Input 
+                                {...field} 
+                                placeholder="Enter discount code"
+                                onChange={(e) => {
+                                  field.onChange(e);
+                                  // Clear error when user starts typing
+                                  if (codeError) {
+                                    setCodeError(null);
+                                  }
+                                }}
+                              />
                             </FormControl>
                             <p className="text-sm text-gray-500">
                               Customers must enter this code at checkout.
                             </p>
                             <FormMessage />
+                            {codeError && (
+                              <div className="flex items-center space-x-2 text-red-600 text-sm bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md p-3">
+                                <span className="text-red-600">⚠</span>
+                                <span>{codeError}</span>
+                              </div>
+                            )}
                           </FormItem>
                         )}
                       />
