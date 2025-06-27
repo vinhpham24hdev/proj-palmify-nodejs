@@ -825,7 +825,10 @@ export default function AddDiscountPage() {
                                       type="number"
                                       placeholder="0.00"
                                       className="pl-12 max-w-xs"
-                                      onChange={(e) => field.onChange(Number(e.target.value))}
+                                      onChange={(e) => {
+                                        const value = e.target.value;
+                                        field.onChange(value === '' ? undefined : Number(value));
+                                      }}
                                     />
                                   </div>
                                 </FormControl>
