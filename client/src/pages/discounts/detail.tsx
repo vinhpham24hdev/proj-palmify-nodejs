@@ -1111,10 +1111,10 @@ export default function DiscountDetail() {
                       : (form.watch("title") || discount.name || "No title yet")
                     }
                   </CardTitle>
-                  {form.watch("method") === "discount_code" && (form.watch("code") || discount.code) && (
+                  {form.watch("method") === "discount_code" && (
                     <p className="text-sm text-gray-500 mt-1">Code</p>
                   )}
-                  {form.watch("method") === "automatic" && (form.watch("title") || discount.name) && (
+                  {form.watch("method") === "automatic" && (
                     <p className="text-sm text-gray-500 mt-1">Automatic</p>
                   )}
                 </div>
