@@ -586,6 +586,20 @@ export default function CustomerDetail() {
                       </div>
                     </div>
                   </div>
+
+                  {rewardPoints.settings && (
+                    <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                      <div className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">
+                        Current Reward Program
+                      </div>
+                      <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
+                        <div>Earn Rate: {rewardPoints.settings.earnRate}</div>
+                        <div>Redeem Rate: {rewardPoints.settings.redeemRate}</div>
+                        <div>Minimum Redemption: {rewardPoints.settings.minimumRedemption} points</div>
+                        <div>Points Expiry: {rewardPoints.settings.pointsExpiry}</div>
+                      </div>
+                    </div>
+                  )}
                   
                   {rewardPoints.pointsExpiringSoon > 0 && (
                     <div className="p-3 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-200 dark:border-amber-800">

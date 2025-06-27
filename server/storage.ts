@@ -1142,39 +1142,80 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCustomerRewardPoints(customerId: string): Promise<any> {
-    // Query customer reward points from database
-    const result = await pool.query(`
-      SELECT 
-        id, customer_id, points, earned_from_order_id, 
-        earned_date, expiry_date, is_active, description, created_at
-      FROM customer_reward_points 
-      WHERE customer_id = $1 AND is_active = true
-      ORDER BY earned_date DESC
-    `, [customerId]);
+    // Get reward points settings
+    const rewardSettings = await db.select().from(rewardPointsSettings).where(eq(rewardPointsSettings.isActive, true));
+    const settings = rewardSettings[0];
     
-    const pointsHistory = result.rows;
+    if (!settings) {
+      return {
+        totalPoints: 0,
+        pointsExpiringSoon: 0,
+        pointsHistory: [],
+        nextExpiryDate: null
+      };
+    }
     
-    // Calculate total points
-    const totalPoints = pointsHistory.reduce((sum, row) => sum + row.points, 0);
+    // Get customer orders to calculate earned points
+    const customerOrders = await db.select().from(orders).where(eq(orders.customerId, customerId));
+    
+    // Calculate actual earned points based on orders and settings
+    const calculatedPoints = [];
+    let totalEarnedPoints = 0;
+    
+    for (const order of customerOrders) {
+      // Calculate points based on order total and reward settings
+      const pointsEarned = Math.floor((order.totalAmount / settings.earnRateAmount) * settings.earnRatePoints);
+      
+      if (pointsEarned > 0) {
+        const earnedDate = order.createdAt || new Date();
+        let expiryDate = null;
+        
+        // Calculate expiry date if points expire
+        if (settings.pointsExpiry) {
+          expiryDate = new Date(earnedDate);
+          expiryDate.setDate(expiryDate.getDate() + settings.pointsExpiry);
+        }
+        
+        calculatedPoints.push({
+          id: `order-${order.id}`,
+          customer_id: customerId,
+          points: pointsEarned,
+          earned_from_order_id: order.orderNumber,
+          earned_date: earnedDate,
+          expiry_date: expiryDate,
+          is_active: true,
+          description: `Earned from order #${order.orderNumber}`,
+          created_at: earnedDate
+        });
+        
+        totalEarnedPoints += pointsEarned;
+      }
+    }
     
     // Calculate points expiring soon (next 30 days)
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
     
-    const pointsExpiringSoon = pointsHistory
-      .filter(row => row.expiry_date && new Date(row.expiry_date) <= thirtyDaysFromNow)
-      .reduce((sum, row) => sum + row.points, 0);
+    const pointsExpiringSoon = calculatedPoints
+      .filter(point => point.expiry_date && new Date(point.expiry_date) <= thirtyDaysFromNow)
+      .reduce((sum, point) => sum + point.points, 0);
 
     // Find next expiry date
-    const nextExpiryDate = pointsHistory
-      .filter(row => row.expiry_date)
+    const nextExpiryDate = calculatedPoints
+      .filter(point => point.expiry_date)
       .sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0]?.expiry_date;
 
     return {
-      totalPoints,
+      totalPoints: totalEarnedPoints,
       pointsExpiringSoon,
-      pointsHistory,
-      nextExpiryDate
+      pointsHistory: calculatedPoints.sort((a, b) => new Date(b.earned_date).getTime() - new Date(a.earned_date).getTime()),
+      nextExpiryDate,
+      settings: {
+        earnRate: `Spend HK$${settings.earnRateAmount} = ${settings.earnRatePoints} point${settings.earnRatePoints === 1 ? '' : 's'}`,
+        redeemRate: `${settings.redeemRatePoints} points = HK$${settings.redeemRateAmount} discount`,
+        minimumRedemption: settings.minimumRedemption,
+        pointsExpiry: settings.pointsExpiry ? `${settings.pointsExpiry} days` : 'Never'
+      }
     };
   }
 
