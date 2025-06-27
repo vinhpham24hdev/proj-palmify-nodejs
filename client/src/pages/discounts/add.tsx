@@ -220,7 +220,7 @@ export default function AddDiscountPage() {
         title: "Success",
         description: "Discount created successfully",
       });
-      setLocation("/discounts");
+      setLocation("/admin/discounts");
     },
     onError: (error: any) => {
       console.error("Discount creation error:", error);
@@ -319,7 +319,7 @@ export default function AddDiscountPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setLocation("/discounts")}
+          onClick={() => setLocation("/admin/discounts")}
           className="p-0"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -1079,7 +1079,7 @@ export default function AddDiscountPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setLocation("/discounts")}
+                  onClick={() => setLocation("/admin/discounts")}
                 >
                   Cancel
                 </Button>
