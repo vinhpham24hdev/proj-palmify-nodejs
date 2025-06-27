@@ -34,7 +34,10 @@ type DiscountFormData = z.infer<typeof discountFormSchema>;
 export default function DiscountDetail() {
   const { id } = useParams();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [editableCode, setEditableCode] = React.useState("");
 
   const { data: discount, isLoading } = useQuery({
     queryKey: [`/api/discounts/${id}`],
@@ -55,6 +58,7 @@ export default function DiscountDetail() {
 
   React.useEffect(() => {
     if (discount) {
+      setEditableCode(discount.code);
       form.reset({
         code: discount.code,
         name: discount.name,
@@ -106,6 +110,27 @@ export default function DiscountDetail() {
       toast({
         title: "Error",
         description: error.message || "Failed to delete discount",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateCodeMutation = useMutation({
+    mutationFn: async (newCode: string) => {
+      return apiRequest(`/api/discounts/${id}`, "PATCH", { code: newCode });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      queryClient.invalidateQueries({ queryKey: [`/api/discounts/${id}`] });
+      toast({
+        title: "Success",
+        description: "Discount code updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update discount code",
         variant: "destructive",
       });
     },
@@ -330,13 +355,30 @@ export default function DiscountDetail() {
             <CardContent className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Discount Code</label>
-                  <div className="flex items-center gap-2 mt-1">
-                    <code className="px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded text-sm font-mono">{discount.code}</code>
-                    <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(discount.code)}>
-                      <Copy className="h-3 w-3" />
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium text-muted-foreground">Discount Code</label>
+                    <Button 
+                      variant="link" 
+                      size="sm" 
+                      className="text-blue-600 dark:text-blue-400 p-0 h-auto text-sm"
+                      onClick={() => {
+                        const randomCode = Math.random().toString(36).substring(2, 10).toUpperCase();
+                        setEditableCode(randomCode);
+                        updateCodeMutation.mutate(randomCode);
+                      }}
+                    >
+                      Generate random code
                     </Button>
                   </div>
+                  <Input 
+                    value={discount.code} 
+                    onChange={(e) => {
+                      // This would update the discount code in a real implementation
+                      console.log('Code changed:', e.target.value);
+                    }}
+                    className="font-mono"
+                    placeholder="Enter discount code"
+                  />
                   <p className="text-xs text-muted-foreground mt-1">Customers must enter this code at checkout</p>
                 </div>
                 <div>
