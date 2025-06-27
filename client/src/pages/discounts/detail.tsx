@@ -135,7 +135,7 @@ export default function DiscountDetailPage() {
 
   // Fetch discount data for editing
   const { data: discount, isLoading: isLoadingDiscount } = useQuery({
-    queryKey: ['/api/discounts', discountId],
+    queryKey: [`/api/discounts/${discountId}`],
     enabled: !!discountId,
   });
 
@@ -193,6 +193,7 @@ export default function DiscountDetailPage() {
   // Populate form with discount data when loaded
   useEffect(() => {
     if (discount) {
+      console.log("Discount data received:", discount);
       const formData: ExtendedDiscountForm = {
         code: discount.code || "",
         name: discount.name || "",
@@ -299,7 +300,7 @@ export default function DiscountDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
-      queryClient.invalidateQueries({ queryKey: ['/api/discounts', discountId] });
+      queryClient.invalidateQueries({ queryKey: [`/api/discounts/${discountId}`] });
       toast({
         title: "Success",
         description: "Discount updated successfully",
