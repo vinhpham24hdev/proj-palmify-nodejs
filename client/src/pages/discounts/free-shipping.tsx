@@ -496,12 +496,17 @@ export default function FreeShippingPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormControl>
-                            <Input
-                              type="number"
-                              placeholder="0.00"
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
-                            />
+                            <div className="relative w-[150px]">
+                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                              <Input
+                                type="number"
+                                placeholder="0.00"
+                                className="pl-8"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
+                              />
+                            </div>
                           </FormControl>
                           <FormMessage />
                         </FormItem>

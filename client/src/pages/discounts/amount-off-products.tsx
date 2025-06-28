@@ -697,6 +697,7 @@ export default function AmountOffProductsPage() {
                             <Input
                               type="number"
                               placeholder="0"
+                              className="w-[150px]"
                               {...field}
                               onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)}
                             />

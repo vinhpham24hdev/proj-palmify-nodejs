@@ -405,12 +405,27 @@ export default function BuyXGetYPage() {
                           {form.watch("customerBuys") === "minimum_quantity" ? "Quantity" : "Amount"}
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
-                            placeholder={form.watch("customerBuys") === "minimum_quantity" ? "1" : "0.00"}
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                          />
+                          {form.watch("customerBuys") === "minimum_quantity" ? (
+                            <Input
+                              type="number"
+                              placeholder="1"
+                              className="w-[150px]"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                            />
+                          ) : (
+                            <div className="relative w-[150px]">
+                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                              <Input
+                                type="number"
+                                placeholder="0.00"
+                                className="pl-8"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            </div>
+                          )}
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -607,12 +622,27 @@ export default function BuyXGetYPage() {
                             {form.watch("customerGets") === "percentage_off" ? "Percentage" : "Amount"}
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              placeholder={form.watch("customerGets") === "percentage_off" ? "0" : "0.00"}
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                            />
+                            {form.watch("customerGets") === "percentage_off" ? (
+                              <Input
+                                type="number"
+                                placeholder="0"
+                                className="w-[150px]"
+                                {...field}
+                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              />
+                            ) : (
+                              <div className="relative w-[150px]">
+                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                <Input
+                                  type="number"
+                                  placeholder="0.00"
+                                  className="pl-8"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                                />
+                              </div>
+                            )}
                           </FormControl>
                           <FormMessage />
                         </FormItem>
