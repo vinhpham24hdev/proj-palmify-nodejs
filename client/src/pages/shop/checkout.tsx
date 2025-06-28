@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -483,7 +483,15 @@ export default function Checkout() {
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
   // Get region from localStorage for order summary
-  const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
+  const rawSelectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
+  
+  // Normalize region name to match our mapping system
+  const normalizeRegionName = (region: string) => {
+    // Convert spaces to dashes and lowercase
+    return region.toLowerCase().replace(/\s+/g, '-');
+  };
+
+  const selectedRegion = normalizeRegionName(rawSelectedRegion);
   
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
@@ -503,22 +511,25 @@ export default function Checkout() {
   // Get regionId for enhanced API calls
   const regionId = getBestRegionId(selectedRegion, getCountryCode());
   
-  // Use the same order summary hook as cart page
-  const { 
-    data: orderSummary, 
-    isLoading: isLoadingOrderSummary, 
-    refetch: refetchOrderSummary 
-  } = useOrderSummary({
+  // Use the same order summary hook as cart page (memoized to prevent duplicate calls)
+  const orderSummaryParams = useMemo(() => ({
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     regionCode: selectedRegion,
     regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
-    cartItems: !customer ? cartItems.map(item => ({
+    shippingMethod: formData.shippingMethod || undefined, // Include selected shipping method
+    cartItems: !customer ? cartItems.map((item: any) => ({
       productId: item.productId,
       quantity: item.quantity
     })) : undefined,
     enabled: cartItems.length > 0
-  });
+  }), [customer?.id, selectedRegion, regionId, formData.shippingMethod, cartItems]);
+
+  const { 
+    data: orderSummary, 
+    isLoading: isLoadingOrderSummary, 
+    refetch: refetchOrderSummary 
+  } = useOrderSummary(orderSummaryParams);
 
   // Debug cart data
   useEffect(() => {
