@@ -48,6 +48,7 @@ const buyXGetYSchema = z.object({
   customerGetsValue: z.number().min(0).optional(),
   customerGetsProductType: z.enum(["all_products", "specific_collections", "specific_products"]).default("specific_products"),
   maxUsesPerOrder: z.number().optional(),
+  setMaxUsesPerOrder: z.boolean().default(false),
   
   appliesTo: z.enum(["all_products", "specific_collections", "specific_products"]).default("all_products"),
   eligibility: z.enum(["all_customers", "specific_customer_segments", "specific_customers"]).default("all_customers"),
@@ -607,31 +608,66 @@ export default function BuyXGetYPage() {
                       render={({ field }) => (
                         <FormItem>
                           <div className="space-y-3">
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                id="percentage_off"
-                                value="percentage_off"
-                                checked={field.value === "percentage_off"}
-                                onChange={() => field.onChange("percentage_off")}
-                                className="w-4 h-4"
-                              />
-                              <label htmlFor="percentage_off" className="text-sm font-medium">
-                                Percentage
-                              </label>
+                            <div className="space-y-2">
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type="radio"
+                                  id="percentage_off"
+                                  value="percentage_off"
+                                  checked={field.value === "percentage_off"}
+                                  onChange={() => field.onChange("percentage_off")}
+                                  className="w-4 h-4"
+                                />
+                                <label htmlFor="percentage_off" className="text-sm font-medium">
+                                  Percentage
+                                </label>
+                              </div>
+                              {form.watch("customerGets") === "percentage_off" && (
+                                <div className="ml-6">
+                                  <div className="relative w-[150px]">
+                                    <Input
+                                      type="number"
+                                      placeholder="0"
+                                      className="pr-8"
+                                      value=""
+                                      onChange={() => {}}
+                                    />
+                                    <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
+                                  </div>
+                                </div>
+                              )}
                             </div>
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                id="amount_off"
-                                value="amount_off"
-                                checked={field.value === "amount_off"}
-                                onChange={() => field.onChange("amount_off")}
-                                className="w-4 h-4"
-                              />
-                              <label htmlFor="amount_off" className="text-sm font-medium">
-                                Amount off each
-                              </label>
+                            <div className="space-y-2">
+                              <div className="flex items-center space-x-2">
+                                <input
+                                  type="radio"
+                                  id="amount_off"
+                                  value="amount_off"
+                                  checked={field.value === "amount_off"}
+                                  onChange={() => field.onChange("amount_off")}
+                                  className="w-4 h-4"
+                                />
+                                <label htmlFor="amount_off" className="text-sm font-medium">
+                                  Amount off each
+                                </label>
+                              </div>
+                              {form.watch("customerGets") === "amount_off" && (
+                                <div className="ml-6">
+                                  <div className="relative w-[150px]">
+                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                    <Input
+                                      type="number"
+                                      placeholder="0.00"
+                                      className="pl-8"
+                                      value=""
+                                      onChange={() => {}}
+                                    />
+                                  </div>
+                                  <p className="text-xs text-gray-500 mt-1">
+                                    For multiple quantities, the discount amount will be taken off each Y item.
+                                  </p>
+                                </div>
+                              )}
                             </div>
                             <div className="flex items-center space-x-2">
                               <input
@@ -652,32 +688,51 @@ export default function BuyXGetYPage() {
                       )}
                     />
 
-                    {form.watch("customerGets") === "percentage_off" && (
-                      <div className="relative w-[150px]">
-                        <Input
-                          type="number"
-                          className="pr-8"
-                          value=""
-                          onChange={() => {}}
-                        />
-                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
-                      </div>
-                    )}
+
                   </div>
 
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="maxUsesPerOrder"
-                      checked={!!form.watch("maxUsesPerOrder")}
-                      onCheckedChange={(checked) => {
-                        if (!checked) {
-                          form.setValue("maxUsesPerOrder", undefined);
-                        }
-                      }}
-                    />
-                    <label htmlFor="maxUsesPerOrder" className="text-sm font-medium">
-                      Set a maximum number of uses per order
-                    </label>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="setMaxUsesPerOrder"
+                        checked={form.watch("setMaxUsesPerOrder")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("setMaxUsesPerOrder", !!checked);
+                          if (!checked) {
+                            form.setValue("maxUsesPerOrder", undefined);
+                          }
+                        }}
+                      />
+                      <label htmlFor="setMaxUsesPerOrder" className="text-sm font-medium">
+                        Set a maximum number of uses per order
+                      </label>
+                    </div>
+                    
+                    {form.watch("setMaxUsesPerOrder") && (
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="maxUsesPerOrder"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  className="w-[150px]"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
