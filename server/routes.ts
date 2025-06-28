@@ -1780,48 +1780,41 @@ Full OpenAPI JSON specification available at: /api/spec
         }
       }
       
-      // Find the selected payment method from UI
+      // Get payment method ID directly from frontend selection
       let paymentMethodId = null;
       try {
         console.log("DEBUG: paymentMethod received:", paymentMethod, "Type:", typeof paymentMethod);
         
         const paymentMethods = await storage.getPaymentMethods();
-        console.log("DEBUG: Available payment methods:", paymentMethods.map(pm => ({id: pm.id, name: pm.name, type: pm.type})));
+        console.log("DEBUG: Available payment methods:", paymentMethods.map(pm => ({id: pm.id, name: pm.name})));
         
-        // Try to find payment method by ID if paymentMethod is a number/string ID
-        if (typeof paymentMethod === 'string' || typeof paymentMethod === 'number') {
-          const foundMethod = paymentMethods.find(pm => pm.id.toString() === paymentMethod.toString());
-          if (foundMethod) {
-            paymentMethodId = foundMethod.id;
-            console.log(`Found payment method by ID: ${foundMethod.name} (ID: ${foundMethod.id})`);
+        // Frontend should send the payment method ID directly
+        if (paymentMethod) {
+          const possibleId = parseInt(paymentMethod.toString());
+          if (!isNaN(possibleId)) {
+            // Verify this payment method exists and is active
+            const foundMethod = paymentMethods.find(pm => pm.id === possibleId && pm.isActive);
+            if (foundMethod) {
+              paymentMethodId = foundMethod.id;
+              console.log(`Using payment method: ${foundMethod.name} (ID: ${foundMethod.id})`);
+            } else {
+              console.log(`Payment method ID ${possibleId} not found or inactive`);
+            }
           }
         }
         
-        // Try to find payment method by name if it's an object or string name
-        if (!paymentMethodId && paymentMethod) {
-          const methodName = typeof paymentMethod === 'object' ? paymentMethod.name : paymentMethod.toString();
-          console.log("DEBUG: Searching for payment method by name:", methodName);
-          const foundMethod = paymentMethods.find(pm => {
-            if (!pm.name || !methodName) return false;
-            const pmName = pm.name.toString().toLowerCase();
-            const searchName = methodName.toString().toLowerCase();
-            return pmName.includes(searchName);
-          });
-          if (foundMethod) {
-            paymentMethodId = foundMethod.id;
-            console.log(`Found payment method by name: ${foundMethod.name} (ID: ${foundMethod.id})`);
+        // Fallback to first available active payment method if none specified or invalid
+        if (!paymentMethodId) {
+          const activePaymentMethods = paymentMethods.filter(pm => pm.isActive);
+          if (activePaymentMethods.length > 0) {
+            paymentMethodId = activePaymentMethods[0].id;
+            console.log(`Using fallback payment method: ${activePaymentMethods[0].name} (ID: ${activePaymentMethods[0].id})`);
           }
-        }
-        
-        // Fallback to first available payment method if none found
-        if (!paymentMethodId && paymentMethods.length > 0) {
-          paymentMethodId = paymentMethods[0].id;
-          console.log(`Using fallback payment method: ${paymentMethods[0].name} (ID: ${paymentMethods[0].id})`);
         }
         
         if (!paymentMethodId) {
           return res.status(400).json({ 
-            message: "No valid payment method found. Please configure payment methods in admin panel." 
+            message: "No valid payment method found. Please configure active payment methods in admin panel." 
           });
         }
       } catch (error) {

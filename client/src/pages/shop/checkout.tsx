@@ -422,7 +422,7 @@ export default function Checkout() {
     phone: "",
     email: "",
     saveAsDefault: false,
-    paymentMethod: "credit_card",
+    paymentMethod: "",
     emailNewsOffers: false,
     shippingMethod: "",
     selectedRegion: ""
@@ -437,6 +437,8 @@ export default function Checkout() {
       }));
     }
   }, [isAuthenticated, customer?.email, formData.email]);
+
+
 
   // Fetch authenticated user cart items
   const { data: authCartItems = [], isLoading: authCartLoading } = useQuery({
@@ -547,6 +549,16 @@ export default function Checkout() {
   const { data: paymentMethods = [] } = useQuery<PaymentMethod[]>({
     queryKey: ["/api/shop/payment-methods"],
   });
+
+  // Set default payment method when payment methods are loaded
+  useEffect(() => {
+    if (paymentMethods.length > 0 && !formData.paymentMethod) {
+      setFormData(prev => ({
+        ...prev,
+        paymentMethod: paymentMethods[0].id.toString()
+      }));
+    }
+  }, [paymentMethods, formData.paymentMethod]);
 
   // Function to get payment method icons
   const getPaymentIcon = (name: string) => {
