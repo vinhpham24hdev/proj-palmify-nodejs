@@ -70,8 +70,7 @@ export default function Wishlist() {
   const addToCartMutation = useMutation({
     mutationFn: async ({ productId }: { productId: number }) => {
       if (customer) {
-        return await apiRequest("POST", "/api/shop/cart", {
-          customerId: customer.id,
+        return await apiRequest("/api/shop/cart", "POST", {
           productId,
           quantity: 1
         });
@@ -96,7 +95,7 @@ export default function Wishlist() {
     },
     onSuccess: () => {
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/shop/cart"] });
       }
       toast({
         title: "Added to Cart",

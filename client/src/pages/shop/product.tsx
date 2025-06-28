@@ -60,8 +60,7 @@ export default function ProductDetail() {
     mutationFn: async () => {
       if (customer) {
         // Authenticated user - use database
-        return await apiRequest("POST", "/api/shop/cart", {
-          customerId: customer.id,
+        return await apiRequest("/api/shop/cart", "POST", {
           productId: productId,
           quantity: quantity,
         });

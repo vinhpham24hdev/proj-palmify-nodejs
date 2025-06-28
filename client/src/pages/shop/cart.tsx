@@ -260,7 +260,7 @@ export default function ShopCart() {
 
   // Authenticated user cart query
   const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
-    queryKey: [`/api/shop/cart/${customer?.id}`],
+    queryKey: ["/api/shop/cart"],
     enabled: !!customer?.id,
     refetchOnWindowFocus: false,
   });
@@ -296,13 +296,13 @@ export default function ShopCart() {
     onMutate: async ({ itemId, quantity }) => {
       if (customer) {
         // Cancel any outgoing refetches
-        await queryClient.cancelQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.cancelQueries({ queryKey: ["/api/shop/cart"] });
         
         // Snapshot the previous value
-        const previousCart = queryClient.getQueryData([`/api/shop/cart/${customer.id}`]);
+        const previousCart = queryClient.getQueryData(["/api/shop/cart"]);
         
         // Optimistically update to the new value
-        queryClient.setQueryData([`/api/shop/cart/${customer.id}`], (old: CartItemWithProduct[] | undefined) => {
+        queryClient.setQueryData(["/api/shop/cart"], (old: CartItemWithProduct[] | undefined) => {
           if (!old) return old;
           console.log('Updating cart item', itemId, 'from quantity', old.find(item => item.id === itemId)?.quantity, 'to', quantity);
           return old.map(item => 
@@ -316,7 +316,7 @@ export default function ShopCart() {
     },
     onError: (err, variables, context) => {
       if (customer && context?.previousCart) {
-        queryClient.setQueryData([`/api/shop/cart/${customer.id}`], context.previousCart);
+        queryClient.setQueryData(["/api/shop/cart"], context.previousCart);
       }
       toast({
         title: "Error",
@@ -326,7 +326,7 @@ export default function ShopCart() {
     },
     onSuccess: async () => {
       if (customer) {
-        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: ["/api/shop/cart"] });
       }
       // Force refresh order summary when quantities change
       await queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
@@ -354,7 +354,7 @@ export default function ShopCart() {
     },
     onSuccess: async () => {
       if (customer) {
-        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
         await refetchCart();
       }
       // Force refresh order summary when items are removed
@@ -405,7 +405,7 @@ export default function ShopCart() {
   const clearCartMutation = useMutation({
     mutationFn: async () => {
       if (customer) {
-        return await apiRequest("DELETE", `/api/shop/cart/clear/${customer.id}`);
+        return await apiRequest("/api/shop/cart/clear", "DELETE");
       } else {
         // Handle guest cart
         setGuestCart([]);
@@ -415,7 +415,7 @@ export default function ShopCart() {
     },
     onSuccess: async () => {
       if (customer) {
-        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        await queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
         await refetchCart();
       }
       // Force refresh order summary when cart is cleared
@@ -520,7 +520,7 @@ export default function ShopCart() {
       // Check if there's a customer ID mismatch and force cart refresh
       if (cartItems.length !== orderSummary.itemCount && customer.id) {
         console.log('Cart data mismatch detected, forcing refresh...');
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
         refetchOrderSummary();
       }
     }

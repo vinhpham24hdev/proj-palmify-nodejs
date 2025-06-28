@@ -516,6 +516,133 @@ console.log('Countries with shipping:', shippingCountries.length);
 
 ---
 
+## Shopping Cart API
+
+### Overview
+
+The shopping cart API uses token-based authentication to securely manage cart operations. Customer IDs are automatically extracted from JWT tokens, preventing customer ID spoofing and ensuring users can only access their own cart data.
+
+### Authentication
+
+All cart endpoints require authentication via JWT token in the Authorization header:
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+### Endpoints
+
+#### 1. Get Cart Items
+
+**Endpoint:** `GET /api/shop/cart`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Retrieves all cart items for the authenticated customer with complete product details.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+[
+  {
+    "id": 1,
+    "customerId": "user-uuid",
+    "productId": 15,
+    "quantity": 2,
+    "createdAt": "2025-06-28T12:00:00Z",
+    "product": {
+      "id": 15,
+      "name": "Berry Blush Compact",
+      "price": 26.00,
+      "imageUrl": "https://example.com/image.jpg"
+    }
+  }
+]
+```
+
+#### 2. Add Item to Cart
+
+**Endpoint:** `POST /api/shop/cart`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Adds a new item to the customer's cart. Customer ID is automatically extracted from the JWT token.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "productId": 15,
+  "quantity": 2
+}
+```
+
+**Response:**
+```json
+{
+  "id": 1,
+  "customerId": "user-uuid",
+  "productId": 15,
+  "quantity": 2,
+  "createdAt": "2025-06-28T12:00:00Z"
+}
+```
+
+#### 3. Clear Cart
+
+**Endpoint:** `DELETE /api/shop/cart/clear`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Removes all items from the customer's cart. Customer ID is automatically extracted from the JWT token.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+{
+  "message": "Cart cleared"
+}
+```
+
+### Security Features
+
+- **Token-based Authentication:** Customer ID extracted from validated JWT tokens
+- **Customer ID Security:** Prevents customer ID spoofing in request bodies
+- **Automatic Association:** Cart items automatically linked to authenticated customer
+- **Access Control:** Users can only access their own cart data
+
+### Error Responses
+
+**401 Unauthorized:**
+```json
+{
+  "error": "Authentication required",
+  "message": "Missing or invalid authorization header"
+}
+```
+
+**500 Internal Server Error:**
+```json
+{
+  "message": "Failed to add item to cart"
+}
+```
+
+---
+
 ## Support
 
 For technical support or API questions:
@@ -523,3 +650,4 @@ For technical support or API questions:
 - Verify product IDs exist in database
 - Confirm shipping zones are configured for target countries
 - Review promotional code settings in admin panel
+- Ensure JWT tokens are properly formatted and valid

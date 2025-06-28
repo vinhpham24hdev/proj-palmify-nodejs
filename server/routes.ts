@@ -2710,9 +2710,10 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Shopping cart routes
-  app.get("/api/shop/cart/:customerId", async (req: Request, res: Response) => {
+  app.get("/api/shop/cart", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.params.customerId; // Customer ID is a UUID string
+      // Extract customer ID from the authenticated token instead of URL parameter
+      const customerId = req.user.id;
       const cartItems = await storage.getCartItems(customerId);
       
       // Get product details for each cart item
@@ -2734,10 +2735,22 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/shop/cart", async (req: Request, res: Response) => {
+  app.post("/api/shop/cart", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const validatedData = insertCartItemSchema.parse(req.body);
-      const cartItem = await storage.addToCart(validatedData);
+      // Extract customer ID from the authenticated token instead of request body
+      const customerId = req.user.id;
+      
+      // Create a modified schema that excludes customerId from validation since we get it from auth
+      const cartDataSchema = insertCartItemSchema.omit({ customerId: true });
+      const validatedData = cartDataSchema.parse(req.body);
+      
+      // Add the customer ID from the token to the validated data
+      const cartItemData = {
+        ...validatedData,
+        customerId
+      };
+      
+      const cartItem = await storage.addToCart(cartItemData);
       res.status(201).json(cartItem);
     } catch (error) {
       if (error instanceof ZodError) {
@@ -2782,9 +2795,10 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/shop/cart/clear/:customerId", async (req: Request, res: Response) => {
+  app.delete("/api/shop/cart/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.params.customerId; // Customer ID is a UUID string
+      // Extract customer ID from the authenticated token instead of URL parameter
+      const customerId = req.user.id;
       await storage.clearCart(customerId);
       res.json({ message: "Cart cleared" });
     } catch (error) {
