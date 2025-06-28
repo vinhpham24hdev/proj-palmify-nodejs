@@ -85,7 +85,7 @@ export default function ProductDetail() {
         description: `${quantity} item(s) added to your cart successfully.`,
       });
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/shop/cart"] });
       } else {
         // Update cart count for guest users
         const guestCart = getGuestCart();

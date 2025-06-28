@@ -114,7 +114,7 @@ export default function Shop() {
 
   // Fetch cart count for authenticated users
   const { data: cartItems = [] } = useQuery<any[]>({
-    queryKey: [`/api/shop/cart/${customer?.id}`],
+    queryKey: ["/api/shop/cart"],
     enabled: !!customer,
   });
 
@@ -159,7 +159,6 @@ export default function Shop() {
       if (customer) {
         // Authenticated user - use database
         return await apiRequest("/api/shop/cart", "POST", {
-          customerId: customer.id,
           productId,
           quantity: 1,
         });
@@ -184,7 +183,7 @@ export default function Shop() {
         description: "Item has been added to your cart successfully.",
       });
       if (customer) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart/${customer.id}`] });
+        queryClient.invalidateQueries({ queryKey: ["/api/shop/cart"] });
       }
       // Cart count will be updated automatically through useEffect for both guest and authenticated users
     },
