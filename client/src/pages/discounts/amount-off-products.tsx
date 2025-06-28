@@ -671,7 +671,8 @@ export default function AmountOffProductsPage() {
                           <FormControl>
                             <Input
                               type="number"
-                              placeholder="0.00"
+                              placeholder="$ 0.00"
+                              className="w-[150px]"
                               {...field}
                               onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
                             />
