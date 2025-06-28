@@ -67,7 +67,6 @@ export interface OrderSummaryData {
 interface UseOrderSummaryOptions {
   customerId: string;
   country?: string;
-  regionCode?: string;
   regionId?: string;
   shippingMethod?: string;
   promoCodes?: Array<{
@@ -85,57 +84,20 @@ interface UseOrderSummaryOptions {
 export function useOrderSummary({
   customerId,
   country = "HK", 
-  regionCode,
   regionId,
   shippingMethod,
   promoCodes = [],
   cartItems,
   enabled = true
 }: UseOrderSummaryOptions) {
-  
-  // Function to normalize region names for consistent API calls
-  const normalizeRegionName = (regionName: string): string => {
-    if (!regionName) return "";
-    // Convert dash-separated region codes back to space-separated names
-    // e.g., "hong-kong" -> "hong kong", "united-kingdom" -> "united kingdom"
-    return regionName.toLowerCase().replace(/-/g, ' ');
-  };
-
-  // Normalize region code and country for consistent API calls
-  const normalizedCountry = country || "HK";
-  const normalizedRegionCode = normalizeRegionName(regionCode || "");
-  const normalizedRegionId = regionId || "";
-  
-  // Provide region fallback mapping if regionCode is missing
-  const getRegionFallback = () => {
-    if (normalizedRegionCode) return normalizedRegionCode;
-    
-    // Map country codes to default region names for market matching
-    const countryToRegionMap: Record<string, string> = {
-      'HK': 'Hong Kong',
-      'MO': 'Macau',
-      'GB': 'United Kingdom',
-      'US': 'United States',
-      'AU': 'Australia',
-      'CA': 'Canada',
-      'SG': 'Singapore',
-      'JP': 'Japan'
-    };
-    
-    return countryToRegionMap[normalizedCountry] || "";
-  };
 
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, normalizedRegionId, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, country, regionId, shippingMethod, promoCodes, cartItems],
     queryFn: () => {
-      const regionFallback = getRegionFallback();
-      
-      // Build request payload with regionId support
+      // Build request payload with regionId only
       const requestPayload = {
-        country: normalizedCountry,
-        regionCode: normalizedRegionCode,
-        region: regionFallback,
-        ...(normalizedRegionId && { regionId: normalizedRegionId }), // Include regionId if provided
+        country,
+        ...(regionId && { regionId }), // Include regionId if provided
         shippingMethod,
         promoCodes
       };

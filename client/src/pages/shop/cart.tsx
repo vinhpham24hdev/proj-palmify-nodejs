@@ -498,8 +498,7 @@ export default function ShopCart() {
   } = useOrderSummary({
     customerId: customer?.id || "guest",
     country: getCountryCode(),
-    regionCode: currentRegion.name, // Pass the current region name for market matching
-    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
+    regionId: regionId, // Only regionId for shipping region lookup
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0

@@ -518,12 +518,11 @@ export default function Checkout() {
   const orderSummaryParams = useMemo(() => ({
     customerId: customer?.id || "guest",
     country: getCountryCode(),
-    regionCode: selectedRegion,
-    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
+    regionId: regionId, // Only regionId for shipping region lookup
     shippingMethod: formData.shippingMethod || undefined, // Include selected shipping method
     cartItems: memoizedCartItems,
     enabled: cartItems.length > 0
-  }), [customer?.id, selectedRegion, regionId, formData.shippingMethod, memoizedCartItems, cartItems.length]);
+  }), [customer?.id, regionId, formData.shippingMethod, memoizedCartItems, cartItems.length]);
 
   const { 
     data: orderSummary, 

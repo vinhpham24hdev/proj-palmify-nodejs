@@ -38,9 +38,7 @@ Content-Type: application/json
 ```json
 {
   "country": "HK",
-  "region": "hong kong", // optional - region name for fallback matching
-  "regionCode": "hong kong", // optional - alternative region identifier  
-  "regionId": "1", // optional - shipping region ID (highest priority)
+  "regionId": "1", // optional - shipping region ID
   "shippingMethod": "standard",
   "promoCodes": [
     {
@@ -157,9 +155,7 @@ Content-Type: application/json
     }
   ],
   "country": "HK",
-  "region": "hong kong", // optional - region name for fallback matching
-  "regionCode": "hong kong", // optional - alternative region identifier
-  "regionId": "1", // optional - shipping region ID (highest priority)
+  "regionId": "1", // optional - shipping region ID
   "shippingMethod": "standard",
   "promoCodes": [
     {
@@ -189,9 +185,7 @@ Same as Order Summary API response format above.
 
 | Parameter | Type | Description | Example |
 |-----------|------|-------------|---------|
-| `region` | string | Region name for shipping calculation fallback matching | `"hong kong"`, `"macau"` |
-| `regionCode` | string | Alternative region identifier for consistent naming | `"hong-kong"`, `"united-kingdom"` |
-| `regionId` | string | Shipping region ID for priority-based lookup (highest priority) | `"1"`, `"2"` |
+| `regionId` | string | Shipping region ID for precise shipping lookup | `"1"`, `"2"` |
 | `promoCodes` | array | Array of promotional codes with type and discount | `[{"code": "SAVE10", "type": "percentage", "discount": 10}]` |
 
 ### Guest Mode Additional Required Parameters
@@ -204,12 +198,11 @@ Same as Order Summary API response format above.
 
 ## Region Search Strategy
 
-Both the calculate-price API (guest users) and order-summary API (authenticated users) implement the same priority-based search strategy to find the most accurate shipping configuration:
+Both the calculate-price API (guest users) and order-summary API (authenticated users) implement a simplified search strategy to find the most accurate shipping configuration:
 
-### Search Priority Order:
-1. **Region ID Search** (highest priority) - If `regionId` is provided, the system looks up the corresponding shipping region and matches it to available markets
-2. **Region Name Search** - If `region` is provided, matches markets by region name or included countries
-3. **Country Code Fallback** (lowest priority) - Uses the `country` parameter to find markets that include that country
+### Search Strategy:
+1. **Region ID Search** (primary) - If `regionId` is provided, the system looks up the corresponding shipping region and matches it to available markets
+2. **Country Code Fallback** - Uses the `country` parameter to find markets that include that country
 
 ### How It Works:
 ```javascript
@@ -220,14 +213,7 @@ Both the calculate-price API (guest users) and order-summary API (authenticated 
   "regionId": "1"  // System finds shipping region #1 and matches to appropriate market
 }
 
-// Example 2: Using region name
-{
-  "cartItems": [...], 
-  "country": "HK",
-  "region": "hong kong"  // Matches market named "hong kong" or containing HK country code
-}
-
-// Example 3: Country fallback only
+// Example 2: Country fallback only
 {
   "cartItems": [...],
   "country": "HK"  // Falls back to any market containing "HK" country code
@@ -236,8 +222,8 @@ Both the calculate-price API (guest users) and order-summary API (authenticated 
 
 ### Benefits:
 - **Accuracy**: regionId provides the most precise shipping configuration
-- **Flexibility**: Multiple fallback methods ensure successful matching
-- **Performance**: Optimal search order reduces lookup time
+- **Simplicity**: Streamlined search logic with clear fallback
+- **Performance**: Reduced lookup complexity
 
 ---
 
