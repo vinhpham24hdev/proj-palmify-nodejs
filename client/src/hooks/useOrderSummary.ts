@@ -93,9 +93,17 @@ export function useOrderSummary({
   enabled = true
 }: UseOrderSummaryOptions) {
   
+  // Function to normalize region names for consistent API calls
+  const normalizeRegionName = (regionName: string): string => {
+    if (!regionName) return "";
+    // Convert dash-separated region codes back to space-separated names
+    // e.g., "hong-kong" -> "hong kong", "united-kingdom" -> "united kingdom"
+    return regionName.toLowerCase().replace(/-/g, ' ');
+  };
+
   // Normalize region code and country for consistent API calls
   const normalizedCountry = country || "HK";
-  const normalizedRegionCode = regionCode || "";
+  const normalizedRegionCode = normalizeRegionName(regionCode || "");
   const normalizedRegionId = regionId || "";
   
   // Provide region fallback mapping if regionCode is missing

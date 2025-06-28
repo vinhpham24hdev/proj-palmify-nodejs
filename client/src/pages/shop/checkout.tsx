@@ -483,15 +483,7 @@ export default function Checkout() {
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
   // Get region from localStorage for order summary
-  const rawSelectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
-  
-  // Normalize region name to match our mapping system
-  const normalizeRegionName = (region: string) => {
-    // Convert spaces to dashes and lowercase
-    return region.toLowerCase().replace(/\s+/g, '-');
-  };
-
-  const selectedRegion = normalizeRegionName(rawSelectedRegion);
+  const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
   
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
@@ -499,9 +491,9 @@ export default function Checkout() {
   // Helper function to get country code from selected region
   const getCountryCode = () => {
     const regionToCountryMap: { [key: string]: string } = {
-      'hong-kong': 'HK',
-      'united-kingdom': 'GB',
-      'united-states': 'US',
+      'hong kong': 'HK',
+      'united kingdom': 'GB',
+      'united states': 'US',
       'australia': 'AU',
       'afghanistan': 'AF'
     };
