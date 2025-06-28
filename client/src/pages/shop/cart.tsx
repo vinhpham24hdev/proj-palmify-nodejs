@@ -135,6 +135,11 @@ export default function ShopCart() {
     queryKey: ["/api/market-shipping-methods"],
   });
 
+  // Fetch all regions for fallback logic
+  const { data: allRegions = [] } = useQuery({
+    queryKey: ["/api/all-regions"],
+  });
+
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
 
@@ -205,14 +210,38 @@ export default function ShopCart() {
     }
   ];
   
-  // Set default region if none selected and regions are available
+  // Enhanced region selection with fallback logic
   useEffect(() => {
+    const storedRegion = localStorage.getItem("selectedRegion");
+    
+    // If no region in localStorage, implement fallback strategy
+    if (!storedRegion && allRegions.length > 0) {
+      console.log("No selectedRegion in localStorage, implementing fallback strategy");
+      
+      // Find region with Hong Kong country code (HK)
+      const hongKongRegion = allRegions.find((region: any) => 
+        region.countryCode === 'HK' || 
+        region.name.toLowerCase().includes('hong kong')
+      );
+      
+      // Select Hong Kong region if found, otherwise first region
+      const fallbackRegion = hongKongRegion || allRegions[0];
+      
+      if (fallbackRegion) {
+        const regionCode = fallbackRegion.name.toLowerCase().replace(/\s+/g, '-');
+        console.log("Setting fallback region:", fallbackRegion.name, "with code:", regionCode);
+        setSelectedRegion(regionCode);
+        localStorage.setItem("selectedRegion", regionCode);
+      }
+    }
+    
+    // If regions from markets are available and no selectedRegion is set, use market-based fallback
     if (regions.length > 0 && !selectedRegion) {
       const defaultRegion = regions.find(r => r.name.toLowerCase().includes('hong kong')) || regions[0];
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
     }
-  }, [regions, selectedRegion]);
+  }, [allRegions, regions, selectedRegion]);
 
   const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
