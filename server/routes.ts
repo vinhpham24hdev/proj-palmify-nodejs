@@ -3237,7 +3237,7 @@ Full OpenAPI JSON specification available at: /api/spec
           freeShippingThreshold,
           freeShippingProgress: Math.round(freeShippingProgress),
           amountForFreeShipping: amountForFreeShipping > 0 ? `${currencySymbol}${amountForFreeShipping.toFixed(2)}` : null,
-          qualifiesForFreeShipping: amountForFreeShipping === 0
+          qualifiesForFreeShipping: freeShippingThreshold > 0 && calculation.subtotal >= freeShippingThreshold
         },
         
         // Applied promotions
@@ -3581,7 +3581,7 @@ Full OpenAPI JSON specification available at: /api/spec
           freeShippingThreshold,
           freeShippingProgress: Math.round(freeShippingProgress),
           amountForFreeShipping: amountForFreeShipping > 0 ? `${currencySymbol}${amountForFreeShipping.toFixed(2)}` : null,
-          qualifiesForFreeShipping: amountForFreeShipping === 0
+          qualifiesForFreeShipping: freeShippingThreshold > 0 && calculation.subtotal >= freeShippingThreshold
         },
         
         // Applied promotions
