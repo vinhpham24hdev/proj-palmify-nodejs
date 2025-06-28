@@ -431,31 +431,83 @@ export default function AmountOffOrderPage() {
                               No minimum requirements
                             </label>
                           </div>
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              id="minimum_purchase_amount"
-                              value="minimum_purchase_amount"
-                              checked={field.value === "minimum_purchase_amount"}
-                              onChange={() => field.onChange("minimum_purchase_amount")}
-                              className="w-4 h-4"
-                            />
-                            <label htmlFor="minimum_purchase_amount" className="text-sm font-medium">
-                              Minimum purchase amount ($)
-                            </label>
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                id="minimum_purchase_amount"
+                                value="minimum_purchase_amount"
+                                checked={field.value === "minimum_purchase_amount"}
+                                onChange={() => field.onChange("minimum_purchase_amount")}
+                                className="w-4 h-4"
+                              />
+                              <label htmlFor="minimum_purchase_amount" className="text-sm font-medium">
+                                Minimum purchase amount ($)
+                              </label>
+                            </div>
+                            {field.value === "minimum_purchase_amount" && (
+                              <div className="ml-6">
+                                <FormField
+                                  control={form.control}
+                                  name="minimumAmount"
+                                  render={({ field: amountField }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <div className="relative w-[150px]">
+                                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                          <Input
+                                            type="number"
+                                            placeholder="0.00"
+                                            className="pl-8"
+                                            {...amountField}
+                                            value={amountField.value || ""}
+                                            onChange={(e) => amountField.onChange(parseFloat(e.target.value) || undefined)}
+                                          />
+                                        </div>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            )}
                           </div>
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              id="minimum_quantity"
-                              value="minimum_quantity"
-                              checked={field.value === "minimum_quantity"}
-                              onChange={() => field.onChange("minimum_quantity")}
-                              className="w-4 h-4"
-                            />
-                            <label htmlFor="minimum_quantity" className="text-sm font-medium">
-                              Minimum quantity of items
-                            </label>
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                id="minimum_quantity"
+                                value="minimum_quantity"
+                                checked={field.value === "minimum_quantity"}
+                                onChange={() => field.onChange("minimum_quantity")}
+                                className="w-4 h-4"
+                              />
+                              <label htmlFor="minimum_quantity" className="text-sm font-medium">
+                                Minimum quantity of items
+                              </label>
+                            </div>
+                            {field.value === "minimum_quantity" && (
+                              <div className="ml-6">
+                                <FormField
+                                  control={form.control}
+                                  name="minimumQuantity"
+                                  render={({ field: quantityField }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <Input
+                                          type="number"
+                                          placeholder="0"
+                                          className="w-[150px]"
+                                          {...quantityField}
+                                          onChange={(e) => quantityField.onChange(parseInt(e.target.value) || undefined)}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                         <FormMessage />
@@ -463,30 +515,7 @@ export default function AmountOffOrderPage() {
                     )}
                   />
 
-                  {form.watch("minimumRequirement") === "minimum_purchase_amount" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="relative w-[150px]">
-                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
-                              <Input
-                                type="number"
-                                placeholder="0.00"
-                                className="pl-8"
-                                {...field}
-                                value={field.value || ""}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
+
 
                   {form.watch("minimumRequirement") === "minimum_quantity" && (
                     <FormField
@@ -517,28 +546,50 @@ export default function AmountOffOrderPage() {
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="totalUsageLimit"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Limit number of times this discount can be used in total</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            placeholder="No limit"
-                            {...field}
-                            value={field.value || ""}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              field.onChange(value === "" ? undefined : parseInt(value) || undefined);
-                            }}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={!!form.watch("totalUsageLimit")}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            form.setValue("totalUsageLimit", "");
+                          } else {
+                            form.setValue("totalUsageLimit", undefined);
+                          }
+                        }}
+                      />
+                      <label className="text-sm font-medium">
+                        Limit number of times this discount can be used in total
+                      </label>
+                    </div>
+                    
+                    {form.watch("totalUsageLimit") && (
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="totalUsageLimit"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="Enter limit"
+                                  className="w-[150px]"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     )}
-                  />
+                  </div>
 
                   <div className="flex items-center space-x-2">
                     <Checkbox

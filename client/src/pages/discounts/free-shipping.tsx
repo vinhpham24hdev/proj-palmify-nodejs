@@ -470,18 +470,46 @@ export default function FreeShippingPage() {
                               No minimum requirements
                             </label>
                           </div>
-                          <div className="flex items-center space-x-2">
-                            <input
-                              type="radio"
-                              id="minimum_purchase_amount"
-                              value="minimum_purchase_amount"
-                              checked={field.value === "minimum_purchase_amount"}
-                              onChange={() => field.onChange("minimum_purchase_amount")}
-                              className="w-4 h-4"
-                            />
-                            <label htmlFor="minimum_purchase_amount" className="text-sm font-medium">
-                              Minimum purchase amount ($)
-                            </label>
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                id="minimum_purchase_amount"
+                                value="minimum_purchase_amount"
+                                checked={field.value === "minimum_purchase_amount"}
+                                onChange={() => field.onChange("minimum_purchase_amount")}
+                                className="w-4 h-4"
+                              />
+                              <label htmlFor="minimum_purchase_amount" className="text-sm font-medium">
+                                Minimum purchase amount ($)
+                              </label>
+                            </div>
+                            {field.value === "minimum_purchase_amount" && (
+                              <div className="ml-6">
+                                <FormField
+                                  control={form.control}
+                                  name="minimumAmount"
+                                  render={({ field: amountField }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <div className="relative w-[150px]">
+                                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                          <Input
+                                            type="number"
+                                            placeholder="0.00"
+                                            className="pl-8"
+                                            {...amountField}
+                                            value={amountField.value || ""}
+                                            onChange={(e) => amountField.onChange(parseFloat(e.target.value) || undefined)}
+                                          />
+                                        </div>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            )}
                           </div>
                         </div>
                         <FormMessage />
@@ -489,30 +517,7 @@ export default function FreeShippingPage() {
                     )}
                   />
 
-                  {form.watch("minimumRequirement") === "minimum_purchase_amount" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="relative w-[150px]">
-                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
-                              <Input
-                                type="number"
-                                placeholder="0.00"
-                                className="pl-8"
-                                {...field}
-                                value={field.value || ""}
-                                onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
+
                 </CardContent>
               </Card>
 

@@ -761,28 +761,50 @@ export default function BuyXGetYPage() {
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="totalUsageLimit"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Limit number of times this discount can be used in total</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            placeholder="No limit"
-                            {...field}
-                            value={field.value || ""}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              field.onChange(value === "" ? undefined : parseInt(value) || undefined);
-                            }}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={!!form.watch("totalUsageLimit")}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            form.setValue("totalUsageLimit", "");
+                          } else {
+                            form.setValue("totalUsageLimit", undefined);
+                          }
+                        }}
+                      />
+                      <label className="text-sm font-medium">
+                        Limit number of times this discount can be used in total
+                      </label>
+                    </div>
+                    
+                    {form.watch("totalUsageLimit") && (
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="totalUsageLimit"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="Enter limit"
+                                  className="w-[150px]"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     )}
-                  />
+                  </div>
 
                   <div className="flex items-center space-x-2">
                     <Checkbox
@@ -813,9 +835,11 @@ export default function BuyXGetYPage() {
                         <label className="text-sm font-medium block">
                           Product discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Each eligible item in the cart may receive up to one product discount
-                        </p>
+                        {form.watch("combineWithProductDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Each eligible item in the cart may receive up to one product discount
+                          </p>
+                        )}
                       </div>
                     </div>
                     
@@ -829,9 +853,11 @@ export default function BuyXGetYPage() {
                         <label className="text-sm font-medium block">
                           Order discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          All eligible order discounts will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithOrderDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            All eligible order discounts will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
                     
@@ -845,9 +871,11 @@ export default function BuyXGetYPage() {
                         <label className="text-sm font-medium block">
                           Shipping discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          The largest eligible shipping discount will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithShippingDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            The largest eligible shipping discount will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
