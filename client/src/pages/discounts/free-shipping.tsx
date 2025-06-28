@@ -35,8 +35,9 @@ const freeShippingSchema = z.object({
   method: z.enum(["discount_code", "automatic_discount"]).default("discount_code"),
   
   // Shipping-specific settings
-  minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount"]).default("no_minimum"),
+  minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]).default("no_minimum"),
   minimumAmount: z.number().optional(),
+  minimumQuantity: z.number().optional(),
   excludeShippingRatesOver: z.number().optional(),
   
   // Countries and regions (for future implementation)
@@ -557,12 +558,51 @@ export default function FreeShippingPage() {
                               </div>
                             )}
                           </div>
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                id="minimum_quantity"
+                                value="minimum_quantity"
+                                checked={field.value === "minimum_quantity"}
+                                onChange={() => field.onChange("minimum_quantity")}
+                                className="w-4 h-4"
+                              />
+                              <label htmlFor="minimum_quantity" className="text-sm font-medium">
+                                Minimum quantity of items
+                              </label>
+                            </div>
+                            {field.value === "minimum_quantity" && (
+                              <div className="ml-6">
+                                <FormField
+                                  control={form.control}
+                                  name="minimumQuantity"
+                                  render={({ field: quantityField }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <Input
+                                          type="number"
+                                          className="w-[150px]"
+                                          {...quantityField}
+                                          value={quantityField.value || ""}
+                                          onChange={(e) => {
+                                            const value = e.target.value;
+                                            quantityField.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                          }}
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            )}
+                          </div>
                         </div>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-
 
                 </CardContent>
               </Card>
@@ -664,21 +704,7 @@ export default function FreeShippingPage() {
                         All eligible order discounts will apply in addition to eligible product discounts
                       </p>
                     )}
-                    
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        checked={form.watch("combineWithShippingDiscounts")}
-                        onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
-                      />
-                      <label className="text-sm font-medium">
-                        Shipping discounts
-                      </label>
-                    </div>
-                    {form.watch("combineWithShippingDiscounts") && (
-                      <p className="text-xs text-gray-500 ml-6">
-                        The largest eligible shipping discount will apply in addition to eligible product discounts
-                      </p>
-                    )}
+
                   </div>
                   
                   <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border">
