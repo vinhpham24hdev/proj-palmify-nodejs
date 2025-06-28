@@ -139,10 +139,14 @@ export function calculatePromoDiscount(
 
 /**
  * Calculate shipping cost based on country and market shipping methods
+ * @param country - Country code (e.g., 'HK', 'US')
+ * @param shippingMethodId - Specific shipping method ID to use for calculation
+ * @param selectedRegion - Region name for market matching
+ * @param orderSubtotal - Order subtotal to check free shipping qualification
  */
 export async function calculateShippingCost(
   country: string, 
-  shippingMethod?: string,
+  shippingMethodId?: string | number,
   selectedRegion?: string,
   orderSubtotal?: number
 ): Promise<number> {
@@ -189,10 +193,10 @@ export async function calculateShippingCost(
       return 0;
     }
     
-    // If a specific shipping method is requested, find it
-    if (shippingMethod) {
+    // If a specific shipping method ID is provided, find it by ID
+    if (shippingMethodId) {
       const selectedMethod = marketMethods.find((method: any) => 
-        method.id.toString() === shippingMethod
+        method.id.toString() === shippingMethodId.toString()
       );
       
       if (selectedMethod) {
@@ -254,7 +258,7 @@ export async function calculateOrderTotal(
   cartItems: CartItemWithProduct[],
   country: string,
   promoCodes: PromoCode[] = [],
-  shippingMethod?: string,
+  shippingMethodId?: string | number,
   selectedRegion?: string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
