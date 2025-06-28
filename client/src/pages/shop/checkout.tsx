@@ -483,7 +483,34 @@ export default function Checkout() {
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
   // Get region from localStorage for order summary
-  const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
+  // Enhanced region selection with market-based fallback
+  const getSelectedRegionWithFallback = () => {
+    const storedRegion = localStorage.getItem("selectedRegion");
+    
+    // If no region in localStorage and markets are available, implement fallback
+    if (!storedRegion && markets.length > 0) {
+      console.log("No selectedRegion in localStorage, implementing market fallback in checkout");
+      
+      // Find market that has Hong Kong country code (HK)
+      const hongKongMarket = markets.find((market: any) => 
+        market.countries && market.countries.includes('HK')
+      );
+      
+      // Select Hong Kong market if found, otherwise first market
+      const fallbackMarket = hongKongMarket || markets[0];
+      
+      if (fallbackMarket) {
+        const regionCode = fallbackMarket.name.toLowerCase().replace(/\s+/g, '-');
+        console.log("Setting fallback region from market in checkout:", fallbackMarket.name);
+        localStorage.setItem("selectedRegion", regionCode);
+        return regionCode;
+      }
+    }
+    
+    return storedRegion || "hong kong";
+  };
+
+  const selectedRegion = getSelectedRegionWithFallback();
   
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();

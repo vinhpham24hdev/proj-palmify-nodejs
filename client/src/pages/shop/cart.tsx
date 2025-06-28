@@ -135,10 +135,7 @@ export default function ShopCart() {
     queryKey: ["/api/market-shipping-methods"],
   });
 
-  // Fetch all regions for fallback logic
-  const { data: allRegions = [] } = useQuery({
-    queryKey: ["/api/all-regions"],
-  });
+
 
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
@@ -214,22 +211,21 @@ export default function ShopCart() {
   useEffect(() => {
     const storedRegion = localStorage.getItem("selectedRegion");
     
-    // If no region in localStorage, implement fallback strategy
-    if (!storedRegion && allRegions.length > 0) {
-      console.log("No selectedRegion in localStorage, implementing fallback strategy");
+    // If no region in localStorage, implement fallback strategy using markets
+    if (!storedRegion && markets.length > 0) {
+      console.log("No selectedRegion in localStorage, implementing fallback strategy with markets");
       
-      // Find region with Hong Kong country code (HK)
-      const hongKongRegion = allRegions.find((region: any) => 
-        region.countryCode === 'HK' || 
-        region.name.toLowerCase().includes('hong kong')
+      // Find market that has Hong Kong country code (HK)
+      const hongKongMarket = markets.find((market: any) => 
+        market.countries && market.countries.includes('HK')
       );
       
-      // Select Hong Kong region if found, otherwise first region
-      const fallbackRegion = hongKongRegion || allRegions[0];
+      // Select Hong Kong market if found, otherwise first market
+      const fallbackMarket = hongKongMarket || markets[0];
       
-      if (fallbackRegion) {
-        const regionCode = fallbackRegion.name.toLowerCase().replace(/\s+/g, '-');
-        console.log("Setting fallback region:", fallbackRegion.name, "with code:", regionCode);
+      if (fallbackMarket) {
+        const regionCode = fallbackMarket.name.toLowerCase().replace(/\s+/g, '-');
+        console.log("Setting fallback region from market:", fallbackMarket.name, "with code:", regionCode);
         setSelectedRegion(regionCode);
         localStorage.setItem("selectedRegion", regionCode);
       }
@@ -241,7 +237,7 @@ export default function ShopCart() {
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
     }
-  }, [allRegions, regions, selectedRegion]);
+  }, [markets, regions, selectedRegion]);
 
   const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
