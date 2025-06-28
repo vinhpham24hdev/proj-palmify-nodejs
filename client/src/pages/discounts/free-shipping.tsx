@@ -140,15 +140,15 @@ export default function FreeShippingPage() {
     return flagMap[countryName] || "🏳️";
   };
 
-  // Extract all unique countries from markets
+  // Extract all unique countries from markets using countriesWithNames
   const availableCountries = markets.reduce((acc: any[], market: any) => {
-    if (market.countries && Array.isArray(market.countries)) {
-      market.countries.forEach((country: string) => {
-        if (!acc.find(c => c.name === country)) {
+    if (market.countriesWithNames && Array.isArray(market.countriesWithNames)) {
+      market.countriesWithNames.forEach((country: any) => {
+        if (!acc.find(c => c.code === country.code)) {
           acc.push({
-            code: country.toLowerCase().replace(/\s+/g, '-'),
-            name: country,
-            flag: getCountryFlag(country)
+            code: country.code,
+            name: country.name,
+            flag: getCountryFlag(country.name)
           });
         }
       });
