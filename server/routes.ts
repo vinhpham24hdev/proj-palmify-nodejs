@@ -1924,6 +1924,7 @@ Full OpenAPI JSON specification available at: /api/spec
           quantity: item.quantity,
           unitPrice: item.currentPrice,
           totalPrice: item.subtotal,
+          totalComparePrice: (item.product?.comparePrice || 0) * item.quantity,
           imageUrl: item.product?.imageUrl
         })),
         currency: shippingAddress.country === 'HK' ? 'HK$' : 
@@ -5331,12 +5332,18 @@ Full OpenAPI JSON specification available at: /api/spec
       // Get order items with product details for response
       const orderItems = [];
       for (const cartItem of cartItems) {
+        const unitPrice = cartItem.product?.price || 0;
+        const totalPrice = unitPrice * cartItem.quantity;
+        const compareAtPrice = cartItem.product?.comparePrice || 0;
+        const totalComparePrice = compareAtPrice * cartItem.quantity;
+        
         const orderItem = {
           productId: cartItem.productId,
           productName: cartItem.product?.name,
           quantity: cartItem.quantity,
-          unitPrice: cartItem.product?.price || 0,
-          totalPrice: (cartItem.product?.price || 0) * cartItem.quantity,
+          unitPrice: unitPrice,
+          totalPrice: totalPrice,
+          totalComparePrice: totalComparePrice,
           imageUrl: cartItem.product?.imageUrl
         };
         orderItems.push(orderItem);
