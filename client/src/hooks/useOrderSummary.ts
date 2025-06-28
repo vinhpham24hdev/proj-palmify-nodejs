@@ -68,7 +68,7 @@ interface UseOrderSummaryOptions {
   customerId: string;
   country?: string;
   regionCode?: string;
-  regionId?: string;
+  marketId?: string;
   shippingMethod?: string;
   promoCodes?: Array<{
     code: string;
@@ -86,7 +86,7 @@ export function useOrderSummary({
   customerId,
   country = "HK", 
   regionCode,
-  regionId,
+  marketId,
   shippingMethod,
   promoCodes = [],
   cartItems,
@@ -96,7 +96,7 @@ export function useOrderSummary({
   // Normalize region code and country for consistent API calls
   const normalizedCountry = country || "HK";
   const normalizedRegionCode = regionCode || "";
-  const normalizedRegionId = regionId || "";
+  const normalizedMarketId = marketId || "";
   
   // Provide region fallback mapping if regionCode is missing
   const getRegionFallback = () => {
@@ -118,16 +118,16 @@ export function useOrderSummary({
   };
 
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, normalizedRegionId, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, normalizedMarketId, shippingMethod, promoCodes, cartItems],
     queryFn: () => {
       const regionFallback = getRegionFallback();
       
-      // Build request payload with regionId support
+      // Build request payload with marketId support
       const requestPayload = {
         country: normalizedCountry,
         regionCode: normalizedRegionCode,
         region: regionFallback,
-        ...(normalizedRegionId && { regionId: normalizedRegionId }), // Include regionId if provided
+        ...(normalizedMarketId && { marketId: normalizedMarketId }), // Include marketId if provided
         shippingMethod,
         promoCodes
       };

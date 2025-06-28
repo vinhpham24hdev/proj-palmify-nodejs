@@ -143,14 +143,14 @@ export function calculatePromoDiscount(
  * @param shippingMethodId - Specific shipping method ID to use for calculation
  * @param selectedRegion - Region name for market matching (legacy fallback)
  * @param orderSubtotal - Order subtotal to check free shipping qualification
- * @param regionId - Region ID that maps directly to market ID (preferred method)
+ * @param marketId - Market ID for direct market lookup (preferred method)
  */
 export async function calculateShippingCost(
   country: string, 
   shippingMethodId?: string | number,
   selectedRegion?: string,
   orderSubtotal?: number,
-  regionId?: string | number
+  marketId?: string | number
 ): Promise<number> {
   try {
     // Get markets and their shipping methods
@@ -159,15 +159,15 @@ export async function calculateShippingCost(
     
     let market = null;
     
-    // If regionId is provided, use it directly as marketId (since regions were replaced by markets)
-    if (regionId) {
-      market = markets.find((m: any) => m.id.toString() === regionId.toString());
+    // If marketId is provided, use it directly for market lookup
+    if (marketId) {
+      market = markets.find((m: any) => m.id.toString() === marketId.toString());
       if (market) {
-        console.log(`Found market by regionId: ${market.name}`);
+        console.log(`Found market by marketId: ${market.name}`);
       }
     }
     
-    // Fallback: Find market by country code if no regionId or market not found
+    // Fallback: Find market by country code if no marketId or market not found
     if (!market) {
       market = markets.find((m: any) => 
         m.countries && m.countries.includes(country)
@@ -178,7 +178,7 @@ export async function calculateShippingCost(
     }
     
     if (!market) {
-      console.log(`No market found for country: ${country}, regionId: ${regionId}`);
+      console.log(`No market found for country: ${country}, marketId: ${marketId}`);
       return 0;
     }
     
@@ -259,7 +259,7 @@ export async function calculateOrderTotal(
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string | number,
   selectedRegion?: string,
-  regionId?: string | number
+  marketId?: string | number
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -282,7 +282,7 @@ export async function calculateOrderTotal(
   // Calculate shipping cost only if shipping method is selected (for checkout)
   // Cart page passes region for free shipping thresholds but no shipping method
   const shippingCost = shippingMethodId ? 
-    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal, regionId) : 0;
+    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal, marketId) : 0;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);

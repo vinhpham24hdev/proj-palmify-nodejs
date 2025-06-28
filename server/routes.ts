@@ -3015,7 +3015,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Guest mode price calculation API - accepts cart items directly
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode, regionId } = req.body;
+      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode, regionId, marketId } = req.body;
       
       // Check if region/regionCode is provided - if not, exclude shipping from calculation
       const hasRegionData = !!(region || regionCode);
@@ -3081,7 +3081,7 @@ Full OpenAPI JSON specification available at: /api/spec
         promoCodes,
         shippingMethod,
         selectedRegion,
-        regionId
+        marketId || regionId
       );
       
       // Format currency based on region
@@ -3311,10 +3311,10 @@ Full OpenAPI JSON specification available at: /api/spec
   // Comprehensive order summary API for frontend display (authenticated users only)
   app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region, regionId } = req.body;
+      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region, regionId, marketId } = req.body;
       
       // Check if region/regionCode is provided for shipping calculation
-      const hasRegionData = !!(region || regionCode || regionId);
+      const hasRegionData = !!(region || regionCode || regionId || marketId);
       let selectedRegion = region || regionCode || '';
       
       // Extract customer ID from authenticated user
@@ -3326,7 +3326,7 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
       
-      console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode, "regionId:", regionId);
+      console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode, "marketId:", marketId || regionId);
       
       // Priority-based region search strategy for authenticated users
       let foundMarket = null;
@@ -3463,7 +3463,7 @@ Full OpenAPI JSON specification available at: /api/spec
         promoCodes,
         shippingMethod,
         selectedRegion,
-        regionId
+        marketId || regionId
       );
       
       // Format currency based on region

@@ -40,7 +40,7 @@ Content-Type: application/json
   "country": "HK",
   "region": "hong kong", // optional - region name for fallback matching
   "regionCode": "hong kong", // optional - alternative region identifier  
-  "regionId": "1", // optional - shipping region ID (highest priority)
+  "marketId": "1", // optional - shipping region ID (highest priority)
   "shippingMethod": "standard",
   "promoCodes": [
     {
@@ -159,7 +159,7 @@ Content-Type: application/json
   "country": "HK",
   "region": "hong kong", // optional - region name for fallback matching
   "regionCode": "hong kong", // optional - alternative region identifier
-  "regionId": "1", // optional - shipping region ID (highest priority)
+  "marketId": "1", // optional - shipping region ID (highest priority)
   "shippingMethod": "standard",
   "promoCodes": [
     {

@@ -500,8 +500,8 @@ export default function Checkout() {
     return regionToCountryMap[selectedRegion] || 'HK';
   };
 
-  // Get regionId for enhanced API calls
-  const regionId = getBestRegionId(selectedRegion, getCountryCode());
+  // Get marketId for enhanced API calls
+  const marketId = getBestRegionId(selectedRegion, getCountryCode());
   
   // Use the same order summary hook as cart page
   const { 
@@ -512,7 +512,7 @@ export default function Checkout() {
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     regionCode: selectedRegion,
-    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
+    marketId: marketId, // Enhanced marketId for priority-based shipping region lookup
     cartItems: !customer ? cartItems.map(item => ({
       productId: item.productId,
       quantity: item.quantity

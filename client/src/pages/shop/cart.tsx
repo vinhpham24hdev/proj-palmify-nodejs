@@ -487,8 +487,8 @@ export default function ShopCart() {
     return regionToCountryMap[selectedRegion] || 'HK';
   };
 
-  // Get regionId for enhanced API calls
-  const regionId = getBestRegionId(currentRegion.name, getCountryCode());
+  // Get marketId for enhanced API calls
+  const marketId = getBestRegionId(currentRegion.name, getCountryCode());
 
   // Use the new order summary API - authenticated vs guest mode
   const { 
@@ -499,7 +499,7 @@ export default function ShopCart() {
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     regionCode: currentRegion.name, // Pass the current region name for market matching
-    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
+    marketId: marketId, // Enhanced marketId for priority-based shipping region lookup
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
