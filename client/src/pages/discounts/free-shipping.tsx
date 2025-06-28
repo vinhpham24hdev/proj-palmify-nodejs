@@ -109,22 +109,6 @@ export default function FreeShippingPage() {
     queryKey: ["/api/markets"],
   });
 
-  // Extract all unique countries from markets
-  const availableCountries = markets.reduce((acc: any[], market: any) => {
-    if (market.countries && Array.isArray(market.countries)) {
-      market.countries.forEach((country: string) => {
-        if (!acc.find(c => c.name === country)) {
-          acc.push({
-            code: country.toLowerCase().replace(/\s+/g, '-'),
-            name: country,
-            flag: getCountryFlag(country)
-          });
-        }
-      });
-    }
-    return acc;
-  }, []);
-
   // Country flag helper function
   const getCountryFlag = (countryName: string): string => {
     const flagMap: Record<string, string> = {
