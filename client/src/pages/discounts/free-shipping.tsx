@@ -76,6 +76,10 @@ export default function FreeShippingPage() {
   const [showCustomerBrowseDialog, setShowCustomerBrowseDialog] = useState(false);
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
 
+  // Country browser states
+  const [showCountryBrowseDialog, setShowCountryBrowseDialog] = useState(false);
+  const [countrySearchTerm, setCountrySearchTerm] = useState("");
+
   // Form setup
   const form = useForm<FreeShippingForm>({
     resolver: zodResolver(freeShippingSchema),
@@ -99,6 +103,85 @@ export default function FreeShippingPage() {
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
   });
+
+  // Fetch markets to get available countries/regions
+  const { data: markets = [] } = useQuery({
+    queryKey: ["/api/markets"],
+  });
+
+  // Extract all unique countries from markets
+  const availableCountries = markets.reduce((acc: any[], market: any) => {
+    if (market.countries && Array.isArray(market.countries)) {
+      market.countries.forEach((country: string) => {
+        if (!acc.find(c => c.name === country)) {
+          acc.push({
+            code: country.toLowerCase().replace(/\s+/g, '-'),
+            name: country,
+            flag: getCountryFlag(country)
+          });
+        }
+      });
+    }
+    return acc;
+  }, []);
+
+  // Country flag helper function
+  const getCountryFlag = (countryName: string): string => {
+    const flagMap: Record<string, string> = {
+      "United Arab Emirates": "🇦🇪",
+      "Austria": "🇦🇹",
+      "Australia": "🇦🇺",
+      "Belgium": "🇧🇪",
+      "Canada": "🇨🇦",
+      "Switzerland": "🇨🇭",
+      "Czechia": "🇨🇿",
+      "Germany": "🇩🇪",
+      "Denmark": "🇩🇰",
+      "Spain": "🇪🇸",
+      "Finland": "🇫🇮",
+      "France": "🇫🇷",
+      "United Kingdom": "🇬🇧",
+      "Hong Kong SAR": "🇭🇰",
+      "Ireland": "🇮🇪",
+      "Israel": "🇮🇱",
+      "Italy": "🇮🇹",
+      "Japan": "🇯🇵",
+      "South Korea": "🇰🇷",
+      "Malaysia": "🇲🇾",
+      "Netherlands": "🇳🇱",
+      "Hong Kong": "🇭🇰",
+      "Macau SAR": "🇲🇴",
+      "United States": "🇺🇸"
+    };
+    return flagMap[countryName] || "🏳️";
+  };
+
+  // Filter countries based on search term
+  const filteredCountries = availableCountries.filter((country: any) =>
+    country.name.toLowerCase().includes(countrySearchTerm.toLowerCase())
+  );
+
+  // Handle country selection
+  const handleCountrySelect = (countryName: string) => {
+    const currentSelected = form.getValues("selectedCountries") || [];
+    const isSelected = currentSelected.includes(countryName);
+    
+    if (isSelected) {
+      form.setValue("selectedCountries", currentSelected.filter(c => c !== countryName));
+    } else {
+      form.setValue("selectedCountries", [...currentSelected, countryName]);
+    }
+  };
+
+  // Handle country browse confirmation
+  const handleCountryBrowseConfirm = () => {
+    setShowCountryBrowseDialog(false);
+    setCountrySearchTerm("");
+    toast({
+      title: "Countries updated",
+      description: `${form.getValues("selectedCountries").length} countries selected`,
+    });
+  };
 
   // Create discount mutation
   const createDiscountMutation = useMutation({
