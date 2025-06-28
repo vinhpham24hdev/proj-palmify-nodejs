@@ -148,6 +148,8 @@ Content-Type: application/json
     }
   ],
   "country": "HK",
+  "region": "hong kong", // optional
+  "regionId": "1", // optional - takes priority over region
   "shippingMethod": "standard",
   "promoCode": "SAVE10" // optional
 }
@@ -171,6 +173,8 @@ Same as Order Summary API response format above.
 
 | Parameter | Type | Description | Example |
 |-----------|------|-------------|---------|
+| `region` | string | Region name for shipping calculation | `"hong kong"`, `"macau"` |
+| `regionId` | string | Region ID for shipping calculation (takes priority over region) | `"1"`, `"2"` |
 | `promoCode` | string | Promotional code for discounts | `"SAVE10"`, `"WELCOME20"` |
 
 ### Guest Mode Additional Required Parameters
@@ -178,6 +182,45 @@ Same as Order Summary API response format above.
 | Parameter | Type | Description | Example |
 |-----------|------|-------------|---------|
 | `cartItems` | array | Array of cart items with productId and quantity | `[{"productId": 8, "quantity": 2}]` |
+
+---
+
+## Region Search Strategy
+
+The calculate-price API implements a priority-based search strategy to find the most accurate shipping configuration:
+
+### Search Priority Order:
+1. **Region ID Search** (highest priority) - If `regionId` is provided, the system looks up the corresponding shipping region and matches it to available markets
+2. **Region Name Search** - If `region` is provided, matches markets by region name or included countries
+3. **Country Code Fallback** (lowest priority) - Uses the `country` parameter to find markets that include that country
+
+### How It Works:
+```javascript
+// Example 1: Using regionId (most precise)
+{
+  "cartItems": [...],
+  "country": "HK",
+  "regionId": "1"  // System finds shipping region #1 and matches to appropriate market
+}
+
+// Example 2: Using region name
+{
+  "cartItems": [...], 
+  "country": "HK",
+  "region": "hong kong"  // Matches market named "hong kong" or containing HK country code
+}
+
+// Example 3: Country fallback only
+{
+  "cartItems": [...],
+  "country": "HK"  // Falls back to any market containing "HK" country code
+}
+```
+
+### Benefits:
+- **Accuracy**: regionId provides the most precise shipping configuration
+- **Flexibility**: Multiple fallback methods ensure successful matching
+- **Performance**: Optimal search order reduces lookup time
 
 ---
 

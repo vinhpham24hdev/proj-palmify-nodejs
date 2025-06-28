@@ -3015,7 +3015,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Guest mode price calculation API - accepts cart items directly
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode } = req.body;
+      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode, regionId } = req.body;
       
       // Check if region/regionCode is provided - if not, exclude shipping from calculation
       const hasRegionData = !!(region || regionCode);
@@ -3096,16 +3096,65 @@ Full OpenAPI JSON specification available at: /api/spec
         const markets = await storage.getMarkets();
         const marketMethods = await storage.getMarketShippingMethods();
         
-        // Find the market that matches the current region/country
-        const currentMarket = markets.find((market: any) => {
-          // Try to match by region name first, then by country code
-          if (selectedRegion) {
-            return market.name.toLowerCase() === selectedRegion.toLowerCase() ||
-                   market.countries.includes(selectedRegion.toUpperCase()) ||
-                   market.countries.includes(country);
+        // Find the market using priority-based search strategy:
+        // 1. First try regionId if provided
+        // 2. Then try region name matching
+        // 3. Finally fall back to country code matching
+        let currentMarket = null;
+        
+        // Priority 1: Search by regionId if provided
+        if (regionId) {
+          console.log("DEBUG SHIPPING - searching by regionId:", regionId);
+          try {
+            // Get the shipping region by ID to find the region name/countries
+            const shippingRegion = await storage.getShippingRegion(parseInt(regionId));
+            if (shippingRegion) {
+              console.log("DEBUG SHIPPING - found shipping region:", shippingRegion.name);
+              
+              // Try to find market by region name first
+              currentMarket = markets.find((market: any) => {
+                return market.name.toLowerCase() === shippingRegion.name.toLowerCase();
+              });
+              
+              // If no market found by name, try by countries in the shipping region
+              if (!currentMarket && shippingRegion.countries && shippingRegion.countries.length > 0) {
+                currentMarket = markets.find((market: any) => {
+                  return shippingRegion.countries.some(country => 
+                    market.countries.includes(country)
+                  );
+                });
+              }
+              
+              if (currentMarket) {
+                console.log("DEBUG SHIPPING - found market by regionId:", currentMarket.name);
+              }
+            }
+          } catch (error) {
+            console.log("DEBUG SHIPPING - regionId search failed:", error);
+            // Continue to next search strategy
           }
-          return market.countries.includes(country);
-        });
+        }
+        
+        // Priority 2: Search by region name (current logic)
+        if (!currentMarket && selectedRegion) {
+          currentMarket = markets.find((market: any) => {
+            return market.name.toLowerCase() === selectedRegion.toLowerCase() ||
+                   market.countries.includes(selectedRegion.toUpperCase());
+          });
+          if (currentMarket) {
+            console.log("DEBUG SHIPPING - found market by region name:", currentMarket.name);
+          }
+        }
+        
+        // Priority 3: Fallback to country code matching
+        if (!currentMarket) {
+          currentMarket = markets.find((market: any) => {
+            return market.countries.includes(country);
+          });
+          if (currentMarket) {
+            console.log("DEBUG SHIPPING - found market by country code:", currentMarket.name);
+          }
+        }
         
         console.log("DEBUG SHIPPING - selectedRegion:", selectedRegion);
         console.log("DEBUG SHIPPING - country:", country);
