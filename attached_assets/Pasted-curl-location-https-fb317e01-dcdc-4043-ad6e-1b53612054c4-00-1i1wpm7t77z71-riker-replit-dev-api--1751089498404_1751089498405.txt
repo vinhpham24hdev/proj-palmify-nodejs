@@ -1,0 +1,56 @@
+curl --location 'https://fb317e01-dcdc-4043-ad6e-1b53612054c4-00-1i1wpm7t77z71.riker.replit.dev/api/shop/calculate-price' \
+--header 'Accept: */*' \
+--header 'Accept-Language: en-US,en;q=0.9' \
+--header 'Connection: keep-alive' \
+--header 'Content-Type: application/json' \
+--header 'Origin: https://fb317e01-dcdc-4043-ad6e-1b53612054c4-00-1i1wpm7t77z71.riker.replit.dev' \
+--header 'Referer: https://fb317e01-dcdc-4043-ad6e-1b53612054c4-00-1i1wpm7t77z71.riker.replit.dev/shop/cart' \
+--header 'Sec-Fetch-Dest: empty' \
+--header 'Sec-Fetch-Mode: cors' \
+--header 'Sec-Fetch-Site: same-origin' \
+--header 'Sec-Fetch-Storage-Access: active' \
+--header 'User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36' \
+--header 'sec-ch-ua: "Chromium";v="136", "Google Chrome";v="136", "Not.A/Brand";v="99"' \
+--header 'sec-ch-ua-mobile: ?0' \
+--header 'sec-ch-ua-platform: "macOS"' \
+--data '{
+  "cartItems": [
+    {
+      "productId": 8,
+      "quantity": 1,
+      "id": 1751007246195,
+      "product": {
+        "id": 8,
+        "name": "Berry Blush Compact",
+        "description": "Buildable powder blush in warm berry tone with silky smooth finish.",
+        "sku": "BBC-007",
+        "price": 26,
+        "comparePrice": 32,
+        "costPerItem": 11,
+        "stockQuantity": 92,
+        "trackQuantity": true,
+        "chargeTax": true,
+        "continueSelling": false,
+        "category": null,
+        "subcategory": null,
+        "type": "Blush",
+        "vendor": "Silk & Shimmer",
+        "collections": "Face Makeup",
+        "tags": null,
+        "imageUrl": "https://xcveowawyurxedgyfpni.supabase.co/storage/v1/object/public/product-images/products/1750653427080-iawise9lzd.png",
+        "imageGallery": [
+          "https://xcveowawyurxedgyfpni.supabase.co/storage/v1/object/public/product-images/products/1750653427080-iawise9lzd.png"
+        ],
+        "variants": [],
+        "isActive": true,
+        "createdAt": "2025-06-23T04:23:51.653Z"
+      }
+    }
+  ],
+  "country": "HK",
+  "regionCode": "Macau",
+  "region": "Macau",
+  "marketId": "2",
+  "promoCodes": [],
+  "shippingMethodId": "4"
+}'

@@ -3015,7 +3015,7 @@ Full OpenAPI JSON specification available at: /api/spec
   // Guest mode price calculation API - accepts cart items directly
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, region, regionCode, regionId, marketId } = req.body;
+      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, shippingMethodId, region, regionCode, regionId, marketId } = req.body;
       
       // Check if region/regionCode is provided - if not, exclude shipping from calculation
       const hasRegionData = !!(region || regionCode);
@@ -3079,7 +3079,7 @@ Full OpenAPI JSON specification available at: /api/spec
         enrichedCartItems,
         country,
         promoCodes,
-        shippingMethod,
+        shippingMethodId || shippingMethod, // Use shippingMethodId when available
         selectedRegion,
         marketId || regionId
       );
@@ -3457,11 +3457,12 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Calculate comprehensive pricing
       const countryToUse = country || regionCode || 'HK';
+      const finalShippingMethodId = shippingMethodId || shippingMethod;
       const calculation = await calculateOrderTotal(
         cartItems,
         countryToUse,
         promoCodes,
-        shippingMethod,
+        finalShippingMethodId, // Prefer shippingMethodId, fallback to shippingMethod
         selectedRegion,
         marketId || regionId
       );
