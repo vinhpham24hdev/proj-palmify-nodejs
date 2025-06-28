@@ -3080,7 +3080,8 @@ Full OpenAPI JSON specification available at: /api/spec
         country,
         promoCodes,
         shippingMethod,
-        selectedRegion
+        selectedRegion,
+        regionId
       );
       
       // Format currency based on region
@@ -3461,7 +3462,8 @@ Full OpenAPI JSON specification available at: /api/spec
         countryToUse,
         promoCodes,
         shippingMethod,
-        selectedRegion
+        selectedRegion,
+        regionId
       );
       
       // Format currency based on region

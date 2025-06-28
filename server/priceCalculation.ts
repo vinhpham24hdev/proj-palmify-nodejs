@@ -141,45 +141,44 @@ export function calculatePromoDiscount(
  * Calculate shipping cost based on country and market shipping methods
  * @param country - Country code (e.g., 'HK', 'US')
  * @param shippingMethodId - Specific shipping method ID to use for calculation
- * @param selectedRegion - Region name for market matching
+ * @param selectedRegion - Region name for market matching (legacy fallback)
  * @param orderSubtotal - Order subtotal to check free shipping qualification
+ * @param regionId - Region ID that maps directly to market ID (preferred method)
  */
 export async function calculateShippingCost(
   country: string, 
   shippingMethodId?: string | number,
   selectedRegion?: string,
-  orderSubtotal?: number
+  orderSubtotal?: number,
+  regionId?: string | number
 ): Promise<number> {
   try {
     // Get markets and their shipping methods
     const markets = await storage.getMarkets();
     const allShippingMethods = await storage.getMarketShippingMethods();
     
-    // Country to region mapping for market matching
-    const countryToRegionMap: { [key: string]: string } = {
-      'HK': selectedRegion || 'Hong Kong',
-      'MO': 'Macau',
-      'GB': 'United Kingdom',
-      'US': 'United States',
-      'AU': 'Australia',
-      'NL': 'Netherlands',
-      'AF': 'Afghanistan'
-    };
+    let market = null;
     
-    const targetRegion = countryToRegionMap[country];
-    if (!targetRegion) {
-      console.log(`No region mapping found for country: ${country}`);
-      return 0;
+    // If regionId is provided, use it directly as marketId (since regions were replaced by markets)
+    if (regionId) {
+      market = markets.find((m: any) => m.id.toString() === regionId.toString());
+      if (market) {
+        console.log(`Found market by regionId: ${market.name}`);
+      }
     }
     
-    // Find the market that serves this region (case-insensitive)
-    const market = markets.find((m: any) => 
-      m.name.toLowerCase() === targetRegion.toLowerCase() ||
-      (m.countries && m.countries.some((c: string) => c === country))
-    );
+    // Fallback: Find market by country code if no regionId or market not found
+    if (!market) {
+      market = markets.find((m: any) => 
+        m.countries && m.countries.includes(country)
+      );
+      if (market) {
+        console.log(`Found market by country code: ${market.name}`);
+      }
+    }
     
     if (!market) {
-      console.log(`No market found for region: ${targetRegion}`);
+      console.log(`No market found for country: ${country}, regionId: ${regionId}`);
       return 0;
     }
     
@@ -259,7 +258,8 @@ export async function calculateOrderTotal(
   country: string,
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string | number,
-  selectedRegion?: string
+  selectedRegion?: string,
+  regionId?: string | number
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -282,7 +282,7 @@ export async function calculateOrderTotal(
   // Calculate shipping cost only if shipping method is selected (for checkout)
   // Cart page passes region for free shipping thresholds but no shipping method
   const shippingCost = shippingMethodId ? 
-    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal) : 0;
+    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal, regionId) : 0;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
@@ -316,6 +316,8 @@ export async function validatePriceCalculation(
   },
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string,
+  selectedRegion?: string,
+  regionId?: string | number,
   tolerance: number = 0.01
 ): Promise<{
   isValid: boolean;
@@ -332,7 +334,9 @@ export async function validatePriceCalculation(
     cartItems,
     country,
     promoCodes,
-    shippingMethodId
+    shippingMethodId,
+    selectedRegion,
+    regionId
   );
 
   const differences: any = {};
