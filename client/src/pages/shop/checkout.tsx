@@ -684,16 +684,20 @@ export default function Checkout() {
     };
 
     const orderData = {
-      cartItems: isAuthenticated ? undefined : cartItems,
+      cartItems: isAuthenticated ? undefined : cartItems.map(item => ({
+        productId: item.productId,
+        quantity: item.quantity
+      })),
       shippingAddress,
       billingAddress: shippingAddress, // Use same as shipping for now
-      paymentMethod: formData.paymentMethod,
-      shippingMethod: formData.shippingMethod,
-      country: formData.selectedRegion,
+      paymentMethod: formData.paymentMethod, // This will be resolved by backend by ID, name, or type
+      shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
+      promoCodes: [], // Add support for promo codes if needed
       customerInfo: {
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
+        phone: formData.phone,
         marketingConsent: formData.emailNewsOffers
       }
     };

@@ -1783,7 +1783,10 @@ Full OpenAPI JSON specification available at: /api/spec
       // Find the selected payment method from UI
       let paymentMethodId = null;
       try {
+        console.log("DEBUG: paymentMethod received:", paymentMethod, "Type:", typeof paymentMethod);
+        
         const paymentMethods = await storage.getPaymentMethods();
+        console.log("DEBUG: Available payment methods:", paymentMethods.map(pm => ({id: pm.id, name: pm.name, type: pm.type})));
         
         // Try to find payment method by ID if paymentMethod is a number/string ID
         if (typeof paymentMethod === 'string' || typeof paymentMethod === 'number') {
@@ -1797,10 +1800,14 @@ Full OpenAPI JSON specification available at: /api/spec
         // Try to find payment method by name/type if it's an object or string name
         if (!paymentMethodId && paymentMethod) {
           const methodName = typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.type : paymentMethod.toString();
-          const foundMethod = paymentMethods.find(pm => 
-            pm.name.toLowerCase().includes(methodName.toLowerCase()) ||
-            pm.type.toLowerCase().includes(methodName.toLowerCase())
-          );
+          console.log("DEBUG: Searching for payment method by name:", methodName);
+          const foundMethod = paymentMethods.find(pm => {
+            if (!pm.name || !methodName) return false;
+            const pmName = pm.name.toString().toLowerCase();
+            const pmType = pm.type ? pm.type.toString().toLowerCase() : '';
+            const searchName = methodName.toString().toLowerCase();
+            return pmName.includes(searchName) || (pmType && pmType.includes(searchName));
+          });
           if (foundMethod) {
             paymentMethodId = foundMethod.id;
             console.log(`Found payment method by name/type: ${foundMethod.name} (ID: ${foundMethod.id})`);
