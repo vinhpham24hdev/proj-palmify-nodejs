@@ -5225,7 +5225,7 @@ Full OpenAPI JSON specification available at: /api/spec
       console.log("Request body:", JSON.stringify(req.body, null, 2));
       console.log("User:", req.user);
       
-      const { shippingAddress, billingAddress, paymentMethod, shippingMethod, country, customerInfo, regionCode, marketId } = req.body;
+      const { shippingAddress, billingAddress, paymentMethod, shippingMethod, country, customerInfo } = req.body;
       
       // Extract customer ID from authenticated user
       const customerId = req.user?.id;
@@ -5239,8 +5239,6 @@ Full OpenAPI JSON specification available at: /api/spec
       
       console.log("Creating order for customer:", customerId);
       console.log("Shipping method ID:", shippingMethod);
-      console.log("Region code:", regionCode);
-      console.log("Market ID:", marketId);
       
       // Get customer's cart items
       const cartItems = await storage.getCartItems(customerId);
@@ -5256,14 +5254,14 @@ Full OpenAPI JSON specification available at: /api/spec
       // Import price calculation functions
       const { calculateOrderTotal } = await import('./priceCalculation');
       
-      // Calculate order totals with proper parameters for shipping calculation
+      // Calculate order totals using same approach as guest orders - just shippingMethod
       const calculation = await calculateOrderTotal(
         cartItems,
         country || 'HK',
         [], // promoCodes
-        shippingMethod, // shippingMethodId
-        regionCode, // selectedRegion
-        marketId // marketId
+        shippingMethod, // Direct shipping method ID for accurate pricing
+        undefined, // selectedRegion - not needed for direct method ID lookup
+        undefined  // marketId - not needed for direct method ID lookup
       );
       
       console.log("Price calculation:", calculation);

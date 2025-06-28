@@ -705,8 +705,6 @@ export default function Checkout() {
       paymentMethod: formData.paymentMethod, // This will be resolved by backend by ID, name, or type
       shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
       country: getCountryCode(), // Add country for shipping calculation
-      regionCode: selectedRegion, // Add region code for shipping calculation
-      marketId: getBestRegionId(selectedRegion, getCountryCode()), // Add market ID for enhanced shipping calculation
       promoCodes: [], // Add support for promo codes if needed
       customerInfo: {
         firstName: formData.firstName,
