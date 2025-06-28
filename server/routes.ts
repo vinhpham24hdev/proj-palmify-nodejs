@@ -1645,7 +1645,7 @@ Full OpenAPI JSON specification available at: /api/spec
         shippingAddress, 
         billingAddress, 
         paymentMethod, 
-        country = "HK", 
+        country, 
         promoCodes = [], 
         shippingMethod,
         customerInfo = {}
@@ -1660,6 +1660,12 @@ Full OpenAPI JSON specification available at: /api/spec
       if (!shippingAddress) {
         return res.status(400).json({ 
           message: "Shipping address is required" 
+        });
+      }
+      
+      if (!paymentMethod) {
+        return res.status(400).json({ 
+          message: "Payment method is required" 
         });
       }
       
@@ -1738,7 +1744,7 @@ Full OpenAPI JSON specification available at: /api/spec
           address: shippingAddress.address || '',
           city: shippingAddress.city || '',
           state: shippingAddress.state || '',
-          country: shippingAddress.country || country,
+          country: shippingAddress.country,
           zipCode: shippingAddress.zipCode || '',
           marketingConsent: customerInfo.marketingConsent || false,
           termsAccepted: true,
@@ -1774,15 +1780,49 @@ Full OpenAPI JSON specification available at: /api/spec
         }
       }
       
-      // Get or create default payment method
-      let paymentMethodId = 1; // Default to first payment method
+      // Find the selected payment method from UI
+      let paymentMethodId = null;
       try {
         const paymentMethods = await storage.getPaymentMethods();
-        if (paymentMethods.length > 0) {
+        
+        // Try to find payment method by ID if paymentMethod is a number/string ID
+        if (typeof paymentMethod === 'string' || typeof paymentMethod === 'number') {
+          const foundMethod = paymentMethods.find(pm => pm.id.toString() === paymentMethod.toString());
+          if (foundMethod) {
+            paymentMethodId = foundMethod.id;
+            console.log(`Found payment method by ID: ${foundMethod.name} (ID: ${foundMethod.id})`);
+          }
+        }
+        
+        // Try to find payment method by name/type if it's an object or string name
+        if (!paymentMethodId && paymentMethod) {
+          const methodName = typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.type : paymentMethod.toString();
+          const foundMethod = paymentMethods.find(pm => 
+            pm.name.toLowerCase().includes(methodName.toLowerCase()) ||
+            pm.type.toLowerCase().includes(methodName.toLowerCase())
+          );
+          if (foundMethod) {
+            paymentMethodId = foundMethod.id;
+            console.log(`Found payment method by name/type: ${foundMethod.name} (ID: ${foundMethod.id})`);
+          }
+        }
+        
+        // Fallback to first available payment method if none found
+        if (!paymentMethodId && paymentMethods.length > 0) {
           paymentMethodId = paymentMethods[0].id;
+          console.log(`Using fallback payment method: ${paymentMethods[0].name} (ID: ${paymentMethods[0].id})`);
+        }
+        
+        if (!paymentMethodId) {
+          return res.status(400).json({ 
+            message: "No valid payment method found. Please configure payment methods in admin panel." 
+          });
         }
       } catch (error) {
-        console.warn("Could not fetch payment methods, using default ID 1");
+        console.error("Error finding payment method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process payment method" 
+        });
       }
 
       // Get or create shipping method based on selected method
@@ -1885,10 +1925,11 @@ Full OpenAPI JSON specification available at: /api/spec
           totalPrice: item.subtotal,
           imageUrl: item.product?.imageUrl
         })),
-        currency: country === 'HK' ? 'HK$' : 
-                 country === 'US' ? '$' : 
-                 country === 'GB' ? '£' : 
-                 country === 'AU' ? 'A$' : '$',
+        currency: shippingAddress.country === 'HK' ? 'HK$' : 
+                 shippingAddress.country === 'US' ? '$' : 
+                 shippingAddress.country === 'GB' ? '£' : 
+                 shippingAddress.country === 'AU' ? 'A$' : 
+                 shippingAddress.country === 'MO' ? 'HK$' : '$',
         shippingAddress,
         billingAddress: billingAddress || shippingAddress
       };
