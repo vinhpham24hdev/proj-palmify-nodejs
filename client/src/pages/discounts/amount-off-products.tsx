@@ -47,6 +47,7 @@ const amountOffProductsSchema = z.object({
   minimumQuantity: z.number().optional(),
   maximumUses: z.number().optional(),
   totalUsageLimit: z.number().optional(),
+  limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
   combineWithProductDiscounts: z.boolean().default(false),
@@ -93,6 +94,7 @@ export default function AmountOffProductsPage() {
       appliesTo: "all_products",
       eligibility: "all_customers",
       minimumRequirement: "no_minimum",
+      limitTotalUses: false,
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
       combineWithProductDiscounts: false,
@@ -735,11 +737,10 @@ export default function AmountOffProductsPage() {
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <Checkbox
-                        checked={!!form.watch("totalUsageLimit")}
+                        checked={form.watch("limitTotalUses")}
                         onCheckedChange={(checked) => {
-                          if (checked) {
-                            form.setValue("totalUsageLimit", "");
-                          } else {
+                          form.setValue("limitTotalUses", !!checked);
+                          if (!checked) {
                             form.setValue("totalUsageLimit", undefined);
                           }
                         }}
@@ -749,7 +750,7 @@ export default function AmountOffProductsPage() {
                       </label>
                     </div>
                     
-                    {form.watch("totalUsageLimit") && (
+                    {form.watch("limitTotalUses") && (
                       <div className="ml-6">
                         <FormField
                           control={form.control}
@@ -759,13 +760,12 @@ export default function AmountOffProductsPage() {
                               <FormControl>
                                 <Input
                                   type="number"
-                                  placeholder="Enter limit"
                                   className="w-[150px]"
                                   {...field}
                                   value={field.value || ""}
                                   onChange={(e) => {
                                     const value = e.target.value;
-                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                    field.onChange(value === "" ? undefined : Number(value) || undefined);
                                   }}
                                 />
                               </FormControl>

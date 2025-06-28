@@ -50,6 +50,7 @@ const freeShippingSchema = z.object({
   
   // Usage limits
   totalUsageLimit: z.number().optional(),
+  limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
   
@@ -527,28 +528,48 @@ export default function FreeShippingPage() {
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="totalUsageLimit"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Limit number of times this discount can be used in total</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            placeholder="No limit"
-                            {...field}
-                            value={field.value || ""}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              field.onChange(value === "" ? undefined : parseInt(value) || undefined);
-                            }}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={form.watch("limitTotalUses")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("limitTotalUses", !!checked);
+                          if (!checked) {
+                            form.setValue("totalUsageLimit", undefined);
+                          }
+                        }}
+                      />
+                      <label className="text-sm font-medium">
+                        Limit number of times this discount can be used in total
+                      </label>
+                    </div>
+                    
+                    {form.watch("limitTotalUses") && (
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="totalUsageLimit"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  className="w-[150px]"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     )}
-                  />
+                  </div>
 
                   <div className="flex items-center space-x-2">
                     <Checkbox

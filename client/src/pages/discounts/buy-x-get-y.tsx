@@ -53,8 +53,12 @@ const buyXGetYSchema = z.object({
   
   maximumUses: z.number().optional(),
   totalUsageLimit: z.number().optional(),
+  limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
+  combineWithProductDiscounts: z.boolean().default(false),
+  combineWithOrderDiscounts: z.boolean().default(false),
+  combineWithShippingDiscounts: z.boolean().default(false),
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
   setEndDate: z.boolean().default(false),
@@ -98,8 +102,12 @@ export default function BuyXGetYPage() {
       customerGetsValue: 0,
       appliesTo: "all_products",
       eligibility: "all_customers",
+      limitTotalUses: false,
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
+      combineWithProductDiscounts: false,
+      combineWithOrderDiscounts: false,
+      combineWithShippingDiscounts: false,
       selectedProducts: [],
       selectedCollections: [],
       selectedCustomers: [],
@@ -764,11 +772,10 @@ export default function BuyXGetYPage() {
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <Checkbox
-                        checked={!!form.watch("totalUsageLimit")}
+                        checked={form.watch("limitTotalUses")}
                         onCheckedChange={(checked) => {
-                          if (checked) {
-                            form.setValue("totalUsageLimit", "");
-                          } else {
+                          form.setValue("limitTotalUses", !!checked);
+                          if (!checked) {
                             form.setValue("totalUsageLimit", undefined);
                           }
                         }}
@@ -778,7 +785,7 @@ export default function BuyXGetYPage() {
                       </label>
                     </div>
                     
-                    {form.watch("totalUsageLimit") && (
+                    {form.watch("limitTotalUses") && (
                       <div className="ml-6">
                         <FormField
                           control={form.control}
@@ -788,7 +795,6 @@ export default function BuyXGetYPage() {
                               <FormControl>
                                 <Input
                                   type="number"
-                                  placeholder="Enter limit"
                                   className="w-[150px]"
                                   {...field}
                                   value={field.value || ""}

@@ -53,6 +53,7 @@ const amountOffOrderSchema = z.object({
   
   // Usage limits
   totalUsageLimit: z.number().optional(),
+  limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
   
@@ -87,6 +88,7 @@ export default function AmountOffOrderPage() {
       eligibility: "all_customers",
       selectedCustomers: [],
       selectedSegments: [],
+      limitTotalUses: false,
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
       salesChannelAccess: true,
@@ -573,7 +575,6 @@ export default function AmountOffOrderPage() {
                               <FormControl>
                                 <Input
                                   type="number"
-                                  placeholder="Enter limit"
                                   className="w-[150px]"
                                   {...field}
                                   value={field.value || ""}
