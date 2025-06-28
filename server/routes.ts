@@ -5407,12 +5407,19 @@ Full OpenAPI JSON specification available at: /api/spec
         
         for (const item of orderItems) {
           const product = await storage.getProduct(item.productId);
+          
+          // Calculate compare at price totals if available
+          const compareAtPrice = product?.comparePrice || 0;
+          const totalComparePrice = compareAtPrice * item.quantity;
+          const totalPrice = item.unitPrice * item.quantity;
+          
           enrichedItems.push({
             productId: item.productId,
             productName: product?.name || '',
             quantity: item.quantity,
             unitPrice: item.unitPrice,
-            totalPrice: item.totalPrice,
+            totalPrice: totalPrice,
+            totalComparePrice: totalComparePrice,
             imageUrl: product?.imageUrl || ''
           });
         }

@@ -66,6 +66,7 @@ Returns an array of order objects, each with the same structure as the guest ord
         "quantity": 1,
         "unitPrice": 89,
         "totalPrice": 89,
+        "totalComparePrice": 120,
         "imageUrl": "https://example.com/image.jpg"
       }
     ],
@@ -101,6 +102,11 @@ Returns an array of order objects, each with the same structure as the guest ord
 - Currency formatting based on shipping country
 - Identical format to guest order API for consistency
 - Empty array returned if no orders found
+
+**Item Fields:**
+- `totalPrice`: Total price for this item (unitPrice × quantity)
+- `totalComparePrice`: Total compare-at price for this item (compareAtPrice × quantity), useful for showing savings
+- If product has no compare-at price, totalComparePrice will be 0
 
 ---
 
