@@ -5408,16 +5408,21 @@ Full OpenAPI JSON specification available at: /api/spec
         for (const item of orderItems) {
           const product = await storage.getProduct(item.productId);
           
+          // Use stored prices if available, otherwise calculate from current product price
+          const unitPrice = item.unitPrice > 0 ? item.unitPrice : (product?.price || 0);
+          const storedTotalPrice = item.totalPrice > 0 ? item.totalPrice : 0;
+          const calculatedTotalPrice = unitPrice * item.quantity;
+          const totalPrice = storedTotalPrice > 0 ? storedTotalPrice : calculatedTotalPrice;
+          
           // Calculate compare at price totals if available
           const compareAtPrice = product?.comparePrice || 0;
           const totalComparePrice = compareAtPrice * item.quantity;
-          const totalPrice = item.unitPrice * item.quantity;
           
           enrichedItems.push({
             productId: item.productId,
             productName: product?.name || '',
             quantity: item.quantity,
-            unitPrice: item.unitPrice,
+            unitPrice: unitPrice,
             totalPrice: totalPrice,
             totalComparePrice: totalComparePrice,
             imageUrl: product?.imageUrl || ''
