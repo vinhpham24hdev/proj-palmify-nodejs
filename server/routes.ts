@@ -1700,9 +1700,13 @@ Full OpenAPI JSON specification available at: /api/spec
       );
       
       // Calculate comprehensive pricing
+      console.log("DEBUG GUEST ORDER - Country from shippingAddress:", shippingAddress.country);
+      console.log("DEBUG GUEST ORDER - Country from body:", country);
+      console.log("DEBUG GUEST ORDER - ShippingMethod:", shippingMethod);
+      
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
-        country,
+        shippingAddress.country || country,
         promoCodes,
         shippingMethod
       );
