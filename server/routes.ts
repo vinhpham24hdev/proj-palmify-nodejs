@@ -5328,13 +5328,53 @@ Full OpenAPI JSON specification available at: /api/spec
       
       console.log("Order creation successful, returning:", { orderId: order.id, orderNumber: order.orderNumber });
       
-      // Return success response with order ID
-      res.status(201).json({
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        totalAmount: order.totalAmount,
-        status: order.status
-      });
+      // Get order items with product details for response
+      const orderItems = [];
+      for (const cartItem of cartItems) {
+        const orderItem = {
+          productId: cartItem.productId,
+          productName: cartItem.product?.name,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.product?.price || 0,
+          totalPrice: (cartItem.product?.price || 0) * cartItem.quantity,
+          imageUrl: cartItem.product?.imageUrl
+        };
+        orderItems.push(orderItem);
+      }
+      
+      // Return comprehensive order response matching guest API format
+      const response = {
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          totalAmount: order.totalAmount,
+          customerId: customerId,
+          createdAt: order.createdAt
+        },
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        items: orderItems,
+        currency: country === 'HK' ? 'HK$' : 
+                 country === 'US' ? '$' : 
+                 country === 'GB' ? '£' : 
+                 country === 'AU' ? 'A$' : 
+                 country === 'MO' ? 'HK$' : '$',
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      res.status(201).json(response);
       
     } catch (error) {
       console.error("Shop order creation error:", error);
