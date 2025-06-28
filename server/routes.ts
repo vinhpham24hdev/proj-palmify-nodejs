@@ -1699,12 +1699,14 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
-      // Calculate comprehensive pricing
+      // Calculate comprehensive pricing using same approach as /api/shop/calculate-price
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         shippingAddress.country, // Only used for tax calculation
         promoCodes,
-        shippingMethod // Direct shipping method ID for accurate pricing
+        shippingMethod, // Direct shipping method ID for accurate pricing
+        undefined, // selectedRegion - not needed for direct method ID lookup
+        undefined  // marketId - not needed for direct method ID lookup
       );
       
       // Generate unique order number
