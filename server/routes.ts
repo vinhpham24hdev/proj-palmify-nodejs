@@ -1797,20 +1797,19 @@ Full OpenAPI JSON specification available at: /api/spec
           }
         }
         
-        // Try to find payment method by name/type if it's an object or string name
+        // Try to find payment method by name if it's an object or string name
         if (!paymentMethodId && paymentMethod) {
-          const methodName = typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.type : paymentMethod.toString();
+          const methodName = typeof paymentMethod === 'object' ? paymentMethod.name : paymentMethod.toString();
           console.log("DEBUG: Searching for payment method by name:", methodName);
           const foundMethod = paymentMethods.find(pm => {
             if (!pm.name || !methodName) return false;
             const pmName = pm.name.toString().toLowerCase();
-            const pmType = pm.type ? pm.type.toString().toLowerCase() : '';
             const searchName = methodName.toString().toLowerCase();
-            return pmName.includes(searchName) || (pmType && pmType.includes(searchName));
+            return pmName.includes(searchName);
           });
           if (foundMethod) {
             paymentMethodId = foundMethod.id;
-            console.log(`Found payment method by name/type: ${foundMethod.name} (ID: ${foundMethod.id})`);
+            console.log(`Found payment method by name: ${foundMethod.name} (ID: ${foundMethod.id})`);
           }
         }
         
