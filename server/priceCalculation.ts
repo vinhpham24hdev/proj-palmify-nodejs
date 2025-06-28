@@ -194,21 +194,33 @@ export async function calculateShippingCost(
     
     // If a specific shipping method ID is provided, find it by ID
     if (shippingMethodId) {
+      console.log(`DEBUG SHIPPING - Looking for method ID: ${shippingMethodId}`);
+      console.log(`DEBUG SHIPPING - Available methods:`, marketMethods.map((m: any) => ({id: m.id, name: m.name, type: m.type, price: m.price})));
+      
       const selectedMethod = marketMethods.find((method: any) => 
         method.id.toString() === shippingMethodId.toString()
       );
       
       if (selectedMethod) {
+        console.log(`DEBUG SHIPPING - Found selected method:`, {id: selectedMethod.id, name: selectedMethod.name, type: selectedMethod.type, price: selectedMethod.price});
+        
         // Check if it's free shipping and if order qualifies
         if (selectedMethod.type === 'free_shipping') {
           const minAmount = parseFloat(selectedMethod.minAmount?.toString() || '0');
+          console.log(`DEBUG SHIPPING - Free shipping method, minAmount: ${minAmount}, orderSubtotal: ${orderSubtotal}`);
           if (orderSubtotal && orderSubtotal >= minAmount) {
+            console.log(`DEBUG SHIPPING - Qualified for free shipping, returning 0`);
             return 0; // Qualified for free shipping
           } else {
+            console.log(`DEBUG SHIPPING - Not qualified for free shipping, using backup price: ${selectedMethod.price}`);
             return parseFloat(selectedMethod.price?.toString() || '0'); // Not qualified, use backup price
           }
         }
-        return parseFloat(selectedMethod.price?.toString() || '0');
+        const shippingPrice = parseFloat(selectedMethod.price?.toString() || '0');
+        console.log(`DEBUG SHIPPING - Returning shipping price: ${shippingPrice}`);
+        return shippingPrice;
+      } else {
+        console.log(`DEBUG SHIPPING - Method ID ${shippingMethodId} not found in available methods`);
       }
     }
     
