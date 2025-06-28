@@ -7,6 +7,7 @@ export interface OrderSummaryData {
   itemCount: number;
   items: Array<{
     id: number;
+    cartId: number; // Explicit cart item ID for frontend operations
     productId: number;
     quantity: number;
     product: any;

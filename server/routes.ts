@@ -3529,6 +3529,7 @@ Full OpenAPI JSON specification available at: /api/spec
           const product = await storage.getProduct(item.productId);
           return {
             ...item,
+            cartId: item.id, // Explicit cartId field for frontend use
             product,
             originalPrice: product?.comparePrice || product?.price || 0,
             currentPrice: product?.price || 0,

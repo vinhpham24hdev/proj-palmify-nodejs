@@ -60,6 +60,8 @@ Content-Type: application/json
   "itemCount": 2,
   "items": [
     {
+      "id": 123,
+      "cartId": 123,
       "productId": 8,
       "quantity": 2,
       "product": {
