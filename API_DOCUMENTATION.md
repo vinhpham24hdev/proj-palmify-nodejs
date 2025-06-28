@@ -38,6 +38,8 @@ Content-Type: application/json
 ```json
 {
   "country": "HK",
+  "region": "hong kong", // optional
+  "regionId": "1", // optional - takes priority over region
   "shippingMethod": "standard",
   "promoCode": "SAVE10" // optional
 }
@@ -187,7 +189,7 @@ Same as Order Summary API response format above.
 
 ## Region Search Strategy
 
-The calculate-price API implements a priority-based search strategy to find the most accurate shipping configuration:
+Both the calculate-price API (guest users) and order-summary API (authenticated users) implement the same priority-based search strategy to find the most accurate shipping configuration:
 
 ### Search Priority Order:
 1. **Region ID Search** (highest priority) - If `regionId` is provided, the system looks up the corresponding shipping region and matches it to available markets

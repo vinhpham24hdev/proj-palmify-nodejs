@@ -3310,10 +3310,10 @@ Full OpenAPI JSON specification available at: /api/spec
   // Comprehensive order summary API for frontend display (authenticated users only)
   app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region } = req.body;
+      const { country, promoCodes = [], shippingMethod, regionCode, cartItems: frontendCartItems, region, regionId } = req.body;
       
       // Check if region/regionCode is provided for shipping calculation
-      const hasRegionData = !!(region || regionCode);
+      const hasRegionData = !!(region || regionCode || regionId);
       let selectedRegion = region || regionCode || '';
       
       // Extract customer ID from authenticated user
@@ -3325,7 +3325,55 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
       
-      console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode);
+      console.log("DEBUG - Authenticated API - selectedRegion:", selectedRegion, "region:", region, "regionCode:", regionCode, "regionId:", regionId);
+      
+      // Priority-based region search strategy for authenticated users
+      let foundMarket = null;
+      
+      if (regionId) {
+        console.log("DEBUG SHIPPING - trying regionId lookup:", regionId);
+        try {
+          // First try to find shipping region by ID
+          const shippingRegion = await storage.getShippingRegion(parseInt(regionId));
+          if (shippingRegion) {
+            console.log("DEBUG SHIPPING - found shipping region:", shippingRegion.name);
+            // Try to match this region to a market
+            const markets = await storage.getMarkets();
+            for (const market of markets) {
+              if (market.countries && shippingRegion.countries) {
+                const marketCountries = Array.isArray(market.countries) ? market.countries : JSON.parse(market.countries || '[]');
+                const regionCountries = Array.isArray(shippingRegion.countries) ? shippingRegion.countries : JSON.parse(shippingRegion.countries || '[]');
+                
+                // Check if any countries match
+                const hasCommonCountry = marketCountries.some((mc: string) => regionCountries.includes(mc));
+                if (hasCommonCountry) {
+                  foundMarket = market;
+                  selectedRegion = shippingRegion.name;
+                  console.log("DEBUG SHIPPING - found market by regionId:", foundMarket.name);
+                  break;
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.log("DEBUG SHIPPING - regionId lookup failed:", error);
+        }
+      }
+      
+      if (!foundMarket && selectedRegion) {
+        console.log("DEBUG SHIPPING - trying region name lookup:", selectedRegion);
+        // Try to find market by region name
+        const markets = await storage.getMarkets();
+        foundMarket = markets.find((m: any) => {
+          const marketName = m.name?.toLowerCase();
+          const searchRegion = selectedRegion.toLowerCase();
+          return marketName === searchRegion;
+        });
+        
+        if (foundMarket) {
+          console.log("DEBUG SHIPPING - found market by region name:", foundMarket.name);
+        }
+      }
       
       // If no region specified, default to Hong Kong for now
       if (!selectedRegion) {
