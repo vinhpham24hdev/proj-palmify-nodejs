@@ -14,6 +14,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
 import { useRegionMapping } from "@/hooks/useRegionMapping";
+import { supabase } from "@/lib/supabase";
 
 // Currency conversion functionality
 const currencies = [
@@ -442,8 +443,7 @@ export default function Checkout() {
 
   // Fetch authenticated user cart items
   const { data: authCartItems = [], isLoading: authCartLoading } = useQuery({
-    queryKey: ["/api/shop/cart", customer?.id],
-    queryFn: () => fetch(`/api/shop/cart/${customer?.id}`).then(res => res.json()),
+    queryKey: ["/api/shop/cart"],
     enabled: !!customer?.id,
   });
 
