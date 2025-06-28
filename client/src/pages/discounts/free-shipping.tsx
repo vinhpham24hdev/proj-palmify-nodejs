@@ -590,53 +590,50 @@ export default function FreeShippingPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-3">
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithProductDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
-                        className="mt-0.5"
                       />
-                      <div className="flex-1">
-                        <label className="text-sm font-medium block">
-                          Product discounts
-                        </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Each eligible item in the cart may receive up to one product discount
-                        </p>
-                      </div>
+                      <label className="text-sm font-medium">
+                        Product discounts
+                      </label>
                     </div>
+                    {form.watch("combineWithProductDiscounts") && (
+                      <p className="text-xs text-gray-500 ml-6">
+                        Each eligible item in the cart may receive up to one product discount
+                      </p>
+                    )}
                     
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithOrderDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
-                        className="mt-0.5"
                       />
-                      <div className="flex-1">
-                        <label className="text-sm font-medium block">
-                          Order discounts
-                        </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          All eligible order discounts will apply in addition to eligible product discounts
-                        </p>
-                      </div>
+                      <label className="text-sm font-medium">
+                        Order discounts
+                      </label>
                     </div>
+                    {form.watch("combineWithOrderDiscounts") && (
+                      <p className="text-xs text-gray-500 ml-6">
+                        All eligible order discounts will apply in addition to eligible product discounts
+                      </p>
+                    )}
                     
-                    <div className="flex items-start space-x-2">
+                    <div className="flex items-center space-x-2">
                       <Checkbox
                         checked={form.watch("combineWithShippingDiscounts")}
                         onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
-                        className="mt-0.5"
                       />
-                      <div className="flex-1">
-                        <label className="text-sm font-medium block">
-                          Shipping discounts
-                        </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          The largest eligible shipping discount will apply in addition to eligible product discounts
-                        </p>
-                      </div>
+                      <label className="text-sm font-medium">
+                        Shipping discounts
+                      </label>
                     </div>
+                    {form.watch("combineWithShippingDiscounts") && (
+                      <p className="text-xs text-gray-500 ml-6">
+                        The largest eligible shipping discount will apply in addition to eligible product discounts
+                      </p>
+                    )}
                   </div>
                   
                   <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border">
