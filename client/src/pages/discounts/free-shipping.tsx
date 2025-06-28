@@ -176,7 +176,7 @@ export default function FreeShippingPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <label className="text-sm font-medium">Method</label>
-                    <div className="space-y-3 mt-1">
+                    <div className="flex gap-6 mt-1">
                       <div className="flex items-center space-x-2">
                         <input
                           type="radio"
@@ -394,6 +394,19 @@ export default function FreeShippingPage() {
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
+                              id="specific_customer_segments"
+                              value="specific_customer_segments"
+                              checked={field.value === "specific_customer_segments"}
+                              onChange={() => field.onChange("specific_customer_segments")}
+                              className="w-4 h-4"
+                            />
+                            <label htmlFor="specific_customer_segments" className="text-sm font-medium">
+                              Specific customer segments
+                            </label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
                               id="specific_customers"
                               value="specific_customers"
                               checked={field.value === "specific_customers"}
@@ -409,6 +422,38 @@ export default function FreeShippingPage() {
                       </FormItem>
                     )}
                   />
+
+                  {/* Customer segments selection */}
+                  {form.watch("eligibility") === "specific_customer_segments" && (
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium">Customer segments</span>
+                      
+                      {/* Customer segments Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search customer segments"
+                            className="pl-10"
+                            readOnly
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                        >
+                          Browse
+                        </Button>
+                      </div>
+
+                      {form.watch("selectedSegments") && form.watch("selectedSegments").length > 0 && (
+                        <div className="text-sm text-gray-600">
+                          {form.watch("selectedSegments").length} segment(s) selected
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Customers selection */}
                   {form.watch("eligibility") === "specific_customers" && (

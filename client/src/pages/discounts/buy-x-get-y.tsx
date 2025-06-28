@@ -247,7 +247,6 @@ export default function BuyXGetYPage() {
         </Button>
         <h1 className="text-2xl font-bold">Create Buy X get Y discount</h1>
       </div>
-
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -686,7 +685,7 @@ export default function BuyXGetYPage() {
               {/* Customer eligibility Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Customer eligibility</CardTitle>
+                  <CardTitle className="text-lg">Eligibility</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -711,6 +710,19 @@ export default function BuyXGetYPage() {
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
+                              id="specific_customer_segments"
+                              value="specific_customer_segments"
+                              checked={field.value === "specific_customer_segments"}
+                              onChange={() => field.onChange("specific_customer_segments")}
+                              className="w-4 h-4"
+                            />
+                            <label htmlFor="specific_customer_segments" className="text-sm font-medium">
+                              Specific customer segments
+                            </label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
                               id="specific_customers"
                               value="specific_customers"
                               checked={field.value === "specific_customers"}
@@ -726,6 +738,38 @@ export default function BuyXGetYPage() {
                       </FormItem>
                     )}
                   />
+
+                  {/* Customer segments selection */}
+                  {form.watch("eligibility") === "specific_customer_segments" && (
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium">Customer segments</span>
+                      
+                      {/* Customer segments Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search customer segments"
+                            className="pl-10"
+                            readOnly
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                        >
+                          Browse
+                        </Button>
+                      </div>
+
+                      {form.watch("selectedSegments") && form.watch("selectedSegments").length > 0 && (
+                        <div className="text-sm text-gray-600">
+                          {form.watch("selectedSegments").length} segment(s) selected
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Customers selection */}
                   {form.watch("eligibility") === "specific_customers" && (
@@ -1105,7 +1149,6 @@ export default function BuyXGetYPage() {
           </div>
         </form>
       </Form>
-
       {/* Product Browser Modal - Same as amount-off-products */}
       <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
@@ -1217,7 +1260,6 @@ export default function BuyXGetYPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Customer Browse Dialog - Same as amount-off-products */}
       <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
@@ -1348,7 +1390,6 @@ export default function BuyXGetYPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Collections Browse Dialog - Same as amount-off-products */}
       <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
