@@ -56,6 +56,7 @@ const freeShippingSchema = z.object({
   // Active dates
   startsAt: z.string().optional(),
   endsAt: z.string().optional(),
+  setEndDate: z.boolean().default(false),
   
   // Sales channel
   salesChannelAccess: z.boolean().default(true),
@@ -630,8 +631,14 @@ export default function FreeShippingPage() {
                           <FormLabel>Start date</FormLabel>
                           <FormControl>
                             <Input
-                              type="datetime-local"
+                              type="date"
                               {...field}
+                              value={field.value ? field.value.split('T')[0] : ''}
+                              onChange={(e) => {
+                                const date = e.target.value;
+                                const currentTime = field.value ? field.value.split('T')[1] || '00:00' : '00:00';
+                                field.onChange(date ? `${date}T${currentTime}` : '');
+                              }}
                             />
                           </FormControl>
                           <FormMessage />
@@ -640,14 +647,19 @@ export default function FreeShippingPage() {
                     />
                     <FormField
                       control={form.control}
-                      name="endsAt"
+                      name="startsAt"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>End date (optional)</FormLabel>
+                          <FormLabel>Start time (CDT)</FormLabel>
                           <FormControl>
                             <Input
-                              type="datetime-local"
-                              {...field}
+                              type="time"
+                              value={field.value ? field.value.split('T')[1] || '' : ''}
+                              onChange={(e) => {
+                                const time = e.target.value;
+                                const currentDate = field.value ? field.value.split('T')[0] : new Date().toISOString().split('T')[0];
+                                field.onChange(time ? `${currentDate}T${time}` : '');
+                              }}
                             />
                           </FormControl>
                           <FormMessage />
@@ -655,6 +667,71 @@ export default function FreeShippingPage() {
                       )}
                     />
                   </div>
+                  
+                  {/* Set end date checkbox */}
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={form.watch("setEndDate")}
+                      onCheckedChange={(checked) => {
+                        form.setValue("setEndDate", !!checked);
+                        if (!checked) {
+                          form.setValue("endsAt", "");
+                        }
+                      }}
+                    />
+                    <label className="text-sm font-medium">
+                      Set end date
+                    </label>
+                  </div>
+                  
+                  {/* End date fields - only show when checkbox is checked */}
+                  {form.watch("setEndDate") && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="endsAt"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End date</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="date"
+                                {...field}
+                                value={field.value ? field.value.split('T')[0] : ''}
+                                onChange={(e) => {
+                                  const date = e.target.value;
+                                  const currentTime = field.value ? field.value.split('T')[1] || '00:00' : '00:00';
+                                  field.onChange(date ? `${date}T${currentTime}` : '');
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="endsAt"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>End time (CDT)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="time"
+                                value={field.value ? field.value.split('T')[1] || '' : ''}
+                                onChange={(e) => {
+                                  const time = e.target.value;
+                                  const currentDate = field.value ? field.value.split('T')[0] : new Date().toISOString().split('T')[0];
+                                  field.onChange(time ? `${currentDate}T${time}` : '');
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
