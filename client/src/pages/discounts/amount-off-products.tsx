@@ -468,6 +468,18 @@ export default function AmountOffProductsPage() {
                           Browse
                         </Button>
                       </div>
+                      
+                      {/* Collections Search Input */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                          placeholder="Search collections"
+                          className="pl-10"
+                          onClick={() => setShowCollectionBrowseDialog(true)}
+                          readOnly
+                        />
+                      </div>
+
                       {form.watch("selectedCollections").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedCollections").length} collection(s) selected
@@ -490,6 +502,18 @@ export default function AmountOffProductsPage() {
                           Browse
                         </Button>
                       </div>
+                      
+                      {/* Products Search Input */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                          placeholder="Search products"
+                          className="pl-10"
+                          onClick={() => setIsProductBrowserOpen(true)}
+                          readOnly
+                        />
+                      </div>
+
                       {form.watch("selectedProducts").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedProducts").length} product(s) selected
@@ -558,6 +582,18 @@ export default function AmountOffProductsPage() {
                           Browse
                         </Button>
                       </div>
+                      
+                      {/* Customers Search Input */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                          placeholder="Search customers"
+                          className="pl-10"
+                          onClick={() => setShowCustomerBrowseDialog(true)}
+                          readOnly
+                        />
+                      </div>
+
                       {form.watch("selectedCustomers").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedCustomers").length} customer(s) selected
