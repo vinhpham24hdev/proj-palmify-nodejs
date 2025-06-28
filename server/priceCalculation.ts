@@ -281,8 +281,8 @@ export async function calculateOrderTotal(
   
   // Calculate shipping cost only if shipping method is selected (for checkout)
   // Cart page passes region for free shipping thresholds but no shipping method
-  const shippingCost = shippingMethod ? 
-    await calculateShippingCost(country, shippingMethod, selectedRegion, subtotal) : 0;
+  const shippingCost = shippingMethodId ? 
+    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal) : 0;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
@@ -315,7 +315,7 @@ export async function validatePriceCalculation(
     taxAmount?: number;
   },
   promoCodes: PromoCode[] = [],
-  shippingMethod?: string,
+  shippingMethodId?: string,
   tolerance: number = 0.01
 ): Promise<{
   isValid: boolean;
