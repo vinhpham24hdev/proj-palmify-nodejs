@@ -489,8 +489,6 @@ export default function Checkout() {
     
     // If no region in localStorage and markets are available, implement fallback
     if (!storedRegion && markets.length > 0) {
-      console.log("No selectedRegion in localStorage, implementing market fallback in checkout");
-      
       // Find market that has Hong Kong country code (HK)
       const hongKongMarket = markets.find((market: any) => 
         market.countries && market.countries.includes('HK')
@@ -501,7 +499,6 @@ export default function Checkout() {
       
       if (fallbackMarket) {
         const regionCode = fallbackMarket.name.toLowerCase().replace(/\s+/g, '-');
-        console.log("Setting fallback region from market in checkout:", fallbackMarket.name);
         localStorage.setItem("selectedRegion", regionCode);
         return regionCode;
       }
