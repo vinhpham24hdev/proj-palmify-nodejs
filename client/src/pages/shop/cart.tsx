@@ -135,8 +135,6 @@ export default function ShopCart() {
     queryKey: ["/api/market-shipping-methods"],
   });
 
-
-
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
 
@@ -207,34 +205,14 @@ export default function ShopCart() {
     }
   ];
   
-  // Enhanced region selection with fallback logic
+  // Set default region if none selected and regions are available
   useEffect(() => {
-    const storedRegion = localStorage.getItem("selectedRegion");
-    
-    // If no region in localStorage, implement fallback strategy using markets
-    if (!storedRegion && markets.length > 0) {
-      // Find market that has Hong Kong country code (HK)
-      const hongKongMarket = markets.find((market: any) => 
-        market.countries && market.countries.includes('HK')
-      );
-      
-      // Select Hong Kong market if found, otherwise first market
-      const fallbackMarket = hongKongMarket || markets[0];
-      
-      if (fallbackMarket) {
-        const regionCode = fallbackMarket.name.toLowerCase().replace(/\s+/g, '-');
-        setSelectedRegion(regionCode);
-        localStorage.setItem("selectedRegion", regionCode);
-      }
-    }
-    
-    // If regions from markets are available and no selectedRegion is set, use market-based fallback
     if (regions.length > 0 && !selectedRegion) {
       const defaultRegion = regions.find(r => r.name.toLowerCase().includes('hong kong')) || regions[0];
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
     }
-  }, [markets, regions, selectedRegion]);
+  }, [regions, selectedRegion]);
 
   const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
@@ -520,7 +498,8 @@ export default function ShopCart() {
   } = useOrderSummary({
     customerId: customer?.id || "guest",
     country: getCountryCode(),
-    regionId: regionId, // Only regionId for shipping region lookup
+    regionCode: currentRegion.name, // Pass the current region name for market matching
+    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0

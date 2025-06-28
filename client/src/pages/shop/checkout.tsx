@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -483,31 +483,7 @@ export default function Checkout() {
   const cartLoading = isAuthenticated ? authCartLoading : isLoadingGuest;
 
   // Get region from localStorage for order summary
-  // Enhanced region selection with market-based fallback
-  const getSelectedRegionWithFallback = () => {
-    const storedRegion = localStorage.getItem("selectedRegion");
-    
-    // If no region in localStorage and markets are available, implement fallback
-    if (!storedRegion && markets.length > 0) {
-      // Find market that has Hong Kong country code (HK)
-      const hongKongMarket = markets.find((market: any) => 
-        market.countries && market.countries.includes('HK')
-      );
-      
-      // Select Hong Kong market if found, otherwise first market
-      const fallbackMarket = hongKongMarket || markets[0];
-      
-      if (fallbackMarket) {
-        const regionCode = fallbackMarket.name.toLowerCase().replace(/\s+/g, '-');
-        localStorage.setItem("selectedRegion", regionCode);
-        return regionCode;
-      }
-    }
-    
-    return storedRegion || "hong kong";
-  };
-
-  const selectedRegion = getSelectedRegionWithFallback();
+  const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
   
   // Use region mapping to get regionId for enhanced API calls
   const { getBestRegionId } = useRegionMapping();
@@ -515,9 +491,9 @@ export default function Checkout() {
   // Helper function to get country code from selected region
   const getCountryCode = () => {
     const regionToCountryMap: { [key: string]: string } = {
-      'hong kong': 'HK',
-      'united kingdom': 'GB',
-      'united states': 'US',
+      'hong-kong': 'HK',
+      'united-kingdom': 'GB',
+      'united-states': 'US',
       'australia': 'AU',
       'afghanistan': 'AF'
     };
@@ -527,32 +503,22 @@ export default function Checkout() {
   // Get regionId for enhanced API calls
   const regionId = getBestRegionId(selectedRegion, getCountryCode());
   
-  // Memoize cart items for API calls to prevent recreation on every render
-  const memoizedCartItems = useMemo(() => {
-    if (!customer && cartItems.length > 0) {
-      return cartItems.map((item: any) => ({
-        productId: item.productId,
-        quantity: item.quantity
-      }));
-    }
-    return undefined;
-  }, [customer, cartItems]);
-
-  // Use the same order summary hook as cart page (memoized to prevent duplicate calls)
-  const orderSummaryParams = useMemo(() => ({
-    customerId: customer?.id || "guest",
-    country: getCountryCode(),
-    regionId: regionId, // Only regionId for shipping region lookup
-    shippingMethod: formData.shippingMethod || undefined, // Include selected shipping method
-    cartItems: memoizedCartItems,
-    enabled: cartItems.length > 0
-  }), [customer?.id, regionId, formData.shippingMethod, memoizedCartItems, cartItems.length]);
-
+  // Use the same order summary hook as cart page
   const { 
     data: orderSummary, 
     isLoading: isLoadingOrderSummary, 
     refetch: refetchOrderSummary 
-  } = useOrderSummary(orderSummaryParams);
+  } = useOrderSummary({
+    customerId: customer?.id || "guest",
+    country: getCountryCode(),
+    regionCode: selectedRegion,
+    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
+    cartItems: !customer ? cartItems.map(item => ({
+      productId: item.productId,
+      quantity: item.quantity
+    })) : undefined,
+    enabled: cartItems.length > 0
+  });
 
   // Debug cart data
   useEffect(() => {
@@ -592,14 +558,14 @@ export default function Checkout() {
     return "wallet-3-line";
   };
 
-  // Calculate shipping methods directly (memoized to prevent recalculation)
-  const calculatedShippingMethods = useMemo(() => {
+  // Calculate shipping methods directly
+  const getAvailableShippingMethods = () => {
     if (!formData.selectedRegion || !marketMethods.length || !markets.length) {
       return [];
     }
 
     // Find market by country code (selectedRegion now contains country codes like "HK", "MO")
-    const selectedMarket = markets.find((market: any) => 
+    const selectedMarket = markets.find((market: Market) => 
       market.countries.includes(formData.selectedRegion)
     );
     
@@ -618,8 +584,9 @@ export default function Checkout() {
       isActive: method.isActive,
       minAmount: method.minAmount
     }));
-  }, [formData.selectedRegion, marketMethods, markets]);
+  };
 
+  const calculatedShippingMethods = getAvailableShippingMethods();
   const isShippingCalculated = calculatedShippingMethods.length > 0;
 
   // Use order summary data for calculations (same as cart page)
