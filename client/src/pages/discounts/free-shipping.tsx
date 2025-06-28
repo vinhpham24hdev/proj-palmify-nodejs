@@ -38,6 +38,7 @@ const freeShippingSchema = z.object({
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]).default("no_minimum"),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
+  excludeShippingRatesEnabled: z.boolean().default(false),
   excludeShippingRatesOver: z.number().optional(),
   
   // Countries and regions (for future implementation)
@@ -280,7 +281,7 @@ export default function FreeShippingPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Countries</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   <FormField
                     control={form.control}
                     name="shippingCountries"
@@ -339,31 +340,54 @@ export default function FreeShippingPage() {
                     </div>
                   )}
 
-                  <FormField
-                    control={form.control}
-                    name="excludeShippingRatesOver"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Exclude shipping rates over ($)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            placeholder="Leave empty to include all rates"
-                            {...field}
-                            value={field.value || ""}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              field.onChange(value === "" ? undefined : parseFloat(value) || undefined);
-                            }}
-                          />
-                        </FormControl>
-                        <div className="text-xs text-gray-500">
-                          Only shipping rates below this amount will be made free
-                        </div>
-                        <FormMessage />
-                      </FormItem>
+                  {/* Shipping rates section */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">Shipping rates</h4>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={form.watch("excludeShippingRatesEnabled")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("excludeShippingRatesEnabled", !!checked);
+                          if (!checked) {
+                            form.setValue("excludeShippingRatesOver", undefined);
+                          }
+                        }}
+                      />
+                      <label className="text-sm font-medium">
+                        Exclude shipping rates over a certain amount
+                      </label>
+                    </div>
+                    
+                    {form.watch("excludeShippingRatesEnabled") && (
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="excludeShippingRatesOver"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <div className="relative w-[150px]">
+                                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                  <Input
+                                    type="number"
+                                    className="pl-8"
+                                    {...field}
+                                    value={field.value || ""}
+                                    onChange={(e) => {
+                                      const value = e.target.value;
+                                      field.onChange(value === "" ? undefined : parseFloat(value) || undefined);
+                                    }}
+                                  />
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     )}
-                  />
+                  </div>
                 </CardContent>
               </Card>
 
