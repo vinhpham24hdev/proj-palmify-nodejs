@@ -262,7 +262,7 @@ export default function BuyXGetYPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <label className="text-sm font-medium">Method</label>
-                    <div className="space-y-3 mt-1">
+                    <div className="flex gap-6 mt-1">
                       <div className="flex items-center space-x-2">
                         <input
                           type="radio"

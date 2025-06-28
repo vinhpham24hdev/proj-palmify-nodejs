@@ -241,7 +241,6 @@ export default function AmountOffProductsPage() {
         </Button>
         <h1 className="text-2xl font-bold">Create product discount</h1>
       </div>
-
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -256,7 +255,7 @@ export default function AmountOffProductsPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <label className="text-sm font-medium">Method</label>
-                    <div className="space-y-3 mt-1">
+                    <div className="flex gap-6 mt-1">
                       <div className="flex items-center space-x-2">
                         <input
                           type="radio"
@@ -391,12 +390,29 @@ export default function AmountOffProductsPage() {
                             {form.watch("type") === "percentage" ? "Percentage" : "Amount"}
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              placeholder={form.watch("type") === "percentage" ? "0" : "0.00"}
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                            />
+                            {form.watch("type") === "percentage" ? (
+                              <div className="relative">
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
+                                  className="pr-8"
+                                />
+                                <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
+                              </div>
+                            ) : (
+                              <div className="relative">
+                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                <Input
+                                  type="number"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(parseFloat(e.target.value) || undefined)}
+                                  className="pl-8"
+                                />
+                              </div>
+                            )}
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -536,7 +552,7 @@ export default function AmountOffProductsPage() {
               {/* Customer eligibility Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Customer eligibility</CardTitle>
+                  <CardTitle className="text-lg">Eligibility</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -1070,7 +1086,6 @@ export default function AmountOffProductsPage() {
           </div>
         </form>
       </Form>
-
       {/* Product Browser Modal */}
       <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
@@ -1185,7 +1200,6 @@ export default function AmountOffProductsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Customer Browse Dialog */}
       <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
@@ -1319,7 +1333,6 @@ export default function AmountOffProductsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
       {/* Collections Browse Dialog */}
       <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
