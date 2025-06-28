@@ -320,23 +320,32 @@ export default function FreeShippingPage() {
                     )}
                   />
 
-                  {/* Countries selection - placeholder for future implementation */}
+                  {/* Countries selection */}
                   {form.watch("shippingCountries") === "specific_countries" && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Countries</span>
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search countries"
+                            className="pl-10"
+                            readOnly
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          disabled
                         >
-                          Select Countries (Coming Soon)
+                          Browse
                         </Button>
                       </div>
-                      <div className="text-sm text-gray-500">
-                        Country selection will be available in a future update
-                      </div>
+
+                      {form.watch("selectedCountries") && form.watch("selectedCountries").length > 0 && (
+                        <div className="text-sm text-gray-600">
+                          {form.watch("selectedCountries").length} country(ies) selected
+                        </div>
+                      )}
                     </div>
                   )}
 
