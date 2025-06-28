@@ -332,7 +332,7 @@ export async function validatePriceCalculation(
     cartItems,
     country,
     promoCodes,
-    shippingMethod
+    shippingMethodId
   );
 
   const differences: any = {};
