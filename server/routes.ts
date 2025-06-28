@@ -3530,6 +3530,16 @@ Full OpenAPI JSON specification available at: /api/spec
       
       // Calculate comprehensive pricing
       const countryToUse = country || regionCode || 'HK';
+      
+      // Handle shipping method ID - if not provided, this will be null and calculateOrderTotal will exclude shipping costs
+      let shippingMethodId = null;
+      if (shippingMethod) {
+        // Try to convert shippingMethod to ID if it's a string/number
+        if (typeof shippingMethod === 'string' || typeof shippingMethod === 'number') {
+          shippingMethodId = parseInt(shippingMethod.toString());
+        }
+      }
+      
       const finalShippingMethodId = shippingMethodId || shippingMethod;
       const calculation = await calculateOrderTotal(
         cartItems,
