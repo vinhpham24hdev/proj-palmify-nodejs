@@ -212,8 +212,22 @@ export async function calculateShippingCost(
             console.log(`DEBUG SHIPPING - Qualified for free shipping, returning 0`);
             return 0; // Qualified for free shipping
           } else {
-            console.log(`DEBUG SHIPPING - Not qualified for free shipping, using backup price: ${selectedMethod.price}`);
-            return parseFloat(selectedMethod.price?.toString() || '0'); // Not qualified, use backup price
+            console.log(`DEBUG SHIPPING - Not qualified for free shipping, order amount too low`);
+            // Find the cheapest non-free shipping method as fallback
+            const fallbackMethods = marketMethods.filter((method: any) => 
+              method.type !== 'free_shipping' && method.isActive
+            );
+            if (fallbackMethods.length > 0) {
+              const cheapestMethod = fallbackMethods.reduce((min: any, current: any) => 
+                parseFloat(current.price) < parseFloat(min.price) ? current : min
+              );
+              const fallbackPrice = parseFloat(cheapestMethod.price?.toString() || '0');
+              console.log(`DEBUG SHIPPING - Using fallback method: ${cheapestMethod.name}, price: ${fallbackPrice}`);
+              return fallbackPrice;
+            } else {
+              console.log(`DEBUG SHIPPING - No fallback methods available, returning 0`);
+              return 0; // No fallback available
+            }
           }
         }
         const shippingPrice = parseFloat(selectedMethod.price?.toString() || '0');
