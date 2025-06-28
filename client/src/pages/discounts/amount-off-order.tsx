@@ -568,10 +568,13 @@ export default function AmountOffOrderPage() {
                                       <FormControl>
                                         <Input
                                           type="number"
-                                          placeholder="0"
                                           className="w-[150px]"
                                           {...quantityField}
-                                          onChange={(e) => quantityField.onChange(parseInt(e.target.value) || undefined)}
+                                          value={quantityField.value || ""}
+                                          onChange={(e) => {
+                                            const value = e.target.value;
+                                            quantityField.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                          }}
                                         />
                                       </FormControl>
                                       <FormMessage />
@@ -589,26 +592,7 @@ export default function AmountOffOrderPage() {
 
 
 
-                  {form.watch("minimumRequirement") === "minimum_quantity" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              placeholder="0"
-                              className="w-[150px]"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
+
                 </CardContent>
               </Card>
 
