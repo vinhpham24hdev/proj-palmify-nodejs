@@ -38,10 +38,17 @@ Content-Type: application/json
 ```json
 {
   "country": "HK",
-  "region": "hong kong", // optional
-  "regionId": "1", // optional - takes priority over region
+  "region": "hong kong", // optional - region name for fallback matching
+  "regionCode": "hong kong", // optional - alternative region identifier  
+  "regionId": "1", // optional - shipping region ID (highest priority)
   "shippingMethod": "standard",
-  "promoCode": "SAVE10" // optional
+  "promoCodes": [
+    {
+      "code": "SAVE10",
+      "type": "percentage", 
+      "discount": 10
+    }
+  ]
 }
 ```
 
@@ -150,10 +157,17 @@ Content-Type: application/json
     }
   ],
   "country": "HK",
-  "region": "hong kong", // optional
-  "regionId": "1", // optional - takes priority over region
+  "region": "hong kong", // optional - region name for fallback matching
+  "regionCode": "hong kong", // optional - alternative region identifier
+  "regionId": "1", // optional - shipping region ID (highest priority)
   "shippingMethod": "standard",
-  "promoCode": "SAVE10" // optional
+  "promoCodes": [
+    {
+      "code": "SAVE10",
+      "type": "percentage",
+      "discount": 10
+    }
+  ]
 }
 ```
 
@@ -175,9 +189,10 @@ Same as Order Summary API response format above.
 
 | Parameter | Type | Description | Example |
 |-----------|------|-------------|---------|
-| `region` | string | Region name for shipping calculation | `"hong kong"`, `"macau"` |
-| `regionId` | string | Region ID for shipping calculation (takes priority over region) | `"1"`, `"2"` |
-| `promoCode` | string | Promotional code for discounts | `"SAVE10"`, `"WELCOME20"` |
+| `region` | string | Region name for shipping calculation fallback matching | `"hong kong"`, `"macau"` |
+| `regionCode` | string | Alternative region identifier for consistent naming | `"hong-kong"`, `"united-kingdom"` |
+| `regionId` | string | Shipping region ID for priority-based lookup (highest priority) | `"1"`, `"2"` |
+| `promoCodes` | array | Array of promotional codes with type and discount | `[{"code": "SAVE10", "type": "percentage", "discount": 10}]` |
 
 ### Guest Mode Additional Required Parameters
 

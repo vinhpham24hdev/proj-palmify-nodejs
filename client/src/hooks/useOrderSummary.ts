@@ -68,6 +68,7 @@ interface UseOrderSummaryOptions {
   customerId: string;
   country?: string;
   regionCode?: string;
+  regionId?: string;
   shippingMethod?: string;
   promoCodes?: Array<{
     code: string;
@@ -85,6 +86,7 @@ export function useOrderSummary({
   customerId,
   country = "HK", 
   regionCode,
+  regionId,
   shippingMethod,
   promoCodes = [],
   cartItems,
@@ -94,6 +96,7 @@ export function useOrderSummary({
   // Normalize region code and country for consistent API calls
   const normalizedCountry = country || "HK";
   const normalizedRegionCode = regionCode || "";
+  const normalizedRegionId = regionId || "";
   
   // Provide region fallback mapping if regionCode is missing
   const getRegionFallback = () => {
@@ -115,30 +118,30 @@ export function useOrderSummary({
   };
 
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, normalizedRegionId, shippingMethod, promoCodes, cartItems],
     queryFn: () => {
       const regionFallback = getRegionFallback();
+      
+      // Build request payload with regionId support
+      const requestPayload = {
+        country: normalizedCountry,
+        regionCode: normalizedRegionCode,
+        region: regionFallback,
+        ...(normalizedRegionId && { regionId: normalizedRegionId }), // Include regionId if provided
+        shippingMethod,
+        promoCodes
+      };
       
       // Use guest API for guest users
       if (customerId === "guest" && cartItems) {
         return apiRequest("/api/shop/calculate-price", "POST", {
           cartItems,
-          country: normalizedCountry,
-          regionCode: normalizedRegionCode,
-          region: regionFallback, // Add region fallback for better market matching
-          shippingMethod,
-          promoCodes
+          ...requestPayload
         });
       }
       
       // Use authenticated API for logged-in users (customerId extracted from JWT)
-      return apiRequest("/api/shop/order-summary", "POST", {
-        country: normalizedCountry,
-        regionCode: normalizedRegionCode,
-        region: regionFallback, // Add region fallback for better market matching
-        shippingMethod,
-        promoCodes
-      });
+      return apiRequest("/api/shop/order-summary", "POST", requestPayload);
     },
     enabled: enabled && !!customerId,
     staleTime: 0, // Always fetch fresh data

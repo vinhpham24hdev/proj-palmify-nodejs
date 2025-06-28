@@ -13,6 +13,7 @@ import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut, Pack
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
+import { useRegionMapping } from "@/hooks/useRegionMapping";
 
 // Currency conversion functionality
 const currencies = [
@@ -484,6 +485,24 @@ export default function Checkout() {
   // Get region from localStorage for order summary
   const selectedRegion = localStorage.getItem("selectedRegion") || "hong kong";
   
+  // Use region mapping to get regionId for enhanced API calls
+  const { getBestRegionId } = useRegionMapping();
+  
+  // Helper function to get country code from selected region
+  const getCountryCode = () => {
+    const regionToCountryMap: { [key: string]: string } = {
+      'hong-kong': 'HK',
+      'united-kingdom': 'GB',
+      'united-states': 'US',
+      'australia': 'AU',
+      'afghanistan': 'AF'
+    };
+    return regionToCountryMap[selectedRegion] || 'HK';
+  };
+
+  // Get regionId for enhanced API calls
+  const regionId = getBestRegionId(selectedRegion, getCountryCode());
+  
   // Use the same order summary hook as cart page
   const { 
     data: orderSummary, 
@@ -491,7 +510,9 @@ export default function Checkout() {
     refetch: refetchOrderSummary 
   } = useOrderSummary({
     customerId: customer?.id || "guest",
+    country: getCountryCode(),
     regionCode: selectedRegion,
+    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
     cartItems: !customer ? cartItems.map(item => ({
       productId: item.productId,
       quantity: item.quantity

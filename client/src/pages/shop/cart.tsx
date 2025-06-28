@@ -12,6 +12,7 @@ import { Link } from "wouter";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart, MapPin } from "lucide-react";
 import { Product } from "@shared/schema";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
+import { useRegionMapping } from "@/hooks/useRegionMapping";
 
 interface CartItem {
   id: number;
@@ -133,6 +134,9 @@ export default function ShopCart() {
   const { data: marketMethods = [] } = useQuery({
     queryKey: ["/api/market-shipping-methods"],
   });
+
+  // Use region mapping to get regionId for enhanced API calls
+  const { getBestRegionId } = useRegionMapping();
 
   // Helper function to get free shipping threshold for a market
   const getMarketFreeShippingThreshold = (marketName: string) => {
@@ -483,6 +487,9 @@ export default function ShopCart() {
     return regionToCountryMap[selectedRegion] || 'HK';
   };
 
+  // Get regionId for enhanced API calls
+  const regionId = getBestRegionId(currentRegion.name, getCountryCode());
+
   // Use the new order summary API - authenticated vs guest mode
   const { 
     data: orderSummary, 
@@ -492,6 +499,7 @@ export default function ShopCart() {
     customerId: customer?.id || "guest",
     country: getCountryCode(),
     regionCode: currentRegion.name, // Pass the current region name for market matching
+    regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
