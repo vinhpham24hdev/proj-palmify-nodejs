@@ -192,14 +192,16 @@ export default function FreeShippingPage() {
         description: data.description,
         type: "free_shipping",
         value: 0, // Free shipping always has 0 value
-        appliesTo: "all_products", // Free shipping applies to all products
-        customerEligibility: data.eligibility,
+        appliesTo: "specific_products", // Free shipping applies to all products but schema requires specific_products
+        customerEligibility: data.eligibility === "all_customers" ? "all" : 
+                         data.eligibility === "specific_customers" ? "specific_customers" : 
+                         "customer_groups",
         eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
         minimumOrderAmount: data.minimumAmount,
         usageLimit: data.totalUsageLimit,
         combinable: data.combineWithOtherDiscounts,
-        startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : null,
-        expiresAt: data.endsAt ? new Date(data.endsAt).toISOString() : null,
+        startsAt: data.startsAt || new Date().toISOString(),
+        expiresAt: data.endsAt || null,
         isActive: true,
       };
 
