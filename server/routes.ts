@@ -5385,6 +5385,100 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Get all orders for authenticated user with comprehensive details
+  app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user!.id;
+      
+      // Get all orders for the customer
+      const orders = await storage.getOrdersByCustomerId(customerId);
+      
+      if (!orders || orders.length === 0) {
+        return res.json([]);
+      }
+      
+      // Transform each order to match guest API format
+      const transformedOrders = [];
+      
+      for (const order of orders) {
+        // Get order items with product details
+        const orderItems = await storage.getOrderItems(order.id);
+        const enrichedItems = [];
+        
+        for (const item of orderItems) {
+          const product = await storage.getProduct(item.productId);
+          enrichedItems.push({
+            productId: item.productId,
+            productName: product?.name || '',
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: item.totalPrice,
+            imageUrl: product?.imageUrl || ''
+          });
+        }
+        
+        // Parse addresses from JSON strings
+        const shippingAddress = typeof order.shippingAddress === 'string' 
+          ? JSON.parse(order.shippingAddress) 
+          : order.shippingAddress;
+        const billingAddress = typeof order.billingAddress === 'string' 
+          ? JSON.parse(order.billingAddress) 
+          : order.billingAddress;
+        
+        // Determine currency based on shipping country
+        const currency = shippingAddress?.country === 'HK' ? 'HK$' : 
+                        shippingAddress?.country === 'US' ? '$' : 
+                        shippingAddress?.country === 'GB' ? '£' : 
+                        shippingAddress?.country === 'AU' ? 'A$' : 
+                        shippingAddress?.country === 'MO' ? 'HK$' : '$';
+        
+        // Build comprehensive order response
+        const transformedOrder = {
+          success: true,
+          order: {
+            id: order.id,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            customerId: order.customerId,
+            createdAt: order.createdAt
+          },
+          calculation: {
+            totalItemsValue: order.subtotalAmount + (order.discountAmount || 0),
+            productDiscount: 0, // Would need to calculate from item details
+            salesDiscount: order.discountAmount || 0,
+            promoDiscount: 0, // Would need discount code details
+            totalDiscount: order.discountAmount || 0,
+            subtotal: order.subtotalAmount,
+            shippingCost: order.shippingAmount || 0,
+            taxAmount: order.taxAmount || 0,
+            finalTotal: order.totalAmount
+          },
+          items: enrichedItems,
+          currency,
+          shippingAddress,
+          billingAddress
+        };
+        
+        transformedOrders.push(transformedOrder);
+      }
+      
+      // Sort by creation date, newest first
+      transformedOrders.sort((a, b) => 
+        new Date(b.order.createdAt).getTime() - new Date(a.order.createdAt).getTime()
+      );
+      
+      res.json(transformedOrders);
+      
+    } catch (error) {
+      console.error("Failed to get user orders:", error);
+      res.status(500).json({ 
+        message: "Failed to get orders",
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Currency conversion endpoints
   app.get('/api/exchange-rates/:from/:to', async (req, res) => {
     try {

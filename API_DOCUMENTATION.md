@@ -1,8 +1,8 @@
-# Order Price Calculation API Documentation
+# Order Management API Documentation
 
 ## Overview
 
-The e-commerce platform provides secure server-side price calculation APIs to prevent client-side price manipulation. All pricing calculations are performed on the server and return detailed breakdowns including discounts, shipping costs, and final totals.
+The e-commerce platform provides comprehensive order management APIs including price calculation, order creation, and order retrieval. All pricing calculations are performed server-side to prevent client-side price manipulation and return detailed breakdowns including discounts, shipping costs, and final totals.
 
 ## Authentication Modes
 
@@ -20,7 +20,91 @@ The e-commerce platform provides secure server-side price calculation APIs to pr
 
 ## API Endpoints
 
-### 1. Order Summary API (Authenticated Users)
+### 1. Get User Orders API (Authenticated Users)
+
+**Endpoint:** `GET /api/shop/orders`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Retrieves all orders for the authenticated user with comprehensive details matching the guest order format.
+
+#### Request Headers
+```
+Authorization: Bearer <jwt_token>
+```
+
+#### Response Format
+Returns an array of order objects, each with the same structure as the guest order API:
+
+```json
+[
+  {
+    "success": true,
+    "order": {
+      "id": 47,
+      "orderNumber": "ORD-1751121723736-S408AV",
+      "status": "paid",
+      "totalAmount": 189,
+      "customerId": "957e6b9f-1ebb-4223-ab3b-0f200c6badb5",
+      "createdAt": "2025-06-28T14:42:03.848Z"
+    },
+    "calculation": {
+      "totalItemsValue": 110,
+      "productDiscount": 0,
+      "salesDiscount": 21,
+      "promoDiscount": 0,
+      "totalDiscount": 21,
+      "subtotal": 89,
+      "shippingCost": 100,
+      "taxAmount": 0,
+      "finalTotal": 189
+    },
+    "items": [
+      {
+        "productId": 21,
+        "productName": "Product Name",
+        "quantity": 1,
+        "unitPrice": 89,
+        "totalPrice": 89,
+        "imageUrl": "https://example.com/image.jpg"
+      }
+    ],
+    "currency": "HK$",
+    "shippingAddress": {
+      "firstName": "John",
+      "lastName": "Doe",
+      "address": "123 Main St",
+      "city": "Hong Kong",
+      "country": "HK",
+      "zipCode": "12345",
+      "phone": "1234567890",
+      "email": "john@example.com"
+    },
+    "billingAddress": {
+      "firstName": "John",
+      "lastName": "Doe",
+      "address": "123 Main St",
+      "city": "Hong Kong",
+      "country": "HK",
+      "zipCode": "12345",
+      "phone": "1234567890",
+      "email": "john@example.com"
+    }
+  }
+]
+```
+
+**Features:**
+- Returns orders sorted by creation date (newest first)
+- Each order includes complete calculation breakdown
+- Product details included for each order item
+- Currency formatting based on shipping country
+- Identical format to guest order API for consistency
+- Empty array returned if no orders found
+
+---
+
+### 2. Order Summary API (Authenticated Users)
 
 **Endpoint:** `POST /api/shop/order-summary`
 
