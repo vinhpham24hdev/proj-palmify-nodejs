@@ -511,6 +511,17 @@ export default function Checkout() {
   // Get regionId for enhanced API calls
   const regionId = getBestRegionId(selectedRegion, getCountryCode());
   
+  // Memoize cart items for API calls to prevent recreation on every render
+  const memoizedCartItems = useMemo(() => {
+    if (!customer && cartItems.length > 0) {
+      return cartItems.map((item: any) => ({
+        productId: item.productId,
+        quantity: item.quantity
+      }));
+    }
+    return undefined;
+  }, [customer, cartItems]);
+
   // Use the same order summary hook as cart page (memoized to prevent duplicate calls)
   const orderSummaryParams = useMemo(() => ({
     customerId: customer?.id || "guest",
@@ -518,12 +529,9 @@ export default function Checkout() {
     regionCode: selectedRegion,
     regionId: regionId, // Enhanced regionId for priority-based shipping region lookup
     shippingMethod: formData.shippingMethod || undefined, // Include selected shipping method
-    cartItems: !customer ? cartItems.map((item: any) => ({
-      productId: item.productId,
-      quantity: item.quantity
-    })) : undefined,
+    cartItems: memoizedCartItems,
     enabled: cartItems.length > 0
-  }), [customer?.id, selectedRegion, regionId, formData.shippingMethod, cartItems]);
+  }), [customer?.id, selectedRegion, regionId, formData.shippingMethod, memoizedCartItems, cartItems.length]);
 
   const { 
     data: orderSummary, 
@@ -569,14 +577,14 @@ export default function Checkout() {
     return "wallet-3-line";
   };
 
-  // Calculate shipping methods directly
-  const getAvailableShippingMethods = () => {
+  // Calculate shipping methods directly (memoized to prevent recalculation)
+  const calculatedShippingMethods = useMemo(() => {
     if (!formData.selectedRegion || !marketMethods.length || !markets.length) {
       return [];
     }
 
     // Find market by country code (selectedRegion now contains country codes like "HK", "MO")
-    const selectedMarket = markets.find((market: Market) => 
+    const selectedMarket = markets.find((market: any) => 
       market.countries.includes(formData.selectedRegion)
     );
     
@@ -595,9 +603,8 @@ export default function Checkout() {
       isActive: method.isActive,
       minAmount: method.minAmount
     }));
-  };
+  }, [formData.selectedRegion, marketMethods, markets]);
 
-  const calculatedShippingMethods = getAvailableShippingMethods();
   const isShippingCalculated = calculatedShippingMethods.length > 0;
 
   // Use order summary data for calculations (same as cart page)
