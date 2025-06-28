@@ -140,6 +140,22 @@ export default function FreeShippingPage() {
     return flagMap[countryName] || "🏳️";
   };
 
+  // Extract all unique countries from markets
+  const availableCountries = markets.reduce((acc: any[], market: any) => {
+    if (market.countries && Array.isArray(market.countries)) {
+      market.countries.forEach((country: string) => {
+        if (!acc.find(c => c.name === country)) {
+          acc.push({
+            code: country.toLowerCase().replace(/\s+/g, '-'),
+            name: country,
+            flag: getCountryFlag(country)
+          });
+        }
+      });
+    }
+    return acc;
+  }, []);
+
   // Filter countries based on search term
   const filteredCountries = availableCountries.filter((country: any) =>
     country.name.toLowerCase().includes(countrySearchTerm.toLowerCase())
@@ -403,6 +419,7 @@ export default function FreeShippingPage() {
                           type="button"
                           variant="outline"
                           size="sm"
+                          onClick={() => setShowCountryBrowseDialog(true)}
                         >
                           Browse
                         </Button>
@@ -1154,6 +1171,83 @@ export default function FreeShippingPage() {
               setCustomerSearchTerm("");
             }}>
               Confirm Selection ({form.watch("selectedCustomers").length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Country Browse Dialog */}
+      <Dialog open={showCountryBrowseDialog} onOpenChange={setShowCountryBrowseDialog}>
+        <DialogContent className="max-w-[620px] max-h-[80vh] overflow-hidden">
+          <DialogHeader>
+            <DialogTitle>Add countries</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="Search countries"
+                className="pl-10"
+                value={countrySearchTerm}
+                onChange={(e) => setCountrySearchTerm(e.target.value)}
+              />
+            </div>
+
+            {/* Countries List */}
+            <div className="max-h-[400px] overflow-y-auto">
+              <div className="space-y-1">
+                {filteredCountries.length > 0 ? (
+                  filteredCountries.map((country: any) => {
+                    const isSelected = form.getValues("selectedCountries")?.includes(country.name) || false;
+                    
+                    return (
+                      <div
+                        key={country.code}
+                        className="flex items-center space-x-3 p-3 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md cursor-pointer"
+                        onClick={() => handleCountrySelect(country.name)}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => handleCountrySelect(country.name)}
+                        />
+                        <span className="text-xl">{country.flag}</span>
+                        <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                          {country.name}
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <Search className="h-12 w-12 text-gray-400 mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                      No countries found
+                    </h3>
+                    <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                      {countrySearchTerm 
+                        ? "Try adjusting your search terms."
+                        : "No countries available from your configured markets."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="border-t pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowCountryBrowseDialog(false);
+                setCountrySearchTerm("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleCountryBrowseConfirm}>
+              Add
             </Button>
           </DialogFooter>
         </DialogContent>
