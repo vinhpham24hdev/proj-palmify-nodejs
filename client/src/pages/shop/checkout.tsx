@@ -621,7 +621,7 @@ export default function Checkout() {
         setFormData(prev => ({ ...prev, shippingMethod: freeShipping.id }));
       }
     }
-  }, [calculatedShippingMethods, subtotal, formData.shippingMethod]);
+  }, [calculatedShippingMethods, subtotal]); // Removed formData.shippingMethod to prevent feedback loop
 
   const updateFormData = useCallback((field: keyof CheckoutFormData, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
