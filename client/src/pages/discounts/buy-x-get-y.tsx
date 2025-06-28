@@ -472,8 +472,19 @@ export default function BuyXGetYPage() {
                   {/* Collections selection */}
                   {form.watch("appliesTo") === "specific_collections" && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Collections</span>
+                      <span className="text-sm font-medium">Collections</span>
+                      
+                      {/* Collections Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search collections"
+                            className="pl-10"
+                            onClick={() => setShowCollectionBrowseDialog(true)}
+                            readOnly
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
@@ -483,6 +494,7 @@ export default function BuyXGetYPage() {
                           Browse
                         </Button>
                       </div>
+
                       {form.watch("selectedCollections").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedCollections").length} collection(s) selected
@@ -494,8 +506,19 @@ export default function BuyXGetYPage() {
                   {/* Products selection */}
                   {form.watch("appliesTo") === "specific_products" && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Products</span>
+                      <span className="text-sm font-medium">Products</span>
+                      
+                      {/* Products Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search products"
+                            className="pl-10"
+                            onClick={() => setIsProductBrowserOpen(true)}
+                            readOnly
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
@@ -505,6 +528,7 @@ export default function BuyXGetYPage() {
                           Browse
                         </Button>
                       </div>
+
                       {form.watch("selectedProducts").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedProducts").length} product(s) selected
@@ -667,8 +691,19 @@ export default function BuyXGetYPage() {
                   {/* Customers selection */}
                   {form.watch("eligibility") === "specific_customers" && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium">Customers</span>
+                      <span className="text-sm font-medium">Customers</span>
+                      
+                      {/* Customers Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search customers"
+                            className="pl-10"
+                            onClick={() => setShowCustomerBrowseDialog(true)}
+                            readOnly
+                          />
+                        </div>
                         <Button
                           type="button"
                           variant="outline"
@@ -678,6 +713,7 @@ export default function BuyXGetYPage() {
                           Browse
                         </Button>
                       </div>
+
                       {form.watch("selectedCustomers").length > 0 && (
                         <div className="text-sm text-gray-600">
                           {form.watch("selectedCustomers").length} customer(s) selected
@@ -735,14 +771,60 @@ export default function BuyXGetYPage() {
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      checked={form.watch("combineWithOtherDiscounts")}
-                      onCheckedChange={(checked) => form.setValue("combineWithOtherDiscounts", !!checked)}
-                    />
-                    <label className="text-sm font-medium">
-                      Can't combine with other discounts
-                    </label>
+                  <div className="space-y-3">
+                    <div className="flex items-start space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithProductDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <label className="text-sm font-medium block">
+                          Product discounts
+                        </label>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Each eligible item in the cart may receive up to one product discount
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithOrderDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <label className="text-sm font-medium block">
+                          Order discounts
+                        </label>
+                        <p className="text-xs text-gray-500 mt-1">
+                          All eligible order discounts will apply in addition to eligible product discounts
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-2">
+                      <Checkbox
+                        checked={form.watch("combineWithShippingDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithShippingDiscounts", !!checked)}
+                        className="mt-0.5"
+                      />
+                      <div className="flex-1">
+                        <label className="text-sm font-medium block">
+                          Shipping discounts
+                        </label>
+                        <p className="text-xs text-gray-500 mt-1">
+                          The largest eligible shipping discount will apply in addition to eligible product discounts
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border">
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      This discount won't combine with any other discount at checkout
+                    </p>
                   </div>
                 </CardContent>
               </Card>
