@@ -138,7 +138,39 @@ export function calculatePromoDiscount(
 }
 
 /**
- * Calculate shipping cost based on country and market shipping methods
+ * Calculate shipping cost by looking up shipping method directly by ID
+ */
+export async function calculateShippingCostById(
+  shippingMethodId: string | number
+): Promise<number> {
+  try {
+    console.log(`DEBUG SHIPPING - Looking up method ID: ${shippingMethodId}`);
+    
+    // Get shipping method directly by ID
+    const allShippingMethods = await storage.getMarketShippingMethods();
+    const shippingMethod = allShippingMethods.find((method: any) => 
+      method.id.toString() === shippingMethodId.toString() && method.isActive
+    );
+    
+    if (!shippingMethod) {
+      console.log(`DEBUG SHIPPING - Method ID ${shippingMethodId} not found or inactive`);
+      return 0;
+    }
+    
+    console.log(`DEBUG SHIPPING - Found method: ${shippingMethod.name}, type: ${shippingMethod.type}, price: ${shippingMethod.price}`);
+    
+    const shippingPrice = parseFloat(shippingMethod.price?.toString() || '0');
+    console.log(`DEBUG SHIPPING - Returning shipping price: ${shippingPrice}`);
+    
+    return shippingPrice;
+  } catch (error) {
+    console.error('Error calculating shipping cost by ID:', error);
+    return 0;
+  }
+}
+
+/**
+ * Calculate shipping cost based on country and market shipping methods (legacy)
  * @param country - Country code (e.g., 'HK', 'US')
  * @param shippingMethodId - Specific shipping method ID to use for calculation
  * @param selectedRegion - Region name for market matching (legacy fallback)
@@ -306,9 +338,9 @@ export async function calculateOrderTotal(
   const subtotal = totalItemsValue - totalDiscount;
   
   // Calculate shipping cost only if shipping method is selected (for checkout)
-  // Cart page passes region for free shipping thresholds but no shipping method
+  // Use simplified shipping cost calculation based on method ID
   const shippingCost = shippingMethodId ? 
-    await calculateShippingCost(country, shippingMethodId, selectedRegion, subtotal, marketId) : 0;
+    await calculateShippingCostById(shippingMethodId) : 0;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);

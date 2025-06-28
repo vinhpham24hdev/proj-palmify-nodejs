@@ -1700,15 +1700,13 @@ Full OpenAPI JSON specification available at: /api/spec
       );
       
       // Calculate comprehensive pricing
-      console.log("DEBUG GUEST ORDER - Country from shippingAddress:", shippingAddress.country);
-      console.log("DEBUG GUEST ORDER - Country from body:", country);
       console.log("DEBUG GUEST ORDER - ShippingMethod:", shippingMethod);
       
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
-        shippingAddress.country || country,
+        shippingAddress.country, // Only used for tax calculation
         promoCodes,
-        shippingMethod
+        shippingMethod // This is the key parameter for shipping cost calculation
       );
       
       // Generate unique order number
