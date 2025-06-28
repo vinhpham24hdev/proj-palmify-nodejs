@@ -3266,7 +3266,6 @@ Full OpenAPI JSON specification available at: /api/spec
             market.id.toString() === marketId.toString()
           );
           if (currentMarket) {
-            console.log(`DEBUG FREE SHIPPING - Found market by marketId: ${currentMarket.name}`);
           }
         }
         
@@ -3302,7 +3301,6 @@ Full OpenAPI JSON specification available at: /api/spec
           
           if (marketFreeShippingMethods.length > 0) {
             freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
-            console.log(`DEBUG FREE SHIPPING - Free shipping threshold: ${freeShippingThreshold} for market: ${currentMarket.name}`);
           } else {
             console.log(`DEBUG FREE SHIPPING - No active free shipping methods found for market: ${currentMarket.name}`);
           }
@@ -3541,12 +3539,17 @@ Full OpenAPI JSON specification available at: /api/spec
         }
       }
       
-      const finalShippingMethodId = shippingMethodId || shippingMethod;
+      // Use explicit shippingMethodId from request body if provided
+      const requestShippingMethodId = req.body.shippingMethodId;
+      const finalShippingMethodId = requestShippingMethodId || shippingMethodId || shippingMethod;
+      
+      // If no shipping method is provided, pass null to ensure no shipping costs are calculated
+      const calculationShippingMethodId = finalShippingMethodId ? finalShippingMethodId : null;
       const calculation = await calculateOrderTotal(
         cartItems,
         countryToUse,
         promoCodes,
-        finalShippingMethodId, // Prefer shippingMethodId, fallback to shippingMethod
+        calculationShippingMethodId, // Use null when no shipping method provided
         selectedRegion,
         marketId || regionId
       );
@@ -3672,7 +3675,6 @@ Full OpenAPI JSON specification available at: /api/spec
             market.id.toString() === marketId.toString()
           );
           if (currentMarket) {
-            console.log(`DEBUG FREE SHIPPING AUTH - Found market by marketId: ${currentMarket.name}`);
           }
         }
         
@@ -3708,7 +3710,6 @@ Full OpenAPI JSON specification available at: /api/spec
           
           if (marketFreeShippingMethods.length > 0) {
             freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
-            console.log(`DEBUG FREE SHIPPING AUTH - Free shipping threshold: ${freeShippingThreshold} for market: ${currentMarket.name}`);
           } else {
             console.log(`DEBUG FREE SHIPPING AUTH - No active free shipping methods found for market: ${currentMarket.name}`);
           }

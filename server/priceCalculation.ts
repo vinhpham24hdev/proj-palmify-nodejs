@@ -196,25 +196,21 @@ export async function calculateShippingCost(
     
     // If a specific shipping method ID is provided, find it by ID
     if (shippingMethodId) {
-      console.log(`DEBUG SHIPPING - Looking for method ID: ${shippingMethodId}`);
-      console.log(`DEBUG SHIPPING - Available methods:`, marketMethods.map((m: any) => ({id: m.id, name: m.name, type: m.type, price: m.price})));
+
       
       const selectedMethod = marketMethods.find((method: any) => 
         method.id.toString() === shippingMethodId.toString()
       );
       
       if (selectedMethod) {
-        console.log(`DEBUG SHIPPING - Found selected method:`, {id: selectedMethod.id, name: selectedMethod.name, type: selectedMethod.type, price: selectedMethod.price});
+
         
         // Check if it's free shipping and if order qualifies
         if (selectedMethod.type === 'free_shipping') {
           const minAmount = parseFloat(selectedMethod.minAmount?.toString() || '0');
-          console.log(`DEBUG SHIPPING - Free shipping method, minAmount: ${minAmount}, orderSubtotal: ${orderSubtotal}`);
           if (orderSubtotal && orderSubtotal >= minAmount) {
-            console.log(`DEBUG SHIPPING - Qualified for free shipping, returning 0`);
             return 0; // Qualified for free shipping
           } else {
-            console.log(`DEBUG SHIPPING - Not qualified for free shipping, order amount too low`);
             // Find the cheapest non-free shipping method as fallback
             const fallbackMethods = marketMethods.filter((method: any) => 
               method.type !== 'free_shipping' && method.isActive
@@ -224,28 +220,21 @@ export async function calculateShippingCost(
                 parseFloat(current.price) < parseFloat(min.price) ? current : min
               );
               const fallbackPrice = parseFloat(cheapestMethod.price?.toString() || '0');
-              console.log(`DEBUG SHIPPING - Using fallback method: ${cheapestMethod.name}, price: ${fallbackPrice}`);
               return fallbackPrice;
             } else {
-              console.log(`DEBUG SHIPPING - No fallback methods available, returning 0`);
               return 0; // No fallback available
             }
           }
         }
         const shippingPrice = parseFloat(selectedMethod.price?.toString() || '0');
-        console.log(`DEBUG SHIPPING - Returning shipping price: ${shippingPrice}`);
         return shippingPrice;
       } else {
-        console.log(`DEBUG SHIPPING - Method ID ${shippingMethodId} not found in available methods`);
       }
     }
     
-    // If no specific method selected, use the first non-free shipping method
-    // or the cheapest method if all are free shipping
-    const nonFreeMethod = marketMethods.find((method: any) => method.type !== 'free_shipping');
-    if (nonFreeMethod) {
-      return parseFloat(nonFreeMethod.price?.toString() || '0');
-    }
+    // If no specific shipping method ID is provided, don't calculate shipping costs
+    // This prevents unexpected shipping charges when only viewing cart/price breakdown
+    return 0;
     
     // If only free shipping methods available, check qualification
     const freeMethod = marketMethods[0];
