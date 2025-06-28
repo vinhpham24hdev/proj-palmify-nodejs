@@ -3606,16 +3606,43 @@ Full OpenAPI JSON specification available at: /api/spec
       // Calculate item count and free shipping progress
       const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
       
-      // Get actual free shipping threshold from market shipping methods based on region
+      // Get actual free shipping threshold from market shipping methods based on marketId or region
       let freeShippingThreshold = 0;
       try {
         const markets = await storage.getMarkets();
         const marketMethods = await storage.getMarketShippingMethods();
         
-        // Find the market that matches the current region
-        const currentMarket = markets.find((market: any) => 
-          market.name.toLowerCase() === (selectedRegion || '').toLowerCase()
-        );
+        let currentMarket = null;
+        
+        // Priority 1: Find market by marketId if provided
+        if (marketId) {
+          currentMarket = markets.find((market: any) => 
+            market.id.toString() === marketId.toString()
+          );
+          if (currentMarket) {
+            console.log(`DEBUG FREE SHIPPING AUTH - Found market by marketId: ${currentMarket.name}`);
+          }
+        }
+        
+        // Priority 2: Find market by region name if no marketId or market not found
+        if (!currentMarket && selectedRegion) {
+          currentMarket = markets.find((market: any) => 
+            market.name.toLowerCase() === selectedRegion.toLowerCase()
+          );
+          if (currentMarket) {
+            console.log(`DEBUG FREE SHIPPING AUTH - Found market by region: ${currentMarket.name}`);
+          }
+        }
+        
+        // Priority 3: Find market by country code as fallback
+        if (!currentMarket && country) {
+          currentMarket = markets.find((market: any) => 
+            market.countries && market.countries.includes(country)
+          );
+          if (currentMarket) {
+            console.log(`DEBUG FREE SHIPPING AUTH - Found market by country code: ${currentMarket.name}`);
+          }
+        }
         
         if (currentMarket) {
           // Get free shipping methods for this specific market only
@@ -3629,7 +3656,12 @@ Full OpenAPI JSON specification available at: /api/spec
           
           if (marketFreeShippingMethods.length > 0) {
             freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
+            console.log(`DEBUG FREE SHIPPING AUTH - Free shipping threshold: ${freeShippingThreshold} for market: ${currentMarket.name}`);
+          } else {
+            console.log(`DEBUG FREE SHIPPING AUTH - No active free shipping methods found for market: ${currentMarket.name}`);
           }
+        } else {
+          console.log(`DEBUG FREE SHIPPING AUTH - No market found for marketId: ${marketId}, region: ${selectedRegion}, country: ${country}`);
         }
       } catch (error) {
         console.error("Error getting free shipping threshold:", error);
