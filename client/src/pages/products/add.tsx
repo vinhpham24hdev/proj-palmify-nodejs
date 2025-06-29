@@ -731,6 +731,52 @@ export default function AddProduct() {
             </CardContent>
           </Card>
 
+          {/* Publishing */}
+          <Card>
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <Label>Publishing</Label>
+                  <Button variant="outline" size="sm" className="text-primary">
+                    Manage
+                  </Button>
+                </div>
+                
+                <div className="space-y-4 mt-2">
+                  <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className="flex items-center space-x-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+                      </svg>
+                      <span>Online Store</span>
+                    </div>
+                    <Switch checked={true} />
+                  </div>
+                  
+                  <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className="flex items-center space-x-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                      </svg>
+                      <span>Shop</span>
+                    </div>
+                    <Switch checked={false} />
+                  </div>
+                  
+                  <div className="flex items-center justify-between rounded-md border p-3">
+                    <div className="flex items-center space-x-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      </svg>
+                      <span>Point of Sale</span>
+                    </div>
+                    <Switch checked={false} />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Product organization */}
           <Card>
             <CardContent className="pt-6 space-y-4">
