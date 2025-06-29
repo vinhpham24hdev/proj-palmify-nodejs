@@ -336,15 +336,47 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
                 name="cardImageUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Membership Card Image URL</FormLabel>
+                    <FormLabel>Membership Card Image</FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="https://example.com/card-image.jpg" 
-                        {...field} 
-                      />
+                      <div className="space-y-2">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              try {
+                                const formData = new FormData();
+                                formData.append('file', file);
+                                formData.append('bucket', 'user-avatars');
+                                
+                                const response = await fetch('/api/upload', {
+                                  method: 'POST',
+                                  body: formData,
+                                });
+                                
+                                if (response.ok) {
+                                  const data = await response.json();
+                                  field.onChange(data.url);
+                                } else {
+                                  console.error('Upload failed');
+                                }
+                              } catch (error) {
+                                console.error('Error uploading file:', error);
+                              }
+                            }
+                          }}
+                          className="file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer"
+                        />
+                        {field.value && (
+                          <div className="text-xs text-muted-foreground">
+                            Current image: {field.value.split('/').pop()}
+                          </div>
+                        )}
+                      </div>
                     </FormControl>
                     <div className="text-sm text-muted-foreground">
-                      Enter the URL for the membership card image that will be displayed in customer accounts
+                      Upload an image for the membership card that will be displayed in customer accounts
                     </div>
                     <FormMessage />
                   </FormItem>
