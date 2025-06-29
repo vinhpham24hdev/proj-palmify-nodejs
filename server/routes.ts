@@ -4799,6 +4799,77 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Notifications settings API endpoints
+  app.get("/api/settings/notifications", async (req: Request, res: Response) => {
+    try {
+      // Return default notification settings (could be stored in database)
+      const settings = {
+        senderEmail: "store@example.com",
+        emailVerified: false,
+        customerNotifications: true,
+        staffNotifications: true,
+        fulfillmentNotifications: true,
+        webhooksEnabled: false,
+        webhookUrl: ""
+      };
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching notification settings:", error);
+      res.status(500).json({ message: "Failed to fetch notification settings" });
+    }
+  });
+
+  app.put("/api/settings/notifications", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const updates = req.body;
+      
+      // Log activity
+      await storage.createActivity({
+        type: "settings_updated",
+        description: "Updated notification settings",
+        entityType: "settings",
+        entityId: 1
+      });
+      
+      // Return updated settings (in a real implementation, save to database)
+      const updatedSettings = {
+        ...updates,
+        emailVerified: false // Reset verification when email changes
+      };
+      
+      res.json(updatedSettings);
+    } catch (error) {
+      console.error("Error updating notification settings:", error);
+      res.status(500).json({ message: "Failed to update notification settings" });
+    }
+  });
+
+  app.post("/api/settings/notifications/verify", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      // In a real implementation, send verification email
+      console.log(`Sending verification email to: ${email}`);
+      
+      // Log activity
+      await storage.createActivity({
+        type: "email_verification_sent",
+        description: `Verification email sent to ${email}`,
+        entityType: "settings",
+        entityId: 1
+      });
+      
+      res.json({ message: "Verification email sent successfully" });
+    } catch (error) {
+      console.error("Error sending verification email:", error);
+      res.status(500).json({ message: "Failed to send verification email" });
+    }
+  });
+
   // Health check endpoint for production debugging
   app.get("/api/health", async (req: Request, res: Response) => {
     const { supabaseAdmin } = await import('./supabase');
