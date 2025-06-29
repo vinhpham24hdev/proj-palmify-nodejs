@@ -12,6 +12,7 @@ import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products/add";
+import ProductEdit from "@/pages/products/index";
 import Collections from "@/pages/products/collections";
 import Categories from "@/pages/products/categories";
 import Brands from "@/pages/brands";
@@ -120,6 +121,7 @@ function AdminRoutes() {
         
         {/* Product management - specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
+        <Route path="/admin/products/:id/edit" component={ProductEdit} />
         <Route path="/admin/products/collections" component={Collections} />
         <Route path="/admin/products/categories" component={Categories} />
         <Route path="/admin/products/inventory" component={Inventory} />
@@ -191,6 +193,7 @@ function Router() {
       <Route path="/admin/customers/:id" component={AdminRoutes} />
       <Route path="/admin/customers" component={AdminRoutes} />
       <Route path="/admin/products/add" component={AdminRoutes} />
+      <Route path="/admin/products/:id/edit" component={AdminRoutes} />
       <Route path="/admin/products/collections" component={AdminRoutes} />
       <Route path="/admin/products/categories" component={AdminRoutes} />
       <Route path="/admin/products/inventory" component={AdminRoutes} />
