@@ -107,7 +107,7 @@ export default function AddProduct() {
       });
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
       // Navigate back to products page
-      window.location.href = "/products";
+      window.location.href = "/admin/products";
     },
     onError: (error) => {
       toast({

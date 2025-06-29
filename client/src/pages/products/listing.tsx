@@ -251,7 +251,7 @@ export default function ProductsListing() {
                 </svg>
               </Button>
             </div>
-            <Link href="/products/add">
+            <Link href="/admin/products/add">
               <Button className="bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700">
                 Add product
               </Button>
@@ -469,7 +469,7 @@ export default function ProductsListing() {
                           )}
                         </div>
                         <div>
-                          <Link href={`/products/${product.id}/edit`}>
+                          <Link href={`/admin/products/${product.id}/edit`}>
                             <span className="font-medium text-gray-900 dark:text-gray-100 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
                               {product.name}
                             </span>
@@ -514,7 +514,7 @@ export default function ProductsListing() {
                       <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
                         {searchQuery ? "Try a different search term" : "Start by adding your first product"}
                       </p>
-                      <Link href="/products/add">
+                      <Link href="/admin/products/add">
                         <Button size="sm">
                           Add product
                         </Button>

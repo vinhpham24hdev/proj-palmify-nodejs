@@ -445,7 +445,7 @@ export default function Products() {
         setUploadedImages([]);
       } else {
         // Navigate back to product listing when editing
-        window.location.href = "/products";
+        window.location.href = "/admin/products";
       }
     },
     onError: (error) => {
@@ -503,7 +503,7 @@ export default function Products() {
     <div className="p-6">
       <div className="mb-4">
         <div className="flex items-center text-sm mb-4">
-          <Link href="/products" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+          <Link href="/admin/products" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
             Products
           </Link>
           <svg className="h-4 w-4 mx-2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -523,7 +523,7 @@ export default function Products() {
         <div className="flex items-center gap-4">
           <Button 
             variant="outline"
-            onClick={() => setLocation('/products')}
+            onClick={() => setLocation('/admin/products')}
           >
             Cancel
           </Button>
