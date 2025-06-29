@@ -40,7 +40,20 @@ export default function Settings() {
       ),
       title: 'Notifications',
       description: 'Manage notifications sent to you and your customers',
-      href: '/settings/notifications'
+      href: '/admin/settings/notifications'
+    },
+    {
+      id: 'push-notifications',
+      icon: (
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-blue-500">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+          <path d="M2 17l10 5 10-5"></path>
+          <path d="M2 12l10 5 10-5"></path>
+        </svg>
+      ),
+      title: 'Push Notification',
+      description: 'Manage push notifications for mobile and web apps',
+      href: '/admin/settings/push-notifications'
     },
     {
       id: 'markets',

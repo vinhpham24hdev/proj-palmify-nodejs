@@ -27,7 +27,8 @@ import {
   menus, Menu, InsertMenu,
   menuItems, MenuItem, InsertMenuItem,
   markets, Market, InsertMarket,
-  marketShippingMethods, MarketShippingMethod, InsertMarketShippingMethod
+  marketShippingMethods, MarketShippingMethod, InsertMarketShippingMethod,
+  pushNotifications, PushNotification, InsertPushNotification
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
@@ -229,6 +230,13 @@ export interface IStorage {
   createMarket(market: InsertMarket): Promise<Market>;
   updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market>;
   deleteMarket(id: number): Promise<void>;
+
+  // Push Notifications
+  getPushNotifications(): Promise<PushNotification[]>;
+  getPushNotification(id: number): Promise<PushNotification | undefined>;
+  createPushNotification(notification: InsertPushNotification): Promise<PushNotification>;
+  updatePushNotification(id: number, notification: Partial<InsertPushNotification>): Promise<PushNotification | undefined>;
+  deletePushNotification(id: number): Promise<boolean>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -2468,6 +2476,35 @@ export class DatabaseStorage implements IStorage {
     const [item] = await db.select().from(wishlistItems)
       .where(and(eq(wishlistItems.customerId, customerId), eq(wishlistItems.productId, productId)));
     return !!item;
+  }
+
+  // Push Notifications methods
+  async getPushNotifications(): Promise<PushNotification[]> {
+    return await db.select().from(pushNotifications);
+  }
+
+  async getPushNotification(id: number): Promise<PushNotification | undefined> {
+    const [notification] = await db.select().from(pushNotifications).where(eq(pushNotifications.id, id));
+    return notification;
+  }
+
+  async createPushNotification(notification: InsertPushNotification): Promise<PushNotification> {
+    const [newNotification] = await db.insert(pushNotifications).values(notification).returning();
+    return newNotification;
+  }
+
+  async updatePushNotification(id: number, notification: Partial<InsertPushNotification>): Promise<PushNotification | undefined> {
+    const [updatedNotification] = await db
+      .update(pushNotifications)
+      .set({ ...notification, updatedAt: new Date() })
+      .where(eq(pushNotifications.id, id))
+      .returning();
+    return updatedNotification;
+  }
+
+  async deletePushNotification(id: number): Promise<boolean> {
+    const result = await db.delete(pushNotifications).where(eq(pushNotifications.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
   }
 }
 

@@ -693,3 +693,26 @@ export const insertExchangeRateSchema = createInsertSchema(exchangeRates).omit({
 
 export type ExchangeRate = typeof exchangeRates.$inferSelect;
 export type InsertExchangeRate = z.infer<typeof insertExchangeRateSchema>;
+
+// Push Notifications Schema
+export const pushNotifications = pgTable("push_notifications", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  content: text("content").notNull(),
+  type: text("type").notNull(), // announcement, promotion, update, reminder
+  audience: text("audience").notNull(), // all_customers, premium_customers, etc.
+  status: text("status").default("draft").notNull(), // draft, scheduled, sent
+  startDateTime: timestamp("start_date_time"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPushNotificationSchema = createInsertSchema(pushNotifications).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type PushNotification = typeof pushNotifications.$inferSelect;
+export type InsertPushNotification = z.infer<typeof insertPushNotificationSchema>;

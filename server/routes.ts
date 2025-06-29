@@ -28,6 +28,7 @@ import {
   insertMenuSchema,
   insertMenuItemSchema,
   insertMarketShippingMethodSchema,
+  insertPushNotificationSchema,
   customerRewardPoints
 } from "@shared/schema";
 import { ZodError } from "zod";
@@ -5274,6 +5275,68 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error deleting market:", error);
       res.status(500).json({ error: "Failed to delete market" });
+    }
+  });
+
+  // Push Notifications endpoints
+  app.get("/api/push-notifications", adminAuth, async (req, res) => {
+    try {
+      const notifications = await storage.getPushNotifications();
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching push notifications:", error);
+      res.status(500).json({ error: "Failed to fetch push notifications" });
+    }
+  });
+
+  app.post("/api/push-notifications", adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertPushNotificationSchema.parse(req.body);
+      const notification = await storage.createPushNotification(validatedData);
+      res.status(201).json(notification);
+    } catch (error) {
+      console.error("Error creating push notification:", error);
+      res.status(500).json({ error: "Failed to create push notification" });
+    }
+  });
+
+  app.get("/api/push-notifications/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const notification = await storage.getPushNotification(id);
+      if (!notification) {
+        return res.status(404).json({ error: "Push notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      console.error("Error fetching push notification:", error);
+      res.status(500).json({ error: "Failed to fetch push notification" });
+    }
+  });
+
+  app.put("/api/push-notifications/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const validatedData = insertPushNotificationSchema.parse(req.body);
+      const notification = await storage.updatePushNotification(id, validatedData);
+      if (!notification) {
+        return res.status(404).json({ error: "Push notification not found" });
+      }
+      res.json(notification);
+    } catch (error) {
+      console.error("Error updating push notification:", error);
+      res.status(500).json({ error: "Failed to update push notification" });
+    }
+  });
+
+  app.delete("/api/push-notifications/:id", adminAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deletePushNotification(id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting push notification:", error);
+      res.status(500).json({ error: "Failed to delete push notification" });
     }
   });
 
