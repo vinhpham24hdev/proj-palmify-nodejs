@@ -30,13 +30,14 @@ const productSchema = z.object({
   brand: z.string().nullable().optional(),
   collections: z.string().nullable().optional(),
   tags: z.string().nullable().optional(),
-  sku: z.string().min(1, "SKU is required"),
+  sku: z.string().optional(),
   stockQuantity: z.number().min(0, "Stock quantity must be a positive number"),
   trackQuantity: z.boolean().default(true),
   continueSelling: z.boolean().default(false),
   isActive: z.boolean().default(true),
   chargeTax: z.boolean().default(true),
   hasVariants: z.boolean().default(false),
+  hasSku: z.boolean().default(false),
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
 });
@@ -97,6 +98,7 @@ export default function AddProduct() {
       isActive: true,
       chargeTax: true,
       hasVariants: false,
+      hasSku: false,
       imageUrl: null,
       imageGallery: [],
     },
@@ -174,6 +176,34 @@ export default function AddProduct() {
   // Remove image
   const removeImage = (index: number) => {
     setUploadedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Generate SKU
+  const generateSKU = () => {
+    const productName = form.getValues('name') || 'PRODUCT';
+    const vendor = form.getValues('vendor') || 'STORE';
+    const timestamp = Date.now().toString().slice(-6);
+    
+    // Create SKU from product name and vendor initials
+    const nameInitials = productName
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase())
+      .join('')
+      .slice(0, 3);
+    
+    const vendorInitials = vendor
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase())
+      .join('')
+      .slice(0, 2);
+    
+    const generatedSKU = `${nameInitials}${vendorInitials}-${timestamp}`;
+    form.setValue('sku', generatedSKU);
+    
+    toast({
+      title: "SKU Generated",
+      description: `Generated SKU: ${generatedSKU}`,
+    });
   };
 
   // Add variant option
@@ -436,50 +466,96 @@ export default function AddProduct() {
 
           {/* Inventory */}
           <Card>
-            <CardContent className="pt-6 space-y-4">
-              <h3 className="text-lg font-medium">Inventory</h3>
-              
-              <div>
-                <Label htmlFor="sku">SKU (Stock Keeping Unit)</Label>
-                <Input 
-                  id="sku"
-                  placeholder="SKU-001"
-                  {...form.register("sku")}
-                />
-                {form.formState.errors.sku && (
-                  <p className="text-sm text-red-600 mt-1">{form.formState.errors.sku.message}</p>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="trackQuantity"
-                  {...form.register("trackQuantity")}
-                />
-                <Label htmlFor="trackQuantity">Track quantity</Label>
-              </div>
-
-              {form.watch("trackQuantity") && (
-                <div>
-                  <Label htmlFor="stockQuantity">Quantity</Label>
-                  <Input 
-                    id="stockQuantity"
-                    type="number" 
-                    min="0"
-                    {...form.register("stockQuantity", { valueAsNumber: true })}
+            <CardContent className="pt-6">
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium mb-4">Inventory</h3>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="trackQuantity" 
+                    checked={form.watch("trackQuantity")}
+                    onCheckedChange={(checked) => form.setValue("trackQuantity", checked as boolean)}
                   />
-                  {form.formState.errors.stockQuantity && (
-                    <p className="text-sm text-red-600 mt-1">{form.formState.errors.stockQuantity.message}</p>
-                  )}
+                  <label
+                    htmlFor="trackQuantity"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Track quantity
+                  </label>
                 </div>
-              )}
+                
+                {form.watch("trackQuantity") && !form.watch("hasVariants") && (
+                  <div className="mt-4">
+                    <Label>Quantity</Label>
+                    <div className="flex gap-4 mt-1">
+                      <div className="text-sm text-muted-foreground pt-2">
+                        Shop location
+                      </div>
+                      <Input 
+                        type="number" 
+                        min="0" 
+                        step="1"
+                        placeholder="0"
+                        className="w-32"
+                        {...form.register("stockQuantity", { valueAsNumber: true })}
+                      />
+                    </div>
+                  </div>
+                )}
+                
+                <div className="mt-4 flex items-center space-x-2">
+                  <Checkbox 
+                    id="continueSelling" 
+                    checked={form.watch("continueSelling")}
+                    onCheckedChange={(checked) => form.setValue("continueSelling", checked as boolean)}
+                    disabled={!form.watch("trackQuantity")}
+                  />
+                  <label
+                    htmlFor="continueSelling"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Continue selling when out of stock
+                  </label>
+                </div>
+                
+                <div className="mt-4 flex items-center space-x-2">
+                  <Checkbox 
+                    id="hasSku" 
+                    checked={form.watch("hasSku")}
+                    onCheckedChange={(checked) => form.setValue("hasSku", checked as boolean)}
+                  />
+                  <label
+                    htmlFor="hasSku"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    This product has a SKU or barcode
+                  </label>
+                </div>
 
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="continueSelling"
-                  {...form.register("continueSelling")}
-                />
-                <Label htmlFor="continueSelling">Continue selling when out of stock</Label>
+                {form.watch("hasSku") && (
+                  <div className="mt-4">
+                    <Label htmlFor="sku">SKU (Stock Keeping Unit)</Label>
+                    <div className="flex gap-2 mt-1">
+                      <Input 
+                        id="sku"
+                        placeholder="SKU-001"
+                        {...form.register("sku")}
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={generateSKU}
+                        className="px-3"
+                      >
+                        Generate
+                      </Button>
+                    </div>
+                    {form.formState.errors.sku && (
+                      <p className="text-sm text-red-600 mt-1">{form.formState.errors.sku.message}</p>
+                    )}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
