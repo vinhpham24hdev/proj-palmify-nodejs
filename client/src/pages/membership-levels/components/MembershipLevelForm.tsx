@@ -457,15 +457,20 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
                   </div>
                   {form.watch("cardImageUrl") && (
                     <div>
-                      <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
-                      <img 
-                        src={form.watch("cardImageUrl")} 
-                        alt="Membership card preview" 
-                        className="w-32 h-20 object-cover rounded border"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
+                      <div className="text-xs text-muted-foreground mb-2">Membership Card Preview:</div>
+                      <div className="relative">
+                        <img 
+                          src={form.watch("cardImageUrl")} 
+                          alt="Membership card preview" 
+                          className="w-48 h-30 object-cover rounded-lg border-2 shadow-sm"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                        <div className="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">
+                          Card Image
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
