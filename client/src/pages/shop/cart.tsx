@@ -441,10 +441,33 @@ export default function ShopCart() {
 
   const handleQuantityChange = (itemId: number, newQuantity: number) => {
     if (newQuantity < 1) return;
+    
+    // Validate the item ID before making the API call
+    if (!itemId || isNaN(itemId) || itemId <= 0) {
+      console.error("Invalid cart item ID for quantity change:", itemId);
+      toast({
+        title: "Error",
+        description: "Invalid item ID. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     updateQuantityMutation.mutate({ itemId, quantity: newQuantity });
   };
 
   const handleRemoveItem = (itemId: number) => {
+    // Validate the item ID before making the API call
+    if (!itemId || isNaN(itemId) || itemId <= 0) {
+      console.error("Invalid cart item ID:", itemId);
+      toast({
+        title: "Error",
+        description: "Invalid item ID. Please refresh the page and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     removeItemMutation.mutate(itemId);
   };
 

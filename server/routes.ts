@@ -2846,9 +2846,38 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Move the clear cart route BEFORE the generic :id route to prevent route conflict
+  app.delete("/api/shop/cart/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    console.log("🧹 CLEAR CART ROUTE HIT - this is the correct route!");
+    try {
+      // Extract customer ID from the authenticated token instead of URL parameter
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        console.log("❌ No customer ID in token");
+        return res.status(401).json({ message: "Authentication required" });
+      }
+      
+      console.log("🧹 Clearing cart for customer:", customerId);
+      await storage.clearCart(customerId);
+      res.json({ message: "Cart cleared" });
+    } catch (error) {
+      console.error("Error clearing cart:", error);
+      res.status(500).json({ message: "Failed to clear cart" });
+    }
+  });
+
   app.delete("/api/shop/cart/:id", async (req: Request, res: Response) => {
+    console.log("🗑️ GENERIC CART DELETE ROUTE HIT with ID:", req.params.id);
     try {
       const cartItemId = parseInt(req.params.id);
+      
+      // Validate the cart item ID
+      if (isNaN(cartItemId) || cartItemId <= 0) {
+        console.error("Invalid cart item ID:", req.params.id);
+        return res.status(400).json({ message: "Invalid cart item ID" });
+      }
+      
       const success = await storage.removeFromCart(cartItemId);
       
       if (!success) {
@@ -2859,18 +2888,6 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error removing from cart:", error);
       res.status(500).json({ message: "Failed to remove item from cart" });
-    }
-  });
-
-  app.delete("/api/shop/cart/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      // Extract customer ID from the authenticated token instead of URL parameter
-      const customerId = req.user.id;
-      await storage.clearCart(customerId);
-      res.json({ message: "Cart cleared" });
-    } catch (error) {
-      console.error("Error clearing cart:", error);
-      res.status(500).json({ message: "Failed to clear cart" });
     }
   });
 
