@@ -2848,17 +2848,14 @@ Full OpenAPI JSON specification available at: /api/spec
 
   // Move the clear cart route BEFORE the generic :id route to prevent route conflict
   app.delete("/api/shop/cart/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    console.log("🧹 CLEAR CART ROUTE HIT - this is the correct route!");
     try {
       // Extract customer ID from the authenticated token instead of URL parameter
       const customerId = req.user?.id;
       
       if (!customerId) {
-        console.log("❌ No customer ID in token");
         return res.status(401).json({ message: "Authentication required" });
       }
       
-      console.log("🧹 Clearing cart for customer:", customerId);
       await storage.clearCart(customerId);
       res.json({ message: "Cart cleared" });
     } catch (error) {
@@ -2868,7 +2865,6 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   app.delete("/api/shop/cart/:id", async (req: Request, res: Response) => {
-    console.log("🗑️ GENERIC CART DELETE ROUTE HIT with ID:", req.params.id);
     try {
       const cartItemId = parseInt(req.params.id);
       

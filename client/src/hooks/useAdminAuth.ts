@@ -61,22 +61,45 @@ export function useAdminAuth() {
     try {
       setIsLoading(true);
       
-      // Call unified backend logout endpoint (handles Supabase server-side)
-      try {
-        const response = await apiRequest("/api/auth/logout", "POST", {});
-        console.log("Admin logout response:", response);
-      } catch (error) {
-        console.error("Backend logout error:", error);
-        // Continue with logout even if backend call fails
-      }
+      // ALWAYS clean up localStorage first - this ensures cleanup happens regardless of API errors
+      const cleanupLocalStorage = () => {
+        try {
+          localStorage.clear();
+          sessionStorage.clear();
+          console.log("✅ Admin local storage cleaned up successfully");
+        } catch (error) {
+          console.error("Error cleaning localStorage:", error);
+          // Even if localStorage cleanup fails, continue with logout
+        }
+      };
 
-      // Clear all storage
-      localStorage.clear();
-      sessionStorage.clear();
-      
-      // Update state
+      // Clean up immediately before API calls
+      cleanupLocalStorage();
       setUser(null);
       
+      // Try Supabase logout (but don't block on errors)
+      try {
+        const { error: supabaseError } = await supabase.auth.signOut();
+        if (supabaseError) {
+          console.error("Supabase admin logout error:", supabaseError);
+        } else {
+          console.log("✅ Supabase admin logout successful");
+        }
+      } catch (error) {
+        console.error("Supabase admin logout failed:", error);
+        // Continue with logout process
+      }
+
+      // Try backend logout (but don't block on errors)
+      try {
+        const response = await apiRequest("/api/auth/logout", "POST", {});
+        console.log("✅ Backend admin logout successful:", response);
+      } catch (error) {
+        console.error("Backend admin logout failed:", error);
+        // Continue with logout process
+      }
+
+      // Show success message (admin is logged out regardless of API status)
       toast({
         title: "Logged Out",
         description: "Admin session ended successfully.",
@@ -86,12 +109,26 @@ export function useAdminAuth() {
       window.location.href = "/admin/login";
       
     } catch (error) {
-      console.error("Admin logout error:", error);
+      console.error("Critical admin logout error:", error);
+      
+      // ENSURE cleanup happens even in critical error scenarios
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+        setUser(null);
+        console.log("🔧 Emergency admin cleanup completed");
+      } catch (cleanupError) {
+        console.error("Emergency admin cleanup failed:", cleanupError);
+      }
+      
       toast({
-        title: "Logout Error",
-        description: "There was an issue logging out. Please try again.",
+        title: "Logged Out", 
+        description: "Admin logout completed with some errors, but you are now signed out.",
         variant: "destructive",
       });
+      
+      // Force redirect even on errors
+      window.location.href = "/admin/login";
     } finally {
       setIsLoading(false);
     }

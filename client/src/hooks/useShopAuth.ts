@@ -80,32 +80,47 @@ export function useShopAuth() {
     try {
       setIsLoading(true);
       
-      // Clear Supabase session
-      const { error: supabaseError } = await supabase.auth.signOut();
-      if (supabaseError) {
-        console.error("Supabase logout error:", supabaseError);
-      }
+      // ALWAYS clean up localStorage first - this ensures cleanup happens regardless of API errors
+      const cleanupLocalStorage = () => {
+        try {
+          localStorage.removeItem("customer");
+          localStorage.removeItem("auth");
+          localStorage.removeItem("guestCart");
+          sessionStorage.clear();
+          console.log("✅ Local storage cleaned up successfully");
+        } catch (error) {
+          console.error("Error cleaning localStorage:", error);
+          // Even if localStorage cleanup fails, continue with logout
+        }
+      };
 
-      // Call unified backend logout endpoint
-      try {
-        const response = await apiRequest("/api/auth/logout", "POST", {});
-        console.log("Backend logout response:", response);
-      } catch (error) {
-        console.error("Backend logout error:", error);
-        // Continue with logout even if backend call fails
-      }
-
-      // Clear all local storage
-      localStorage.removeItem("customer");
-      localStorage.removeItem("auth");
-      localStorage.removeItem("guestCart"); // Clear guest cart on logout
-      
-      // Clear session storage
-      sessionStorage.clear();
-      
-      // Update state
+      // Clean up immediately before API calls
+      cleanupLocalStorage();
       setCustomer(null);
       
+      // Try Supabase logout (but don't block on errors)
+      try {
+        const { error: supabaseError } = await supabase.auth.signOut();
+        if (supabaseError) {
+          console.error("Supabase logout error:", supabaseError);
+        } else {
+          console.log("✅ Supabase logout successful");
+        }
+      } catch (error) {
+        console.error("Supabase logout failed:", error);
+        // Continue with logout process
+      }
+
+      // Try backend logout (but don't block on errors)
+      try {
+        const response = await apiRequest("/api/auth/logout", "POST", {});
+        console.log("✅ Backend logout successful:", response);
+      } catch (error) {
+        console.error("Backend logout failed:", error);
+        // Continue with logout process
+      }
+
+      // Show success message (user is logged out regardless of API status)
       toast({
         title: "Logged Out",
         description: "You have been successfully logged out.",
@@ -115,12 +130,28 @@ export function useShopAuth() {
       window.location.href = "/shop";
       
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("Critical logout error:", error);
+      
+      // ENSURE cleanup happens even in critical error scenarios
+      try {
+        localStorage.removeItem("customer");
+        localStorage.removeItem("auth");
+        localStorage.removeItem("guestCart");
+        sessionStorage.clear();
+        setCustomer(null);
+        console.log("🔧 Emergency cleanup completed");
+      } catch (cleanupError) {
+        console.error("Emergency cleanup failed:", cleanupError);
+      }
+      
       toast({
-        title: "Logout Error",
-        description: "There was an issue logging out. Please try again.",
+        title: "Logged Out", 
+        description: "Logout completed with some errors, but you are now signed out.",
         variant: "destructive",
       });
+      
+      // Force redirect even on errors
+      window.location.href = "/shop";
     } finally {
       setIsLoading(false);
     }
