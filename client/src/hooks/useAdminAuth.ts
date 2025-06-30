@@ -61,17 +61,13 @@ export function useAdminAuth() {
     try {
       setIsLoading(true);
       
-      // Clear Supabase session
-      const { error: supabaseError } = await supabase.auth.signOut();
-      if (supabaseError) {
-        console.error("Supabase logout error:", supabaseError);
-      }
-
-      // Call backend admin logout endpoint
+      // Call unified backend logout endpoint (handles Supabase server-side)
       try {
-        await apiRequest("/api/auth/logout", "POST", {});
+        const response = await apiRequest("/api/auth/logout", "POST", {});
+        console.log("Admin logout response:", response);
       } catch (error) {
-        console.error("Backend admin logout error:", error);
+        console.error("Backend logout error:", error);
+        // Continue with logout even if backend call fails
       }
 
       // Clear all storage

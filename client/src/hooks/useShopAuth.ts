@@ -86,9 +86,10 @@ export function useShopAuth() {
         console.error("Supabase logout error:", supabaseError);
       }
 
-      // Call backend logout endpoint if available
+      // Call unified backend logout endpoint
       try {
-        await apiRequest("/api/shop/logout", "POST", {});
+        const response = await apiRequest("/api/auth/logout", "POST", {});
+        console.log("Backend logout response:", response);
       } catch (error) {
         console.error("Backend logout error:", error);
         // Continue with logout even if backend call fails
