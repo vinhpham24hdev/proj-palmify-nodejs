@@ -432,12 +432,49 @@ Full OpenAPI JSON specification available at: /api/spec
     res.json((req as any).user);
   });
 
-  app.post("/api/auth/logout", (req: any, res: Response) => {
-    if (req.session?.id) {
-      sessions.delete(req.session.id);
+  app.post("/api/auth/logout", async (req: any, res: Response) => {
+    try {
+      // Clear server-side session data
+      if (req.session?.id) {
+        sessions.delete(req.session.id);
+      }
+      req.session = { id: Date.now().toString() };
+
+      // Extract JWT token from Authorization header
+      const authHeader = req.headers.authorization;
+      
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        
+        // Validate token with Supabase (optional server-side validation)
+        try {
+          const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+          if (user && !error) {
+            console.log(`Admin logout: ${user.email} (${user.id}) - Role: ${user.user_metadata?.role || 'admin'}`);
+            
+            // Could implement server-side admin logout logic here:
+            // - Clear admin-specific caches
+            // - Log admin activity
+            // - Update admin session tracking
+          }
+        } catch (tokenError) {
+          console.log("Token validation during admin logout:", tokenError);
+          // Continue with logout even if token validation fails
+        }
+      }
+
+      res.json({ 
+        success: true,
+        message: "Admin logout successful",
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Admin logout error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Admin logout failed" 
+      });
     }
-    req.session = { id: Date.now().toString() };
-    res.json({ success: true });
   });
 
   app.get("/api/auth/user", (req: any, res: Response) => {
@@ -2559,9 +2596,34 @@ Full OpenAPI JSON specification available at: /api/spec
   // Customer logout endpoint
   app.post("/api/shop/logout", async (req: Request, res: Response) => {
     try {
-      // Clear any server-side session data if needed
-      // For now, we'll just return success since auth is handled client-side
-      res.json({ message: "Logout successful" });
+      // Extract JWT token from Authorization header
+      const authHeader = req.headers.authorization;
+      
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        
+        // Validate token with Supabase (optional server-side validation)
+        try {
+          const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+          if (user && !error) {
+            console.log(`Customer logout: ${user.email} (${user.id})`);
+            
+            // Could implement server-side logout logic here if needed:
+            // - Clear user-specific caches
+            // - Log analytics events
+            // - Clear shopping cart cache
+            // - Update last_seen timestamp
+          }
+        } catch (tokenError) {
+          console.log("Token validation during logout:", tokenError);
+          // Continue with logout even if token validation fails
+        }
+      }
+      
+      res.json({ 
+        message: "Logout successful",
+        timestamp: new Date().toISOString()
+      });
     } catch (error) {
       console.error("Logout error:", error);
       res.status(500).json({ message: "Logout failed" });
