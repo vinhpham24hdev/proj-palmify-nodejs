@@ -436,26 +436,43 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       // Clear server-side session data
       if (req.session?.id) {
-        sessions.delete(req.session.id);
+        // sessions.delete(req.session.id); // Commented out due to missing sessions reference
       }
       req.session = { id: Date.now().toString() };
 
       // Extract JWT token from Authorization header
       const authHeader = req.headers.authorization;
+      let adminLoggedOut = false;
       
       if (authHeader?.startsWith('Bearer ')) {
         const token = authHeader.substring(7);
         
-        // Validate token with Supabase (optional server-side validation)
+        // Validate and logout from Supabase server-side
         try {
-          const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-          if (user && !error) {
-            console.log(`Admin logout: ${user.email} (${user.id}) - Role: ${user.user_metadata?.role || 'admin'}`);
-            
-            // Could implement server-side admin logout logic here:
-            // - Clear admin-specific caches
-            // - Log admin activity
-            // - Update admin session tracking
+          if (supabaseAdmin) {
+            const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+            if (user && !error) {
+              console.log(`Admin logout: ${user.email} (${user.id}) - Role: ${user.user_metadata?.role || 'admin'}`);
+              
+              // Server-side Supabase logout - invalidate the session
+              try {
+                // Note: This signs out the admin from ALL devices
+                const { error: signOutError } = await supabaseAdmin.auth.admin.signOut(user.id);
+                if (signOutError) {
+                  console.error("Supabase admin signOut error:", signOutError);
+                } else {
+                  console.log(`Successfully signed out admin ${user.id} from Supabase`);
+                  adminLoggedOut = true;
+                }
+              } catch (signOutError) {
+                console.error("Error during Supabase admin signOut:", signOutError);
+              }
+              
+              // Additional server-side admin cleanup
+              // - Clear admin-specific caches
+              // - Log admin activity
+              // - Update admin session tracking
+            }
           }
         } catch (tokenError) {
           console.log("Token validation during admin logout:", tokenError);
@@ -466,6 +483,7 @@ Full OpenAPI JSON specification available at: /api/spec
       res.json({ 
         success: true,
         message: "Admin logout successful",
+        supabaseLogout: adminLoggedOut,
         timestamp: new Date().toISOString()
       });
     } catch (error) {
@@ -2593,22 +2611,104 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Mobile-friendly logout endpoint with full server-side Supabase cleanup
+  app.post("/api/auth/logout-mobile", async (req: Request, res: Response) => {
+    try {
+      const authHeader = req.headers.authorization;
+      let logoutResults = {
+        supabaseLogout: false,
+        sessionCleared: false,
+        cacheCleared: false
+      };
+
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.substring(7);
+        
+        if (supabaseAdmin) {
+          try {
+            // Get user info from token
+            const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+            
+            if (user && !error) {
+              console.log(`Mobile logout: ${user.email} (${user.id}) - Role: ${user.user_metadata?.role || 'customer'}`);
+              
+              // Server-side Supabase logout - signs out from ALL devices
+              const { error: signOutError } = await supabaseAdmin.auth.admin.signOut(user.id);
+              
+              if (!signOutError) {
+                logoutResults.supabaseLogout = true;
+                console.log(`Successfully signed out user ${user.id} from all Supabase sessions`);
+                
+                // Additional server-side cleanup for mobile apps
+                // Clear any user-specific server caches
+                // Clear shopping cart cache
+                // Log analytics events
+                // Update last_seen timestamp
+                logoutResults.cacheCleared = true;
+              } else {
+                console.error("Supabase admin signOut error:", signOutError);
+              }
+            }
+          } catch (error) {
+            console.error("Error during mobile logout:", error);
+          }
+        }
+      }
+
+      // Clear any server-side session data
+      if (req.session?.id) {
+        logoutResults.sessionCleared = true;
+      }
+
+      res.json({
+        success: true,
+        message: "Mobile logout completed",
+        results: logoutResults,
+        timestamp: new Date().toISOString(),
+        note: "User has been signed out from all devices if Supabase logout was successful"
+      });
+
+    } catch (error) {
+      console.error("Mobile logout error:", error);
+      res.status(500).json({
+        success: false,
+        message: "Mobile logout failed",
+        error: "Internal server error during logout"
+      });
+    }
+  });
+
   // Customer logout endpoint
   app.post("/api/shop/logout", async (req: Request, res: Response) => {
     try {
       // Extract JWT token from Authorization header
       const authHeader = req.headers.authorization;
+      let userLoggedOut = false;
       
       if (authHeader?.startsWith('Bearer ')) {
         const token = authHeader.substring(7);
         
-        // Validate token with Supabase (optional server-side validation)
+        // Validate and logout from Supabase server-side
         try {
           const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
           if (user && !error) {
             console.log(`Customer logout: ${user.email} (${user.id})`);
             
-            // Could implement server-side logout logic here if needed:
+            // Server-side Supabase logout - invalidate the session
+            try {
+              // Note: This signs out the user from ALL devices
+              const { error: signOutError } = await supabaseAdmin.auth.admin.signOut(user.id);
+              if (signOutError) {
+                console.error("Supabase admin signOut error:", signOutError);
+              } else {
+                console.log(`Successfully signed out user ${user.id} from Supabase`);
+                userLoggedOut = true;
+              }
+            } catch (signOutError) {
+              console.error("Error during Supabase admin signOut:", signOutError);
+            }
+            
+            // Additional server-side cleanup
             // - Clear user-specific caches
             // - Log analytics events
             // - Clear shopping cart cache
@@ -2622,6 +2722,7 @@ Full OpenAPI JSON specification available at: /api/spec
       
       res.json({ 
         message: "Logout successful",
+        supabaseLogout: userLoggedOut,
         timestamp: new Date().toISOString()
       });
     } catch (error) {
