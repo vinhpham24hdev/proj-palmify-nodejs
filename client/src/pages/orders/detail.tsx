@@ -327,6 +327,10 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
 
+  // Debug log to see what order items are being fetched
+  console.log("Order Items Data:", orderItems);
+  console.log("Order ID:", orderId);
+
   const { data: fulfillmentBatches = [], isLoading: batchesLoading } = useQuery<FulfillmentBatch[]>({
     queryKey: [`/api/orders/${orderId}/fulfillment-batches`],
     enabled: !!orderId,
