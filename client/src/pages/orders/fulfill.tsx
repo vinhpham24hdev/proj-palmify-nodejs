@@ -20,6 +20,7 @@ interface OrderItem {
   unitPrice: number;
   totalPrice: number;
   fulfillmentStatus?: string;
+  fulfilledQuantity?: number;
   product?: {
     name: string;
     sku?: string;
@@ -68,9 +69,17 @@ export default function FulfillOrder() {
   });
 
   // Get order items
-  const { data: orderItems = [], isLoading: itemsLoading } = useQuery<OrderItem[]>({
+  const { data: allOrderItems = [], isLoading: itemsLoading } = useQuery<OrderItem[]>({
     queryKey: [`/api/orders/${orderId}/items`],
     enabled: !!orderId,
+  });
+
+  // Filter out items that are already fully fulfilled
+  const orderItems = allOrderItems.filter(item => {
+    if (item.fulfillmentStatus === 'fulfilled') return false;
+    // Also filter out items where fulfilledQuantity equals total quantity
+    if (item.fulfilledQuantity !== undefined && item.fulfilledQuantity >= item.quantity) return false;
+    return true;
   });
 
   // Get shipping method details - try regular shipping methods first
@@ -104,10 +113,11 @@ export default function FulfillOrder() {
   useEffect(() => {
     if (orderItems.length > 0) {
       setSelectedItems(new Set(orderItems.map(item => item.id)));
-      // Set default fulfill quantities to the full quantity of each item
+      // Set default fulfill quantities to the remaining unfulfilled quantity
       const defaultQuantities: Record<number, number> = {};
       orderItems.forEach(item => {
-        defaultQuantities[item.id] = item.quantity;
+        const remainingQuantity = item.quantity - (item.fulfilledQuantity || 0);
+        defaultQuantities[item.id] = remainingQuantity;
       });
       setFulfillQuantities(defaultQuantities);
     }
@@ -305,15 +315,22 @@ export default function FulfillOrder() {
                     </div>
                     <div className="text-right">
                       <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : item.quantity} 
-                          onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
-                          className="w-16 h-8 text-center"
-                          min="0"
-                          max={item.quantity}
-                        />
-                        <span className="text-sm text-gray-600">of {item.quantity}</span>
+                        {(() => {
+                          const remainingQuantity = item.quantity - (item.fulfilledQuantity || 0);
+                          return (
+                            <>
+                              <Input 
+                                type="number" 
+                                value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : remainingQuantity} 
+                                onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
+                                className="w-16 h-8 text-center"
+                                min="0"
+                                max={remainingQuantity}
+                              />
+                              <span className="text-sm text-gray-600">of {remainingQuantity}</span>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
                   </div>
