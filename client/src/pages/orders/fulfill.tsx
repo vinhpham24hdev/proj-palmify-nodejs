@@ -1,6 +1,6 @@
 import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -75,12 +75,14 @@ export default function FulfillOrder() {
   });
 
   // Filter out items that are already fully fulfilled
-  const orderItems = allOrderItems.filter(item => {
-    if (item.fulfillmentStatus === 'fulfilled') return false;
-    // Also filter out items where fulfilledQuantity equals total quantity
-    if (item.fulfilledQuantity !== undefined && item.fulfilledQuantity >= item.quantity) return false;
-    return true;
-  });
+  const orderItems = useMemo(() => {
+    return allOrderItems.filter(item => {
+      if (item.fulfillmentStatus === 'fulfilled') return false;
+      // Also filter out items where fulfilledQuantity equals total quantity
+      if (item.fulfilledQuantity !== undefined && item.fulfilledQuantity >= item.quantity) return false;
+      return true;
+    });
+  }, [allOrderItems]);
 
   // Get shipping method details - try regular shipping methods first
   const { data: shippingMethod } = useQuery({
