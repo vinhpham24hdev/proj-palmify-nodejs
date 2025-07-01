@@ -214,14 +214,22 @@ export default function FulfillOrder() {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="bg-orange-100 text-orange-800">
+                  <Badge 
+                    variant="secondary" 
+                    className={
+                      order.fulfillmentStatus === "fulfilled" 
+                        ? "bg-green-100 text-green-800"
+                        : order.fulfillmentStatus === "partially fulfilled"
+                        ? "bg-orange-100 text-orange-800"
+                        : "bg-gray-100 text-gray-800"
+                    }
+                  >
                     <Package className="h-3 w-3 mr-1" />
-                    Partially fulfilled
+                    {order.fulfillmentStatus?.charAt(0).toUpperCase() + order.fulfillmentStatus?.slice(1) || "Unfulfilled"}
                   </Badge>
                   <span className="text-gray-600">#{order.orderNumber}</span>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm text-gray-600">Shop location</p>
                 </div>
               </div>
 
@@ -358,7 +366,6 @@ export default function FulfillOrder() {
               <CardTitle>Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm">Fulfilling from Shop location</p>
               <p className="text-sm">
                 {selectedItemsCount} of {totalItemsCount} items
               </p>
