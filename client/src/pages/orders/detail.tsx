@@ -237,6 +237,22 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
 
+  // Get shipping method details - try regular shipping methods first
+  const { data: shippingMethod } = useQuery({
+    queryKey: [`/api/shipping-methods/${(order as any)?.shippingMethodId}`],
+    enabled: !!(order as any)?.shippingMethodId,
+  });
+
+  // Get market shipping methods as fallback
+  const { data: marketShippingMethods = [] } = useQuery({
+    queryKey: ['/api/market-shipping-methods'],
+    enabled: !!(order as any)?.shippingMethodId && !shippingMethod,
+  });
+
+  // Find the shipping method from market methods if regular method not found
+  const actualShippingMethod = shippingMethod || 
+    marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
+
   const { data: customer, isLoading: customerLoading } = useQuery<Customer>({
     queryKey: [`/api/customers/${order?.customerId}`],
     enabled: !!order?.customerId,
@@ -666,10 +682,10 @@ export default function OrderDetail() {
               {/* Shipping Method */}
               <div>
                 <p className="font-medium text-sm mb-1">Shipping Method</p>
-                {order.shippingMethod ? (
+                {actualShippingMethod ? (
                   <div className="text-sm text-gray-600">
-                    <p>{order.shippingMethod.name}</p>
-                    <p className="text-xs text-gray-500">${order.shippingMethod.price.toFixed(2)}</p>
+                    <p>{actualShippingMethod.name}</p>
+                    <p className="text-xs text-gray-500">${actualShippingMethod.price?.toFixed(2) || '0.00'}</p>
                   </div>
                 ) : (
                   <p className="text-sm text-gray-500">Not specified</p>
