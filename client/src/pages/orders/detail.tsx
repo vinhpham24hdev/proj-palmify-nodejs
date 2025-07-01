@@ -683,23 +683,7 @@ export default function OrderDetail() {
                   </Card>
                 )}
 
-                {/* Action Buttons Card */}
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex justify-end gap-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                      >
-                        Fulfill item
-                      </Button>
-                      <Button variant="default" size="sm" className="bg-gray-800 hover:bg-gray-900">
-                        Create shipping label
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+
               </>
             );
           })()}
