@@ -159,6 +159,7 @@ function AdminRoutes() {
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/payment" component={PaymentMethods} />
         <Route path="/admin/orders/:orderId/fulfill" component={FulfillOrder} />
+        <Route path="/admin/test-fulfill" component={() => <div>Test Route Works!</div>} />
         <Route path="/admin/orders/:orderId" component={OrderDetail} />
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
