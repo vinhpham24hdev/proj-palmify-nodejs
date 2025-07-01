@@ -397,184 +397,113 @@ export default function OrderDetail() {
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
           {/* Fulfillment Section */}
-{(() => {
-            // Group items by fulfillment status
-            const unfulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'unfulfilled' || !item.fulfillmentStatus
-            ) || [];
-            const fulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'fulfilled'
-            ) || [];
-            const partiallyFulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'partially fulfilled'
-            ) || [];
+          <Card>
+            <CardHeader className="pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge className={getFulfillmentColor(order.fulfillmentStatus)} variant="outline">
+                    <Package className="h-3 w-3 mr-1" />
+                    {order.fulfillmentStatus} ({orderItems?.length || 0})
+                  </Badge>
+                </div>
+                <Button variant="ghost" size="sm">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                  </svg>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="space-y-4">
+                {/* Delivery method info */}
+                <div className="text-sm text-gray-600 space-y-1 pb-4 border-b border-gray-200">
+                  <p className="font-medium text-gray-700">Delivery method</p>
+                  <p>{order.shippingMethod?.name || 'Shipping'}</p>
+                </div>
 
-            const sections = [];
-            
-            // Add unfulfilled section
-            if (unfulfilledItems.length > 0) {
-              sections.push({
-                status: 'unfulfilled',
-                title: 'Unfulfilled',
-                items: unfulfilledItems,
-                badge: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-                icon: '📦'
-              });
-            }
-
-            // Add fulfilled section  
-            if (fulfilledItems.length > 0) {
-              sections.push({
-                status: 'fulfilled',
-                title: 'Fulfilled', 
-                items: fulfilledItems,
-                badge: 'bg-green-100 text-green-800 border-green-200',
-                icon: '✅'
-              });
-            }
-
-            // Add partially fulfilled section
-            if (partiallyFulfilledItems.length > 0) {
-              sections.push({
-                status: 'partially fulfilled',
-                title: 'Partially Fulfilled',
-                items: partiallyFulfilledItems, 
-                badge: 'bg-blue-100 text-blue-800 border-blue-200',
-                icon: '📋'
-              });
-            }
-
-            return sections.map((section, sectionIndex) => (
-              <Card key={section.status} className="mb-4">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Badge className={`${section.badge} px-2 py-1 font-medium`} variant="outline">
-                        <span className="mr-1">{section.icon}</span>
-                        {section.title} ({section.items.length})
-                      </Badge>
-                      {section.status === 'fulfilled' && (
-                        <span className="text-xs text-gray-500">#1003-F1</span>
-                      )}
-                    </div>
-                    <Button variant="ghost" size="sm">
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                      </svg>
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="space-y-4">
-                    {/* Delivery method info for unfulfilled */}
-                    {section.status === 'unfulfilled' && (
-                      <div className="text-sm text-gray-600 space-y-1 pb-4 border-b border-gray-200">
-                        <p className="font-medium text-gray-700">Delivery method</p>
-                        <p>Shipping</p>
-                      </div>
-                    )}
-
-                    {/* Fulfilled info */}
-                    {section.status === 'fulfilled' && (
-                      <div className="text-sm text-gray-600 space-y-1 pb-4 border-b border-gray-200">
-                        <p className="font-medium text-gray-700">Fulfilled</p>
-                        <p>July 1, 2025</p>
-                        <br />
-                        <p className="font-medium text-gray-700">DPD tracking number</p>
-                        <p className="text-blue-600 hover:underline cursor-pointer">asd</p>
-                      </div>
-                    )}
-
-                    {/* Product Items */}
-                    <div className="space-y-3">
-                      {section.items.map((item) => (
-                        <div key={item.id} className="flex items-center justify-between py-2">
-                          {/* Product Image and Name */}
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                              {(() => {
-                                const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                const productName = item.product?.name || `Product ${item.productId}`;
-                                const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                
-                                if (imageUrl) {
-                                  return (
-                                    <>
-                                      <img
-                                        src={imageUrl}
-                                        alt={productName}
-                                        className="w-full h-full object-cover rounded absolute inset-0"
-                                        onError={(e) => {
-                                          e.currentTarget.style.display = 'none';
-                                          const fallback = e.currentTarget.nextElementSibling;
-                                          if (fallback) {
-                                            (fallback as HTMLElement).style.display = 'flex';
-                                          }
-                                        }}
-                                      />
-                                      <div 
-                                        className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                        style={{ display: 'none' }}
-                                      >
-                                        {fallbackLetter}
-                                      </div>
-                                    </>
-                                  );
-                                } else {
-                                  return (
-                                    <span className="text-lg font-bold text-gray-400">
+                {/* Product Items */}
+                <div className="space-y-3 mt-4">
+                  {orderItems && orderItems.length > 0 ? (
+                    orderItems.map((item, index) => (
+                      <div key={item.id} className="flex items-center justify-between py-2">
+                        {/* Product Image and Name */}
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                            {(() => {
+                              const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                              const productName = item.product?.name || `Product ${item.productId}`;
+                              const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                              
+                              if (imageUrl) {
+                                return (
+                                  <>
+                                    <img
+                                      src={imageUrl}
+                                      alt={productName}
+                                      className="w-full h-full object-cover rounded absolute inset-0"
+                                      onError={(e) => {
+                                        // Hide image and show fallback
+                                        e.currentTarget.style.display = 'none';
+                                        const fallback = e.currentTarget.nextElementSibling;
+                                        if (fallback) {
+                                          (fallback as HTMLElement).style.display = 'flex';
+                                        }
+                                      }}
+                                    />
+                                    <div 
+                                      className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                      style={{ display: 'none' }}
+                                    >
                                       {fallbackLetter}
-                                    </span>
-                                  );
-                                }
-                              })()}
-                            </div>
-                            <span className="text-sm font-medium text-gray-700">
-                              {section.status === 'fulfilled' ? item.quantity : item.product?.name || `Product ${item.productId}`}
-                            </span>
+                                    </div>
+                                  </>
+                                );
+                              } else {
+                                return (
+                                  <span className="text-lg font-bold text-gray-400">
+                                    {fallbackLetter}
+                                  </span>
+                                );
+                              }
+                            })()}
                           </div>
-
-                          {/* Price and Quantity */}
-                          <div className="flex items-center gap-4 text-sm">
-                            <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                            <span className="text-gray-400">×</span>
-                            {section.status === 'fulfilled' ? (
-                              <span className="text-green-600 font-medium">
-                                {item.fulfilledQuantity || item.quantity} of {item.quantity} fulfilled
-                              </span>
-                            ) : section.status === 'partially fulfilled' ? (
-                              <span className="text-orange-600 font-medium">
-                                {item.fulfilledQuantity || 0} of {item.quantity} fulfilled
-                              </span>
-                            ) : (
-                              <span className="text-gray-600">{item.quantity}</span>
-                            )}
-                            <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                              ${item.totalPrice?.toFixed(2) || '0.00'}
-                            </span>
-                          </div>
+                          <span className="text-sm font-medium text-gray-700">
+                            {item.product?.name || `Product ${item.productId}`}
+                          </span>
                         </div>
-                      ))}
-                    </div>
 
-                    {/* Action Buttons for unfulfilled items */}
-                    {section.status === 'unfulfilled' && (
-                      <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
-                        <Button 
-                          variant="default" 
-                          size="sm"
-                          onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                          className="bg-gray-800 hover:bg-gray-900"
-                        >
-                          Fulfill item
-                        </Button>
+                        {/* Price and Quantity */}
+                        <div className="flex items-center gap-4 text-sm">
+                          <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
+                          <span className="text-gray-400">×</span>
+                          <span className="text-gray-600">{item.quantity}</span>
+                          <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                            ${item.totalPrice?.toFixed(2) || '0.00'}
+                          </span>
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ));
-          })()}
+                    ))
+                  ) : (
+                    <p className="text-gray-500 text-sm">No items found</p>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
+                  >
+                    Fulfill item
+                  </Button>
+                  <Button variant="default" size="sm" className="bg-gray-800 hover:bg-gray-900">
+                    Create shipping label
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Order Summary */}
           <Card>
