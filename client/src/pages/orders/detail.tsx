@@ -1,11 +1,17 @@
 import { useRoute, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign, Plus } from "lucide-react";
+import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign, Plus, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "wouter";
+import { useState } from "react";
 
 interface FulfillmentBatchItem {
   id: number;
@@ -251,6 +257,52 @@ export default function OrderDetail() {
   const [, params] = useRoute("/admin/orders/:orderId");
   const [, setLocation] = useLocation();
   const orderId = params?.orderId;
+
+  // Add tracking dialog state
+  const [showAddTrackingDialog, setShowAddTrackingDialog] = useState(false);
+  const [selectedBatchId, setSelectedBatchId] = useState<number | null>(null);
+  const [trackingNumbers, setTrackingNumbers] = useState([{ id: 1, value: '' }]);
+  const [shippingCarrier, setShippingCarrier] = useState('');
+  const [sendNotification, setSendNotification] = useState(true);
+
+  // Handler functions for add tracking dialog
+  const handleOpenAddTrackingDialog = (batchId: number) => {
+    setSelectedBatchId(batchId);
+    setTrackingNumbers([{ id: 1, value: '' }]);
+    setShippingCarrier('');
+    setSendNotification(true);
+    setShowAddTrackingDialog(true);
+  };
+
+  const handleCloseAddTrackingDialog = () => {
+    setShowAddTrackingDialog(false);
+    setSelectedBatchId(null);
+    setTrackingNumbers([{ id: 1, value: '' }]);
+    setShippingCarrier('');
+    setSendNotification(true);
+  };
+
+  const handleAddTrackingNumber = () => {
+    const newId = Math.max(...trackingNumbers.map(t => t.id)) + 1;
+    setTrackingNumbers([...trackingNumbers, { id: newId, value: '' }]);
+  };
+
+  const handleTrackingNumberChange = (id: number, value: string) => {
+    setTrackingNumbers(trackingNumbers.map(t => 
+      t.id === id ? { ...t, value } : t
+    ));
+  };
+
+  const handleSaveTracking = () => {
+    // TODO: Implement API call to save tracking information
+    console.log('Saving tracking:', {
+      batchId: selectedBatchId,
+      trackingNumbers: trackingNumbers.filter(t => t.value.trim()),
+      shippingCarrier,
+      sendNotification
+    });
+    handleCloseAddTrackingDialog();
+  };
 
   const { data: order, isLoading: orderLoading } = useQuery<Order>({
     queryKey: [`/api/orders/${orderId}`],
@@ -540,6 +592,7 @@ export default function OrderDetail() {
                     <Button 
                       size="sm"
                       className="bg-gray-800 hover:bg-gray-700 text-white"
+                      onClick={() => handleOpenAddTrackingDialog(batch.id)}
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       Add tracking
@@ -994,6 +1047,115 @@ export default function OrderDetail() {
           </Card>
         </div>
       </div>
+
+      {/* Add Tracking Dialog */}
+      <Dialog open={showAddTrackingDialog} onOpenChange={setShowAddTrackingDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center justify-between">
+              Add tracking
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCloseAddTrackingDialog}
+                className="h-8 w-8 p-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-6 pt-4">
+            {/* Form Fields */}
+            <div className="grid grid-cols-2 gap-4">
+              {/* Tracking Number */}
+              <div className="space-y-2">
+                <Label htmlFor="tracking-number" className="text-sm font-medium">
+                  Tracking number
+                </Label>
+                {trackingNumbers.map((tracking) => (
+                  <Input
+                    key={tracking.id}
+                    id={tracking.id === 1 ? "tracking-number" : `tracking-number-${tracking.id}`}
+                    placeholder=""
+                    value={tracking.value}
+                    onChange={(e) => handleTrackingNumberChange(tracking.id, e.target.value)}
+                    className="w-full"
+                  />
+                ))}
+              </div>
+
+              {/* Shipping Carrier */}
+              <div className="space-y-2">
+                <Label htmlFor="shipping-carrier" className="text-sm font-medium">
+                  Shipping carrier
+                </Label>
+                <Select value={shippingCarrier} onValueChange={setShippingCarrier}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="" />
+                    <ChevronDown className="h-4 w-4" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fedex">FedEx</SelectItem>
+                    <SelectItem value="ups">UPS</SelectItem>
+                    <SelectItem value="usps">USPS</SelectItem>
+                    <SelectItem value="dhl">DHL</SelectItem>
+                    <SelectItem value="sf-express">SF Express</SelectItem>
+                    <SelectItem value="hong-kong-post">Hong Kong Post</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Add Another Tracking Number */}
+            <div>
+              <Button
+                type="button"
+                variant="link"
+                onClick={handleAddTrackingNumber}
+                className="h-auto p-0 text-blue-600 hover:text-blue-800 text-sm font-normal"
+              >
+                <Plus className="h-4 w-4 mr-1" />
+                Add another tracking number
+              </Button>
+            </div>
+
+            {/* Send Notification */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="send-notification"
+                checked={sendNotification}
+                onCheckedChange={setSendNotification}
+                className="data-[state=checked]:bg-black data-[state=checked]:border-black"
+              />
+              <Label
+                htmlFor="send-notification"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                Send notification email to customer
+              </Label>
+            </div>
+          </div>
+
+          {/* Footer Buttons */}
+          <div className="flex justify-end gap-3 pt-6">
+            <Button
+              variant="outline"
+              onClick={handleCloseAddTrackingDialog}
+              className="px-6"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveTracking}
+              className="px-6 bg-gray-600 hover:bg-gray-700"
+            >
+              Save
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
