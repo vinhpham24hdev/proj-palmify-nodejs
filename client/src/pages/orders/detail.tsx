@@ -390,9 +390,9 @@ export default function OrderDetail() {
                         {/* Product Image and Name */}
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0">
-                            {item.product?.images?.[0] ? (
+                            {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
                               <img
-                                src={item.product.images[0]}
+                                src={item.product.imageUrl || item.product.imageGallery[0]}
                                 alt={item.product.name}
                                 className="w-full h-full object-cover rounded"
                               />
