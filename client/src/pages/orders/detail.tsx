@@ -453,7 +453,12 @@ export default function OrderDetail() {
                 <div className="space-y-3 mb-4">
                   <div className="text-sm text-gray-600">
                     <p className="font-medium text-gray-700">{batch.status.charAt(0).toUpperCase() + batch.status.slice(1)}</p>
-                    <p>{new Date(batch.updatedAt || batch.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    <p>{new Date(batch.updatedAt || batch.createdAt).toLocaleDateString('en-US', { 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric',
+                      timeZone: 'UTC'
+                    })}</p>
                   </div>
                   
                   {batch.trackingNumber && (
