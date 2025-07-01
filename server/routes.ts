@@ -2393,28 +2393,43 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
 
+      // Check if user already exists in Supabase Auth
+      const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+      if (listError) {
+        console.error("Error checking existing users:", listError);
+      } else {
+        const existingUser = existingUsers.users.find(user => user.email === email.toLowerCase().trim());
+        if (existingUser) {
+          console.log("User already exists in Supabase Auth:", email);
+          return res.status(409).json({ 
+            message: "User with this email already exists" 
+          });
+        }
+      }
+
       const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
         email_confirm: true, // Auto-confirm email for mobile app registration
-          user_metadata: {
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            full_name: `${firstName.trim()} ${lastName.trim()}`,
-            ageGroup: ageGroup || null,
-            languagePreference: languagePreference || "en",
-            birthMonth: birthMonth || null,
-            birthDay: birthDay || null,
-            gender: gender || null,
-            referrer: referrer || null,
-            termsAccepted: termsAccepted || false,
-            privacyPolicyAccepted: privacyPolicyAccepted || false,
-            dataCollectionConsent: dataCollectionConsent || false,
-            marketingConsent: marketingConsent || false,
-            emailNotifications: emailNotifications || false,
-            mobileAppPush: mobileAppPush || false
-          }
-        });
+        user_metadata: {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          full_name: `${firstName.trim()} ${lastName.trim()}`,
+          ageGroup: ageGroup || null,
+          languagePreference: languagePreference || "en",
+          birthMonth: birthMonth || null,
+          birthDay: birthDay || null,
+          gender: gender || null,
+          referrer: referrer || null,
+          termsAccepted: termsAccepted || false,
+          privacyPolicyAccepted: privacyPolicyAccepted || false,
+          dataCollectionConsent: dataCollectionConsent || false,
+          marketingConsent: marketingConsent || false,
+          emailNotifications: emailNotifications || false,
+          mobileAppPush: mobileAppPush || false,
+          role: "customer" // Explicitly set role
+        }
+      });
 
       if (authError) {
         console.error("Supabase Auth creation error:", authError);
