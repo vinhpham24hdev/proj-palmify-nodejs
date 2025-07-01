@@ -386,6 +386,7 @@ export const discounts = pgTable("discounts", {
   code: text("code").unique().notNull(),
   name: text("name").notNull(),
   description: text("description"),
+  category: text("category").notNull().default("amount_off_products"), // "amount_off_products", "buy_x_get_y", "amount_off_order", "free_shipping"
   type: text("type").notNull(), // "percentage", "fixed_amount", "free_shipping"
   value: doublePrecision("value").notNull(), // percentage (0-100) or fixed amount
   minimumOrderAmount: doublePrecision("minimum_order_amount"),
@@ -412,6 +413,7 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
+  category: z.enum(["amount_off_products", "buy_x_get_y", "amount_off_order", "free_shipping"]).default("amount_off_products"),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
   appliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),

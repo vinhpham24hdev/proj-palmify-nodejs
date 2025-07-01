@@ -106,8 +106,9 @@ export default function DiscountsPage() {
     return matchesSearch;
   });
 
-  const getDiscountIcon = (type: string) => {
-    switch (type) {
+  const getDiscountIcon = (discount: Discount) => {
+    const category = discount.category || getDiscountCategory(discount);
+    switch (category) {
       case "amount_off_products":
         return <Percent className="h-4 w-4" />;
       case "buy_x_get_y":
@@ -121,14 +122,29 @@ export default function DiscountsPage() {
     }
   };
 
-  const getDiscountTypeTitle = (discount: Discount) => {
-    // Based on the modal options: Amount off products, Buy X get Y, Amount off order, Free shipping
-    if (discount.type === "free_shipping") return "Free shipping";
-    if (discount.appliesTo === "specific_products" || discount.appliesTo === "specific_collections" || discount.appliesTo === "all_products") {
-      return "Amount off products";
+  const getDiscountCategory = (discount: Discount) => {
+    // Fallback logic for discounts without category field
+    if (discount.type === "free_shipping") return "free_shipping";
+    if (discount.appliesTo === "specific_products" || discount.appliesTo === "specific_collections") {
+      return "amount_off_products";
     }
-    if (discount.type === "buy_x_get_y") return "Buy X get Y";
-    return "Amount off order";
+    return "amount_off_order";
+  };
+
+  const getDiscountTypeTitle = (discount: Discount) => {
+    const category = discount.category || getDiscountCategory(discount);
+    switch (category) {
+      case "amount_off_products":
+        return "Amount off products";
+      case "buy_x_get_y":
+        return "Buy X get Y";
+      case "amount_off_order":
+        return "Amount off order";
+      case "free_shipping":
+        return "Free shipping";
+      default:
+        return "Amount off products";
+    }
   };
 
   const getDiscountValue = (discount: Discount) => {
@@ -320,7 +336,7 @@ export default function DiscountsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        {getDiscountIcon(discount.type)}
+                        {getDiscountIcon(discount)}
                         <span>{getDiscountTypeTitle(discount)}</span>
                       </div>
                     </TableCell>

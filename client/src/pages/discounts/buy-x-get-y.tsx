@@ -170,6 +170,7 @@ export default function BuyXGetYPage() {
         code: data.code || data.name || "",
         name: data.name || data.code || "",
         description: data.description,
+        category: "buy_x_get_y",
         type: data.type,
         value: data.value,
         appliesTo: mapAppliesTo(data.appliesTo),
