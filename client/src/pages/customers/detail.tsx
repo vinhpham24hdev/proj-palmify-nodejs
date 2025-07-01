@@ -270,14 +270,7 @@ export default function CustomerDetail() {
                 </div>
               </CardContent>
             </Card>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="space-y-1">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">RFM group</p>
-                  <p className="text-2xl font-bold">—</p>
-                </div>
-              </CardContent>
-            </Card>
+
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
