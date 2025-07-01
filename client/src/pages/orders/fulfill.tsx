@@ -413,7 +413,7 @@ export default function FulfillOrder() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm">
-                {itemsBeingFulfilled}/{orderItems.length} items to fulfill
+                {itemsBeingFulfilled} of {orderItems.length} items to fulfill
               </p>
               
               <div className="flex items-center space-x-2">
