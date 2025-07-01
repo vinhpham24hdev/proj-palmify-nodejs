@@ -504,18 +504,20 @@ export default function OrderDetail() {
                                     <span className="font-medium text-gray-900 min-w-[60px] text-right">
                                       ${item.totalPrice?.toFixed(2) || '0.00'}
                                     </span>
-                                    
-                                    {/* Fulfill Item Button */}
-                                    <Button 
-                                      onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                                      size="sm"
-                                      className="bg-gray-900 hover:bg-gray-800 text-white ml-4"
-                                    >
-                                      Fulfill item
-                                    </Button>
                                   </div>
                                 </div>
                               ))}
+                            </div>
+                            
+                            {/* Fulfill Item Button - Outside the item cards */}
+                            <div className="pt-4 border-t border-gray-200 flex justify-end">
+                              <Button 
+                                onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
+                                size="sm"
+                                className="bg-gray-900 hover:bg-gray-800 text-white"
+                              >
+                                Fulfill item
+                              </Button>
                             </div>
                           </div>
                         </div>
@@ -674,18 +676,20 @@ export default function OrderDetail() {
                                     <span className="font-medium text-gray-900 min-w-[60px] text-right">
                                       ${item.totalPrice?.toFixed(2) || '0.00'}
                                     </span>
-                                    
-                                    {/* Fulfill Item Button */}
-                                    <Button 
-                                      onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                                      size="sm"
-                                      className="bg-gray-900 hover:bg-gray-800 text-white ml-4"
-                                    >
-                                      Fulfill item
-                                    </Button>
                                   </div>
                                 </div>
                               ))}
+                            </div>
+                            
+                            {/* Fulfill Item Button - Outside the item cards */}
+                            <div className="pt-4 border-t border-gray-200 flex justify-end">
+                              <Button 
+                                onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
+                                size="sm"
+                                className="bg-gray-900 hover:bg-gray-800 text-white"
+                              >
+                                Fulfill item
+                              </Button>
                             </div>
                           </div>
                         </div>
