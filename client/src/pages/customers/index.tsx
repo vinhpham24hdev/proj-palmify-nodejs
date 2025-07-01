@@ -100,28 +100,42 @@ export default function Customers() {
   
   // Sort customers based on selected option
   const sortedCustomers = filteredCustomers ? [...filteredCustomers].sort((a, b) => {
-    const direction = sortDirection === "asc" ? 1 : -1;
-    
     // Get customer order data for sorting
     const aOrderData = getCustomerOrderData(a.id);
     const bOrderData = getCustomerOrderData(b.id);
     
+    let comparison = 0;
+    
     switch(sortBy) {
       case "lastUpdate":
-        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        comparison = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        break;
       case "amountSpent":
-        return direction * (bOrderData.totalSpent - aOrderData.totalSpent);
+        comparison = bOrderData.totalSpent - aOrderData.totalSpent;
+        break;
       case "totalOrders":
-        return direction * (bOrderData.orderCount - aOrderData.orderCount);
+        comparison = bOrderData.orderCount - aOrderData.orderCount;
+        break;
       case "lastOrderDate":
-        return direction * (bOrderData.lastOrderDate.getTime() - aOrderData.lastOrderDate.getTime());
+        comparison = bOrderData.lastOrderDate ? (aOrderData.lastOrderDate ? 
+          bOrderData.lastOrderDate.getTime() - aOrderData.lastOrderDate.getTime() : 1) : 
+          (aOrderData.lastOrderDate ? -1 : 0);
+        break;
       case "firstOrderDate":
-        return direction * (bOrderData.firstOrderDate.getTime() - aOrderData.firstOrderDate.getTime());
+        comparison = bOrderData.firstOrderDate ? (aOrderData.firstOrderDate ? 
+          bOrderData.firstOrderDate.getTime() - aOrderData.firstOrderDate.getTime() : 1) : 
+          (aOrderData.firstOrderDate ? -1 : 0);
+        break;
       case "dateAdded":
-        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        comparison = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        break;
       default:
-        return direction * (new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        comparison = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        break;
     }
+    
+    // Apply sort direction
+    return sortDirection === "desc" ? comparison : -comparison;
   }) : [];
   
   // Toggle sort direction
