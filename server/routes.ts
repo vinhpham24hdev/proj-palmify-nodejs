@@ -1916,25 +1916,35 @@ Full OpenAPI JSON specification available at: /api/spec
       }
 
       // Get or create shipping method based on selected method
-      let shippingMethodId = 1; // Default to first shipping method
+      let shippingMethodId: number; // Must be provided and found
       try {
         if (shippingMethod) {
-          // Try to find the shipping method by name or ID
-          const shippingZones = await storage.getShippingZones();
-          for (const zone of shippingZones) {
-            const zoneMethods = await storage.getShippingMethods(zone.id);
-            const foundMethod = zoneMethods.find((m: any) => 
-              m.id.toString() === shippingMethod || 
-              m.name.toLowerCase() === shippingMethod.toLowerCase()
-            );
-            if (foundMethod) {
-              shippingMethodId = foundMethod.id;
-              break;
-            }
+          // Try to find the shipping method by ID first (most common case)
+          const marketMethods = await storage.getMarketShippingMethods();
+          const foundMethod = marketMethods.find((m: any) => 
+            m.id.toString() === shippingMethod || 
+            m.name.toLowerCase() === shippingMethod.toLowerCase()
+          );
+          if (foundMethod) {
+            shippingMethodId = foundMethod.id;
+            console.log("Found shipping method:", foundMethod.name, "ID:", foundMethod.id);
+          } else {
+            console.warn("Shipping method not found:", shippingMethod);
+            return res.status(400).json({ 
+              message: "Invalid shipping method selected" 
+            });
           }
+        } else {
+          console.warn("No shipping method provided");
+          return res.status(400).json({ 
+            message: "Shipping method is required" 
+          });
         }
       } catch (error) {
-        console.warn("Could not resolve shipping method, using default ID 1");
+        console.error("Error resolving shipping method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process shipping method" 
+        });
       }
 
       // Prepare order data
