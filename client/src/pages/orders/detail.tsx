@@ -327,10 +327,6 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
 
-  // Debug log to see what order items are being fetched
-  console.log("Order Items Data:", orderItems);
-  console.log("Order ID:", orderId);
-
   const { data: fulfillmentBatches = [], isLoading: batchesLoading } = useQuery<FulfillmentBatch[]>({
     queryKey: [`/api/orders/${orderId}/fulfillment-batches`],
     enabled: !!orderId,
@@ -733,106 +729,7 @@ export default function OrderDetail() {
             </Card>
           )}
 
-          {(() => {
-            const partiallyFulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'partially fulfilled'
-            ) || [];
 
-            if (partiallyFulfilledItems.length === 0) return null;
-
-            return (
-                  <Card>
-                    <CardHeader className="pb-4">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-sm px-3 py-1">
-                          <Package className="h-3 w-3 mr-1" />
-                          Partially Fulfilled ({partiallyFulfilledItems.length})
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="space-y-3">
-                        {partiallyFulfilledItems.map((item) => (
-                          <div key={item.id} className="flex items-center justify-between py-2">
-                            {/* Product Image and Name */}
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                {(() => {
-                                  const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                  const productName = item.product?.name || `Product ${item.productId}`;
-                                  const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                  
-                                  if (imageUrl) {
-                                    return (
-                                      <>
-                                        <img
-                                          src={imageUrl}
-                                          alt={productName}
-                                          className="w-full h-full object-cover rounded absolute inset-0"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            const fallback = e.currentTarget.nextElementSibling;
-                                            if (fallback) {
-                                              (fallback as HTMLElement).style.display = 'flex';
-                                            }
-                                          }}
-                                        />
-                                        <div 
-                                          className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                          style={{ display: 'none' }}
-                                        >
-                                          {fallbackLetter}
-                                        </div>
-                                      </>
-                                    );
-                                  } else {
-                                    return (
-                                      <span className="text-lg font-bold text-gray-400">
-                                        {fallbackLetter}
-                                      </span>
-                                    );
-                                  }
-                                })()}
-                              </div>
-                              <span className="text-sm font-medium text-gray-700">
-                                {item.product?.name || `Product ${item.productId}`}
-                              </span>
-                            </div>
-
-                            {/* Price and Quantity */}
-                            <div className="flex items-center gap-4 text-sm">
-                              <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                              <span className="text-gray-400">×</span>
-                              <span className="text-gray-600">{item.quantity}</span>
-                              <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                                ${item.totalPrice?.toFixed(2) || '0.00'}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      
-                      {/* Fulfill Item Button */}
-                      <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
-                        <Button 
-                          variant="outline"
-                          size="sm"
-                          className="text-gray-700 border-gray-300 hover:bg-gray-50"
-                        >
-                          Create shipping label
-                        </Button>
-                        <Button 
-                          onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                          size="sm"
-                          className="bg-gray-900 hover:bg-gray-800 text-white"
-                        >
-                          Fulfill item
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-            );
-          })()}
 
           {/* Order Summary */}
           <Card>
