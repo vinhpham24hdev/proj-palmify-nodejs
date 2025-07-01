@@ -242,9 +242,9 @@ export default function FulfillOrder() {
                       onCheckedChange={() => toggleItemSelection(item.id)}
                     />
                     <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-                      {item.product?.images?.[0] ? (
+                      {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
                         <img 
-                          src={item.product.images[0]} 
+                          src={item.product.imageUrl || item.product.imageGallery[0]} 
                           alt={item.product.name || "Product"} 
                           className="w-10 h-10 object-cover rounded"
                         />
