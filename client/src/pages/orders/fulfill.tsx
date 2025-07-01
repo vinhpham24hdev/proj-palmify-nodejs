@@ -224,6 +224,12 @@ export default function FulfillOrder() {
   
   // Calculate total quantity of all items
   const totalItemsCount = orderItems.reduce((total, item) => total + item.quantity, 0);
+  
+  // Calculate how many items are being fulfilled (quantity > 0)
+  const itemsBeingFulfilled = orderItems.filter(item => {
+    const quantity = fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : item.quantity;
+    return quantity > 0;
+  }).length;
 
   return (
     <div className="container mx-auto px-6 py-8">
@@ -407,7 +413,7 @@ export default function FulfillOrder() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm">
-                {totalItemsCount} items to fulfill
+                {itemsBeingFulfilled}/{orderItems.length} items to fulfill
               </p>
               
               <div className="flex items-center space-x-2">
