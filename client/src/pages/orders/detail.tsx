@@ -1,6 +1,6 @@
 import { useRoute, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign, CheckCircle, MoreHorizontal } from "lucide-react";
+import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -447,80 +447,70 @@ export default function OrderDetail() {
                             </Badge>
                           </div>
                           
-                          <div className="relative">
-                            <div className="bg-white border border-gray-200 rounded-lg p-4">
-                              {/* Delivery method section */}
-                              <div className="mb-4 pb-4 border-b border-gray-100">
-                                <div className="text-sm text-gray-600 mb-1">Delivery method</div>
-                                <div className="text-sm font-medium text-gray-900">
-                                  {order.shippingMethod?.name || 'Shipping'}
-                                </div>
-                              </div>
-                              
-                              <div className="space-y-3">
-                                {unfulfilledItems.map((item) => (
-                                  <div key={item.id} className="flex items-center justify-between py-2">
-                                    {/* Product Image and Name */}
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                        {(() => {
-                                          const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                          const productName = item.product?.name || `Product ${item.productId}`;
-                                          const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                          
-                                          if (imageUrl) {
-                                            return (
-                                              <>
-                                                <img
-                                                  src={imageUrl}
-                                                  alt={productName}
-                                                  className="w-full h-full object-cover rounded absolute inset-0"
-                                                  onError={(e) => {
-                                                    e.currentTarget.style.display = 'none';
-                                                    const fallback = e.currentTarget.nextElementSibling;
-                                                    if (fallback) {
-                                                      (fallback as HTMLElement).style.display = 'flex';
-                                                    }
-                                                  }}
-                                                />
-                                                <div 
-                                                  className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                                  style={{ display: 'none' }}
-                                                >
-                                                  {fallbackLetter}
-                                                </div>
-                                              </>
-                                            );
-                                          } else {
-                                            return (
-                                              <span className="text-lg font-bold text-gray-400">
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <div className="space-y-3">
+                              {unfulfilledItems.map((item) => (
+                                <div key={item.id} className="flex items-center justify-between py-2">
+                                  {/* Product Image and Name */}
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                                      {(() => {
+                                        const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                                        const productName = item.product?.name || `Product ${item.productId}`;
+                                        const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                                        
+                                        if (imageUrl) {
+                                          return (
+                                            <>
+                                              <img
+                                                src={imageUrl}
+                                                alt={productName}
+                                                className="w-full h-full object-cover rounded absolute inset-0"
+                                                onError={(e) => {
+                                                  e.currentTarget.style.display = 'none';
+                                                  const fallback = e.currentTarget.nextElementSibling;
+                                                  if (fallback) {
+                                                    (fallback as HTMLElement).style.display = 'flex';
+                                                  }
+                                                }}
+                                              />
+                                              <div 
+                                                className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                                style={{ display: 'none' }}
+                                              >
                                                 {fallbackLetter}
-                                              </span>
-                                            );
-                                          }
-                                        })()}
-                                      </div>
-                                      <span className="text-sm font-medium text-gray-700">
-                                        {item.product?.name || `Product ${item.productId}`}
-                                      </span>
+                                              </div>
+                                            </>
+                                          );
+                                        } else {
+                                          return (
+                                            <span className="text-lg font-bold text-gray-400">
+                                              {fallbackLetter}
+                                            </span>
+                                          );
+                                        }
+                                      })()}
                                     </div>
-
-                                    {/* Price and Quantity */}
-                                    <div className="flex items-center gap-4 text-sm">
-                                      <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                                      <span className="text-gray-400">×</span>
-                                      <span className="text-gray-600">{item.quantity}</span>
-                                      <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                                        ${item.totalPrice?.toFixed(2) || '0.00'}
-                                      </span>
-                                    </div>
+                                    <span className="text-sm font-medium text-gray-700">
+                                      {item.product?.name || `Product ${item.productId}`}
+                                    </span>
                                   </div>
-                                ))}
-                              </div>
+
+                                  {/* Price and Quantity */}
+                                  <div className="flex items-center gap-4 text-sm">
+                                    <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
+                                    <span className="text-gray-400">×</span>
+                                    <span className="text-gray-600">{item.quantity}</span>
+                                    <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                                      ${item.totalPrice?.toFixed(2) || '0.00'}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
                             
-                            {/* Fulfill Item Button - Positioned outside the white box */}
-                            <div className="absolute bottom-4 right-4">
+                            {/* Fulfill Item Button - Outside the item cards */}
+                            <div className="pt-4 border-t border-gray-200 flex justify-end">
                               <Button 
                                 onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
                                 size="sm"
@@ -629,72 +619,70 @@ export default function OrderDetail() {
                             </Badge>
                           </div>
                           
-                          <div className="relative">
-                            <div className="bg-white border border-gray-200 rounded-lg p-4">
-                              <div className="space-y-3">
-                                {partiallyFulfilledItems.map((item) => (
-                                  <div key={item.id} className="flex items-center justify-between py-2">
-                                    {/* Product Image and Name */}
-                                    <div className="flex items-center gap-3">
-                                      <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                        {(() => {
-                                          const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                          const productName = item.product?.name || `Product ${item.productId}`;
-                                          const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                          
-                                          if (imageUrl) {
-                                            return (
-                                              <>
-                                                <img
-                                                  src={imageUrl}
-                                                  alt={productName}
-                                                  className="w-full h-full object-cover rounded absolute inset-0"
-                                                  onError={(e) => {
-                                                    e.currentTarget.style.display = 'none';
-                                                    const fallback = e.currentTarget.nextElementSibling;
-                                                    if (fallback) {
-                                                      (fallback as HTMLElement).style.display = 'flex';
-                                                    }
-                                                  }}
-                                                />
-                                                <div 
-                                                  className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                                  style={{ display: 'none' }}
-                                                >
-                                                  {fallbackLetter}
-                                                </div>
-                                              </>
-                                            );
-                                          } else {
-                                            return (
-                                              <span className="text-lg font-bold text-gray-400">
+                          <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <div className="space-y-3">
+                              {partiallyFulfilledItems.map((item) => (
+                                <div key={item.id} className="flex items-center justify-between py-2">
+                                  {/* Product Image and Name */}
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                                      {(() => {
+                                        const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                                        const productName = item.product?.name || `Product ${item.productId}`;
+                                        const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                                        
+                                        if (imageUrl) {
+                                          return (
+                                            <>
+                                              <img
+                                                src={imageUrl}
+                                                alt={productName}
+                                                className="w-full h-full object-cover rounded absolute inset-0"
+                                                onError={(e) => {
+                                                  e.currentTarget.style.display = 'none';
+                                                  const fallback = e.currentTarget.nextElementSibling;
+                                                  if (fallback) {
+                                                    (fallback as HTMLElement).style.display = 'flex';
+                                                  }
+                                                }}
+                                              />
+                                              <div 
+                                                className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                                style={{ display: 'none' }}
+                                              >
                                                 {fallbackLetter}
-                                              </span>
-                                            );
-                                          }
-                                        })()}
-                                      </div>
-                                      <span className="text-sm font-medium text-gray-700">
-                                        {item.product?.name || `Product ${item.productId}`}
-                                      </span>
+                                              </div>
+                                            </>
+                                          );
+                                        } else {
+                                          return (
+                                            <span className="text-lg font-bold text-gray-400">
+                                              {fallbackLetter}
+                                            </span>
+                                          );
+                                        }
+                                      })()}
                                     </div>
-
-                                    {/* Price and Quantity */}
-                                    <div className="flex items-center gap-4 text-sm">
-                                      <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                                      <span className="text-gray-400">×</span>
-                                      <span className="text-gray-600">{item.quantity}</span>
-                                      <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                                        ${item.totalPrice?.toFixed(2) || '0.00'}
-                                      </span>
-                                    </div>
+                                    <span className="text-sm font-medium text-gray-700">
+                                      {item.product?.name || `Product ${item.productId}`}
+                                    </span>
                                   </div>
-                                ))}
-                              </div>
+
+                                  {/* Price and Quantity */}
+                                  <div className="flex items-center gap-4 text-sm">
+                                    <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
+                                    <span className="text-gray-400">×</span>
+                                    <span className="text-gray-600">{item.quantity}</span>
+                                    <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                                      ${item.totalPrice?.toFixed(2) || '0.00'}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
                             </div>
                             
-                            {/* Fulfill Item Button - Positioned outside the white box */}
-                            <div className="absolute bottom-4 right-4">
+                            {/* Fulfill Item Button - Outside the item cards */}
+                            <div className="pt-4 border-t border-gray-200 flex justify-end">
                               <Button 
                                 onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
                                 size="sm"
