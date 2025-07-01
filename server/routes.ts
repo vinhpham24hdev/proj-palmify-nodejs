@@ -2176,22 +2176,38 @@ Full OpenAPI JSON specification available at: /api/spec
           const originalItem = originalOrderItems.find(item => item.id === itemId);
           const quantityToFulfill = fulfillQuantities ? fulfillQuantities[itemId] : originalItem?.quantity || 0;
           
-          const result = await storage.updateOrderItemFulfillment(itemId, {
-            fulfillmentStatus: 'fulfilled',
-            trackingNumber: trackingNumber?.trim() || null,
-            shippingCarrier: shippingCarrier || null
-          });
-          
-          if (result && originalItem) {
-            fulfillmentDetails.push({
-              itemId: itemId,
-              productName: `Product ${originalItem.productId}`,
-              quantityFulfilled: quantityToFulfill,
-              originalQuantity: originalItem.quantity
+          // Only fulfill items if quantity > 0
+          if (quantityToFulfill > 0) {
+            const result = await storage.updateOrderItemFulfillment(itemId, {
+              fulfillmentStatus: quantityToFulfill >= (originalItem?.quantity || 0) ? 'fulfilled' : 'partially fulfilled',
+              trackingNumber: trackingNumber?.trim() || null,
+              shippingCarrier: shippingCarrier || null
             });
+            
+            if (result && originalItem) {
+              fulfillmentDetails.push({
+                itemId: itemId,
+                productName: `Product ${originalItem.productId}`,
+                quantityFulfilled: quantityToFulfill,
+                originalQuantity: originalItem.quantity,
+                status: 'fulfilled'
+              });
+            }
+            
+            return result;
+          } else {
+            // Quantity is 0 - item not fulfilled
+            if (originalItem) {
+              fulfillmentDetails.push({
+                itemId: itemId,
+                productName: `Product ${originalItem.productId}`,
+                quantityFulfilled: 0,
+                originalQuantity: originalItem.quantity,
+                status: 'not fulfilled (quantity = 0)'
+              });
+            }
+            return null; // Don't count as successful update
           }
-          
-          return result;
         } catch (error) {
           console.warn(`Failed to update item ${itemId}:`, error);
           return null;
