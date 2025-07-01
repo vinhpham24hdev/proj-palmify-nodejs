@@ -1520,10 +1520,17 @@ Full OpenAPI JSON specification available at: /api/spec
         paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
       }
 
-      // Get shipping method information
+      // Get shipping method information - check both regular and market shipping methods
       let shippingMethod = null;
       if (order.shippingMethodId) {
+        // First try regular shipping methods
         shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
+        
+        // If not found, check market shipping methods
+        if (!shippingMethod) {
+          const marketMethods = await storage.getMarketShippingMethods();
+          shippingMethod = marketMethods.find((method: any) => method.id === order.shippingMethodId);
+        }
       }
       
       res.json({ 
