@@ -59,6 +59,7 @@ export default function FulfillOrder() {
   const [shippingCarrier, setShippingCarrier] = useState("");
   const [notifyCustomer, setNotifyCustomer] = useState(true);
   const [selectedItems, setSelectedItems] = useState<Set<number>>(new Set());
+  const [fulfillQuantities, setFulfillQuantities] = useState<Record<number, number>>({});
 
   // Get order data
   const { data: order, isLoading: orderLoading } = useQuery<Order>({
@@ -83,10 +84,16 @@ export default function FulfillOrder() {
     "Other"
   ];
 
-  // Select all items by default
+  // Select all items by default and set default fulfill quantities
   useEffect(() => {
     if (orderItems.length > 0) {
       setSelectedItems(new Set(orderItems.map(item => item.id)));
+      // Set default fulfill quantities to the full quantity of each item
+      const defaultQuantities: Record<number, number> = {};
+      orderItems.forEach(item => {
+        defaultQuantities[item.id] = item.quantity;
+      });
+      setFulfillQuantities(defaultQuantities);
     }
   }, [orderItems]);
 
@@ -142,6 +149,14 @@ export default function FulfillOrder() {
     setSelectedItems(newSelected);
   };
 
+  const updateFulfillQuantity = (itemId: number, quantity: number) => {
+    const maxQuantity = orderItems.find(item => item.id === itemId)?.quantity || 0;
+    setFulfillQuantities(prev => ({
+      ...prev,
+      [itemId]: Math.max(0, Math.min(quantity, maxQuantity))
+    }));
+  };
+
   const getCountryName = (code: string): string => {
     const countries: { [key: string]: string } = {
       'HK': 'Hong Kong',
@@ -180,10 +195,10 @@ export default function FulfillOrder() {
     );
   }
 
-  // Calculate total quantity of selected items
+  // Calculate total quantity of selected items based on fulfill quantities
   const selectedItemsCount = orderItems
     .filter(item => selectedItems.has(item.id))
-    .reduce((total, item) => total + item.quantity, 0);
+    .reduce((total, item) => total + (fulfillQuantities[item.id] || 0), 0);
   
   // Calculate total quantity of all items
   const totalItemsCount = orderItems.reduce((total, item) => total + item.quantity, 0);
@@ -268,9 +283,11 @@ export default function FulfillOrder() {
                       <div className="flex items-center gap-2">
                         <Input 
                           type="number" 
-                          value="1" 
+                          value={fulfillQuantities[item.id] || item.quantity} 
+                          onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
                           className="w-16 h-8 text-center"
-                          readOnly
+                          min="0"
+                          max={item.quantity}
                         />
                         <span className="text-sm text-gray-600">of {item.quantity}</span>
                       </div>
