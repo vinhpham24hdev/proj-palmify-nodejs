@@ -2109,29 +2109,6 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer orders route
-  app.get("/api/orders/customer/:customerId", async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.customerId; // Customer ID is UUID string
-      const orders = await storage.getOrders();
-      
-      // Filter orders for the specific customer
-      const customerOrders = orders.filter(order => order.customerId === customerId);
-      
-      // Sort by creation date (newest first)
-      customerOrders.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
-      });
-      
-      res.json(customerOrders);
-    } catch (error) {
-      console.error("Error fetching customer orders:", error);
-      res.status(500).json({ message: "Failed to fetch customer orders" });
-    }
-  });
-
   // Order Items routes
   app.get("/api/orders/:orderId/items", async (req: Request, res: Response) => {
     try {

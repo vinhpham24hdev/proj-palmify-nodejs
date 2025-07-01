@@ -57,19 +57,53 @@ export default function ShopAccount() {
     try {
       const parsedCustomer = JSON.parse(customerData);
       setCustomer(parsedCustomer);
-      fetchOrders(parsedCustomer.id);
+      fetchOrders();
     } catch (error) {
       console.error("Error parsing customer data:", error);
       setLocation("/shop/login");
     }
   }, [setLocation]);
 
-  const fetchOrders = async (customerId: string) => {
+  const fetchOrders = async () => {
     try {
-      const response = await fetch(`/api/orders/customer/${customerId}`);
+      // Get auth data from localStorage (contains access_token from login)
+      const authData = localStorage.getItem("auth");
+      
+      if (!authData) {
+        console.error("No auth data found");
+        setLocation("/shop/login");
+        return;
+      }
+
+      const auth = JSON.parse(authData);
+      if (!auth.access_token) {
+        console.error("No access token found");
+        setLocation("/shop/login");
+        return;
+      }
+
+      const response = await fetch(`/api/shop/orders`, {
+        headers: {
+          'Authorization': `Bearer ${auth.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      
       if (response.ok) {
         const orderData = await response.json();
-        setOrders(orderData);
+        // Transform the data if needed since /api/shop/orders returns a different format
+        const transformedOrders = orderData.map((order: any) => ({
+          id: order.order.id,
+          customerId: order.order.customerId,
+          total: order.order.totalAmount,
+          status: order.order.status,
+          createdAt: order.order.createdAt,
+          items: order.items || []
+        }));
+        setOrders(transformedOrders);
+      } else if (response.status === 401) {
+        console.error("Unauthorized - redirecting to login");
+        setLocation("/shop/login");
       }
     } catch (error) {
       console.error("Error fetching orders:", error);
