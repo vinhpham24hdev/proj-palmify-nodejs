@@ -80,6 +80,7 @@ export default function BuyXGetYPage() {
 
   // Product and collection browser states
   const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
+  const [isCustomerGetsProductBrowserOpen, setIsCustomerGetsProductBrowserOpen] = useState(false);
   const [showCustomerBrowseDialog, setShowCustomerBrowseDialog] = useState(false);
   const [showCollectionBrowseDialog, setShowCollectionBrowseDialog] = useState(false);
   
@@ -91,6 +92,7 @@ export default function BuyXGetYPage() {
   // Selection states for browsers
   const [selectedModalProducts, setSelectedModalProducts] = useState<number[]>([]);
   const [selectedModalCollections, setSelectedModalCollections] = useState<number[]>([]);
+  const [selectedCustomerGetsProducts, setSelectedCustomerGetsProducts] = useState<number[]>([]);
 
   // Form setup
   const form = useForm<BuyXGetYForm>({
@@ -593,6 +595,7 @@ export default function BuyXGetYPage() {
                         type="button"
                         variant="outline"
                         size="sm"
+                        onClick={() => setIsCustomerGetsProductBrowserOpen(true)}
                       >
                         Browse
                       </Button>
@@ -1535,6 +1538,128 @@ export default function BuyXGetYPage() {
               setModalCollectionSearch("");
             }}>
               Confirm Selection ({selectedModalCollections.length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Customer Gets Product Browse Dialog */}
+      <Dialog open={isCustomerGetsProductBrowserOpen} onOpenChange={setIsCustomerGetsProductBrowserOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Browse Products</DialogTitle>
+            <DialogDescription>
+              Select products that customers get in this buy X get Y discount
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="flex-1 overflow-hidden flex flex-col space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Input
+                placeholder="Search products..."
+                value={modalProductSearch}
+                onChange={(e) => setModalProductSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+
+            {selectedCustomerGetsProducts.length > 0 && (
+              <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <p className="text-sm text-blue-700 dark:text-blue-300 font-medium">
+                  {selectedCustomerGetsProducts.length} product(s) selected
+                </p>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {products && Array.isArray(products) && products
+                  .filter((product: any) =>
+                    product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
+                    (product.sku && product.sku.toLowerCase().includes(modalProductSearch.toLowerCase()))
+                  )
+                  .map((product: any) => {
+                    const isSelected = selectedCustomerGetsProducts.includes(product.id);
+                    return (
+                      <div
+                        key={product.id}
+                        className={`flex items-start p-3 border rounded-lg cursor-pointer transition-colors ${
+                          isSelected 
+                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600'
+                        }`}
+                        onClick={() => {
+                          setSelectedCustomerGetsProducts(prev => 
+                            isSelected 
+                              ? prev.filter(id => id !== product.id)
+                              : [...prev, product.id]
+                          );
+                        }}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onChange={() => {}}
+                          className="mr-3 mt-1"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-medium text-sm truncate">{product.name}</h3>
+                          {product.sku && (
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              SKU: {product.sku}
+                            </p>
+                          )}
+                          {product.price && (
+                            <p className="text-xs text-green-600 dark:text-green-400 mt-1 font-medium">
+                              HK${product.price}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {products && Array.isArray(products) && products
+                .filter((product: any) =>
+                  product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
+                  (product.sku && product.sku.toLowerCase().includes(modalProductSearch.toLowerCase()))
+                )
+                .length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Package className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No products found
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400">
+                    {modalProductSearch ? `No products match "${modalProductSearch}"` : "No products available"}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="flex-shrink-0">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsCustomerGetsProductBrowserOpen(false);
+                setModalProductSearch("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => {
+              // Update form with selected products
+              form.setValue("selectedProducts", selectedCustomerGetsProducts);
+              setIsCustomerGetsProductBrowserOpen(false);
+              setModalProductSearch("");
+              toast({
+                title: "Products selected",
+                description: `${selectedCustomerGetsProducts.length} products selected for customer gets.`,
+              });
+            }}>
+              Confirm Selection ({selectedCustomerGetsProducts.length})
             </Button>
           </DialogFooter>
         </DialogContent>
