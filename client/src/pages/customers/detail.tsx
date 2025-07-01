@@ -154,6 +154,7 @@ export default function CustomerDetail() {
     const firstOrderDate = earliestOrder ? new Date(earliestOrder.createdAt) : null;
     const lastOrderDate = latestOrder ? new Date(latestOrder.createdAt) : null;
     const lastOrderNumber = latestOrder ? latestOrder.orderNumber : null;
+    const lastOrderId = latestOrder ? latestOrder.id : null;
     const lastOrderTotal = latestOrder ? latestOrder.totalAmount : 0;
     const lastOrderItem = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? latestOrder.items[0].productName : 'Product') : null;
     const lastOrderItemImage = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? 
@@ -171,6 +172,7 @@ export default function CustomerDetail() {
       lastOrderDate,
       firstOrderDate,
       lastOrderNumber,
+      lastOrderId,
       lastOrderTotal,
       lastOrderItem,
       lastOrderItemImage,
@@ -292,7 +294,10 @@ export default function CustomerDetail() {
                       {/* Order Header */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <span className="text-lg font-medium text-blue-600">
+                          <span 
+                            className="text-lg font-medium text-blue-600 cursor-pointer hover:text-blue-800 hover:underline"
+                            onClick={() => orderData.lastOrderId && setLocation(`/admin/orders/${orderData.lastOrderId}`)}
+                          >
                             #{orderData.lastOrderNumber || 'N/A'}
                           </span>
                           <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
