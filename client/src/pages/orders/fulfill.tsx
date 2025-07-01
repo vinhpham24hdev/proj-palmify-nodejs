@@ -136,20 +136,24 @@ export default function FulfillOrder() {
   });
 
   const handleFulfillItems = () => {
-    if (selectedItems.size === 0) {
+    // Get all order item IDs since we're fulfilling all items
+    const allItemIds = orderItems.map(item => item.id);
+    
+    if (allItemIds.length === 0) {
       toast({
-        title: "No items selected",
-        description: "Please select at least one item to fulfill.",
+        title: "No items to fulfill",
+        description: "There are no items in this order to fulfill.",
         variant: "destructive",
       });
       return;
     }
 
     const fulfillmentData = {
-      itemIds: Array.from(selectedItems),
+      itemIds: allItemIds,
       trackingNumber: trackingNumber.trim(),
       shippingCarrier: shippingCarrier,
       notifyCustomer,
+      fulfillQuantities, // Include the quantities for each item
     };
 
     fulfillmentMutation.mutate(fulfillmentData);
@@ -167,9 +171,11 @@ export default function FulfillOrder() {
 
   const updateFulfillQuantity = (itemId: number, quantity: number) => {
     const maxQuantity = orderItems.find(item => item.id === itemId)?.quantity || 0;
+    // Allow 0 and any value up to maxQuantity
+    const validQuantity = Math.min(Math.max(0, quantity), maxQuantity);
     setFulfillQuantities(prev => ({
       ...prev,
-      [itemId]: Math.max(0, Math.min(quantity, maxQuantity))
+      [itemId]: validQuantity
     }));
   };
 
@@ -273,10 +279,6 @@ export default function FulfillOrder() {
               <div className="space-y-4">
                 {orderItems.map((item) => (
                   <div key={item.id} className="flex items-center gap-4 p-4 border rounded-lg">
-                    <Checkbox
-                      checked={selectedItems.has(item.id)}
-                      onCheckedChange={() => toggleItemSelection(item.id)}
-                    />
                     <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
                       {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
                         <img 
@@ -405,7 +407,7 @@ export default function FulfillOrder() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-sm">
-                {selectedItemsCount} of {totalItemsCount} items
+                {totalItemsCount} items to fulfill
               </p>
               
               <div className="flex items-center space-x-2">
@@ -426,7 +428,7 @@ export default function FulfillOrder() {
               <Button 
                 className="w-full" 
                 onClick={handleFulfillItems}
-                disabled={fulfillmentMutation.isPending || selectedItems.size === 0}
+                disabled={fulfillmentMutation.isPending}
               >
                 {fulfillmentMutation.isPending ? "Fulfilling..." : "Fulfill items"}
               </Button>
