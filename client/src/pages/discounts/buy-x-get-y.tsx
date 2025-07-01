@@ -66,6 +66,7 @@ const buyXGetYSchema = z.object({
   setEndDate: z.boolean().default(false),
   selectedProducts: z.array(z.number()).default([]),
   selectedCollections: z.array(z.number()).default([]),
+  selectedCustomerGetsProducts: z.array(z.number()).default([]),
   selectedCustomers: z.array(z.number()).default([]),
   selectedSegments: z.array(z.number()).default([]),
   salesChannelAccess: z.boolean().default(true),
@@ -116,6 +117,7 @@ export default function BuyXGetYPage() {
       combineWithShippingDiscounts: false,
       selectedProducts: [],
       selectedCollections: [],
+      selectedCustomerGetsProducts: [],
       selectedCustomers: [],
       selectedSegments: [],
       salesChannelAccess: true,
@@ -685,13 +687,13 @@ export default function BuyXGetYPage() {
                     </div>
 
                     {/* Selected Products Display for Customer Gets */}
-                    {selectedCustomerGetsProducts.length > 0 && (
+                    {form.watch("selectedCustomerGetsProducts").length > 0 && (
                       <div className="space-y-2">
                         <div className="text-sm text-gray-600">
-                          {selectedCustomerGetsProducts.length} product(s) selected for customer gets
+                          {form.watch("selectedCustomerGetsProducts").length} product(s) selected for customer gets
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {products && selectedCustomerGetsProducts.map((productId) => {
+                          {products && form.watch("selectedCustomerGetsProducts").map((productId) => {
                             const product = (products as any[]).find(p => p.id === productId);
                             if (!product) return null;
                             return (
@@ -704,7 +706,8 @@ export default function BuyXGetYPage() {
                                   size="sm"
                                   className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
                                   onClick={() => {
-                                    setSelectedCustomerGetsProducts(prev => prev.filter(id => id !== productId));
+                                    const currentProducts = form.watch("selectedCustomerGetsProducts");
+                                    form.setValue("selectedCustomerGetsProducts", currentProducts.filter(id => id !== productId));
                                   }}
                                 >
                                   <X className="h-3 w-3" />
@@ -1765,8 +1768,8 @@ export default function BuyXGetYPage() {
               Cancel
             </Button>
             <Button onClick={() => {
-              // Update form with selected products
-              form.setValue("selectedProducts", selectedCustomerGetsProducts);
+              // Update form with selected products for customer gets
+              form.setValue("selectedCustomerGetsProducts", selectedCustomerGetsProducts);
               setIsCustomerGetsProductBrowserOpen(false);
               setModalProductSearch("");
               toast({
