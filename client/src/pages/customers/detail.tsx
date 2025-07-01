@@ -138,7 +138,7 @@ export default function CustomerDetail() {
 
   const getCustomerOrderData = (customerId: string) => {
     // Filter orders for this specific customer
-    const customerOrders = orders.filter((order: any) => order.customerId === customerId);
+    const customerOrders = (orders as any[]).filter((order: any) => order.customerId === customerId);
     
     const orderCount = customerOrders.length;
     const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
@@ -153,7 +153,10 @@ export default function CustomerDetail() {
     
     const firstOrderDate = earliestOrder ? new Date(earliestOrder.createdAt) : null;
     const lastOrderDate = latestOrder ? new Date(latestOrder.createdAt) : null;
-    const lastOrderNumber = latestOrder?.orderNumber || null;
+    const lastOrderNumber = latestOrder ? latestOrder.orderNumber : null;
+    const lastOrderTotal = latestOrder ? latestOrder.totalAmount : 0;
+    const lastOrderItem = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? latestOrder.items[0].productName : 'Product') : null;
+    const lastOrderSource = 'Draft Orders';
     
     // Calculate minutes since customer creation
     const customerCreatedAt = customer?.createdAt ? new Date(customer.createdAt) : new Date();
@@ -166,6 +169,9 @@ export default function CustomerDetail() {
       lastOrderDate,
       firstOrderDate,
       lastOrderNumber,
+      lastOrderTotal,
+      lastOrderItem,
+      lastOrderSource,
       customerSinceDate: customerCreatedAt,
       minutesSince,
       isSubscribed: false, // Would need marketing consent data
@@ -276,28 +282,90 @@ export default function CustomerDetail() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <Card>
               <CardContent className="pt-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="space-y-1">
-                    <p className="text-lg font-medium">Last order placed</p>
-                    {orderData.orderCount > 0 ? (
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
-                        {orderData.lastOrderNumber ? `Order #${orderData.lastOrderNumber}` : 'Order placed'} • {orderData.lastOrderDate?.toLocaleDateString() || 'No date'}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium">Last order placed</h3>
+                  
+                  {orderData.orderCount > 0 ? (
+                    <div className="space-y-4">
+                      {/* Order Header */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <span className="text-lg font-medium text-blue-600">
+                            #{orderData.lastOrderNumber || 'N/A'}
+                          </span>
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            Paid
+                          </span>
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                            Unfulfilled
+                          </span>
+                        </div>
+                        <span className="text-lg font-semibold">
+                          ${orderData.lastOrderTotal || '0.00'}
+                        </span>
+                      </div>
+
+                      {/* Order Date */}
+                      <p className="text-sm text-gray-500">
+                        {orderData.lastOrderDate ? 
+                          `${orderData.lastOrderDate.toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                          })} at ${orderData.lastOrderDate.toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true
+                          })} from ${orderData.lastOrderSource || 'Online Store'}`
+                          : 'No date available'
+                        }
                       </p>
-                    ) : (
+
+                      {/* Order Item */}
+                      {orderData.lastOrderItem && (
+                        <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center">
+                              <span className="text-gray-500 text-xs">IMG</span>
+                            </div>
+                            <span className="font-medium">{orderData.lastOrderItem}</span>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm">x 1</div>
+                            <div className="font-medium">${orderData.lastOrderTotal || '0.00'}</div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setLocation('/admin/orders')}
+                        >
+                          View all orders
+                        </Button>
+                        <Button 
+                          variant="default" 
+                          size="sm"
+                          className="bg-black text-white hover:bg-gray-800"
+                        >
+                          Create order
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
                       <p className="text-sm text-gray-500 dark:text-gray-400">
                         This customer hasn't placed any orders yet
                       </p>
-                    )}
-                  </div>
-                  <div className="w-20 h-20 flex items-center justify-center">
-                    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiByeD0iNDAiIGZpbGw9IiNFREYyRjciLz4KPHBhdGggZD0iTTI2LjI5MTcgMjguOTE2N0g1My43MDgzVjUxLjA4MzNDNTMuNzA4MyA1MS43MjkgNTMuNDUyNSA1Mi4zNDgxIDUyLjk5OTMgNTIuODAxM0M1Mi41NDYxIDUzLjI1NDUgNTEuOTI3IDUzLjUgNTEuMjgxMiA1My41SDI4LjcxODdDMjguMDczIDUzLjUgMjcuNDUzOSA1My4yNTQ1IDI3LjAwMDcgNTIuODAxM0MyNi41NDc1IDUyLjM0ODEgMjYuMjkxNyA1MS43MjkgMjYuMjkxNyA1MS4wODMzVjI4LjkxNjdaIiBmaWxsPSJ3aGl0ZSIvPgo8cGF0aCBkPSJNMjYuMjkxNyAyOC45MTY3SDUzLjcwODNWNTEuMDgzM0M1My43MDgzIDUxLjcyOSA1My40NTI1IDUyLjM0ODEgNTIuOTk5MyA1Mi44MDEzQzUyLjU0NjEgNTMuMjU0NSA1MS45MjcgNTMuNSA1MS4yODEyIDUzLjVIMjguNzE4N0MyOC4wNzMgNTMuNSAyNy40NTM5IDUzLjI1NDUgMjcuMDAwNyA1Mi44MDEzQzI2LjU0NzUgNTIuMzQ4MSAyNi4yOTE3IDUxLjcyOSAyNi4yOTE3IDUxLjA4MzNWMjguOTE2N1oiIHN0cm9rZT0iIzBCOEFGRiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTMzLjU0MTcgMjUuMjkxN0gzMy41NDU4IiBzdHJva2U9IiMwQjhBRkYiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik00Ni40NTgzIDI1LjI5MTdINDYuNDYyNSIgc3Ryb2tlPSIjMEI4QUZGIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNMzMuNTQxNyAzNi4xNjY3SDMzLjU0NTgiIHN0cm9rZT0iI0VGNEY3QiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPHBhdGggZD0iTTQ2LjQ1ODMgMzYuMTY2N0g0Ni40NjI1IiBzdHJva2U9IiNFRjRGN0IiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0zMy41NDE3IDQ3LjA0MTdIMzMuNTQ1OCIgc3Ryb2tlPSIjREREREREIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgo8cGF0aCBkPSJNNDYuNDU4MyA0Ny4wNDE3SDQ2LjQ2MjUiIHN0cm9rZT0iI0RERERERCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==" alt="Order icon" />
-                  </div>
+                      <Button variant="outline" size="sm">
+                        Create order
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                {orderData.orderCount === 0 && (
-                  <Button variant="outline" size="sm">
-                    Create order
-                  </Button>
-                )}
               </CardContent>
             </Card>
           </div>
