@@ -148,7 +148,9 @@ export default function EditBuyXGetYPage() {
   // Populate form with existing discount data
   useEffect(() => {
     if (discount) {
-      console.log("Discount data received:", discount);
+      // Set browser selection states to match existing discount data
+      setSelectedModalProducts(discount.eligibleProductIds || []);
+      setSelectedModalCollections(discount.eligibleCollectionIds || []);
       
       // Reset form with discount data
       form.reset({
@@ -158,17 +160,17 @@ export default function EditBuyXGetYPage() {
         description: discount.description || "",
         type: discount.type as "percentage" | "fixed_amount",
         value: discount.value || 0,
-        method: "discount_code", // Default since we don't have this field in DB
-        customerBuys: "minimum_quantity", // Default for Buy X Get Y
-        customerBuysValue: 1, // Default
-        customerGets: "percentage_off", // Default
+        method: "discount_code",
+        customerBuys: "minimum_quantity",
+        customerBuysValue: 1,
+        customerGets: "percentage_off",
         customerGetsValue: discount.value || 0,
         customerGetsProductType: "specific_products",
         appliesTo: discount.appliesTo as "all_products" | "specific_collections" | "specific_products" || "specific_products",
-        eligibility: "all_customers", // Map from customerEligibility if needed
+        eligibility: "all_customers",
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
-        limitOnePerCustomer: false, // Default
+        limitOnePerCustomer: false,
         combineWithOtherDiscounts: discount.combinable || false,
         combineWithProductDiscounts: false,
         combineWithOrderDiscounts: false,
@@ -217,34 +219,33 @@ export default function EditBuyXGetYPage() {
       };
 
       const discountData: InsertDiscount = {
-        code: data.method === "discount_code" ? data.code : undefined,
-        name: data.method === "discount_code" ? data.code : data.title,
-        title: data.title,
+        code: data.code || data.name || "",
+        name: data.name || data.code || "",
         description: data.description,
         category: "buy_x_get_y",
         type: data.type,
         value: data.value,
         appliesTo: mapAppliesTo(data.appliesTo),
-        customerEligibility: mapCustomerEligibility(data.eligibility),
-        eligibleProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
+        eligibleProductIds: data.appliesTo === "all_products" ? null : (data.selectedProducts.length > 0 ? data.selectedProducts : null),
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
+        customerEligibility: mapCustomerEligibility(data.eligibility),
         eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
-        usageLimit: data.limitTotalUses ? data.totalUsageLimit : null,
+        usageLimit: data.totalUsageLimit,
         combinable: data.combineWithOtherDiscounts,
-        startsAt: data.startsAt ? new Date(data.startsAt) : null,
-        expiresAt: data.setEndDate && data.endsAt ? new Date(data.endsAt) : null,
+        startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : null,
+        expiresAt: data.endsAt ? new Date(data.endsAt).toISOString() : null,
         isActive: true,
       };
 
       return apiRequest(`/api/discounts/${id}`, "PUT", discountData);
     },
     onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Discount updated successfully",
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
       queryClient.invalidateQueries({ queryKey: [`/api/discounts/${id}`] });
+      toast({
+        title: "Success",
+        description: "Buy X get Y discount updated successfully",
+      });
       setLocation("/admin/discounts");
     },
     onError: (error: any) => {
@@ -260,25 +261,68 @@ export default function EditBuyXGetYPage() {
     updateDiscountMutation.mutate(data);
   };
 
+  // Filter functions for browsers
+  const filteredProducts = products.filter((product: any) =>
+    product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
+    product.sku?.toLowerCase().includes(modalProductSearch.toLowerCase())
+  );
+
+  const filteredModalProducts = filteredProducts;
+
+  const filteredCollections = collections.filter((collection: Collection) =>
+    collection.name.toLowerCase().includes(modalCollectionSearch.toLowerCase())
+  );
+
+  const filteredModalCollections = filteredCollections;
+
+  // Browser handlers
+  const handleToggleModalProduct = (productId: number) => {
+    setSelectedModalProducts(prev =>
+      prev.includes(productId)
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
+    );
+  };
+
+  const handleToggleModalCollection = (collectionId: number) => {
+    setSelectedModalCollections(prev =>
+      prev.includes(collectionId)
+        ? prev.filter(id => id !== collectionId)
+        : [...prev, collectionId]
+    );
+  };
+
+  const handleConfirmProductSelection = () => {
+    form.setValue("selectedProducts", selectedModalProducts);
+    setIsProductBrowserOpen(false);
+    setModalProductSearch("");
+    if (selectedModalProducts.length > 0) {
+      toast({
+        title: "Products Selected",
+        description: `${selectedModalProducts.length} product(s) selected for discount`,
+      });
+    }
+  };
+
+  const handleConfirmCollectionSelection = () => {
+    form.setValue("selectedCollections", selectedModalCollections);
+    setShowCollectionBrowseDialog(false);
+    setModalCollectionSearch("");
+    if (selectedModalCollections.length > 0) {
+      toast({
+        title: "Collections Selected",
+        description: `${selectedModalCollections.length} collection(s) selected for discount`,
+      });
+    }
+  };
+
   const getDiscountTypeTitle = () => {
     return "Buy X get Y";
   };
 
-  const filteredProducts = products && Array.isArray(products) ? 
-    (products as any[]).filter((product: any) =>
-      product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
-      (product.sku && product.sku.toLowerCase().includes(modalProductSearch.toLowerCase()))
-    ) : [];
-
-  const filteredCollections = collections && Array.isArray(collections) ? 
-    (collections as any[]).filter((collection: Collection) =>
-      collection.name.toLowerCase().includes(modalCollectionSearch.toLowerCase())
-    ) : [];
-
-  const filteredModalCollections = collections && Array.isArray(collections) ? 
-    (collections as any[]).filter((collection: Collection) =>
-      collection.name.toLowerCase().includes(modalCollectionSearch.toLowerCase())
-    ) : [];
+  const getProductTypeCategory = () => {
+    return "Product Discount";
+  };
 
   if (isLoading) {
     return (
@@ -340,7 +384,9 @@ export default function EditBuyXGetYPage() {
                           onChange={() => form.setValue("method", "discount_code")}
                           className="w-4 h-4"
                         />
-                        <label htmlFor="discount_code" className="text-sm">Discount code</label>
+                        <label htmlFor="discount_code" className="text-sm font-medium">
+                          Discount code
+                        </label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <input
@@ -351,37 +397,57 @@ export default function EditBuyXGetYPage() {
                           onChange={() => form.setValue("method", "automatic_discount")}
                           className="w-4 h-4"
                         />
-                        <label htmlFor="automatic_discount" className="text-sm">Automatic discount</label>
+                        <label htmlFor="automatic_discount" className="text-sm font-medium">
+                          Automatic discount
+                        </label>
                       </div>
                     </div>
                   </div>
 
-                  {/* Discount Code/Title Field */}
-                  {form.watch("method") === "discount_code" ? (
+                  {/* Conditional field based on method */}
+                  {form.watch("method") === "discount_code" && (
                     <FormField
                       control={form.control}
                       name="code"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel>Discount code</FormLabel>
                           <div className="flex items-center gap-2">
-                            <FormLabel>Discount code</FormLabel>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0"
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
+                            <FormControl>
+                              <Input
+                                placeholder="Enter discount code"
+                                {...field}
+                                onChange={(e) => {
+                                  field.onChange(e);
+                                  form.setValue("name", e.target.value);
+                                }}
+                              />
+                            </FormControl>
+                            {field.value && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(field.value || "");
+                                  toast({
+                                    title: "Copied",
+                                    description: "Discount code copied to clipboard",
+                                  });
+                                }}
+                              >
+                                <Copy className="h-3 w-3" />
+                              </Button>
+                            )}
                           </div>
-                          <FormControl>
-                            <Input {...field} placeholder="Enter discount code" />
-                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  ) : (
+                  )}
+
+                  {form.watch("method") === "automatic_discount" && (
                     <FormField
                       control={form.control}
                       name="title"
@@ -389,7 +455,14 @@ export default function EditBuyXGetYPage() {
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="Enter discount title" />
+                            <Input
+                              placeholder="Enter discount title"
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                form.setValue("name", e.target.value);
+                              }}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -405,69 +478,109 @@ export default function EditBuyXGetYPage() {
                   <CardTitle className="text-lg">Customer buys</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-3 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="customerBuys"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="minimum_quantity">Minimum quantity of items</SelectItem>
-                                <SelectItem value="minimum_amount">Minimum purchase amount</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name="customerBuysValue"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                              min="0"
-                              placeholder="0"
+                  <FormField
+                    control={form.control}
+                    name="customerBuys"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="minimum_quantity"
+                              value="minimum_quantity"
+                              checked={field.value === "minimum_quantity"}
+                              onChange={() => field.onChange("minimum_quantity")}
+                              className="w-4 h-4"
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <label htmlFor="minimum_quantity" className="text-sm font-medium">
+                              Minimum quantity of items
+                            </label>
+                            {field.value === "minimum_quantity" && (
+                              <FormField
+                                control={form.control}
+                                name="customerBuysValue"
+                                render={({ field: valueField }) => (
+                                  <FormItem>
+                                    <FormControl>
+                                      <Input
+                                        type="number"
+                                        {...valueField}
+                                        onChange={(e) => valueField.onChange(Number(e.target.value))}
+                                        min="1"
+                                        placeholder="1"
+                                        className="w-24"
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                            )}
+                          </div>
 
-                    <FormField
-                      control={form.control}
-                      name="appliesTo"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="specific_products">Any items from</SelectItem>
-                                <SelectItem value="specific_collections">Specific collections</SelectItem>
-                                <SelectItem value="all_products">All products</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="minimum_amount"
+                              value="minimum_amount"
+                              checked={field.value === "minimum_amount"}
+                              onChange={() => field.onChange("minimum_amount")}
+                              className="w-4 h-4"
+                            />
+                            <label htmlFor="minimum_amount" className="text-sm font-medium">
+                              Minimum purchase amount
+                            </label>
+                            {field.value === "minimum_amount" && (
+                              <div className="flex items-center gap-1">
+                                <span className="text-sm">$</span>
+                                <FormField
+                                  control={form.control}
+                                  name="customerBuysValue"
+                                  render={({ field: valueField }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <Input
+                                          type="number"
+                                          {...valueField}
+                                          onChange={(e) => valueField.onChange(Number(e.target.value))}
+                                          min="0"
+                                          placeholder="0.00"
+                                          className="w-24"
+                                        />
+                                      </FormControl>
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="appliesTo"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="specific_products">Any items from</SelectItem>
+                              <SelectItem value="specific_collections">Specific collections</SelectItem>
+                              <SelectItem value="all_products">All products</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
                   {/* Collections selection */}
                   {form.watch("appliesTo") === "specific_collections" && (
@@ -481,7 +594,10 @@ export default function EditBuyXGetYPage() {
                           <Input
                             placeholder="Search collections"
                             className="pl-10"
-                            onClick={() => setShowCollectionBrowseDialog(true)}
+                            onClick={() => {
+                              setSelectedModalCollections(form.watch("selectedCollections"));
+                              setShowCollectionBrowseDialog(true);
+                            }}
                             readOnly
                           />
                         </div>
@@ -489,7 +605,10 @@ export default function EditBuyXGetYPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setShowCollectionBrowseDialog(true)}
+                          onClick={() => {
+                            setSelectedModalCollections(form.watch("selectedCollections"));
+                            setShowCollectionBrowseDialog(true);
+                          }}
                         >
                           Browse
                         </Button>
@@ -542,7 +661,10 @@ export default function EditBuyXGetYPage() {
                           <Input
                             placeholder="Search products"
                             className="pl-10"
-                            onClick={() => setIsProductBrowserOpen(true)}
+                            onClick={() => {
+                              setSelectedModalProducts(form.watch("selectedProducts"));
+                              setIsProductBrowserOpen(true);
+                            }}
                             readOnly
                           />
                         </div>
@@ -550,7 +672,10 @@ export default function EditBuyXGetYPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setIsProductBrowserOpen(true)}
+                          onClick={() => {
+                            setSelectedModalProducts(form.watch("selectedProducts"));
+                            setIsProductBrowserOpen(true);
+                          }}
                         >
                           Browse
                         </Button>
@@ -632,6 +757,10 @@ export default function EditBuyXGetYPage() {
                         <Input
                           placeholder="Search products"
                           className="pl-10"
+                          onClick={() => {
+                            setSelectedCustomerGetsProducts(form.watch("selectedCustomerGetsProducts"));
+                            setIsCustomerGetsProductBrowserOpen(true);
+                          }}
                           readOnly
                         />
                       </div>
@@ -639,7 +768,10 @@ export default function EditBuyXGetYPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => setIsCustomerGetsProductBrowserOpen(true)}
+                        onClick={() => {
+                          setSelectedCustomerGetsProducts(form.watch("selectedCustomerGetsProducts"));
+                          setIsCustomerGetsProductBrowserOpen(true);
+                        }}
                       >
                         Browse
                       </Button>
@@ -698,7 +830,7 @@ export default function EditBuyXGetYPage() {
                                   onChange={() => field.onChange("percentage_off")}
                                   className="w-4 h-4"
                                 />
-                                <label htmlFor="percentage_off" className="text-sm">Percentage</label>
+                                <label htmlFor="percentage_off" className="text-sm font-medium">Percentage</label>
                                 {field.value === "percentage_off" && (
                                   <div className="flex items-center gap-2">
                                     <FormField
@@ -736,7 +868,7 @@ export default function EditBuyXGetYPage() {
                                   onChange={() => field.onChange("amount_off")}
                                   className="w-4 h-4"
                                 />
-                                <label htmlFor="amount_off" className="text-sm">Amount off each</label>
+                                <label htmlFor="amount_off" className="text-sm font-medium">Amount off each</label>
                                 {field.value === "amount_off" && (
                                   <div className="flex items-center gap-2">
                                     <FormField
@@ -773,7 +905,7 @@ export default function EditBuyXGetYPage() {
                                   onChange={() => field.onChange("free")}
                                   className="w-4 h-4"
                                 />
-                                <label htmlFor="free" className="text-sm">Free</label>
+                                <label htmlFor="free" className="text-sm font-medium">Free</label>
                               </div>
                             </div>
                           </div>
@@ -850,7 +982,7 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("all_customers")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="all_customers" className="text-sm">All customers</label>
+                            <label htmlFor="all_customers" className="text-sm font-medium">All customers</label>
                           </div>
                           
                           <div className="flex items-center space-x-2">
@@ -862,7 +994,7 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("specific_customer_segments")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="specific_customer_segments" className="text-sm">Specific customer segments</label>
+                            <label htmlFor="specific_customer_segments" className="text-sm font-medium">Specific customer segments</label>
                           </div>
                           
                           <div className="flex items-center space-x-2">
@@ -874,7 +1006,7 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("specific_customers")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="specific_customers" className="text-sm">Specific customers</label>
+                            <label htmlFor="specific_customers" className="text-sm font-medium">Specific customers</label>
                           </div>
                         </div>
                         <FormMessage />
@@ -1108,7 +1240,9 @@ export default function EditBuyXGetYPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <h3 className="font-medium">{getDiscountTypeTitle()}</h3>
+                    <div className="flex justify-between items-start">
+                      <h3 className="font-medium">{getDiscountTypeTitle()}</h3>
+                    </div>
                     <p className="text-sm text-gray-600 mt-1">
                       {form.watch("method") === "discount_code" ? 
                         form.watch("code") || "No discount code yet" : 
@@ -1117,6 +1251,18 @@ export default function EditBuyXGetYPage() {
                     <p className="text-xs text-gray-500 mt-1">
                       {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
                     </p>
+                  </div>
+                  
+                  <div>
+                    <h4 className="text-sm font-medium">Type</h4>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded dark:bg-gray-700 dark:text-gray-200">
+                        {getProductTypeCategory()}
+                      </span>
+                      <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200">
+                        {getDiscountTypeTitle()}
+                      </span>
+                    </div>
                   </div>
                   
                   <div>
@@ -1193,13 +1339,7 @@ export default function EditBuyXGetYPage() {
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                         : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
                     }`}
-                    onClick={() => {
-                      setSelectedModalProducts(prev => 
-                        prev.includes(product.id)
-                          ? prev.filter(id => id !== product.id)
-                          : [...prev, product.id]
-                      );
-                    }}
+                    onClick={() => handleToggleModalProduct(product.id)}
                   >
                     <div className="flex items-start gap-3">
                       <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center dark:bg-gray-800">
@@ -1221,8 +1361,8 @@ export default function EditBuyXGetYPage() {
                         )}
                       </div>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
 
               {filteredProducts.length === 0 && (
@@ -1249,16 +1389,7 @@ export default function EditBuyXGetYPage() {
             >
               Cancel
             </Button>
-            <Button onClick={() => {
-              // Update form with selected products for customer buys
-              form.setValue("selectedProducts", selectedModalProducts);
-              setIsProductBrowserOpen(false);
-              setModalProductSearch("");
-              toast({
-                title: "Products selected",
-                description: `${selectedModalProducts.length} products selected for customer buys.`,
-              });
-            }}>
+            <Button onClick={handleConfirmProductSelection}>
               Confirm Selection ({selectedModalProducts.length})
             </Button>
           </DialogFooter>
@@ -1426,13 +1557,7 @@ export default function EditBuyXGetYPage() {
                       ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
                       : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
                   }`}
-                  onClick={() => {
-                    setSelectedModalCollections(prev => 
-                      prev.includes(collection.id)
-                        ? prev.filter(id => id !== collection.id)
-                        : [...prev, collection.id]
-                    );
-                  }}
+                  onClick={() => handleToggleModalCollection(collection.id)}
                 >
                   <div className="flex items-center gap-3">
                     <Filter className="h-5 w-5 text-gray-400" />
@@ -1470,16 +1595,7 @@ export default function EditBuyXGetYPage() {
             >
               Cancel
             </Button>
-            <Button onClick={() => {
-              // Update form with selected collections
-              form.setValue("selectedCollections", selectedModalCollections);
-              setShowCollectionBrowseDialog(false);
-              setModalCollectionSearch("");
-              toast({
-                title: "Collections selected",
-                description: `${selectedModalCollections.length} collections selected.`,
-              });
-            }}>
+            <Button onClick={handleConfirmCollectionSelection}>
               Confirm Selection ({selectedModalCollections.length})
             </Button>
           </DialogFooter>
