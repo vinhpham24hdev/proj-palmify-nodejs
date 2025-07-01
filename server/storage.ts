@@ -1696,14 +1696,20 @@ export class DatabaseStorage implements IStorage {
     return item || undefined;
   }
 
-  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined> {
+  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null, fulfilledQuantity?: number }): Promise<OrderItem | undefined> {
+    const updateData: any = {
+      fulfillmentStatus: fulfillmentData.fulfillmentStatus,
+      trackingNumber: fulfillmentData.trackingNumber,
+      shippingCarrier: fulfillmentData.shippingCarrier
+    };
+    
+    if (fulfillmentData.fulfilledQuantity !== undefined) {
+      updateData.fulfilledQuantity = fulfillmentData.fulfilledQuantity;
+    }
+    
     const [item] = await db
       .update(orderItems)
-      .set({
-        fulfillmentStatus: fulfillmentData.fulfillmentStatus,
-        trackingNumber: fulfillmentData.trackingNumber,
-        shippingCarrier: fulfillmentData.shippingCarrier
-      })
+      .set(updateData)
       .where(eq(orderItems.id, id))
       .returning();
     return item || undefined;

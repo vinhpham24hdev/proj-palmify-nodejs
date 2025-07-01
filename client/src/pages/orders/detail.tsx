@@ -540,7 +540,9 @@ export default function OrderDetail() {
           {/* Unfulfilled Items Card - only show if there are unfulfilled items */}
           {(() => {
             const unfulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'unfulfilled' || !item.fulfillmentStatus
+              item.fulfillmentStatus === 'unfulfilled' || 
+              item.fulfillmentStatus === 'pending' || 
+              !item.fulfillmentStatus
             ) || [];
 
             if (unfulfilledItems.length === 0) return null;
