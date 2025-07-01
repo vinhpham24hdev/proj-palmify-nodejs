@@ -238,6 +238,9 @@ export const orderItems = pgTable("order_items", {
   unitPrice: doublePrecision("unit_price").notNull(),
   totalPrice: doublePrecision("total_price").notNull(),
   fulfillmentStatus: text("fulfillment_status").default("unfulfilled"),
+  fulfilledQuantity: integer("fulfilled_quantity").default(0),
+  trackingNumber: text("tracking_number"),
+  shippingCarrier: text("shipping_carrier"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -716,3 +719,44 @@ export const insertPushNotificationSchema = createInsertSchema(pushNotifications
 
 export type PushNotification = typeof pushNotifications.$inferSelect;
 export type InsertPushNotification = z.infer<typeof insertPushNotificationSchema>;
+
+// Fulfillment Batches Schema (for tracking F1, F2, F3 identifiers)
+export const fulfillmentBatches = pgTable("fulfillment_batches", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  batchIdentifier: text("batch_identifier").notNull(), // F1, F2, F3, etc.
+  trackingNumber: text("tracking_number"),
+  shippingCarrier: text("shipping_carrier"),
+  notifyCustomer: boolean("notify_customer").default(true),
+  status: text("status").default("fulfilled").notNull(), // fulfilled, shipped, delivered
+  itemsCount: integer("items_count").notNull().default(0),
+  totalQuantity: integer("total_quantity").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertFulfillmentBatchSchema = createInsertSchema(fulfillmentBatches).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type FulfillmentBatch = typeof fulfillmentBatches.$inferSelect;
+export type InsertFulfillmentBatch = z.infer<typeof insertFulfillmentBatchSchema>;
+
+// Fulfillment Batch Items Schema (for tracking which items belong to which batch)
+export const fulfillmentBatchItems = pgTable("fulfillment_batch_items", {
+  id: serial("id").primaryKey(),
+  batchId: integer("batch_id").notNull().references(() => fulfillmentBatches.id, { onDelete: "cascade" }),
+  orderItemId: integer("order_item_id").notNull().references(() => orderItems.id, { onDelete: "cascade" }),
+  quantityFulfilled: integer("quantity_fulfilled").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertFulfillmentBatchItemSchema = createInsertSchema(fulfillmentBatchItems).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type FulfillmentBatchItem = typeof fulfillmentBatchItems.$inferSelect;
+export type InsertFulfillmentBatchItem = z.infer<typeof insertFulfillmentBatchItemSchema>;

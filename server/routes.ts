@@ -2150,7 +2150,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Order fulfillment route
+  // Order fulfillment route with batch tracking (F1, F2, F3 identifiers)
   app.post("/api/orders/:orderId/fulfill", adminAuth, async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.orderId);
@@ -2166,72 +2166,86 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(404).json({ message: "Order not found" });
       }
 
-      // Get original order items for comparison
+      // Get next batch identifier (F1, F2, F3, etc.)
+      const batchIdentifier = await storage.getNextBatchIdentifier(orderId);
+
+      // Calculate total items and quantities for this batch
       const originalOrderItems = await storage.getOrderItems(orderId);
-      const fulfillmentDetails = [];
+      let totalItemsCount = 0;
+      let totalQuantity = 0;
+      const batchItems = [];
 
-      // Update the order items fulfillment status with specific quantities
-      const fulfillmentPromises = itemIds.map(async (itemId: number) => {
-        try {
-          const originalItem = originalOrderItems.find(item => item.id === itemId);
-          const quantityToFulfill = fulfillQuantities ? fulfillQuantities[itemId] : originalItem?.quantity || 0;
-          
-          // Only fulfill items if quantity > 0
-          if (quantityToFulfill > 0) {
-            const result = await storage.updateOrderItemFulfillment(itemId, {
-              fulfillmentStatus: quantityToFulfill >= (originalItem?.quantity || 0) ? 'fulfilled' : 'partially fulfilled',
-              trackingNumber: trackingNumber?.trim() || null,
-              shippingCarrier: shippingCarrier || null
-            });
-            
-            if (result && originalItem) {
-              fulfillmentDetails.push({
-                itemId: itemId,
-                productName: `Product ${originalItem.productId}`,
-                quantityFulfilled: quantityToFulfill,
-                originalQuantity: originalItem.quantity,
-                status: 'fulfilled'
-              });
-            }
-            
-            return result;
-          } else {
-            // Quantity is 0 - item not fulfilled
-            if (originalItem) {
-              fulfillmentDetails.push({
-                itemId: itemId,
-                productName: `Product ${originalItem.productId}`,
-                quantityFulfilled: 0,
-                originalQuantity: originalItem.quantity,
-                status: 'not fulfilled (quantity = 0)'
-              });
-            }
-            return null; // Don't count as successful update
-          }
-        } catch (error) {
-          console.warn(`Failed to update item ${itemId}:`, error);
-          return null;
+      for (const itemId of itemIds) {
+        const originalItem = originalOrderItems.find(item => item.id === itemId);
+        const quantityToFulfill = fulfillQuantities ? fulfillQuantities[itemId] : originalItem?.quantity || 0;
+        
+        if (quantityToFulfill > 0 && originalItem) {
+          totalItemsCount++;
+          totalQuantity += quantityToFulfill;
+          batchItems.push({
+            orderItemId: itemId,
+            quantityFulfilled: quantityToFulfill,
+            originalItem
+          });
         }
-      });
-
-      const results = await Promise.all(fulfillmentPromises);
-      const successfulUpdates = results.filter(result => result !== null);
-
-      if (successfulUpdates.length === 0) {
-        return res.status(500).json({ message: "Failed to fulfill any items" });
       }
 
-      // Update overall order fulfillment status if all items are fulfilled
+      if (batchItems.length === 0) {
+        return res.status(400).json({ message: "No items with quantity > 0 to fulfill" });
+      }
+
+      // Create fulfillment batch
+      const fulfillmentBatch = await storage.createFulfillmentBatch({
+        orderId,
+        batchIdentifier,
+        trackingNumber: trackingNumber?.trim() || null,
+        shippingCarrier: shippingCarrier || null,
+        notifyCustomer: notifyCustomer || true,
+        status: 'fulfilled',
+        itemsCount: totalItemsCount,
+        totalQuantity
+      });
+
+      // Create batch items and update order items
+      const fulfillmentDetails = [];
+      for (const batchItem of batchItems) {
+        // Create fulfillment batch item record
+        await storage.createFulfillmentBatchItem({
+          batchId: fulfillmentBatch.id,
+          orderItemId: batchItem.orderItemId,
+          quantityFulfilled: batchItem.quantityFulfilled
+        });
+
+        // Update order item fulfillment status
+        const newFulfilledQuantity = (batchItem.originalItem.fulfilledQuantity || 0) + batchItem.quantityFulfilled;
+        const isFullyFulfilled = newFulfilledQuantity >= batchItem.originalItem.quantity;
+        
+        await storage.updateOrderItemFulfillment(batchItem.orderItemId, {
+          fulfillmentStatus: isFullyFulfilled ? 'fulfilled' : 'partially fulfilled',
+          fulfilledQuantity: newFulfilledQuantity,
+          trackingNumber: trackingNumber?.trim() || null,
+          shippingCarrier: shippingCarrier || null
+        });
+
+        fulfillmentDetails.push({
+          itemId: batchItem.orderItemId,
+          productName: `Product ${batchItem.originalItem.productId}`,
+          quantityFulfilled: batchItem.quantityFulfilled,
+          originalQuantity: batchItem.originalItem.quantity,
+          batchIdentifier,
+          status: isFullyFulfilled ? 'fulfilled' : 'partially fulfilled'
+        });
+      }
+
+      // Update overall order fulfillment status
       const allOrderItems = await storage.getOrderItems(orderId);
-      const fulfilledItems = allOrderItems.filter(item => 
-        item.fulfillmentStatus === 'fulfilled' || itemIds.includes(item.id)
-      );
+      const fulfilledItems = allOrderItems.filter(item => item.fulfillmentStatus === 'fulfilled');
+      const partiallyFulfilledItems = allOrderItems.filter(item => item.fulfillmentStatus === 'partially fulfilled');
       
-      let newOrderStatus = order.status;
       let newFulfillmentStatus = 'unfulfilled';
       if (fulfilledItems.length === allOrderItems.length) {
         newFulfillmentStatus = 'fulfilled';
-      } else if (fulfilledItems.length > 0) {
+      } else if (fulfilledItems.length > 0 || partiallyFulfilledItems.length > 0) {
         newFulfillmentStatus = 'partially fulfilled';
       }
 
@@ -2242,27 +2256,25 @@ Full OpenAPI JSON specification available at: /api/spec
         });
       }
 
-      // TODO: Send customer notification if notifyCustomer is true
-      if (notifyCustomer) {
-        console.log(`TODO: Send fulfillment notification to customer for order ${orderId}`);
-      }
-
-      // Log the fulfillment details for the user
-      console.log(`\n=== FULFILLMENT SUBMISSION DETAILS ===`);
+      // Log the fulfillment details
+      console.log(`\n=== FULFILLMENT BATCH ${batchIdentifier} CREATED ===`);
       console.log(`Order ID: ${orderId}`);
+      console.log(`Batch ID: ${fulfillmentBatch.id}`);
       console.log(`Tracking Number: ${trackingNumber || 'None'}`);
       console.log(`Shipping Carrier: ${shippingCarrier || 'None'}`);
       console.log(`Notify Customer: ${notifyCustomer ? 'Yes' : 'No'}`);
-      console.log(`Items Fulfilled:`);
+      console.log(`Items in Batch:`);
       fulfillmentDetails.forEach(detail => {
-        console.log(`  - Item ${detail.itemId}: ${detail.quantityFulfilled} of ${detail.originalQuantity} units`);
+        console.log(`  - Item ${detail.itemId}: ${detail.quantityFulfilled} units (${detail.status})`);
       });
-      console.log(`======================================\n`);
+      console.log(`===============================================\n`);
 
       res.json({
-        message: `Successfully fulfilled ${successfulUpdates.length} items`,
-        fulfilledItems: successfulUpdates.length,
-        totalItems: itemIds.length,
+        message: `Successfully created fulfillment batch ${batchIdentifier}`,
+        batchIdentifier,
+        batchId: fulfillmentBatch.id,
+        fulfilledItems: batchItems.length,
+        totalQuantity,
         fulfillmentStatus: newFulfillmentStatus,
         trackingNumber,
         shippingCarrier,
@@ -2270,8 +2282,32 @@ Full OpenAPI JSON specification available at: /api/spec
       });
 
     } catch (error) {
-      console.error("Error fulfilling order items:", error);
-      res.status(500).json({ message: "Failed to fulfill order items" });
+      console.error("Error creating fulfillment batch:", error);
+      res.status(500).json({ message: "Failed to create fulfillment batch" });
+    }
+  });
+
+  // Get fulfillment batches for an order
+  app.get("/api/orders/:orderId/fulfillment-batches", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      const batches = await storage.getFulfillmentBatches(orderId);
+      
+      // Get batch items for each batch
+      const batchesWithItems = await Promise.all(
+        batches.map(async (batch) => {
+          const items = await storage.getFulfillmentBatchItems(batch.id);
+          return {
+            ...batch,
+            items
+          };
+        })
+      );
+      
+      res.json(batchesWithItems);
+    } catch (error) {
+      console.error("Error fetching fulfillment batches:", error);
+      res.status(500).json({ message: "Failed to fetch fulfillment batches" });
     }
   });
 

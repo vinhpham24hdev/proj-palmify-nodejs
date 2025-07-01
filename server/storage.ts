@@ -28,7 +28,9 @@ import {
   menuItems, MenuItem, InsertMenuItem,
   markets, Market, InsertMarket,
   marketShippingMethods, MarketShippingMethod, InsertMarketShippingMethod,
-  pushNotifications, PushNotification, InsertPushNotification
+  pushNotifications, PushNotification, InsertPushNotification,
+  fulfillmentBatches, FulfillmentBatch, InsertFulfillmentBatch,
+  fulfillmentBatchItems, FulfillmentBatchItem, InsertFulfillmentBatchItem
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
@@ -238,6 +240,18 @@ export interface IStorage {
   createPushNotification(notification: InsertPushNotification): Promise<PushNotification>;
   updatePushNotification(id: number, notification: Partial<InsertPushNotification>): Promise<PushNotification | undefined>;
   deletePushNotification(id: number): Promise<boolean>;
+
+  // Fulfillment Batches
+  getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]>;
+  getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined>;
+  createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch>;
+  updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined>;
+  deleteFulfillmentBatch(id: number): Promise<boolean>;
+  
+  // Fulfillment Batch Items
+  getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]>;
+  createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem>;
+  getNextBatchIdentifier(orderId: number): Promise<string>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -2519,6 +2533,57 @@ export class DatabaseStorage implements IStorage {
   async deletePushNotification(id: number): Promise<boolean> {
     const result = await db.delete(pushNotifications).where(eq(pushNotifications.id, id));
     return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  // Fulfillment Batches methods
+  async getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]> {
+    return await db.select().from(fulfillmentBatches).where(eq(fulfillmentBatches.orderId, orderId));
+  }
+
+  async getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined> {
+    const [batch] = await db.select().from(fulfillmentBatches).where(eq(fulfillmentBatches.id, id));
+    return batch;
+  }
+
+  async createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch> {
+    const [newBatch] = await db.insert(fulfillmentBatches).values(batchData).returning();
+    return newBatch;
+  }
+
+  async updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined> {
+    const [updatedBatch] = await db
+      .update(fulfillmentBatches)
+      .set({ ...batchData, updatedAt: new Date() })
+      .where(eq(fulfillmentBatches.id, id))
+      .returning();
+    return updatedBatch;
+  }
+
+  async deleteFulfillmentBatch(id: number): Promise<boolean> {
+    const result = await db.delete(fulfillmentBatches).where(eq(fulfillmentBatches.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  // Fulfillment Batch Items methods
+  async getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]> {
+    return await db.select().from(fulfillmentBatchItems).where(eq(fulfillmentBatchItems.batchId, batchId));
+  }
+
+  async createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem> {
+    const [newItem] = await db.insert(fulfillmentBatchItems).values(itemData).returning();
+    return newItem;
+  }
+
+  async getNextBatchIdentifier(orderId: number): Promise<string> {
+    const existingBatches = await this.getFulfillmentBatches(orderId);
+    const batchNumbers = existingBatches
+      .map(batch => batch.batchIdentifier)
+      .filter(identifier => identifier.startsWith('F'))
+      .map(identifier => parseInt(identifier.substring(1)))
+      .filter(num => !isNaN(num));
+    
+    const nextNumber = batchNumbers.length > 0 ? Math.max(...batchNumbers) + 1 : 1;
+    return `F${nextNumber}`;
   }
 }
 

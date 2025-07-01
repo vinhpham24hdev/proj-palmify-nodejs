@@ -7,6 +7,29 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Link } from "wouter";
 
+interface FulfillmentBatchItem {
+  id: number;
+  batchId: number;
+  orderItemId: number;
+  quantityFulfilled: number;
+  createdAt: string;
+}
+
+interface FulfillmentBatch {
+  id: number;
+  orderId: number;
+  batchIdentifier: string;
+  trackingNumber?: string;
+  shippingCarrier?: string;
+  notifyCustomer: boolean;
+  status: string;
+  itemsCount: number;
+  totalQuantity: number;
+  createdAt: string;
+  updatedAt: string;
+  items: FulfillmentBatchItem[];
+}
+
 interface Order {
   id: number;
   customerId: string;
@@ -239,6 +262,11 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
 
+  const { data: fulfillmentBatches = [], isLoading: batchesLoading } = useQuery<FulfillmentBatch[]>({
+    queryKey: [`/api/orders/${orderId}/fulfillment-batches`],
+    enabled: !!orderId,
+  });
+
   // Get payment method details
   const { data: paymentMethod } = useQuery({
     queryKey: [`/api/payment-methods/${(order as any)?.paymentMethodId}`],
@@ -400,108 +428,222 @@ export default function OrderDetail() {
         <div className="lg:col-span-2 space-y-6">
 
 
+          {/* Fulfillment Batches - Display each batch in separate cards */}
+          {fulfillmentBatches.map((batch) => (
+            <Card key={batch.id}>
+              <CardHeader className="pb-4">
+                <div className="flex items-center gap-2">
+                  <Badge 
+                    variant="outline" 
+                    className={
+                      batch.status === "fulfilled" 
+                        ? "bg-green-50 text-green-700 border-green-200 text-sm px-3 py-1"
+                        : batch.status === "shipped"
+                        ? "bg-blue-50 text-blue-700 border-blue-200 text-sm px-3 py-1"
+                        : "bg-gray-50 text-gray-700 border-gray-200 text-sm px-3 py-1"
+                    }
+                  >
+                    <Package className="h-3 w-3 mr-1" />
+                    {batch.status.charAt(0).toUpperCase() + batch.status.slice(1)} ({batch.itemsCount})
+                  </Badge>
+                  <span className="text-sm text-gray-500">#{order.orderNumber}-{batch.batchIdentifier}</span>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="space-y-3 mb-4">
+                  <div className="text-sm text-gray-600">
+                    <p className="font-medium text-gray-700">{batch.status.charAt(0).toUpperCase() + batch.status.slice(1)}</p>
+                    <p>{new Date(batch.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  </div>
+                  
+                  {batch.trackingNumber && (
+                    <div className="text-sm text-gray-600">
+                      <p className="font-medium text-gray-700">{batch.shippingCarrier || 'Tracking'} number</p>
+                      <a href="#" className="text-blue-600 hover:text-blue-800 underline">{batch.trackingNumber}</a>
+                    </div>
+                  )}
+                </div>
+
+                {/* Batch Items */}
+                <div className="space-y-3">
+                  {batch.items.map((batchItem) => {
+                    const orderItem = orderItems?.find(item => item.id === batchItem.orderItemId);
+                    if (!orderItem) return null;
+                    
+                    return (
+                      <div key={batchItem.id} className="flex items-center justify-between py-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                            {(() => {
+                              const imageUrl = orderItem.product?.imageUrl || orderItem.product?.imageGallery?.[0];
+                              const productName = orderItem.product?.name || `Product ${orderItem.productId}`;
+                              const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                              
+                              if (imageUrl) {
+                                return (
+                                  <>
+                                    <img
+                                      src={imageUrl}
+                                      alt={productName}
+                                      className="w-full h-full object-cover rounded absolute inset-0"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        const fallback = e.currentTarget.nextElementSibling;
+                                        if (fallback) {
+                                          (fallback as HTMLElement).style.display = 'flex';
+                                        }
+                                      }}
+                                    />
+                                    <div 
+                                      className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                      style={{ display: 'none' }}
+                                    >
+                                      {fallbackLetter}
+                                    </div>
+                                  </>
+                                );
+                              } else {
+                                return (
+                                  <span className="text-lg font-bold text-gray-400">
+                                    {fallbackLetter}
+                                  </span>
+                                );
+                              }
+                            })()}
+                          </div>
+                          <span className="text-sm font-medium text-gray-700">
+                            {orderItem.product?.name || `Product ${orderItem.productId}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-4 text-sm">
+                          <span className="text-gray-600">${orderItem.unitPrice?.toFixed(2) || '0.00'}</span>
+                          <span className="text-gray-400">×</span>
+                          <span className="text-gray-600">{batchItem.quantityFulfilled}</span>
+                          <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                            ${((orderItem.unitPrice || 0) * batchItem.quantityFulfilled).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+
+          {/* Unfulfilled Items Card - only show if there are unfulfilled items */}
           {(() => {
             const unfulfilledItems = orderItems?.filter(item => 
               item.fulfillmentStatus === 'unfulfilled' || !item.fulfillmentStatus
             ) || [];
-            const fulfilledItems = orderItems?.filter(item => 
-              item.fulfillmentStatus === 'fulfilled'
-            ) || [];
+
+            if (unfulfilledItems.length === 0) return null;
+
+            return (
+              <Card>
+                <CardHeader className="pb-4">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-sm px-3 py-1">
+                      <Package className="h-3 w-3 mr-1" />
+                      Unfulfilled ({unfulfilledItems.length})
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="space-y-3">
+                    {unfulfilledItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between py-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                            {(() => {
+                              const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                              const productName = item.product?.name || `Product ${item.productId}`;
+                              const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                              
+                              if (imageUrl) {
+                                return (
+                                  <>
+                                    <img
+                                      src={imageUrl}
+                                      alt={productName}
+                                      className="w-full h-full object-cover rounded absolute inset-0"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        const fallback = e.currentTarget.nextElementSibling;
+                                        if (fallback) {
+                                          (fallback as HTMLElement).style.display = 'flex';
+                                        }
+                                      }}
+                                    />
+                                    <div 
+                                      className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                      style={{ display: 'none' }}
+                                    >
+                                      {fallbackLetter}
+                                    </div>
+                                  </>
+                                );
+                              } else {
+                                return (
+                                  <span className="text-lg font-bold text-gray-400">
+                                    {fallbackLetter}
+                                  </span>
+                                );
+                              }
+                            })()}
+                          </div>
+                          <span className="text-sm font-medium text-gray-700">
+                            {item.product?.name || `Product ${item.productId}`}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-4 text-sm">
+                          <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
+                          <span className="text-gray-400">×</span>
+                          <span className="text-gray-600">{item.quantity}</span>
+                          <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                            ${item.totalPrice?.toFixed(2) || '0.00'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="pt-4 border-t border-gray-200 flex justify-end">
+                    <Button 
+                      onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
+                      size="sm"
+                      className="bg-gray-900 hover:bg-gray-800 text-white"
+                    >
+                      Fulfill item
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })()}
+
+          {/* Show loading state for batches */}
+          {batchesLoading && (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="animate-pulse">
+                  <div className="h-4 bg-gray-200 rounded w-1/4 mb-2"></div>
+                  <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {(() => {
             const partiallyFulfilledItems = orderItems?.filter(item => 
               item.fulfillmentStatus === 'partially fulfilled'
             ) || [];
 
+            if (partiallyFulfilledItems.length === 0) return null;
+
             return (
-              <>
-                {/* Unfulfilled Items Card */}
-                {unfulfilledItems.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-4">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-sm px-3 py-1">
-                          <Package className="h-3 w-3 mr-1" />
-                          Unfulfilled ({unfulfilledItems.length})
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="space-y-3">
-                        {unfulfilledItems.map((item) => (
-                          <div key={item.id} className="flex items-center justify-between py-2">
-                            {/* Product Image and Name */}
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                {(() => {
-                                  const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                  const productName = item.product?.name || `Product ${item.productId}`;
-                                  const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                  
-                                  if (imageUrl) {
-                                    return (
-                                      <>
-                                        <img
-                                          src={imageUrl}
-                                          alt={productName}
-                                          className="w-full h-full object-cover rounded absolute inset-0"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            const fallback = e.currentTarget.nextElementSibling;
-                                            if (fallback) {
-                                              (fallback as HTMLElement).style.display = 'flex';
-                                            }
-                                          }}
-                                        />
-                                        <div 
-                                          className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                          style={{ display: 'none' }}
-                                        >
-                                          {fallbackLetter}
-                                        </div>
-                                      </>
-                                    );
-                                  } else {
-                                    return (
-                                      <span className="text-lg font-bold text-gray-400">
-                                        {fallbackLetter}
-                                      </span>
-                                    );
-                                  }
-                                })()}
-                              </div>
-                              <span className="text-sm font-medium text-gray-700">
-                                {item.product?.name || `Product ${item.productId}`}
-                              </span>
-                            </div>
-
-                            {/* Price and Quantity */}
-                            <div className="flex items-center gap-4 text-sm">
-                              <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                              <span className="text-gray-400">×</span>
-                              <span className="text-gray-600">{item.quantity}</span>
-                              <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                                ${item.totalPrice?.toFixed(2) || '0.00'}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      
-                      {/* Fulfill Item Button */}
-                      <div className="pt-4 border-t border-gray-200 flex justify-end">
-                        <Button 
-                          onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
-                          size="sm"
-                          className="bg-gray-900 hover:bg-gray-800 text-white"
-                        >
-                          Fulfill item
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Partially Fulfilled Items Card */}
-                {partiallyFulfilledItems.length > 0 && (
                   <Card>
                     <CardHeader className="pb-4">
                       <div className="flex items-center gap-2">
@@ -585,106 +727,6 @@ export default function OrderDetail() {
                       </div>
                     </CardContent>
                   </Card>
-                )}
-
-                {/* Fulfilled Items Card */}
-                {fulfilledItems.length > 0 && (
-                  <Card>
-                    <CardHeader className="pb-4">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200 text-sm px-3 py-1">
-                          <Package className="h-3 w-3 mr-1" />
-                          Fulfilled ({fulfilledItems.length})
-                        </Badge>
-                        <span className="text-sm text-gray-500">#1003-F1</span>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="space-y-3 mb-4">
-                        <div className="text-sm text-gray-600">
-                          <p className="font-medium text-gray-700">Fulfilled</p>
-                          <p>{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-                        </div>
-                        
-                        <div className="text-sm text-gray-600">
-                          <p className="font-medium text-gray-700">DPD tracking number</p>
-                          <a href="#" className="text-blue-600 hover:text-blue-800 underline">asd</a>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3">
-                        {fulfilledItems.map((item) => (
-                          <div key={item.id} className="flex items-center justify-between py-2">
-                            {/* Product Image and Name */}
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-                                {(() => {
-                                  const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
-                                  const productName = item.product?.name || `Product ${item.productId}`;
-                                  const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
-                                  
-                                  if (imageUrl) {
-                                    return (
-                                      <>
-                                        <img
-                                          src={imageUrl}
-                                          alt={productName}
-                                          className="w-full h-full object-cover rounded absolute inset-0"
-                                          onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            const fallback = e.currentTarget.nextElementSibling;
-                                            if (fallback) {
-                                              (fallback as HTMLElement).style.display = 'flex';
-                                            }
-                                          }}
-                                        />
-                                        <div 
-                                          className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
-                                          style={{ display: 'none' }}
-                                        >
-                                          {fallbackLetter}
-                                        </div>
-                                      </>
-                                    );
-                                  } else {
-                                    return (
-                                      <span className="text-lg font-bold text-gray-400">
-                                        {fallbackLetter}
-                                      </span>
-                                    );
-                                  }
-                                })()}
-                              </div>
-                              <span className="text-sm font-medium text-gray-700">{item.product?.name || `Product ${item.productId}`}</span>
-                            </div>
-
-                            {/* Price and Quantity */}
-                            <div className="flex items-center gap-4 text-sm">
-                              <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
-                              <span className="text-gray-400">×</span>
-                              <span className="text-gray-600">{item.quantity}</span>
-                              <span className="font-medium text-gray-900 min-w-[60px] text-right">
-                                ${item.totalPrice?.toFixed(2) || '0.00'}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Show message if no items */}
-                {orderItems && orderItems.length === 0 && (
-                  <Card>
-                    <CardContent>
-                      <p className="text-gray-500 text-sm">No items found</p>
-                    </CardContent>
-                  </Card>
-                )}
-
-
-              </>
             );
           })()}
 
