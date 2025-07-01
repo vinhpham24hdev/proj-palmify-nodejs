@@ -2110,11 +2110,21 @@ Full OpenAPI JSON specification available at: /api/spec
     try {
       const orderId = parseInt(req.params.orderId);
       const orderItems = await storage.getOrderItems(orderId);
-      // Enrich order items with product information
+      // Enrich order items with product information and fix pricing
       const orderItemsWithProducts = await Promise.all(
         orderItems.map(async (item) => {
           const product = await storage.getProduct(item.productId);
-          return { ...item, product };
+          
+          // Fix zero pricing issue: use stored prices if available, otherwise calculate from current product prices
+          const correctedUnitPrice = item.unitPrice && item.unitPrice > 0 ? item.unitPrice : (product?.price || 0);
+          const correctedTotalPrice = item.totalPrice && item.totalPrice > 0 ? item.totalPrice : (correctedUnitPrice * item.quantity);
+          
+          return { 
+            ...item, 
+            product,
+            unitPrice: correctedUnitPrice,
+            totalPrice: correctedTotalPrice
+          };
         })
       );
       res.json(orderItemsWithProducts);
