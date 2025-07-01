@@ -434,12 +434,22 @@ export default function OrderDetail() {
                                 src={item.product.imageUrl || item.product.imageGallery[0]}
                                 alt={item.product.name}
                                 className="w-full h-full object-cover rounded"
+                                onError={(e) => {
+                                  console.log('Image failed to load:', item.product.imageUrl || item.product.imageGallery[0]);
+                                  e.currentTarget.style.display = 'none';
+                                  e.currentTarget.nextElementSibling.style.display = 'block';
+                                }}
+                                onLoad={() => {
+                                  console.log('Image loaded successfully:', item.product.imageUrl || item.product.imageGallery[0]);
+                                }}
                               />
-                            ) : (
-                              <span className="text-lg font-bold text-gray-400">
-                                {item.product?.name?.charAt(0) || 'P'}
-                              </span>
-                            )}
+                            ) : null}
+                            <span 
+                              className="text-lg font-bold text-gray-400" 
+                              style={{ display: item.product?.imageUrl || item.product?.imageGallery?.[0] ? 'none' : 'block' }}
+                            >
+                              {item.product?.name?.charAt(0) || 'P'}
+                            </span>
                           </div>
                           <span className="text-sm font-medium text-gray-700">
                             {item.product?.name || `Product ${item.productId}`}
