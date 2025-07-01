@@ -139,16 +139,43 @@ export default function BuyXGetYPage() {
   // Create discount mutation
   const createDiscountMutation = useMutation({
     mutationFn: async (data: BuyXGetYForm) => {
+      // Map form values to database enum values
+      const mapCustomerEligibility = (eligibility: string) => {
+        switch (eligibility) {
+          case "all_customers":
+            return "all";
+          case "specific_customers":
+            return "specific_customers";
+          case "specific_customer_segments":
+            return "customer_groups";
+          default:
+            return "all";
+        }
+      };
+
+      const mapAppliesTo = (appliesTo: string) => {
+        switch (appliesTo) {
+          case "all_products":
+            return "specific_products"; // Database doesn't have all_products, use specific_products with empty array
+          case "specific_products":
+            return "specific_products";
+          case "specific_collections":
+            return "specific_collections";
+          default:
+            return "specific_products";
+        }
+      };
+
       const discountData: InsertDiscount = {
         code: data.code || data.name || "",
         name: data.name || data.code || "",
         description: data.description,
         type: data.type,
         value: data.value,
-        appliesTo: data.appliesTo,
-        eligibleProductIds: data.selectedProducts.length > 0 ? data.selectedProducts : null,
+        appliesTo: mapAppliesTo(data.appliesTo),
+        eligibleProductIds: data.appliesTo === "all_products" ? null : (data.selectedProducts.length > 0 ? data.selectedProducts : null),
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
-        customerEligibility: data.eligibility,
+        customerEligibility: mapCustomerEligibility(data.eligibility),
         eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
         usageLimit: data.totalUsageLimit,
         combinable: data.combineWithOtherDiscounts,
