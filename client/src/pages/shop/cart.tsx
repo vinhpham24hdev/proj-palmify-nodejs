@@ -559,7 +559,7 @@ export default function ShopCart() {
     
     setIsValidatingPromo(true);
     try {
-      const response = await apiRequest("POST", "/api/shop/validate-discount", {
+      const response = await apiRequest("/api/shop/validate-discount", "POST", {
         code: promoCode,
         customerId: customer?.id
       });
