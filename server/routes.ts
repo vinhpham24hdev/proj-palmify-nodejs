@@ -1073,6 +1073,33 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // General upload endpoint for any bucket
+  app.post("/api/upload", upload.single("file"), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file provided" });
+      }
+
+      const { bucket } = req.body;
+      
+      if (!bucket || !Object.values(STORAGE_BUCKETS).includes(bucket as any)) {
+        return res.status(400).json({ message: "Invalid or missing bucket parameter" });
+      }
+
+      const filePath = await uploadFile(bucket as any, req.file, 'uploads');
+      const publicUrl = getPublicUrl(bucket as any, filePath);
+
+      res.json({
+        message: "File uploaded successfully",
+        url: publicUrl,
+        filePath
+      });
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      res.status(500).json({ message: `Failed to upload file: ${error.message}` });
+    }
+  });
+
   app.delete("/api/upload/:bucket/:path(*)", async (req: Request, res: Response) => {
     try {
       const { bucket, path } = req.params;
