@@ -237,6 +237,12 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
 
+  // Get payment method details
+  const { data: paymentMethod } = useQuery({
+    queryKey: [`/api/payment-methods/${(order as any)?.paymentMethodId}`],
+    enabled: !!(order as any)?.paymentMethodId,
+  });
+
   // Get shipping method details - try regular shipping methods first
   const { data: shippingMethod } = useQuery({
     queryKey: [`/api/shipping-methods/${(order as any)?.shippingMethodId}`],
@@ -252,6 +258,20 @@ export default function OrderDetail() {
   // Find the shipping method from market methods if regular method not found
   const actualShippingMethod = shippingMethod || 
     marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
+
+  // Use fetched payment method or fallback to order.paymentMethod
+  const actualPaymentMethod = paymentMethod || order?.paymentMethod;
+
+  // Generate fallback display text when methods are missing
+  const paymentMethodDisplay = actualPaymentMethod ? actualPaymentMethod : {
+    name: (order as any)?.paymentMethodId ? `Payment Method #${(order as any).paymentMethodId}` : "Not specified",
+    type: "unknown"
+  };
+
+  const shippingMethodDisplay = actualShippingMethod ? actualShippingMethod : {
+    name: (order as any)?.shippingMethodId ? `Shipping Method #${(order as any).shippingMethodId}` : "Not specified",
+    price: order?.shippingAmount || 0
+  };
 
   const { data: customer, isLoading: customerLoading } = useQuery<Customer>({
     queryKey: [`/api/customers/${order?.customerId}`],
@@ -667,14 +687,12 @@ export default function OrderDetail() {
               {/* Payment Method */}
               <div>
                 <p className="font-medium text-sm mb-1">Payment Method</p>
-                {order.paymentMethod ? (
-                  <div className="text-sm text-gray-600">
-                    <p>{order.paymentMethod.name}</p>
-                    <p className="text-xs text-gray-500 capitalize">{order.paymentMethod.type}</p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500">Not specified</p>
-                )}
+                <div className="text-sm text-gray-600">
+                  <p>{paymentMethodDisplay.name}</p>
+                  {paymentMethodDisplay.type !== "unknown" && (
+                    <p className="text-xs text-gray-500 capitalize">{paymentMethodDisplay.type}</p>
+                  )}
+                </div>
               </div>
               
               <Separator />
@@ -682,14 +700,10 @@ export default function OrderDetail() {
               {/* Shipping Method */}
               <div>
                 <p className="font-medium text-sm mb-1">Shipping Method</p>
-                {actualShippingMethod ? (
-                  <div className="text-sm text-gray-600">
-                    <p>{actualShippingMethod.name}</p>
-                    <p className="text-xs text-gray-500">${actualShippingMethod.price?.toFixed(2) || '0.00'}</p>
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500">Not specified</p>
-                )}
+                <div className="text-sm text-gray-600">
+                  <p>{shippingMethodDisplay.name}</p>
+                  <p className="text-xs text-gray-500">${shippingMethodDisplay.price?.toFixed(2) || '0.00'}</p>
+                </div>
               </div>
             </CardContent>
           </Card>
