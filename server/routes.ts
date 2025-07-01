@@ -2167,17 +2167,17 @@ Full OpenAPI JSON specification available at: /api/spec
       );
       
       let newOrderStatus = order.status;
+      let newFulfillmentStatus = 'unfulfilled';
       if (fulfilledItems.length === allOrderItems.length) {
-        newOrderStatus = 'fulfilled';
+        newFulfillmentStatus = 'fulfilled';
       } else if (fulfilledItems.length > 0) {
-        newOrderStatus = 'partially_fulfilled';
+        newFulfillmentStatus = 'partially fulfilled';
       }
 
-      // Update order status if needed
-      if (newOrderStatus !== order.status) {
+      // Update order fulfillment status if needed
+      if (newFulfillmentStatus !== order.fulfillmentStatus) {
         await storage.updateOrder(orderId, { 
-          status: newOrderStatus,
-          fulfillmentStatus: newOrderStatus 
+          fulfillmentStatus: newFulfillmentStatus 
         });
       }
 
@@ -2190,7 +2190,7 @@ Full OpenAPI JSON specification available at: /api/spec
         message: `Successfully fulfilled ${successfulUpdates.length} items`,
         fulfilledItems: successfulUpdates.length,
         totalItems: itemIds.length,
-        orderStatus: newOrderStatus,
+        fulfillmentStatus: newFulfillmentStatus,
         trackingNumber,
         shippingCarrier
       });

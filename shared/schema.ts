@@ -237,7 +237,7 @@ export const orderItems = pgTable("order_items", {
   quantity: integer("quantity").notNull(),
   unitPrice: doublePrecision("unit_price").notNull(),
   totalPrice: doublePrecision("total_price").notNull(),
-  fulfillmentStatus: text("fulfillment_status").default("pending"),
+  fulfillmentStatus: text("fulfillment_status").default("unfulfilled"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
