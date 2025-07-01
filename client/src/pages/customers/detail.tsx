@@ -156,6 +156,8 @@ export default function CustomerDetail() {
     const lastOrderNumber = latestOrder ? latestOrder.orderNumber : null;
     const lastOrderTotal = latestOrder ? latestOrder.totalAmount : 0;
     const lastOrderItem = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? latestOrder.items[0].productName : 'Product') : null;
+    const lastOrderItemImage = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? 
+      (latestOrder.items[0].product?.imageUrl || latestOrder.items[0].product?.imageGallery?.[0] || null) : null) : null;
     const lastOrderSource = 'Draft Orders';
     
     // Calculate minutes since customer creation
@@ -171,6 +173,7 @@ export default function CustomerDetail() {
       lastOrderNumber,
       lastOrderTotal,
       lastOrderItem,
+      lastOrderItemImage,
       lastOrderSource,
       customerSinceDate: customerCreatedAt,
       minutesSince,
@@ -324,8 +327,24 @@ export default function CustomerDetail() {
                       {orderData.lastOrderItem && (
                         <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center">
-                              <span className="text-gray-500 text-xs">IMG</span>
+                            <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center overflow-hidden">
+                              {orderData.lastOrderItemImage ? (
+                                <img 
+                                  src={orderData.lastOrderItemImage} 
+                                  alt={orderData.lastOrderItem}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                    const parent = target.parentElement;
+                                    if (parent) {
+                                      parent.innerHTML = '<span class="text-gray-500 text-xs">IMG</span>';
+                                    }
+                                  }}
+                                />
+                              ) : (
+                                <span className="text-gray-500 text-xs">IMG</span>
+                              )}
                             </div>
                             <span className="font-medium">{orderData.lastOrderItem}</span>
                           </div>
