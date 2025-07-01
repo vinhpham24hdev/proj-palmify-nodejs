@@ -436,36 +436,6 @@ export default function OrderDetail() {
             </CardContent>
           </Card>
 
-          {/* Customer Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <User className="h-5 w-5" />
-                Customer Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {customer ? (
-                <div className="space-y-2">
-                  <p><span className="font-medium">Name:</span> {customer.firstName} {customer.lastName}</p>
-                  <p><span className="font-medium">Email:</span> {customer.email}</p>
-                  <p><span className="font-medium">Customer ID:</span> {customer.id}</p>
-                </div>
-              ) : customerLoading ? (
-                <div className="animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                  <div className="h-4 bg-gray-200 rounded"></div>
-                </div>
-              ) : (
-                <p className="text-gray-500">Guest customer</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
           {/* Order Summary */}
           <Card>
             <CardHeader>
@@ -516,6 +486,37 @@ export default function OrderDetail() {
               })()}
             </CardContent>
           </Card>
+
+          {/* Customer Information */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <User className="h-5 w-5" />
+                Customer Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {customer ? (
+                <div className="space-y-2">
+                  <p><span className="font-medium">Name:</span> {customer.firstName} {customer.lastName}</p>
+                  <p><span className="font-medium">Email:</span> {customer.email}</p>
+                  <p><span className="font-medium">Customer ID:</span> {customer.id}</p>
+                </div>
+              ) : customerLoading ? (
+                <div className="animate-pulse">
+                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                  <div className="h-4 bg-gray-200 rounded"></div>
+                </div>
+              ) : (
+                <p className="text-gray-500">Guest customer</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
 
           {/* Shipping Address */}
           <Card>
