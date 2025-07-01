@@ -349,7 +349,7 @@ export default function OrderDetail() {
               hour: 'numeric',
               minute: '2-digit',
               hour12: true
-            })} from Draft Orders
+            })}
           </p>
         </div>
       </div>
