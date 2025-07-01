@@ -1,80 +1,66 @@
-import { useState, useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { useLocation, useParams } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+// This file is used for dynamic routing of edit forms based on discount category
+// It determines which specific edit form to load based on the discount type
+
+import { useParams } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
-import { insertDiscountSchema } from "@shared/schema";
-import type { InsertDiscount, Collection } from "@shared/schema";
-import { ArrowLeft, Search, Edit, X, Package, Filter, Users, Copy } from "lucide-react";
-import { z } from "zod";
+import EditAmountOffProductsPage from "./edit-amount-off-products";
+import EditAmountOffOrderPage from "./edit-amount-off-order";
+import EditFreeShippingPage from "./edit-free-shipping";
 
-// Schema for Buy X get Y discount
-const buyXGetYSchema = z.object({
-  code: z.string().optional(),
-  name: z.string().optional(),
-  title: z.string().optional(),
-  description: z.string().optional(),
-  type: z.enum(["percentage", "fixed_amount"]).default("percentage"),
-  value: z.number().min(0),
-  method: z.enum(["discount_code", "automatic_discount"]).default("discount_code"),
-  
-  // Buy X Get Y specific fields
-  customerBuys: z.enum(["minimum_quantity", "minimum_amount"]).default("minimum_quantity"),
-  customerBuysValue: z.number().min(0),
-  customerGets: z.enum(["percentage_off", "amount_off", "free"]).default("percentage_off"),
-  customerGetsValue: z.number().min(0).optional(),
-  customerGetsProductType: z.enum(["all_products", "specific_collections", "specific_products"]).default("specific_products"),
-  maxUsesPerOrder: z.number().optional(),
-  setMaxUsesPerOrder: z.boolean().default(false),
-  
-  appliesTo: z.enum(["all_products", "specific_collections", "specific_products"]).default("all_products"),
-  eligibility: z.enum(["all_customers", "specific_customer_segments", "specific_customers"]).default("all_customers"),
-  
-  maximumUses: z.number().optional(),
-  totalUsageLimit: z.number().optional(),
-  limitTotalUses: z.boolean().default(false),
-  limitOnePerCustomer: z.boolean().default(false),
-  combineWithOtherDiscounts: z.boolean().default(false),
-  combineWithProductDiscounts: z.boolean().default(false),
-  combineWithOrderDiscounts: z.boolean().default(false),
-  combineWithShippingDiscounts: z.boolean().default(false),
-  startsAt: z.string().optional(),
-  endsAt: z.string().optional(),
-  setEndDate: z.boolean().default(false),
-  selectedProducts: z.array(z.number()).default([]),
-  selectedCollections: z.array(z.number()).default([]),
-  selectedCustomerGetsProducts: z.array(z.number()).default([]),
-  selectedCustomers: z.array(z.number()).default([]),
-  selectedSegments: z.array(z.number()).default([]),
-  salesChannelAccess: z.boolean().default(true),
-});
-
-type BuyXGetYForm = z.infer<typeof buyXGetYSchema>;
+// Import the Buy X Get Y edit component (needs to be created)
+import EditBuyXGetYPage from "./edit-buy-x-get-y";
 
 export default function EditDiscountPage() {
+  const { id } = useParams();
+  
+  // Fetch discount data to determine type
+  const { data: discount, isLoading, error } = useQuery({
+    queryKey: [`/api/discounts/${id}`],
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="text-center py-16">
+          <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
+          <p className="mt-4 text-gray-600 dark:text-gray-300">Loading discount...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !discount) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="text-center py-16">
+          <p className="text-gray-600 dark:text-gray-300">Discount not found</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Route to appropriate edit form based on discount category
+  switch (discount.category) {
+    case "amount_off_products":
+      return <EditAmountOffProductsPage />;
+    case "amount_off_order":
+      return <EditAmountOffOrderPage />;
+    case "free_shipping":
+      return <EditFreeShippingPage />;
+    case "buy_x_get_y":
+      return <EditBuyXGetYPage />;
+    default:
+      return (
+        <div className="container mx-auto p-6">
+          <div className="text-center py-16">
+            <p className="text-gray-600 dark:text-gray-300">Unknown discount type</p>
+          </div>
+        </div>
+      );
+  }
+}
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
