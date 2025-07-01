@@ -2154,7 +2154,7 @@ Full OpenAPI JSON specification available at: /api/spec
   app.post("/api/orders/:orderId/fulfill", adminAuth, async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.orderId);
-      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer } = req.body;
+      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer, fulfillQuantities } = req.body;
 
       if (!itemIds || !Array.isArray(itemIds) || itemIds.length === 0) {
         return res.status(400).json({ message: "Item IDs are required" });
@@ -2166,14 +2166,32 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(404).json({ message: "Order not found" });
       }
 
-      // Update the order items fulfillment status
+      // Get original order items for comparison
+      const originalOrderItems = await storage.getOrderItems(orderId);
+      const fulfillmentDetails = [];
+
+      // Update the order items fulfillment status with specific quantities
       const fulfillmentPromises = itemIds.map(async (itemId: number) => {
         try {
-          return await storage.updateOrderItemFulfillment(itemId, {
+          const originalItem = originalOrderItems.find(item => item.id === itemId);
+          const quantityToFulfill = fulfillQuantities ? fulfillQuantities[itemId] : originalItem?.quantity || 0;
+          
+          const result = await storage.updateOrderItemFulfillment(itemId, {
             fulfillmentStatus: 'fulfilled',
             trackingNumber: trackingNumber?.trim() || null,
             shippingCarrier: shippingCarrier || null
           });
+          
+          if (result && originalItem) {
+            fulfillmentDetails.push({
+              itemId: itemId,
+              productName: `Product ${originalItem.productId}`,
+              quantityFulfilled: quantityToFulfill,
+              originalQuantity: originalItem.quantity
+            });
+          }
+          
+          return result;
         } catch (error) {
           console.warn(`Failed to update item ${itemId}:`, error);
           return null;
@@ -2213,13 +2231,26 @@ Full OpenAPI JSON specification available at: /api/spec
         console.log(`TODO: Send fulfillment notification to customer for order ${orderId}`);
       }
 
+      // Log the fulfillment details for the user
+      console.log(`\n=== FULFILLMENT SUBMISSION DETAILS ===`);
+      console.log(`Order ID: ${orderId}`);
+      console.log(`Tracking Number: ${trackingNumber || 'None'}`);
+      console.log(`Shipping Carrier: ${shippingCarrier || 'None'}`);
+      console.log(`Notify Customer: ${notifyCustomer ? 'Yes' : 'No'}`);
+      console.log(`Items Fulfilled:`);
+      fulfillmentDetails.forEach(detail => {
+        console.log(`  - Item ${detail.itemId}: ${detail.quantityFulfilled} of ${detail.originalQuantity} units`);
+      });
+      console.log(`======================================\n`);
+
       res.json({
         message: `Successfully fulfilled ${successfulUpdates.length} items`,
         fulfilledItems: successfulUpdates.length,
         totalItems: itemIds.length,
         fulfillmentStatus: newFulfillmentStatus,
         trackingNumber,
-        shippingCarrier
+        shippingCarrier,
+        fulfillmentDetails
       });
 
     } catch (error) {
