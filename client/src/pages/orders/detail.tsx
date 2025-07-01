@@ -491,6 +491,42 @@ export default function OrderDetail() {
               })()}
             </CardContent>
           </Card>
+
+          {/* Order Timeline */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Order Timeline
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                  <div className="text-sm">
+                    <p className="font-medium">Order Placed</p>
+                    <p className="text-gray-600">
+                      {new Date(order.createdAt).toLocaleDateString()} at{' '}
+                      {new Date(order.createdAt).toLocaleTimeString()}
+                    </p>
+                  </div>
+                </div>
+                {order.status === 'paid' && (
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <div className="text-sm">
+                      <p className="font-medium">Payment Confirmed</p>
+                      <p className="text-gray-600">
+                        {new Date(order.createdAt).toLocaleDateString()} at{' '}
+                        {new Date(order.createdAt).toLocaleTimeString()}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Sidebar */}
@@ -588,42 +624,6 @@ export default function OrderDetail() {
                   </div>
                 ) : (
                   <p className="text-sm text-gray-500">Not specified</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Order Timeline */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                Order Timeline
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <div className="text-sm">
-                    <p className="font-medium">Order Placed</p>
-                    <p className="text-gray-600">
-                      {new Date(order.createdAt).toLocaleDateString()} at{' '}
-                      {new Date(order.createdAt).toLocaleTimeString()}
-                    </p>
-                  </div>
-                </div>
-                {order.status === 'paid' && (
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <div className="text-sm">
-                      <p className="font-medium">Payment Confirmed</p>
-                      <p className="text-gray-600">
-                        {new Date(order.createdAt).toLocaleDateString()} at{' '}
-                        {new Date(order.createdAt).toLocaleTimeString()}
-                      </p>
-                    </div>
-                  </div>
                 )}
               </div>
             </CardContent>
