@@ -154,7 +154,7 @@ export default function CustomerDetail() {
     const firstOrderDate = earliestOrder ? new Date(earliestOrder.createdAt) : null;
     const lastOrderDate = latestOrder ? new Date(latestOrder.createdAt) : null;
     const lastOrderNumber = latestOrder ? latestOrder.orderNumber : null;
-    const lastOrderTotal = latestOrder ? 633.34 : 0;
+    const lastOrderTotal = latestOrder ? latestOrder.totalAmount : 0;
     const lastOrderItem = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? latestOrder.items[0].productName : 'Product') : null;
     const lastOrderSource = 'Draft Orders';
     
