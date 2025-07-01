@@ -63,6 +63,8 @@ interface OrderItem {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  fulfillmentStatus?: string;
+  fulfilledQuantity?: number;
   product?: {
     name: string;
     sku?: string;
@@ -472,7 +474,7 @@ export default function OrderDetail() {
                           </span>
                         </div>
 
-                        {/* Price and Quantity */}
+                        {/* Price, Quantity, and Fulfillment Status */}
                         <div className="flex items-center gap-4 text-sm">
                           <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
                           <span className="text-gray-400">×</span>
@@ -480,6 +482,23 @@ export default function OrderDetail() {
                           <span className="font-medium text-gray-900 min-w-[60px] text-right">
                             ${item.totalPrice?.toFixed(2) || '0.00'}
                           </span>
+                          {/* Individual Item Fulfillment Status */}
+                          {item.fulfillmentStatus && (
+                            <Badge 
+                              variant="outline" 
+                              className={`ml-2 text-xs ${
+                                item.fulfillmentStatus === 'fulfilled' 
+                                  ? 'bg-green-50 text-green-700 border-green-200' 
+                                  : item.fulfillmentStatus === 'partially fulfilled'
+                                  ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
+                                  : 'bg-gray-50 text-gray-600 border-gray-200'
+                              }`}
+                            >
+                              {item.fulfillmentStatus === 'fulfilled' ? 'Fulfilled' : 
+                               item.fulfillmentStatus === 'partially fulfilled' ? 'Partial' : 
+                               'Unfulfilled'}
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     ))
