@@ -76,7 +76,7 @@ export default function CustomerDetail() {
   // Add tag mutation
   const addTagMutation = useMutation({
     mutationFn: async (tagId: number) => {
-      await apiRequest("POST", `/api/customers/${customerId}/tags`, { tagId });
+      await apiRequest(`/api/customers/${customerId}/tags`, "POST", { tagId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/customers/${customerId}/tags`] });
@@ -99,7 +99,7 @@ export default function CustomerDetail() {
   // Remove tag mutation
   const removeTagMutation = useMutation({
     mutationFn: async (tagId: number) => {
-      await apiRequest("DELETE", `/api/customers/${customerId}/tags/${tagId}`);
+      await apiRequest(`/api/customers/${customerId}/tags/${tagId}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/customers/${customerId}/tags`] });
@@ -120,7 +120,7 @@ export default function CustomerDetail() {
   // Create new tag mutation
   const createTagMutation = useMutation({
     mutationFn: async (name: string) => {
-      const response = await apiRequest("POST", "/api/tags", { name });
+      const response = await apiRequest("/api/tags", "POST", { name });
       return response.json();
     },
     onSuccess: (newTag: Tag) => {

@@ -153,9 +153,9 @@ export interface IStorage {
   deleteTag(id: number): Promise<boolean>;
 
   // Customer Tags
-  getCustomerTags(customerId: number): Promise<Tag[]>;
-  addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag>;
-  removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean>;
+  getCustomerTags(customerId: string): Promise<Tag[]>;
+  addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag>;
+  removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean>;
 
   // Banner Slides
   getBannerSlides(): Promise<BannerSlide[]>;
@@ -2590,6 +2590,103 @@ export class DatabaseStorage implements IStorage {
     
     const nextNumber = batchNumbers.length > 0 ? Math.max(...batchNumbers) + 1 : 1;
     return `F${nextNumber}`;
+  }
+
+  // Customer Tags - Database implementation
+  async getCustomerTags(customerId: string): Promise<Tag[]> {
+    const customerTagsResult = await db
+      .select({
+        tagId: customerTags.tagId,
+        tagName: tags.name,
+        tagColor: tags.color,
+        tagCreatedAt: tags.createdAt,
+        id: tags.id
+      })
+      .from(customerTags)
+      .innerJoin(tags, eq(customerTags.tagId, tags.id))
+      .where(eq(customerTags.customerId, customerId));
+
+    return customerTagsResult.map(result => ({
+      id: result.id,
+      name: result.tagName,
+      color: result.tagColor || "#3B82F6",
+      createdAt: result.tagCreatedAt
+    }));
+  }
+
+  async addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag> {
+    // Check if association already exists
+    const [existing] = await db
+      .select()
+      .from(customerTags)
+      .where(and(
+        eq(customerTags.customerId, customerId),
+        eq(customerTags.tagId, tagId)
+      ));
+
+    if (existing) {
+      return existing;
+    }
+
+    const [customerTag] = await db
+      .insert(customerTags)
+      .values({
+        customerId,
+        tagId,
+        createdAt: new Date()
+      })
+      .returning();
+
+    return customerTag;
+  }
+
+  async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
+    const result = await db
+      .delete(customerTags)
+      .where(and(
+        eq(customerTags.customerId, customerId),
+        eq(customerTags.tagId, tagId)
+      ));
+    
+    return result.rowCount > 0;
+  }
+
+  // Tags - Database implementation
+  async getTags(): Promise<Tag[]> {
+    return await db.select().from(tags);
+  }
+
+  async getTag(id: number): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    return tag || undefined;
+  }
+
+  async getTagByName(name: string): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.name, name));
+    return tag || undefined;
+  }
+
+  async createTag(tagData: InsertTag): Promise<Tag> {
+    const [tag] = await db.insert(tags).values(tagData).returning();
+    return tag;
+  }
+
+  async updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined> {
+    const [tag] = await db
+      .update(tags)
+      .set(tagData)
+      .where(eq(tags.id, id))
+      .returning();
+    return tag || undefined;
+  }
+
+  async deleteTag(id: number): Promise<boolean> {
+    // First remove all customer-tag associations
+    await db.delete(customerTags).where(eq(customerTags.tagId, id));
+    
+    // Then delete the tag
+    const result = await db.delete(tags).where(eq(tags.id, id));
+    return result.rowCount > 0;
   }
 }
 
