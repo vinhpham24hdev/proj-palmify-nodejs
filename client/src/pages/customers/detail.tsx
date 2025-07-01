@@ -279,8 +279,7 @@ export default function CustomerDetail() {
 
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <Card className="w-full max-w-[630px]">
+          <Card className="w-full mb-6">
               <CardContent className="pt-6">
                 <div className="space-y-4">
                   <h3 className="text-lg font-medium">Last order placed</h3>
@@ -368,7 +367,6 @@ export default function CustomerDetail() {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
           <Card className="mb-6">
             <CardHeader>
