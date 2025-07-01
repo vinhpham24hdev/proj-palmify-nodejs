@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -1052,17 +1052,12 @@ export default function OrderDetail() {
       <Dialog open={showAddTrackingDialog} onOpenChange={setShowAddTrackingDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center justify-between">
+            <DialogTitle>
               Add tracking
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCloseAddTrackingDialog}
-                className="h-8 w-8 p-0"
-              >
-                <X className="h-4 w-4" />
-              </Button>
             </DialogTitle>
+            <DialogDescription>
+              Add tracking information for this order to notify the customer
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-6 pt-4">
@@ -1093,7 +1088,6 @@ export default function OrderDetail() {
                 <Select value={shippingCarrier} onValueChange={setShippingCarrier}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="" />
-                    <ChevronDown className="h-4 w-4" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="fedex">FedEx</SelectItem>
