@@ -536,7 +536,7 @@ export default function OrderDetail() {
                 
                 {/* Add tracking button for fulfilled batches without tracking */}
                 {batch.status === 'fulfilled' && !batch.trackingNumber && (
-                  <div className="pt-4 flex justify-end">
+                  <div className="pt-4 border-t border-gray-200 flex justify-end">
                     <Button 
                       size="sm"
                       className="bg-gray-800 hover:bg-gray-700 text-white"
