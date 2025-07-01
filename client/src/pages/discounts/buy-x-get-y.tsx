@@ -510,9 +510,36 @@ export default function BuyXGetYPage() {
                         </Button>
                       </div>
 
+                      {/* Selected Collections Display */}
                       {form.watch("selectedCollections").length > 0 && (
-                        <div className="text-sm text-gray-600">
-                          {form.watch("selectedCollections").length} collection(s) selected
+                        <div className="space-y-2">
+                          <div className="text-sm text-gray-600">
+                            {form.watch("selectedCollections").length} collection(s) selected
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {collections && form.watch("selectedCollections").map((collectionId) => {
+                              const collection = (collections as any[]).find(c => c.id === collectionId);
+                              if (!collection) return null;
+                              return (
+                                <Badge key={collectionId} variant="secondary" className="px-2 py-1">
+                                  <Filter className="h-3 w-3 mr-1" />
+                                  {collection.name}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
+                                    onClick={() => {
+                                      const currentCollections = form.watch("selectedCollections");
+                                      form.setValue("selectedCollections", currentCollections.filter(id => id !== collectionId));
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </Badge>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -544,9 +571,36 @@ export default function BuyXGetYPage() {
                         </Button>
                       </div>
 
+                      {/* Selected Products Display */}
                       {form.watch("selectedProducts").length > 0 && (
-                        <div className="text-sm text-gray-600">
-                          {form.watch("selectedProducts").length} product(s) selected
+                        <div className="space-y-2">
+                          <div className="text-sm text-gray-600">
+                            {form.watch("selectedProducts").length} product(s) selected
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {products && form.watch("selectedProducts").map((productId) => {
+                              const product = (products as any[]).find(p => p.id === productId);
+                              if (!product) return null;
+                              return (
+                                <Badge key={productId} variant="secondary" className="px-2 py-1">
+                                  <Package className="h-3 w-3 mr-1" />
+                                  {product.name}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
+                                    onClick={() => {
+                                      const currentProducts = form.watch("selectedProducts");
+                                      form.setValue("selectedProducts", currentProducts.filter(id => id !== productId));
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </Badge>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -629,6 +683,38 @@ export default function BuyXGetYPage() {
                         Browse
                       </Button>
                     </div>
+
+                    {/* Selected Products Display for Customer Gets */}
+                    {selectedCustomerGetsProducts.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-sm text-gray-600">
+                          {selectedCustomerGetsProducts.length} product(s) selected for customer gets
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {products && selectedCustomerGetsProducts.map((productId) => {
+                            const product = (products as any[]).find(p => p.id === productId);
+                            if (!product) return null;
+                            return (
+                              <Badge key={productId} variant="secondary" className="px-2 py-1">
+                                <Package className="h-3 w-3 mr-1" />
+                                {product.name}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
+                                  onClick={() => {
+                                    setSelectedCustomerGetsProducts(prev => prev.filter(id => id !== productId));
+                                  }}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </Badge>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-4">
