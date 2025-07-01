@@ -538,7 +538,17 @@ export default function OrderDetail() {
                           <div className="flex items-center gap-4 text-sm">
                             <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
                             <span className="text-gray-400">×</span>
-                            <span className="text-gray-600">{item.quantity}</span>
+                            {section.status === 'fulfilled' ? (
+                              <span className="text-green-600 font-medium">
+                                {item.fulfilledQuantity || item.quantity} of {item.quantity} fulfilled
+                              </span>
+                            ) : section.status === 'partially fulfilled' ? (
+                              <span className="text-orange-600 font-medium">
+                                {item.fulfilledQuantity || 0} of {item.quantity} fulfilled
+                              </span>
+                            ) : (
+                              <span className="text-gray-600">{item.quantity}</span>
+                            )}
                             <span className="font-medium text-gray-900 min-w-[60px] text-right">
                               ${item.totalPrice?.toFixed(2) || '0.00'}
                             </span>

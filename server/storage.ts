@@ -133,9 +133,10 @@ export interface IStorage {
   // Order Items
   getOrderItems(orderId: number): Promise<OrderItem[]>;
   getOrderItem(id: number): Promise<OrderItem | undefined>;
+  getOrderItemById(id: number): Promise<OrderItem | undefined>;
   createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
   updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined>;
-  updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined>;
+  updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, fulfilledQuantity?: number, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined>;
   deleteOrderItem(id: number): Promise<boolean>;
 
   // Activities
@@ -876,6 +877,10 @@ export class MemStorage implements IStorage {
   }
 
   async getOrderItem(id: number): Promise<OrderItem | undefined> {
+    return this.orderItems.get(id);
+  }
+
+  async getOrderItemById(id: number): Promise<OrderItem | undefined> {
     return this.orderItems.get(id);
   }
 
@@ -1682,14 +1687,20 @@ export class DatabaseStorage implements IStorage {
     return item || undefined;
   }
 
-  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined> {
+  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, fulfilledQuantity?: number, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined> {
+    const updateData: any = {
+      fulfillmentStatus: fulfillmentData.fulfillmentStatus,
+      trackingNumber: fulfillmentData.trackingNumber,
+      shippingCarrier: fulfillmentData.shippingCarrier
+    };
+    
+    if (fulfillmentData.fulfilledQuantity !== undefined) {
+      updateData.fulfilledQuantity = fulfillmentData.fulfilledQuantity;
+    }
+
     const [item] = await db
       .update(orderItems)
-      .set({
-        fulfillmentStatus: fulfillmentData.fulfillmentStatus,
-        trackingNumber: fulfillmentData.trackingNumber,
-        shippingCarrier: fulfillmentData.shippingCarrier
-      })
+      .set(updateData)
       .where(eq(orderItems.id, id))
       .returning();
     return item || undefined;

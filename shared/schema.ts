@@ -235,6 +235,7 @@ export const orderItems = pgTable("order_items", {
   orderId: integer("order_id").notNull(),
   productId: integer("product_id").notNull(),
   quantity: integer("quantity").notNull(),
+  fulfilledQuantity: integer("fulfilled_quantity").default(0),
   unitPrice: doublePrecision("unit_price").notNull(),
   totalPrice: doublePrecision("total_price").notNull(),
   fulfillmentStatus: text("fulfillment_status").default("unfulfilled"),

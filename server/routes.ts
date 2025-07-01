@@ -2154,7 +2154,7 @@ Full OpenAPI JSON specification available at: /api/spec
   app.post("/api/orders/:orderId/fulfill", adminAuth, async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.orderId);
-      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer } = req.body;
+      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer, fulfillQuantities } = req.body;
 
       if (!itemIds || !Array.isArray(itemIds) || itemIds.length === 0) {
         return res.status(400).json({ message: "Item IDs are required" });
@@ -2166,11 +2166,29 @@ Full OpenAPI JSON specification available at: /api/spec
         return res.status(404).json({ message: "Order not found" });
       }
 
-      // Update the order items fulfillment status
+      // Update the order items fulfillment status and quantities
       const fulfillmentPromises = itemIds.map(async (itemId: number) => {
         try {
+          const fulfilledQty = fulfillQuantities?.[itemId] || 0;
+          
+          // Get current item to determine new status
+          const currentItem = await storage.getOrderItemById(itemId);
+          if (!currentItem) {
+            console.warn(`Order item ${itemId} not found`);
+            return null;
+          }
+
+          // Determine fulfillment status based on quantity
+          let fulfillmentStatus = 'unfulfilled';
+          if (fulfilledQty >= currentItem.quantity) {
+            fulfillmentStatus = 'fulfilled';
+          } else if (fulfilledQty > 0) {
+            fulfillmentStatus = 'partially fulfilled';
+          }
+
           return await storage.updateOrderItemFulfillment(itemId, {
-            fulfillmentStatus: 'fulfilled',
+            fulfillmentStatus,
+            fulfilledQuantity: fulfilledQty,
             trackingNumber: trackingNumber?.trim() || null,
             shippingCarrier: shippingCarrier || null
           });

@@ -257,70 +257,103 @@ export default function FulfillOrder() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Fulfillment Status */}
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <Badge 
-                    variant="secondary" 
-                    className={
-                      order.fulfillmentStatus === "fulfilled" 
-                        ? "bg-green-100 text-green-800"
-                        : order.fulfillmentStatus === "partially fulfilled"
-                        ? "bg-orange-100 text-orange-800"
-                        : "bg-gray-100 text-gray-800"
-                    }
-                  >
-                    <Package className="h-3 w-3 mr-1" />
-                    {order.fulfillmentStatus?.charAt(0).toUpperCase() + order.fulfillmentStatus?.slice(1) || "Unfulfilled"}
-                  </Badge>
-                  <span className="text-gray-600">#{order.orderNumber}</span>
-                </div>
-                <div className="text-right">
-                </div>
-              </div>
+          {(() => {
+            // Group items by fulfillment status
+            const unfulfilledItems = orderItems?.filter(item => 
+              item.fulfillmentStatus === 'unfulfilled' || !item.fulfillmentStatus
+            ) || [];
+            const fulfilledItems = orderItems?.filter(item => 
+              item.fulfillmentStatus === 'fulfilled'
+            ) || [];
 
-              {/* Items List */}
-              <div className="space-y-4">
-                {orderItems.map((item) => (
-                  <div key={item.id} className="flex items-center gap-4 p-4 border rounded-lg">
-                    <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
-                      {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
-                        <img 
-                          src={item.product.imageUrl || item.product.imageGallery[0]} 
-                          alt={item.product.name || "Product"} 
-                          className="w-10 h-10 object-cover rounded"
-                        />
-                      ) : (
-                        <Package className="h-6 w-6 text-gray-400" />
-                      )}
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-medium">{item.product?.name || `Product ${item.productId}`}</p>
-                      <p className="text-sm text-gray-600">{item.product?.sku || item.productId}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-gray-600">0 lb</p>
-                    </div>
-                    <div className="text-right">
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : item.quantity} 
-                          onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
-                          className="w-16 h-8 text-center"
-                          min="0"
-                          max={item.quantity}
-                        />
-                        <span className="text-sm text-gray-600">of {item.quantity}</span>
-                      </div>
+            const sections = [];
+            
+            // Add unfulfilled section
+            if (unfulfilledItems.length > 0) {
+              sections.push({
+                status: 'unfulfilled',
+                title: 'Unfulfilled',
+                items: unfulfilledItems,
+                badge: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                icon: '📦',
+                showInputs: true
+              });
+            }
+
+            // Add fulfilled section  
+            if (fulfilledItems.length > 0) {
+              sections.push({
+                status: 'fulfilled',
+                title: 'Fulfilled', 
+                items: fulfilledItems,
+                badge: 'bg-green-100 text-green-800 border-green-200',
+                icon: '✅',
+                showInputs: false
+              });
+            }
+
+            return sections.map((section) => (
+              <Card key={section.status}>
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Badge className={`${section.badge} px-2 py-1 font-medium`} variant="outline">
+                        <span className="mr-1">{section.icon}</span>
+                        {section.title} ({section.items.length})
+                      </Badge>
+                      <span className="text-gray-600">#{order.orderNumber}</span>
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="space-y-4">
+                    {section.items.map((item) => (
+                      <div key={item.id} className="flex items-center gap-4 p-4 border rounded-lg">
+                        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center">
+                          {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
+                            <img 
+                              src={item.product.imageUrl || item.product.imageGallery[0]} 
+                              alt={item.product.name || "Product"} 
+                              className="w-10 h-10 object-cover rounded"
+                            />
+                          ) : (
+                            <Package className="h-6 w-6 text-gray-400" />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium">{item.product?.name || `Product ${item.productId}`}</p>
+                          <p className="text-sm text-gray-600">{item.product?.sku || item.productId}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-gray-600">0 lb</p>
+                        </div>
+                        <div className="text-right">
+                          {section.showInputs ? (
+                            <div className="flex items-center gap-2">
+                              <Input 
+                                type="number" 
+                                value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : item.quantity} 
+                                onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
+                                className="w-16 h-8 text-center"
+                                min="0"
+                                max={item.quantity}
+                              />
+                              <span className="text-sm text-gray-600">of {item.quantity}</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium">{item.quantity}</span>
+                              <span className="text-sm text-gray-600">fulfilled</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            ));
+          })()}
 
           {/* Tracking Information */}
           <Card>
