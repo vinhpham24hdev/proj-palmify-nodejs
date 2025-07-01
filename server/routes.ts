@@ -2311,6 +2311,51 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Update fulfillment batch tracking information
+  app.patch("/api/orders/:orderId/fulfillment-batches/:batchId", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      const batchId = parseInt(req.params.batchId);
+      const { trackingNumber, shippingCarrier, notifyCustomer } = req.body;
+
+      // Validate batch exists and belongs to the order
+      const batch = await storage.getFulfillmentBatch(batchId);
+      if (!batch) {
+        return res.status(404).json({ message: "Fulfillment batch not found" });
+      }
+      if (batch.orderId !== orderId) {
+        return res.status(400).json({ message: "Batch does not belong to this order" });
+      }
+
+      // Update the batch with tracking information
+      await storage.updateFulfillmentBatch(batchId, {
+        trackingNumber: trackingNumber?.trim() || null,
+        shippingCarrier: shippingCarrier || null,
+        notifyCustomer: notifyCustomer ?? true
+      });
+
+      console.log(`\n=== TRACKING UPDATED FOR BATCH ${batch.batchIdentifier} ===`);
+      console.log(`Order ID: ${orderId}`);
+      console.log(`Batch ID: ${batchId}`);
+      console.log(`Tracking Number: ${trackingNumber || 'None'}`);
+      console.log(`Shipping Carrier: ${shippingCarrier || 'None'}`);
+      console.log(`Notify Customer: ${notifyCustomer ? 'Yes' : 'No'}`);
+      console.log(`===============================================\n`);
+
+      res.json({
+        message: `Successfully updated tracking for batch ${batch.batchIdentifier}`,
+        batchId,
+        trackingNumber,
+        shippingCarrier,
+        notifyCustomer
+      });
+
+    } catch (error) {
+      console.error("Error updating fulfillment batch:", error);
+      res.status(500).json({ message: "Failed to update fulfillment batch" });
+    }
+  });
+
   // Supabase Auth routes for profile management
   app.get("/api/auth/profile", async (req: Request, res: Response) => {
     try {

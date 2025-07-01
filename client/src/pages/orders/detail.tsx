@@ -258,6 +258,7 @@ export default function OrderDetail() {
   const [, params] = useRoute("/admin/orders/:orderId");
   const [, setLocation] = useLocation();
   const orderId = params?.orderId;
+  const queryClient = useQueryClient();
 
   // Add tracking dialog state
   const [showAddTrackingDialog, setShowAddTrackingDialog] = useState(false);
@@ -297,23 +298,14 @@ export default function OrderDetail() {
   const handleSaveTracking = async () => {
     if (!selectedBatchId) return;
     
-    // Find the batch to get its items
-    const selectedBatch = fulfillmentBatches.find(batch => batch.id === selectedBatchId);
-    if (!selectedBatch) return;
-    
-    // Get the item IDs from the batch
-    const itemIds = selectedBatch.items.map(item => item.orderItemId);
-    
     const trackingData = {
-      itemIds,
       trackingNumber: trackingNumbers[0]?.value || '', // Use first tracking number
       shippingCarrier,
-      notifyCustomer: sendNotification,
-      fulfillQuantities: {} // Empty since items are already fulfilled
+      notifyCustomer: sendNotification
     };
     
     try {
-      await apiRequest(`/api/orders/${orderId}/fulfill`, 'POST', trackingData);
+      await apiRequest(`/api/orders/${orderId}/fulfillment-batches/${selectedBatchId}`, 'PATCH', trackingData);
       
       // Refresh fulfillment batches data
       queryClient.invalidateQueries({ queryKey: [`/api/orders/${orderId}/fulfillment-batches`] });
