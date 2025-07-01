@@ -1,6 +1,7 @@
 import { useRoute, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign, Plus, X, ChevronDown } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -293,15 +294,35 @@ export default function OrderDetail() {
     ));
   };
 
-  const handleSaveTracking = () => {
-    // TODO: Implement API call to save tracking information
-    console.log('Saving tracking:', {
-      batchId: selectedBatchId,
-      trackingNumbers: trackingNumbers.filter(t => t.value.trim()),
+  const handleSaveTracking = async () => {
+    if (!selectedBatchId) return;
+    
+    // Find the batch to get its items
+    const selectedBatch = fulfillmentBatches.find(batch => batch.id === selectedBatchId);
+    if (!selectedBatch) return;
+    
+    // Get the item IDs from the batch
+    const itemIds = selectedBatch.items.map(item => item.orderItemId);
+    
+    const trackingData = {
+      itemIds,
+      trackingNumber: trackingNumbers[0]?.value || '', // Use first tracking number
       shippingCarrier,
-      sendNotification
-    });
-    handleCloseAddTrackingDialog();
+      notifyCustomer: sendNotification,
+      fulfillQuantities: {} // Empty since items are already fulfilled
+    };
+    
+    try {
+      await apiRequest(`/api/orders/${orderId}/fulfill`, 'POST', trackingData);
+      
+      // Refresh fulfillment batches data
+      queryClient.invalidateQueries({ queryKey: [`/api/orders/${orderId}/fulfillment-batches`] });
+      
+      handleCloseAddTrackingDialog();
+    } catch (error) {
+      console.error('Error saving tracking:', error);
+      // TODO: Show error message to user
+    }
   };
 
   const { data: order, isLoading: orderLoading } = useQuery<Order>({
