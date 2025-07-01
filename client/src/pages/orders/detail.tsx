@@ -427,9 +427,9 @@ export default function OrderDetail() {
         return 'bg-green-100 text-green-800';
       case 'partially fulfilled':
       case 'partial':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-orange-100 text-orange-800';
       case 'unfulfilled':
-        return 'bg-yellow-100 text-yellow-800'; // Yellow background like in the screenshot
+        return 'bg-yellow-100 text-yellow-800';
       default:
         return 'bg-yellow-100 text-yellow-800';
     }
@@ -457,7 +457,7 @@ export default function OrderDetail() {
     if (fulfilledItems === totalItems) {
       return 'fulfilled';
     } else if (fulfilledItems > 0 && unfulfilledItems > 0) {
-      return 'partially fulfilled';
+      return 'Partially fulfilled';
     } else {
       return 'unfulfilled';
     }
