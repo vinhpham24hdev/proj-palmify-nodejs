@@ -1,4 +1,4 @@
-import { useParams, useLocation } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -49,8 +49,9 @@ interface Order {
 }
 
 export default function FulfillOrder() {
-  const { orderId } = useParams();
+  const [, params] = useRoute("/admin/orders/:orderId/fulfill");
   const [, setLocation] = useLocation();
+  const orderId = params?.orderId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
