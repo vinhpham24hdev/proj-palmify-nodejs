@@ -210,8 +210,10 @@ function Router() {
       <Route path="/admin/brands" component={AdminRoutes} />
       <Route path="/admin/shipping-markets" component={AdminRoutes} />
       <Route path="/admin/payment" component={AdminRoutes} />
+      <Route path="/admin/orders/:orderId/fulfill" component={AdminRoutes} />
       <Route path="/admin/orders/:orderId" component={AdminRoutes} />
       <Route path="/admin/orders" component={AdminRoutes} />
+      <Route path="/admin/test-fulfill" component={AdminRoutes} />
       <Route path="/admin/discounts/add" component={AdminRoutes} />
       <Route path="/admin/discounts/:id" component={AdminRoutes} />
       <Route path="/admin/discounts" component={AdminRoutes} />
