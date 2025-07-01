@@ -176,6 +176,7 @@ export default function CustomerDetail() {
       lastOrderTotal,
       lastOrderItem,
       lastOrderItemImage,
+      lastOrderItems: latestOrder?.items || [],
       lastOrderSource,
       customerSinceDate: customerCreatedAt,
       minutesSince,
@@ -328,35 +329,44 @@ export default function CustomerDetail() {
                         }
                       </p>
 
-                      {/* Order Item */}
-                      {orderData.lastOrderItem && (
-                        <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                          <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center overflow-hidden">
-                              {orderData.lastOrderItemImage ? (
-                                <img 
-                                  src={orderData.lastOrderItemImage} 
-                                  alt={orderData.lastOrderItem}
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.style.display = 'none';
-                                    const parent = target.parentElement;
-                                    if (parent) {
-                                      parent.innerHTML = '<span class="text-gray-500 text-xs">IMG</span>';
-                                    }
-                                  }}
-                                />
-                              ) : (
-                                <span className="text-gray-500 text-xs">IMG</span>
-                              )}
-                            </div>
-                            <span className="font-medium">{orderData.lastOrderItem}</span>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-sm">x 1</div>
-                            <div className="font-medium">${orderData.lastOrderTotal || '0.00'}</div>
-                          </div>
+                      {/* Order Items */}
+                      {orderData.lastOrderItems && orderData.lastOrderItems.length > 0 && (
+                        <div className="space-y-2">
+                          {orderData.lastOrderItems.map((item: any, index: number) => {
+                            const itemImage = item.product?.imageUrl || item.product?.imageGallery?.[0] || null;
+                            const itemTotal = (item.unitPrice || 0) * (item.quantity || 1);
+                            
+                            return (
+                              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-12 h-12 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center overflow-hidden">
+                                    {itemImage ? (
+                                      <img 
+                                        src={itemImage} 
+                                        alt={item.productName || 'Product'}
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                          const target = e.target as HTMLImageElement;
+                                          target.style.display = 'none';
+                                          const parent = target.parentElement;
+                                          if (parent) {
+                                            parent.innerHTML = '<span class="text-gray-500 text-xs">IMG</span>';
+                                          }
+                                        }}
+                                      />
+                                    ) : (
+                                      <span className="text-gray-500 text-xs">IMG</span>
+                                    )}
+                                  </div>
+                                  <span className="font-medium">{item.productName || 'Product'}</span>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm">x {item.quantity || 1}</div>
+                                  <div className="font-medium">HK${itemTotal.toFixed(2)}</div>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
 
