@@ -398,31 +398,7 @@ export default function OrderDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Delivery Method Card */}
-          <Card>
-            <CardHeader className="pb-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Badge className={getFulfillmentColor(order.fulfillmentStatus)} variant="outline">
-                    <Package className="h-3 w-3 mr-1" />
-                    {order.fulfillmentStatus} ({orderItems?.length || 0})
-                  </Badge>
-                </div>
-                <Button variant="ghost" size="sm">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                  </svg>
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {/* Delivery method info */}
-              <div className="text-sm text-gray-600 space-y-1">
-                <p className="font-medium text-gray-700">Delivery method</p>
-                <p>{order.shippingMethod?.name || 'Shipping'}</p>
-              </div>
-            </CardContent>
-          </Card>
+
 
           {(() => {
             const unfulfilledItems = orderItems?.filter(item => 
