@@ -339,7 +339,7 @@ export default function OrderDetail() {
             </Button>
           </div>
         </div>
-        <div className="pb-3">
+        <div className="pb-3 ml-11">
           <p className="text-sm text-gray-600">
             {new Date(order.createdAt).toLocaleDateString('en-US', {
               month: 'long',
