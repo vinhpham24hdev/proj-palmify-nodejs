@@ -428,28 +428,44 @@ export default function OrderDetail() {
                       <div key={item.id} className="flex items-center justify-between py-2">
                         {/* Product Image and Name */}
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0">
-                            {item.product?.imageUrl || item.product?.imageGallery?.[0] ? (
-                              <img
-                                src={item.product.imageUrl || item.product.imageGallery[0]}
-                                alt={item.product.name}
-                                className="w-full h-full object-cover rounded"
-                                onError={(e) => {
-                                  console.log('Image failed to load:', item.product.imageUrl || item.product.imageGallery[0]);
-                                  e.currentTarget.style.display = 'none';
-                                  e.currentTarget.nextElementSibling.style.display = 'block';
-                                }}
-                                onLoad={() => {
-                                  console.log('Image loaded successfully:', item.product.imageUrl || item.product.imageGallery[0]);
-                                }}
-                              />
-                            ) : null}
-                            <span 
-                              className="text-lg font-bold text-gray-400" 
-                              style={{ display: item.product?.imageUrl || item.product?.imageGallery?.[0] ? 'none' : 'block' }}
-                            >
-                              {item.product?.name?.charAt(0) || 'P'}
-                            </span>
+                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                            {(() => {
+                              const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                              const productName = item.product?.name || `Product ${item.productId}`;
+                              const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                              
+                              if (imageUrl) {
+                                return (
+                                  <>
+                                    <img
+                                      src={imageUrl}
+                                      alt={productName}
+                                      className="w-full h-full object-cover rounded absolute inset-0"
+                                      onError={(e) => {
+                                        // Hide image and show fallback
+                                        e.currentTarget.style.display = 'none';
+                                        const fallback = e.currentTarget.nextElementSibling;
+                                        if (fallback) {
+                                          (fallback as HTMLElement).style.display = 'flex';
+                                        }
+                                      }}
+                                    />
+                                    <div 
+                                      className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                      style={{ display: 'none' }}
+                                    >
+                                      {fallbackLetter}
+                                    </div>
+                                  </>
+                                );
+                              } else {
+                                return (
+                                  <span className="text-lg font-bold text-gray-400">
+                                    {fallbackLetter}
+                                  </span>
+                                );
+                              }
+                            })()}
                           </div>
                           <span className="text-sm font-medium text-gray-700">
                             {item.product?.name || `Product ${item.productId}`}
