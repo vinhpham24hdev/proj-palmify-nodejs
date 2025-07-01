@@ -180,8 +180,13 @@ export default function FulfillOrder() {
     );
   }
 
-  const selectedItemsCount = selectedItems.size;
-  const totalItemsCount = orderItems.length;
+  // Calculate total quantity of selected items
+  const selectedItemsCount = orderItems
+    .filter(item => selectedItems.has(item.id))
+    .reduce((total, item) => total + item.quantity, 0);
+  
+  // Calculate total quantity of all items
+  const totalItemsCount = orderItems.reduce((total, item) => total + item.quantity, 0);
 
   return (
     <div className="container mx-auto px-6 py-8">
