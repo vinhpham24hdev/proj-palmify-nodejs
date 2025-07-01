@@ -75,6 +75,8 @@ interface Customer {
   email: string;
   firstName: string;
   lastName: string;
+  phone?: string;
+  totalOrders?: number;
 }
 
 // Country code to name mapping
