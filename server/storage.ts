@@ -135,6 +135,7 @@ export interface IStorage {
   getOrderItem(id: number): Promise<OrderItem | undefined>;
   createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
   updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined>;
+  updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined>;
   deleteOrderItem(id: number): Promise<boolean>;
 
   // Activities
@@ -1676,6 +1677,19 @@ export class DatabaseStorage implements IStorage {
     const [item] = await db
       .update(orderItems)
       .set(itemData)
+      .where(eq(orderItems.id, id))
+      .returning();
+    return item || undefined;
+  }
+
+  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined> {
+    const [item] = await db
+      .update(orderItems)
+      .set({
+        fulfillmentStatus: fulfillmentData.fulfillmentStatus,
+        trackingNumber: fulfillmentData.trackingNumber,
+        shippingCarrier: fulfillmentData.shippingCarrier
+      })
       .where(eq(orderItems.id, id))
       .returning();
     return item || undefined;

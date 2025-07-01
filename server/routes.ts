@@ -2123,7 +2123,83 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Order fulfillment route
+  app.post("/api/orders/:orderId/fulfill", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer } = req.body;
 
+      if (!itemIds || !Array.isArray(itemIds) || itemIds.length === 0) {
+        return res.status(400).json({ message: "Item IDs are required" });
+      }
+
+      // Validate that the order exists
+      const order = await storage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      // Update the order items fulfillment status
+      const fulfillmentPromises = itemIds.map(async (itemId: number) => {
+        try {
+          return await storage.updateOrderItemFulfillment(itemId, {
+            fulfillmentStatus: 'fulfilled',
+            trackingNumber: trackingNumber?.trim() || null,
+            shippingCarrier: shippingCarrier || null
+          });
+        } catch (error) {
+          console.warn(`Failed to update item ${itemId}:`, error);
+          return null;
+        }
+      });
+
+      const results = await Promise.all(fulfillmentPromises);
+      const successfulUpdates = results.filter(result => result !== null);
+
+      if (successfulUpdates.length === 0) {
+        return res.status(500).json({ message: "Failed to fulfill any items" });
+      }
+
+      // Update overall order fulfillment status if all items are fulfilled
+      const allOrderItems = await storage.getOrderItems(orderId);
+      const fulfilledItems = allOrderItems.filter(item => 
+        item.fulfillmentStatus === 'fulfilled' || itemIds.includes(item.id)
+      );
+      
+      let newOrderStatus = order.status;
+      if (fulfilledItems.length === allOrderItems.length) {
+        newOrderStatus = 'fulfilled';
+      } else if (fulfilledItems.length > 0) {
+        newOrderStatus = 'partially_fulfilled';
+      }
+
+      // Update order status if needed
+      if (newOrderStatus !== order.status) {
+        await storage.updateOrder(orderId, { 
+          status: newOrderStatus,
+          fulfillmentStatus: newOrderStatus 
+        });
+      }
+
+      // TODO: Send customer notification if notifyCustomer is true
+      if (notifyCustomer) {
+        console.log(`TODO: Send fulfillment notification to customer for order ${orderId}`);
+      }
+
+      res.json({
+        message: `Successfully fulfilled ${successfulUpdates.length} items`,
+        fulfilledItems: successfulUpdates.length,
+        totalItems: itemIds.length,
+        orderStatus: newOrderStatus,
+        trackingNumber,
+        shippingCarrier
+      });
+
+    } catch (error) {
+      console.error("Error fulfilling order items:", error);
+      res.status(500).json({ message: "Failed to fulfill order items" });
+    }
+  });
 
   // Supabase Auth routes for profile management
   app.get("/api/auth/profile", async (req: Request, res: Response) => {

@@ -1,4 +1,4 @@
-import { useRoute } from "wouter";
+import { useRoute, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Package, User, MapPin, CreditCard, Truck, Calendar, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -224,6 +224,7 @@ const getCountryName = (countryCode: string): string => {
 
 export default function OrderDetail() {
   const [, params] = useRoute("/admin/orders/:orderId");
+  const [, setLocation] = useLocation();
   const orderId = params?.orderId;
 
   const { data: order, isLoading: orderLoading } = useQuery<Order>({
@@ -427,7 +428,11 @@ export default function OrderDetail() {
 
                 {/* Action Buttons */}
                 <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
-                  <Button variant="outline" size="sm">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
+                  >
                     Fulfill item
                   </Button>
                   <Button variant="default" size="sm" className="bg-gray-800 hover:bg-gray-900">
