@@ -377,13 +377,13 @@ export default function OrderDetail() {
             <CardContent className="pt-0">
               <div className="space-y-4">
                 {/* Delivery method info */}
-                <div className="text-sm text-gray-600 space-y-1">
+                <div className="text-sm text-gray-600 space-y-1 pb-4 border-b border-gray-200">
                   <p className="font-medium text-gray-700">Delivery method</p>
                   <p>{order.shippingMethod?.name || 'Shipping'}</p>
                 </div>
 
                 {/* Product Items */}
-                <div className="space-y-3 mt-6">
+                <div className="space-y-3 mt-4">
                   {orderItems && orderItems.length > 0 ? (
                     orderItems.map((item, index) => (
                       <div key={item.id} className="flex items-center justify-between py-2">
