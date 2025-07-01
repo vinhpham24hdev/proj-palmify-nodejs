@@ -330,7 +330,7 @@ export default function CustomerDetail() {
                       </p>
 
                       {/* Order Items */}
-                      {orderData.lastOrderItems && orderData.lastOrderItems.length > 0 && (
+                      {orderData.lastOrderItems && orderData.lastOrderItems.length > 0 ? (
                         <div className="space-y-2">
                           {orderData.lastOrderItems.map((item: any, index: number) => {
                             const itemImage = item.product?.imageUrl || item.product?.imageGallery?.[0] || null;
@@ -367,6 +367,15 @@ export default function CustomerDetail() {
                               </div>
                             );
                           })}
+                        </div>
+                      ) : (
+                        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <p className="text-sm text-gray-500">
+                            Debug: Items length: {orderData.lastOrderItems?.length || 0}
+                          </p>
+                          <p className="text-sm text-gray-500">
+                            {JSON.stringify(orderData.lastOrderItems)}
+                          </p>
                         </div>
                       )}
 

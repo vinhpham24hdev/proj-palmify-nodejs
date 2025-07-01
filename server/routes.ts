@@ -1461,13 +1461,28 @@ Full OpenAPI JSON specification available at: /api/spec
   app.get("/api/orders", async (req: Request, res: Response) => {
     try {
       const orders = await storage.getOrders();
-      // Enrich orders with customer data and item count
+      // Enrich orders with customer data, order items, and product details
       const ordersWithCustomers = await Promise.all(
         orders.map(async (order) => {
           const customer = await storage.getCustomer(order.customerId);
           const orderItems = await storage.getOrderItems(order.id);
           const itemCount = orderItems.reduce((total, item) => total + item.quantity, 0);
-          return { ...order, customer, itemCount };
+          
+          // Get product details for each order item
+          const itemsWithProducts = await Promise.all(
+            orderItems.map(async (item) => {
+              const product = await storage.getProduct(item.productId);
+              return {
+                ...item,
+                product,
+                productName: product?.name || `Product ${item.productId}`,
+                unitPrice: item.unitPrice || product?.price || 0,
+                totalPrice: item.totalPrice || (product?.price || 0) * item.quantity
+              };
+            })
+          );
+          
+          return { ...order, customer, itemCount, items: itemsWithProducts };
         })
       );
       res.json(ordersWithCustomers);
