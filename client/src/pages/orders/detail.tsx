@@ -491,7 +491,10 @@ export default function OrderDetail() {
               })()}
             </CardContent>
           </Card>
+        </div>
 
+        {/* Sidebar */}
+        <div className="space-y-6">
           {/* Customer Information */}
           <Card>
             <CardHeader>
@@ -518,10 +521,6 @@ export default function OrderDetail() {
               )}
             </CardContent>
           </Card>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
 
           {/* Shipping Address */}
           <Card>
