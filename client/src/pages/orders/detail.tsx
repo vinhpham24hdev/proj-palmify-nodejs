@@ -630,7 +630,14 @@ export default function OrderDetail() {
                     ))}
                   </div>
                   
-                  <div className="pt-4 border-t border-gray-200 flex justify-end">
+                  <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      className="text-gray-700 border-gray-300 hover:bg-gray-50"
+                    >
+                      Create shipping label
+                    </Button>
                     <Button 
                       onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
                       size="sm"
@@ -736,7 +743,14 @@ export default function OrderDetail() {
                       </div>
                       
                       {/* Fulfill Item Button */}
-                      <div className="pt-4 border-t border-gray-200 flex justify-end">
+                      <div className="pt-4 border-t border-gray-200 flex justify-end gap-2">
+                        <Button 
+                          variant="outline"
+                          size="sm"
+                          className="text-gray-700 border-gray-300 hover:bg-gray-50"
+                        >
+                          Create shipping label
+                        </Button>
                         <Button 
                           onClick={() => setLocation(`/admin/orders/${orderId}/fulfill`)}
                           size="sm"
