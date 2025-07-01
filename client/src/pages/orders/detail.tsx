@@ -533,6 +533,20 @@ export default function OrderDetail() {
                     );
                   })}
                 </div>
+                
+                {/* Add tracking button for fulfilled batches without tracking */}
+                {batch.status === 'fulfilled' && !batch.trackingNumber && (
+                  <div className="pt-4 border-t">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="text-gray-700 border-gray-300 hover:bg-gray-50"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add tracking
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
