@@ -112,9 +112,9 @@ export default function ShopAccount() {
     }
   };
 
-  // Fetch customer's membership information
+  // Fetch customer's membership information using secure JWT endpoint
   const { data: customerMembership } = useQuery<any>({
-    queryKey: [`/api/customer-memberships/${customer?.id}`],
+    queryKey: ['/api/shop/membership'],
     enabled: !!customer,
   });
 

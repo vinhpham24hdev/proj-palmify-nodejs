@@ -4522,9 +4522,32 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/customer-memberships/:customerId", async (req: Request, res: Response) => {
+  // Admin endpoint with customer ID parameter - requires admin authentication
+  app.get("/api/customer-memberships/:customerId", adminAuth, async (req: Request, res: Response) => {
     try {
       const customerId = req.params.customerId;
+      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      
+      if (!membership) {
+        return res.status(404).json({ message: "Customer membership not found" });
+      }
+      
+      res.json(membership);
+    } catch (error) {
+      console.error("Error fetching customer membership:", error);
+      res.status(500).json({ message: "Failed to fetch customer membership" });
+    }
+  });
+
+  // Secure customer endpoint - uses JWT to get customer ID from token
+  app.get("/api/shop/membership", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
       const membership = await storage.getCustomerMembershipWithLevel(customerId);
       
       if (!membership) {
