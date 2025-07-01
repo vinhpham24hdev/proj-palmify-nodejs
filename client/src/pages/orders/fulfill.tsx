@@ -301,7 +301,7 @@ export default function FulfillOrder() {
                       <div className="flex items-center gap-2">
                         <Input 
                           type="number" 
-                          value={fulfillQuantities[item.id] || item.quantity} 
+                          value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : item.quantity} 
                           onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
                           className="w-16 h-8 text-center"
                           min="0"
