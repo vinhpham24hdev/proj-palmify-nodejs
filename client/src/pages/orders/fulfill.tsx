@@ -73,6 +73,22 @@ export default function FulfillOrder() {
     enabled: !!orderId,
   });
 
+  // Get shipping method details - try regular shipping methods first
+  const { data: shippingMethod } = useQuery({
+    queryKey: [`/api/shipping-methods/${(order as any)?.shippingMethodId}`],
+    enabled: !!(order as any)?.shippingMethodId,
+  });
+
+  // Get market shipping methods as fallback
+  const { data: marketShippingMethods = [] } = useQuery({
+    queryKey: ['/api/market-shipping-methods'],
+    enabled: !!(order as any)?.shippingMethodId && !shippingMethod,
+  });
+
+  // Find the shipping method from market methods if regular method not found
+  const actualShippingMethod = shippingMethod || 
+    marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
+
   // Get shipping carriers
   const shippingCarriers = [
     "DHL Express",
@@ -376,7 +392,7 @@ export default function FulfillOrder() {
               </div>
               <div className="mt-4 pt-4 border-t">
                 <p className="text-sm text-gray-600">
-                  The customer selected <strong>Shipping</strong> at checkout
+                  The customer selected <strong>{actualShippingMethod?.name || 'Shipping'}</strong> at checkout
                 </p>
               </div>
             </CardContent>
