@@ -425,6 +425,7 @@ export default function OrderDetail() {
     switch (status.toLowerCase()) {
       case 'fulfilled':
         return 'bg-green-100 text-green-800';
+      case 'partially fulfilled':
       case 'partial':
         return 'bg-yellow-100 text-yellow-800';
       case 'unfulfilled':
@@ -433,6 +434,36 @@ export default function OrderDetail() {
         return 'bg-yellow-100 text-yellow-800';
     }
   };
+
+  // Calculate actual fulfillment status based on order items
+  const calculateFulfillmentStatus = () => {
+    if (!orderItems || orderItems.length === 0) {
+      return order.fulfillmentStatus || 'unfulfilled';
+    }
+
+    const totalItems = orderItems.length;
+    const fulfilledItems = orderItems.filter(item => 
+      item.fulfillmentStatus === 'fulfilled' || 
+      (item.fulfilledQuantity && item.fulfilledQuantity >= item.quantity)
+    ).length;
+    const unfulfilledItems = orderItems.filter(item => 
+      item.fulfillmentStatus === 'unfulfilled' || 
+      item.fulfillmentStatus === 'pending' || 
+      !item.fulfillmentStatus ||
+      !item.fulfilledQuantity ||
+      item.fulfilledQuantity < item.quantity
+    ).length;
+
+    if (fulfilledItems === totalItems) {
+      return 'fulfilled';
+    } else if (fulfilledItems > 0 && unfulfilledItems > 0) {
+      return 'partially fulfilled';
+    } else {
+      return 'unfulfilled';
+    }
+  };
+
+  const actualFulfillmentStatus = calculateFulfillmentStatus();
 
   return (
     <div className="space-y-6">
@@ -453,8 +484,8 @@ export default function OrderDetail() {
               <Badge className={getStatusColor(order.status)}>
                 {order.status === 'paid' ? 'Paid' : order.status}
               </Badge>
-              <Badge className={getFulfillmentColor(order.fulfillmentStatus)} variant="outline">
-                {order.fulfillmentStatus}
+              <Badge className={getFulfillmentColor(actualFulfillmentStatus)} variant="outline">
+                {actualFulfillmentStatus}
               </Badge>
             </div>
           </div>
