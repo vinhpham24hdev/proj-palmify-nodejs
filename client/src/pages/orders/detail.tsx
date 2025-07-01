@@ -536,19 +536,61 @@ export default function OrderDetail() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Customer Information
+                Customer
               </CardTitle>
             </CardHeader>
             <CardContent>
               {customer ? (
-                <div className="space-y-2">
-                  <p><span className="font-medium">Name:</span> {customer.firstName} {customer.lastName}</p>
-                  <p><span className="font-medium">Email:</span> {customer.email}</p>
-                  <p><span className="font-medium">Customer ID:</span> {customer.id}</p>
+                <div className="space-y-4">
+                  {/* Full Name - clickable for registered customers */}
+                  <div>
+                    {!customer.id.startsWith('guest-') ? (
+                      <Link 
+                        href={`/admin/customers/${customer.id}`}
+                        className="text-blue-600 hover:text-blue-800 font-medium text-lg"
+                      >
+                        {customer.firstName} {customer.lastName}
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-lg text-gray-700">
+                        {customer.firstName} {customer.lastName}
+                      </span>
+                    )}
+                    <p className="text-sm text-gray-500 mt-1">
+                      {!customer.id.startsWith('guest-') ? 
+                        `${customer.totalOrders || 1} order${(customer.totalOrders || 1) > 1 ? 's' : ''}` : 
+                        'Guest customer'
+                      }
+                    </p>
+                  </div>
+
+                  {/* Contact Information - only for registered customers */}
+                  {!customer.id.startsWith('guest-') && (
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="font-medium text-gray-900">Contact information</h4>
+                        <button className="text-gray-400 hover:text-gray-600">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-blue-600 hover:text-blue-800 cursor-pointer">
+                          {customer.email}
+                        </p>
+                        {customer.phone && (
+                          <p className="text-gray-700">
+                            {customer.phone}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : customerLoading ? (
                 <div className="animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded mb-2"></div>
+                  <div className="h-6 bg-gray-200 rounded mb-2"></div>
                   <div className="h-4 bg-gray-200 rounded mb-2"></div>
                   <div className="h-4 bg-gray-200 rounded"></div>
                 </div>
