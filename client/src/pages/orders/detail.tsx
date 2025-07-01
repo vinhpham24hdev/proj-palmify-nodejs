@@ -294,89 +294,145 @@ export default function OrderDetail() {
       case 'partial':
         return 'bg-yellow-100 text-yellow-800';
       case 'unfulfilled':
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-yellow-100 text-yellow-800'; // Yellow background like in the screenshot
       default:
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-yellow-100 text-yellow-800';
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/admin/orders">
+      {/* Header - Matching the provided design */}
+      <div className="bg-white border-b">
+        <div className="flex items-center justify-between py-4">
+          <div className="flex items-center gap-3">
+            <Link href="/admin/orders">
+              <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-800">
+                <ArrowLeft className="h-4 w-4 mr-1" />
+              </Button>
+            </Link>
+            <div className="flex items-center gap-2">
+              <span className="text-gray-500">#</span>
+              <h1 className="text-lg font-semibold text-gray-900">{order.orderNumber}</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className={getStatusColor(order.status)}>
+                {order.status === 'paid' ? 'Paid' : order.status}
+              </Badge>
+              <Badge className={getFulfillmentColor(order.fulfillmentStatus)} variant="outline">
+                {order.fulfillmentStatus}
+              </Badge>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
             <Button variant="outline" size="sm">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Orders
+              Refund
             </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Order #{order.orderNumber}</h1>
-            <p className="text-gray-600">
-              Placed on {new Date(order.createdAt).toLocaleDateString()} at{' '}
-              {new Date(order.createdAt).toLocaleTimeString()}
-            </p>
+            <Button variant="outline" size="sm">
+              Edit
+            </Button>
+            <Button variant="outline" size="sm">
+              Print
+            </Button>
+            <Button variant="outline" size="sm">
+              More actions
+            </Button>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Badge className={getStatusColor(order.status)}>
-            {order.status === 'paid' ? 'Payment Successful' : order.status}
-          </Badge>
-          <Badge className={getFulfillmentColor(order.fulfillmentStatus)}>
-            {order.fulfillmentStatus}
-          </Badge>
+        <div className="pb-3">
+          <p className="text-sm text-gray-600">
+            {new Date(order.createdAt).toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric'
+            })} at {new Date(order.createdAt).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            })} from Draft Orders
+          </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Order Items */}
+          {/* Fulfillment Section */}
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Order Items ({orderItems?.length || 0})
-              </CardTitle>
+            <CardHeader className="pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge className={getFulfillmentColor(order.fulfillmentStatus)} variant="outline">
+                    <Package className="h-3 w-3 mr-1" />
+                    {order.fulfillmentStatus} ({orderItems?.length || 0})
+                  </Badge>
+                </div>
+                <Button variant="ghost" size="sm">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                  </svg>
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent>
-              {orderItems && orderItems.length > 0 ? (
-                <div className="space-y-4">
-                  {orderItems.map((item, index) => (
-                    <div key={item.id}>
-                      <div className="flex items-center gap-4">
-                        <div className="w-16 h-16 bg-gray-100 rounded-lg flex items-center justify-center">
-                          {item.product?.images?.[0] ? (
-                            <img
-                              src={item.product.images[0]}
-                              alt={item.product.name}
-                              className="w-full h-full object-cover rounded-lg"
-                            />
-                          ) : (
-                            <Package className="h-6 w-6 text-gray-400" />
-                          )}
+            <CardContent className="pt-0">
+              <div className="space-y-4">
+                {/* Delivery method info */}
+                <div className="text-sm text-gray-600 space-y-1">
+                  <p className="font-medium text-gray-700">Delivery method</p>
+                  <p>{order.shippingMethod?.name || 'Shipping'}</p>
+                </div>
+
+                {/* Product Items */}
+                <div className="space-y-3 mt-6">
+                  {orderItems && orderItems.length > 0 ? (
+                    orderItems.map((item, index) => (
+                      <div key={item.id} className="flex items-center justify-between py-2">
+                        {/* Product Image and Name */}
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0">
+                            {item.product?.images?.[0] ? (
+                              <img
+                                src={item.product.images[0]}
+                                alt={item.product.name}
+                                className="w-full h-full object-cover rounded"
+                              />
+                            ) : (
+                              <span className="text-lg font-bold text-gray-400">
+                                {item.product?.name?.charAt(0) || 'P'}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-sm font-medium text-gray-700">
+                            {item.product?.name || `Product ${item.productId}`}
+                          </span>
                         </div>
-                        <div className="flex-1">
-                          <h4 className="font-medium">{item.product?.name || `Product ${item.productId}`}</h4>
-                          {item.product?.sku && (
-                            <p className="text-sm text-gray-600">SKU: {item.product.sku}</p>
-                          )}
-                          <p className="text-sm text-gray-600">
-                            ${item.unitPrice.toFixed(2)} × {item.quantity}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-medium">${item.totalPrice.toFixed(2)}</p>
+
+                        {/* Price and Quantity */}
+                        <div className="flex items-center gap-4 text-sm">
+                          <span className="text-gray-600">${item.unitPrice?.toFixed(2) || '0.00'}</span>
+                          <span className="text-gray-400">×</span>
+                          <span className="text-gray-600">{item.quantity}</span>
+                          <span className="font-medium text-gray-900 min-w-[60px] text-right">
+                            ${item.totalPrice?.toFixed(2) || '0.00'}
+                          </span>
                         </div>
                       </div>
-                      {index < orderItems.length - 1 && <Separator className="mt-4" />}
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <p className="text-gray-500 text-sm">No items found</p>
+                  )}
                 </div>
-              ) : (
-                <p className="text-gray-500">No items found</p>
-              )}
+
+                {/* Action Buttons */}
+                <div className="flex justify-end gap-2 mt-6 pt-4 border-t">
+                  <Button variant="outline" size="sm">
+                    Fulfill item
+                  </Button>
+                  <Button variant="default" size="sm" className="bg-gray-800 hover:bg-gray-900">
+                    Create shipping label
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
