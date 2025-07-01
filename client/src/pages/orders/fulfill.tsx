@@ -322,7 +322,11 @@ export default function FulfillOrder() {
                               <Input 
                                 type="number" 
                                 value={fulfillQuantities[item.id] !== undefined ? fulfillQuantities[item.id] : remainingQuantity} 
-                                onChange={(e) => updateFulfillQuantity(item.id, parseInt(e.target.value) || 0)}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  const numValue = value === '' ? 0 : parseInt(value);
+                                  updateFulfillQuantity(item.id, isNaN(numValue) ? 0 : numValue);
+                                }}
                                 className="w-16 h-8 text-center"
                                 min="0"
                                 max={remainingQuantity}
