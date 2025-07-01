@@ -82,7 +82,7 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertMembershipLevel) => {
-      return await apiRequest("POST", "/api/membership-levels", data);
+      return await apiRequest("/api/membership-levels", "POST", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/membership-levels"] });
@@ -103,7 +103,7 @@ export function MembershipLevelForm({ level, onClose }: MembershipLevelFormProps
 
   const updateMutation = useMutation({
     mutationFn: async (data: Partial<InsertMembershipLevel>) => {
-      return await apiRequest("PATCH", `/api/membership-levels/${level!.id}`, data);
+      return await apiRequest(`/api/membership-levels/${level!.id}`, "PATCH", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/membership-levels"] });

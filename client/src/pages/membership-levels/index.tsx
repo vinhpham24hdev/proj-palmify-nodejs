@@ -32,7 +32,7 @@ export default function MembershipLevelsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/membership-levels/${id}`);
+      await apiRequest(`/api/membership-levels/${id}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/membership-levels"] });
@@ -137,7 +137,7 @@ export default function MembershipLevelsPage() {
                   {isLoading ? (
                     Array.from({ length: 4 }).map((_, index) => (
                       <TableRow key={index}>
-                        <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                        <TableCell><Skeleton className="h-16 w-24" /></TableCell>
                         <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                         <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                         <TableCell><Skeleton className="h-4 w-12" /></TableCell>
@@ -157,7 +157,23 @@ export default function MembershipLevelsPage() {
                             >
                               {getIconComponent(level.icon || 'Star')}
                             </div>
-                            <div>
+                            <div className="space-y-2">
+                              {level.cardImageUrl ? (
+                                <img 
+                                  src={level.cardImageUrl} 
+                                  alt={`${level.name} membership card`}
+                                  className="w-20 h-12 object-cover rounded-md border border-gray-200 dark:border-gray-700"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                    target.nextElementSibling?.classList.remove('hidden');
+                                  }}
+                                />
+                              ) : (
+                                <div className="flex items-center justify-center w-20 h-12 bg-gray-100 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-gray-700 text-xs text-gray-500">
+                                  No card image
+                                </div>
+                              )}
                               <div className="font-medium">{level.name}</div>
                             </div>
                           </div>
