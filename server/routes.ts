@@ -3270,6 +3270,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.post("/api/discounts", requireAuth, async (req: Request, res: Response) => {
     try {
+      console.log("Discount creation request body:", JSON.stringify(req.body, null, 2));
       const discountData = insertDiscountSchema.parse(req.body);
       const discount = await storage.createDiscount(discountData);
       
@@ -3284,6 +3285,7 @@ Full OpenAPI JSON specification available at: /api/spec
       res.status(201).json(discount);
     } catch (error) {
       if (error instanceof ZodError) {
+        console.log("Validation error details:", JSON.stringify(error.errors, null, 2));
         return handleZodError(error, res);
       }
       
