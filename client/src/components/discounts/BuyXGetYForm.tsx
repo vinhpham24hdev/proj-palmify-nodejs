@@ -309,10 +309,30 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                       name="code"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Discount code</FormLabel>
+                          <div className="flex items-center justify-between">
+                            <FormLabel>Discount Code</FormLabel>
+                            <Button
+                              type="button"
+                              variant="link"
+                              className="text-blue-600 text-sm p-0 h-auto"
+                              onClick={() => {
+                                const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                                field.onChange(randomCode);
+                                toast({
+                                  title: "Random code generated",
+                                  description: `Generated code: ${randomCode}`,
+                                });
+                              }}
+                            >
+                              Generate random code
+                            </Button>
+                          </div>
                           <FormControl>
-                            <Input placeholder="Enter discount code" {...field} />
+                            <Input placeholder="" {...field} />
                           </FormControl>
+                          <p className="text-sm text-gray-500 mt-1">
+                            Customers must enter this code at checkout.
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -327,8 +347,11 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input placeholder="Enter title" {...field} />
+                            <Input placeholder="" {...field} />
                           </FormControl>
+                          <p className="text-sm text-gray-500 mt-1">
+                            Customers will see this in their cart and at checkout.
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}
