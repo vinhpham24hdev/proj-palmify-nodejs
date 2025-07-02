@@ -383,7 +383,7 @@ export type InsertCustomerTag = typeof customerTags.$inferInsert;
 // Discounts Schema
 export const discounts = pgTable("discounts", {
   id: serial("id").primaryKey(),
-  code: text("code").unique().notNull(),
+  code: text("code").unique(),
   name: text("name").notNull(),
   description: text("description"),
   category: text("category").notNull().default("amount_off_products"), // "amount_off_products", "buy_x_get_y", "amount_off_order", "free_shipping"
