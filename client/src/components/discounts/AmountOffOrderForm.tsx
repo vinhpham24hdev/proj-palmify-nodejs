@@ -928,9 +928,10 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
             </CardContent>
           </Card>
         </div>
+      </div>
 
-        {/* Customer Browse Dialog */}
-        <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
+      {/* Customer Browse Dialog */}
+      <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-auto">
           <DialogHeader>
             <DialogTitle>Select customers</DialogTitle>
