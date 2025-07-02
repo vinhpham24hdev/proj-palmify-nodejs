@@ -1044,10 +1044,20 @@ export default function Checkout() {
                         <div className="flex-1">
                           <p className="font-medium">{item.product?.name || 'Product'}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
+                          {/* Show applied coupon code only under the free item (product ID 11) */}
+                          {orderSummary?.breakdown?.buyXGetYDiscount > 0 && orderSummary?.breakdown?.buyXGetYCode && item.product?.id === 11 && (
+                            <p className="text-sm text-green-600 font-medium">Coupon: {orderSummary.breakdown.buyXGetYCode}</p>
+                          )}
                         </div>
                         
-                        {/* Price */}
-                        <p className="font-medium">{formatPrice((item.product?.price || 0) * item.quantity)}</p>
+                        {/* Price - Show "Free" if this item is discounted by Buy X Get Y */}
+                        <p className="font-medium">
+                          {orderSummary?.breakdown?.buyXGetYDiscount > 0 && item.product?.id === 11 ? (
+                            <span className="text-green-600">Free</span>
+                          ) : (
+                            formatPrice((item.product?.price || 0) * item.quantity)
+                          )}
+                        </p>
                       </div>
                     ))}
                   </div>
