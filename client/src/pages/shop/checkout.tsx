@@ -1048,11 +1048,8 @@ export default function Checkout() {
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
                           {/* Show applied coupon code - display any applied promo codes */}
                           {appliedPromos.length > 0 && (
-                            <div className="flex items-center gap-1 text-sm text-green-600 font-medium">
-                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M4 2a2 2 0 00-2 2v11a2 2 0 002 2h3.5a.5.5 0 000-1H4a1 1 0 01-1-1V4a1 1 0 011-1h1.5a.5.5 0 000-1H4zm8.5 0a.5.5 0 000 1H14a1 1 0 011 1v11a1 1 0 01-1 1h-1.5a.5.5 0 000 1H14a2 2 0 002-2V4a2 2 0 00-2-2h-1.5zm-6 5a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5zm0 2a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5zm0 2a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5z" clipRule="evenodd" />
-                              </svg>
-                              {appliedPromos[0].id}
+                            <div className="text-sm text-green-600 font-medium">
+                              coupon({appliedPromos[0].id})
                             </div>
                           )}
                         </div>
