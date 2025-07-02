@@ -310,25 +310,31 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                       <FormItem>
                         <FormControl>
                           <div className="space-y-3">
-                            <label className="flex items-center space-x-2 cursor-pointer">
+                            <label className={`flex items-center space-x-2 ${mode === 'edit' ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                               <input
                                 type="radio"
                                 value="discount_code"
                                 checked={field.value === "discount_code"}
                                 onChange={() => field.onChange("discount_code")}
+                                disabled={mode === 'edit'}
                                 className="h-4 w-4"
                               />
-                              <span className="text-sm font-medium">Discount code</span>
+                              <span className={`text-sm font-medium ${mode === 'edit' ? 'text-gray-400' : ''}`}>
+                                Discount code
+                              </span>
                             </label>
-                            <label className="flex items-center space-x-2 cursor-pointer">
+                            <label className={`flex items-center space-x-2 ${mode === 'edit' ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                               <input
                                 type="radio"
                                 value="automatic_discount"
                                 checked={field.value === "automatic_discount"}
                                 onChange={() => field.onChange("automatic_discount")}
+                                disabled={mode === 'edit'}
                                 className="h-4 w-4"
                               />
-                              <span className="text-sm font-medium">Automatic discount</span>
+                              <span className={`text-sm font-medium ${mode === 'edit' ? 'text-gray-400' : ''}`}>
+                                Automatic discount
+                              </span>
                             </label>
                           </div>
                         </FormControl>

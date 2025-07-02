@@ -318,13 +318,16 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                                   value="discount_code"
                                   checked={field.value === "discount_code"}
                                   onChange={() => field.onChange("discount_code")}
+                                  disabled={mode === 'edit'}
                                   className="w-4 h-4"
                                 />
                               </FormControl>
                             </FormItem>
                           )}
                         />
-                        <label className="text-sm font-medium">Discount code</label>
+                        <label className={`text-sm font-medium ${mode === 'edit' ? 'text-gray-400' : ''}`}>
+                          Discount code
+                        </label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <FormField
@@ -338,13 +341,16 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                                   value="automatic_discount"
                                   checked={field.value === "automatic_discount"}
                                   onChange={() => field.onChange("automatic_discount")}
+                                  disabled={mode === 'edit'}
                                   className="w-4 h-4"
                                 />
                               </FormControl>
                             </FormItem>
                           )}
                         />
-                        <label className="text-sm font-medium">Automatic discount</label>
+                        <label className={`text-sm font-medium ${mode === 'edit' ? 'text-gray-400' : ''}`}>
+                          Automatic discount
+                        </label>
                       </div>
                     </div>
                   </div>
