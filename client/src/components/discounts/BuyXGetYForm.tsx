@@ -831,10 +831,10 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                 </CardContent>
               </Card>
 
-              {/* Minimum purchase requirements */}
+              {/* Customer spends */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Minimum purchase requirements</CardTitle>
+                  <CardTitle>Customer spends</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -882,29 +882,58 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                   />
 
                   {watchedValues.minimumRequirement === "minimum_purchase_amount" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumAmount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <div className="relative">
-                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                              <Input
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                className="pl-6 w-[150px]"
-                                {...field}
-                                value={field.value || ""}
-                                onChange={(e) => field.onChange(Number(e.target.value))}
-                              />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">Amount</label>
+                        <FormField
+                          control={form.control}
+                          name="minimumAmount"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <div className="relative">
+                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                                  <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    className="pl-8"
+                                    placeholder="0.00"
+                                    {...field}
+                                    value={field.value || ""}
+                                    onChange={(e) => field.onChange(Number(e.target.value))}
+                                  />
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">Any items from</label>
+                        <FormField
+                          control={form.control}
+                          name="customerBuysAppliesTo"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Select value={field.value} onValueChange={field.onChange}>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Specific products" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="specific_products">Specific products</SelectItem>
+                                    <SelectItem value="specific_collections">Specific collections</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
                   )}
 
                   {watchedValues.minimumRequirement === "minimum_quantity" && (
