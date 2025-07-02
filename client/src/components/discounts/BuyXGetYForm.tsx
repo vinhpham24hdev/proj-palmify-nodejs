@@ -189,7 +189,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         name: data.method === "discount_code" ? data.code : data.title,
         description: data.description,
         category: "buy_x_get_y",
-        type: data.getValueType === "percentage" ? "percentage" : data.getValueType === "amount_off" ? "fixed_amount" : "free",
+        type: data.getValueType === "percentage" ? "percentage" : "fixed_amount",
         value: data.getValueAmount || 0,
         appliesTo: "specific_products" as const,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
@@ -200,17 +200,16 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
-        // Buy X Get Y specific fields
-        customerBuysQuantity: data.customerBuysQuantity,
-        customerBuysAppliesTo: data.customerBuysAppliesTo,
-        customerBuysProducts: data.customerBuysProducts,
-        customerBuysCollections: data.customerBuysCollections,
-        customerGetsQuantity: data.customerGetsQuantity,
-        customerGetsAppliesTo: data.customerGetsAppliesTo,
-        customerGetsProducts: data.customerGetsProducts,
-        customerGetsCollections: data.customerGetsCollections,
-        getValueType: data.getValueType,
-        minimumQuantity: data.minimumRequirement === "minimum_quantity" ? data.minimumQuantity : undefined,
+        // Buy X Get Y specific fields using existing schema
+        customerBuys: data.minimumRequirement === "minimum_quantity" ? "minimum_quantity" : "minimum_amount",
+        customerBuysValue: data.minimumRequirement === "minimum_quantity" ? data.customerBuysQuantity : data.minimumAmount || 0,
+        customerGets: data.getValueType === "percentage" ? "percentage_off" : data.getValueType === "amount_off" ? "amount_off" : "free",
+        customerGetsValue: data.getValueAmount,
+        customerGetsProductIds: data.customerGetsAppliesTo === "specific_products" ? data.customerGetsProducts : undefined,
+        maxUsesPerOrder: data.limitOnePerCustomer ? data.customerUsageLimit : undefined,
+        eligibleProductIds: data.customerBuysAppliesTo === "specific_products" ? data.customerBuysProducts : undefined,
+        eligibleCollectionIds: data.customerBuysAppliesTo === "specific_collections" ? data.customerBuysCollections : 
+                               data.customerGetsAppliesTo === "specific_collections" ? data.customerGetsCollections : undefined,
       };
 
       if (mode === 'edit' && discountId) {
@@ -640,25 +639,58 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                           />
                         )}
                       </div>
-                      <div className="flex items-center space-x-2">
-                        <FormField
-                          control={form.control}
-                          name="getValueType"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <input
-                                  type="radio"
-                                  value="amount_off"
-                                  checked={field.value === "amount_off"}
-                                  onChange={() => field.onChange("amount_off")}
-                                  className="w-4 h-4"
-                                />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <label className="text-sm font-medium">Amount off each</label>
+                      <div className="space-y-2">
+                        <div className="flex items-center space-x-2">
+                          <FormField
+                            control={form.control}
+                            name="getValueType"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <input
+                                    type="radio"
+                                    value="amount_off"
+                                    checked={field.value === "amount_off"}
+                                    onChange={() => field.onChange("amount_off")}
+                                    className="w-4 h-4"
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <label className="text-sm font-medium">Amount off each</label>
+                        </div>
+                        {watchedValues.getValueType === "amount_off" && (
+                          <div className="ml-6">
+                            <FormField
+                              control={form.control}
+                              name="getValueAmount"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormControl>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                                      <Input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        className="w-48 pl-8"
+                                        placeholder="0.00"
+                                        {...field}
+                                        value={field.value || ""}
+                                        onChange={(e) => field.onChange(Number(e.target.value))}
+                                      />
+                                    </div>
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <p className="text-sm text-gray-500 mt-2">
+                              For multiple quantities, the discount amount will be taken off each Y item.
+                            </p>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center space-x-2">
                         <FormField
