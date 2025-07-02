@@ -151,6 +151,7 @@ export default function EditBuyXGetYPage() {
       // Set browser selection states to match existing discount data
       setSelectedModalProducts(discount.eligibleProductIds || []);
       setSelectedModalCollections(discount.eligibleCollectionIds || []);
+      setSelectedCustomerGetsProducts(discount.customerGetsProductIds || []);
       
       // Reset form with discount data
       form.reset({
@@ -160,11 +161,11 @@ export default function EditBuyXGetYPage() {
         description: discount.description || "",
         type: discount.type as "percentage" | "fixed_amount",
         value: discount.value || 0,
-        method: "discount_code",
-        customerBuys: "minimum_quantity",
-        customerBuysValue: 1,
-        customerGets: "percentage_off",
-        customerGetsValue: discount.value || 0,
+        method: discount.code ? "discount_code" : "automatic_discount",
+        customerBuys: discount.customerBuys as "minimum_quantity" | "minimum_amount" || "minimum_quantity",
+        customerBuysValue: discount.customerBuysValue || 1,
+        customerGets: discount.customerGets as "percentage_off" | "amount_off" | "free" || "percentage_off",
+        customerGetsValue: discount.customerGetsValue || 0,
         customerGetsProductType: "specific_products",
         appliesTo: discount.appliesTo as "all_products" | "specific_collections" | "specific_products" || "specific_products",
         eligibility: "all_customers",
@@ -177,13 +178,15 @@ export default function EditBuyXGetYPage() {
         combineWithShippingDiscounts: false,
         selectedProducts: discount.eligibleProductIds || [],
         selectedCollections: discount.eligibleCollectionIds || [],
-        selectedCustomerGetsProducts: [],
+        selectedCustomerGetsProducts: discount.customerGetsProductIds || [],
         selectedCustomers: discount.eligibleCustomerIds || [],
         selectedSegments: [],
         salesChannelAccess: true,
         startsAt: discount.startsAt ? new Date(discount.startsAt).toISOString().split('T')[0] + 'T' + new Date(discount.startsAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
         endsAt: discount.expiresAt ? new Date(discount.expiresAt).toISOString().split('T')[0] + 'T' + new Date(discount.expiresAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
         setEndDate: !!discount.expiresAt,
+        setMaxUsesPerOrder: !!discount.maxUsesPerOrder,
+        maxUsesPerOrder: discount.maxUsesPerOrder || undefined,
       });
     }
   }, [discount, form]);
@@ -224,7 +227,7 @@ export default function EditBuyXGetYPage() {
         description: data.description,
         category: "buy_x_get_y",
         type: data.type,
-        value: data.value,
+        value: data.customerGetsValue || 0,
         appliesTo: mapAppliesTo(data.appliesTo),
         eligibleProductIds: data.appliesTo === "all_products" ? null : (data.selectedProducts.length > 0 ? data.selectedProducts : null),
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
@@ -235,6 +238,14 @@ export default function EditBuyXGetYPage() {
         startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : null,
         expiresAt: data.endsAt ? new Date(data.endsAt).toISOString() : null,
         isActive: true,
+        
+        // Buy X Get Y specific fields
+        customerBuys: data.customerBuys,
+        customerBuysValue: data.customerBuysValue,
+        customerGets: data.customerGets,
+        customerGetsValue: data.customerGetsValue,
+        customerGetsProductIds: data.selectedCustomerGetsProducts.length > 0 ? data.selectedCustomerGetsProducts : null,
+        maxUsesPerOrder: data.setMaxUsesPerOrder ? data.maxUsesPerOrder : null,
       };
 
       return apiRequest(`/api/discounts/${id}`, "PUT", discountData);
@@ -275,6 +286,12 @@ export default function EditBuyXGetYPage() {
 
   const filteredModalCollections = filteredCollections;
 
+  const filteredCustomers = customers.filter((customer: any) =>
+    customer.firstName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+    customer.lastName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
+    customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
+  );
+
   // Browser handlers
   const handleToggleModalProduct = (productId: number) => {
     setSelectedModalProducts(prev =>
@@ -289,6 +306,14 @@ export default function EditBuyXGetYPage() {
       prev.includes(collectionId)
         ? prev.filter(id => id !== collectionId)
         : [...prev, collectionId]
+    );
+  };
+
+  const handleToggleCustomerGetsProduct = (productId: number) => {
+    setSelectedCustomerGetsProducts(prev =>
+      prev.includes(productId)
+        ? prev.filter(id => id !== productId)
+        : [...prev, productId]
     );
   };
 
@@ -312,6 +337,17 @@ export default function EditBuyXGetYPage() {
       toast({
         title: "Collections Selected",
         description: `${selectedModalCollections.length} collection(s) selected for discount`,
+      });
+    }
+  };
+
+  const handleConfirmCustomerGetsProductSelection = () => {
+    form.setValue("selectedCustomerGetsProducts", selectedCustomerGetsProducts);
+    setIsCustomerGetsProductBrowserOpen(false);
+    if (selectedCustomerGetsProducts.length > 0) {
+      toast({
+        title: "Products Selected",
+        description: `${selectedCustomerGetsProducts.length} product(s) selected for customer gets`,
       });
     }
   };
@@ -412,15 +448,12 @@ export default function EditBuyXGetYPage() {
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Discount code</FormLabel>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center space-x-2">
                             <FormControl>
                               <Input
                                 placeholder="Enter discount code"
                                 {...field}
-                                onChange={(e) => {
-                                  field.onChange(e);
-                                  form.setValue("name", e.target.value);
-                                }}
+                                value={field.value || ""}
                               />
                             </FormControl>
                             {field.value && (
@@ -428,7 +461,7 @@ export default function EditBuyXGetYPage() {
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 w-6 p-0"
+                                className="px-2"
                                 onClick={() => {
                                   navigator.clipboard.writeText(field.value || "");
                                   toast({
@@ -437,7 +470,7 @@ export default function EditBuyXGetYPage() {
                                   });
                                 }}
                               >
-                                <Copy className="h-3 w-3" />
+                                <Copy className="h-4 w-4" />
                               </Button>
                             )}
                           </div>
@@ -456,12 +489,9 @@ export default function EditBuyXGetYPage() {
                           <FormLabel>Title</FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="Enter discount title"
+                              placeholder="Enter title"
                               {...field}
-                              onChange={(e) => {
-                                field.onChange(e);
-                                form.setValue("name", e.target.value);
-                              }}
+                              value={field.value || ""}
                             />
                           </FormControl>
                           <FormMessage />
@@ -496,28 +526,7 @@ export default function EditBuyXGetYPage() {
                             <label htmlFor="minimum_quantity" className="text-sm font-medium">
                               Minimum quantity of items
                             </label>
-                            {field.value === "minimum_quantity" && (
-                              <FormField
-                                control={form.control}
-                                name="customerBuysValue"
-                                render={({ field: valueField }) => (
-                                  <FormItem>
-                                    <FormControl>
-                                      <Input
-                                        type="number"
-                                        {...valueField}
-                                        onChange={(e) => valueField.onChange(Number(e.target.value))}
-                                        min="1"
-                                        placeholder="1"
-                                        className="w-24"
-                                      />
-                                    </FormControl>
-                                  </FormItem>
-                                )}
-                              />
-                            )}
                           </div>
-
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
@@ -530,29 +539,6 @@ export default function EditBuyXGetYPage() {
                             <label htmlFor="minimum_amount" className="text-sm font-medium">
                               Minimum purchase amount
                             </label>
-                            {field.value === "minimum_amount" && (
-                              <div className="flex items-center gap-1">
-                                <span className="text-sm">$</span>
-                                <FormField
-                                  control={form.control}
-                                  name="customerBuysValue"
-                                  render={({ field: valueField }) => (
-                                    <FormItem>
-                                      <FormControl>
-                                        <Input
-                                          type="number"
-                                          {...valueField}
-                                          onChange={(e) => valueField.onChange(Number(e.target.value))}
-                                          min="0"
-                                          placeholder="0.00"
-                                          className="w-24"
-                                        />
-                                      </FormControl>
-                                    </FormItem>
-                                  )}
-                                />
-                              </div>
-                            )}
                           </div>
                         </div>
                         <FormMessage />
@@ -560,27 +546,50 @@ export default function EditBuyXGetYPage() {
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="appliesTo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Select onValueChange={field.onChange} value={field.value}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="customerBuysValue"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Quantity</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              className="w-full"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value) || "")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="appliesTo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Any items from</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Specific products" />
+                              </SelectTrigger>
+                            </FormControl>
                             <SelectContent>
-                              <SelectItem value="specific_products">Any items from</SelectItem>
+                              <SelectItem value="specific_products">Specific products</SelectItem>
                               <SelectItem value="specific_collections">Specific collections</SelectItem>
                               <SelectItem value="all_products">All products</SelectItem>
                             </SelectContent>
                           </Select>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
 
                   {/* Collections selection */}
                   {form.watch("appliesTo") === "specific_collections" && (
@@ -594,10 +603,7 @@ export default function EditBuyXGetYPage() {
                           <Input
                             placeholder="Search collections"
                             className="pl-10"
-                            onClick={() => {
-                              setSelectedModalCollections(form.watch("selectedCollections"));
-                              setShowCollectionBrowseDialog(true);
-                            }}
+                            onClick={() => setShowCollectionBrowseDialog(true)}
                             readOnly
                           />
                         </div>
@@ -605,10 +611,7 @@ export default function EditBuyXGetYPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            setSelectedModalCollections(form.watch("selectedCollections"));
-                            setShowCollectionBrowseDialog(true);
-                          }}
+                          onClick={() => setShowCollectionBrowseDialog(true)}
                         >
                           Browse
                         </Button>
@@ -661,10 +664,7 @@ export default function EditBuyXGetYPage() {
                           <Input
                             placeholder="Search products"
                             className="pl-10"
-                            onClick={() => {
-                              setSelectedModalProducts(form.watch("selectedProducts"));
-                              setIsProductBrowserOpen(true);
-                            }}
+                            onClick={() => setIsProductBrowserOpen(true)}
                             readOnly
                           />
                         </div>
@@ -672,10 +672,7 @@ export default function EditBuyXGetYPage() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => {
-                            setSelectedModalProducts(form.watch("selectedProducts"));
-                            setIsProductBrowserOpen(true);
-                          }}
+                          onClick={() => setIsProductBrowserOpen(true)}
                         >
                           Browse
                         </Button>
@@ -724,25 +721,49 @@ export default function EditBuyXGetYPage() {
                   <CardTitle className="text-lg">Customer gets</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Product Type Selection */}
-                  <div className="space-y-2">
+                  <p className="text-sm text-gray-600">
+                    Customers must add the quantity of items specified below to their cart.
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="customerGetsValue"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Quantity</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              className="w-full"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value) || "")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                     <FormField
                       control={form.control}
                       name="customerGetsProductType"
                       render={({ field }) => (
                         <FormItem>
-                          <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value}>
+                          <FormLabel>Any items from</FormLabel>
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <FormControl>
                               <SelectTrigger>
-                                <SelectValue />
+                                <SelectValue placeholder="Specific products" />
                               </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="specific_products">Specific products</SelectItem>
-                                <SelectItem value="specific_collections">Specific collections</SelectItem>
-                                <SelectItem value="all_products">All products</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="specific_products">Specific products</SelectItem>
+                              <SelectItem value="specific_collections">Specific collections</SelectItem>
+                              <SelectItem value="all_products">All products</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -757,10 +778,6 @@ export default function EditBuyXGetYPage() {
                         <Input
                           placeholder="Search products"
                           className="pl-10"
-                          onClick={() => {
-                            setSelectedCustomerGetsProducts(form.watch("selectedCustomerGetsProducts"));
-                            setIsCustomerGetsProductBrowserOpen(true);
-                          }}
                           readOnly
                         />
                       </div>
@@ -768,10 +785,7 @@ export default function EditBuyXGetYPage() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => {
-                          setSelectedCustomerGetsProducts(form.watch("selectedCustomerGetsProducts"));
-                          setIsCustomerGetsProductBrowserOpen(true);
-                        }}
+                        onClick={() => setIsCustomerGetsProductBrowserOpen(true)}
                       >
                         Browse
                       </Button>
@@ -827,119 +841,142 @@ export default function EditBuyXGetYPage() {
                                   id="percentage_off"
                                   value="percentage_off"
                                   checked={field.value === "percentage_off"}
-                                  onChange={() => field.onChange("percentage_off")}
+                                  onChange={() => {
+                                    field.onChange("percentage_off");
+                                    // Reset value when switching types
+                                    form.setValue("customerGetsValue", 0);
+                                  }}
                                   className="w-4 h-4"
                                 />
-                                <label htmlFor="percentage_off" className="text-sm font-medium">Percentage</label>
-                                {field.value === "percentage_off" && (
-                                  <div className="flex items-center gap-2">
-                                    <FormField
-                                      control={form.control}
-                                      name="customerGetsValue"
-                                      render={({ field: valueField }) => (
-                                        <FormItem>
-                                          <FormControl>
-                                            <div className="flex items-center">
-                                              <Input
-                                                type="number"
-                                                {...valueField}
-                                                onChange={(e) => valueField.onChange(Number(e.target.value))}
-                                                min="0"
-                                                max="100"
-                                                placeholder="0"
-                                                className="w-20"
-                                              />
-                                              <span className="ml-1 text-sm">%</span>
-                                            </div>
-                                          </FormControl>
-                                        </FormItem>
-                                      )}
-                                    />
-                                  </div>
-                                )}
+                                <label htmlFor="percentage_off" className="text-sm font-medium">
+                                  Percentage
+                                </label>
                               </div>
-
+                              {form.watch("customerGets") === "percentage_off" && (
+                                <div className="ml-6">
+                                  <FormField
+                                    control={form.control}
+                                    name="customerGetsValue"
+                                    render={({ field: valueField }) => (
+                                      <FormItem>
+                                        <FormControl>
+                                          <div className="relative w-[150px]">
+                                            <Input
+                                              type="number"
+                                              placeholder="0"
+                                              className="pr-8"
+                                              {...valueField}
+                                              value={valueField.value || ""}
+                                              onChange={(e) => {
+                                                const value = e.target.value;
+                                                valueField.onChange(value === "" ? undefined : parseFloat(value) || 0);
+                                              }}
+                                            />
+                                            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
+                                          </div>
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <div className="space-y-2">
                               <div className="flex items-center space-x-2">
                                 <input
                                   type="radio"
                                   id="amount_off"
                                   value="amount_off"
                                   checked={field.value === "amount_off"}
-                                  onChange={() => field.onChange("amount_off")}
-                                  className="w-4 h-4"
-                                />
-                                <label htmlFor="amount_off" className="text-sm font-medium">Amount off each</label>
-                                {field.value === "amount_off" && (
-                                  <div className="flex items-center gap-2">
-                                    <FormField
-                                      control={form.control}
-                                      name="customerGetsValue"
-                                      render={({ field: valueField }) => (
-                                        <FormItem>
-                                          <FormControl>
-                                            <div className="flex items-center">
-                                              <span className="mr-1 text-sm">$</span>
-                                              <Input
-                                                type="number"
-                                                {...valueField}
-                                                onChange={(e) => valueField.onChange(Number(e.target.value))}
-                                                min="0"
-                                                placeholder="0.00"
-                                                className="w-24"
-                                              />
-                                            </div>
-                                          </FormControl>
-                                        </FormItem>
-                                      )}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="flex items-center space-x-2">
-                                <input
-                                  type="radio"
-                                  id="free"
-                                  value="free"
-                                  checked={field.value === "free"}
                                   onChange={() => {
-                                    field.onChange("free");
-                                    // Set value to 100% for free items
-                                    form.setValue("customerGetsValue", 100);
+                                    field.onChange("amount_off");
+                                    // Reset value when switching types
+                                    form.setValue("customerGetsValue", 0);
                                   }}
                                   className="w-4 h-4"
                                 />
-                                <label htmlFor="free" className="text-sm font-medium">Free</label>
+                                <label htmlFor="amount_off" className="text-sm font-medium">
+                                  Amount off each
+                                </label>
                               </div>
+                              {form.watch("customerGets") === "amount_off" && (
+                                <div className="ml-6">
+                                  <FormField
+                                    control={form.control}
+                                    name="customerGetsValue"
+                                    render={({ field: valueField }) => (
+                                      <FormItem>
+                                        <FormControl>
+                                          <div className="relative w-[150px]">
+                                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                            <Input
+                                              type="number"
+                                              placeholder="0.00"
+                                              className="pl-8"
+                                              {...valueField}
+                                              value={valueField.value || ""}
+                                              onChange={(e) => {
+                                                const value = e.target.value;
+                                                valueField.onChange(value === "" ? undefined : parseFloat(value) || 0);
+                                              }}
+                                            />
+                                          </div>
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
+                                  <p className="text-xs text-gray-500 mt-1">
+                                    For multiple quantities, the discount amount will be taken off each Y item.
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                id="free"
+                                value="free"
+                                checked={field.value === "free"}
+                                onChange={() => {
+                                  field.onChange("free");
+                                  // Set value to 100% for free items
+                                  form.setValue("customerGetsValue", 100);
+                                }}
+                                className="w-4 h-4"
+                              />
+                              <label htmlFor="free" className="text-sm font-medium">
+                                Free
+                              </label>
                             </div>
                           </div>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="setMaxUsesPerOrder"
+                        checked={form.watch("setMaxUsesPerOrder")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("setMaxUsesPerOrder", !!checked);
+                          if (!checked) {
+                            form.setValue("maxUsesPerOrder", undefined);
+                          }
+                        }}
+                      />
+                      <label htmlFor="setMaxUsesPerOrder" className="text-sm font-medium">
+                        Set a maximum number of uses per order
+                      </label>
+                    </div>
                     
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <FormField
-                          control={form.control}
-                          name="setMaxUsesPerOrder"
-                          render={({ field }) => (
-                            <FormItem className="flex items-center space-x-2">
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                />
-                              </FormControl>
-                              <FormLabel className="text-sm font-normal">
-                                Set a maximum number of uses per order
-                              </FormLabel>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      
-                      {form.watch("setMaxUsesPerOrder") && (
+                    {form.watch("setMaxUsesPerOrder") && (
+                      <div className="ml-6">
                         <FormField
                           control={form.control}
                           name="maxUsesPerOrder"
@@ -948,27 +985,29 @@ export default function EditBuyXGetYPage() {
                               <FormControl>
                                 <Input
                                   type="number"
+                                  className="w-[150px]"
                                   {...field}
-                                  onChange={(e) => field.onChange(Number(e.target.value))}
-                                  min="1"
-                                  placeholder="1"
-                                  className="w-32"
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
                                 />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Customer Eligibility Card */}
+              {/* Customer eligibility Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Customer eligibility</CardTitle>
+                  <CardTitle className="text-lg">Eligibility</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <FormField
@@ -986,9 +1025,10 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("all_customers")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="all_customers" className="text-sm font-medium">All customers</label>
+                            <label htmlFor="all_customers" className="text-sm font-medium">
+                              All customers
+                            </label>
                           </div>
-                          
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
@@ -998,9 +1038,10 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("specific_customer_segments")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="specific_customer_segments" className="text-sm font-medium">Specific customer segments</label>
+                            <label htmlFor="specific_customer_segments" className="text-sm font-medium">
+                              Specific customer segments
+                            </label>
                           </div>
-                          
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
@@ -1010,7 +1051,9 @@ export default function EditBuyXGetYPage() {
                               onChange={() => field.onChange("specific_customers")}
                               className="w-4 h-4"
                             />
-                            <label htmlFor="specific_customers" className="text-sm font-medium">Specific customers</label>
+                            <label htmlFor="specific_customers" className="text-sm font-medium">
+                              Specific customers
+                            </label>
                           </div>
                         </div>
                         <FormMessage />
@@ -1018,9 +1061,44 @@ export default function EditBuyXGetYPage() {
                     )}
                   />
 
-                  {/* Customer Search for specific customers */}
+                  {/* Customer segments selection */}
+                  {form.watch("eligibility") === "specific_customer_segments" && (
+                    <div className="space-y-2">
+                      <span className="text-sm font-medium">Customer segments</span>
+                      
+                      {/* Customer segments Search Input with Browse Button */}
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search customer segments"
+                            className="pl-10"
+                            readOnly
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                        >
+                          Browse
+                        </Button>
+                      </div>
+
+                      {form.watch("selectedSegments") && form.watch("selectedSegments").length > 0 && (
+                        <div className="text-sm text-gray-600">
+                          {form.watch("selectedSegments").length} segment(s) selected
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Customers selection */}
                   {form.watch("eligibility") === "specific_customers" && (
                     <div className="space-y-2">
+                      <span className="text-sm font-medium">Customers</span>
+                      
+                      {/* Customers Search Input with Browse Button */}
                       <div className="flex gap-2">
                         <div className="relative flex-1">
                           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -1040,12 +1118,44 @@ export default function EditBuyXGetYPage() {
                           Browse
                         </Button>
                       </div>
+
+                      {form.watch("selectedCustomers") && form.watch("selectedCustomers").length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-sm text-gray-600">
+                            {form.watch("selectedCustomers").length} customer(s) selected
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {customers && form.watch("selectedCustomers").map((customerId) => {
+                              const customer = (customers as any[]).find(c => c.id === customerId);
+                              if (!customer) return null;
+                              return (
+                                <Badge key={customerId} variant="secondary" className="px-2 py-1">
+                                  <Users className="h-3 w-3 mr-1" />
+                                  {customer.firstName} {customer.lastName}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-4 w-4 p-0 ml-1 hover:bg-destructive hover:text-destructive-foreground"
+                                    onClick={() => {
+                                      const currentCustomers = form.watch("selectedCustomers");
+                                      form.setValue("selectedCustomers", currentCustomers.filter(id => id !== customerId));
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </Badge>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
               </Card>
 
-              {/* Maximum Discount Uses Card */}
+              {/* Maximum discount uses Card */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Maximum discount uses</CardTitle>
@@ -1053,69 +1163,57 @@ export default function EditBuyXGetYPage() {
                 <CardContent className="space-y-4">
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
-                      <FormField
-                        control={form.control}
-                        name="limitTotalUses"
-                        render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                            <FormLabel className="text-sm font-normal">
-                              Limit number of times this discount can be used in total
-                            </FormLabel>
-                          </FormItem>
-                        )}
+                      <Checkbox
+                        id="limitTotalUses"
+                        checked={form.watch("limitTotalUses")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("limitTotalUses", !!checked);
+                          if (!checked) {
+                            form.setValue("totalUsageLimit", undefined);
+                          }
+                        }}
                       />
+                      <label htmlFor="limitTotalUses" className="font-medium">
+                        Limit number of times this discount can be used in total
+                      </label>
                     </div>
                     
                     {form.watch("limitTotalUses") && (
-                      <FormField
-                        control={form.control}
-                        name="totalUsageLimit"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                {...field}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  field.onChange(value === "" ? undefined : Number(value));
-                                }}
-                                value={field.value ?? ""}
-                                min="1"
-                                className="w-32"
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                      <div className="ml-6">
+                        <FormField
+                          control={form.control}
+                          name="totalUsageLimit"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  className="w-[150px]"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => {
+                                    const value = e.target.value;
+                                    field.onChange(value === "" ? undefined : parseInt(value) || undefined);
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                     )}
+                  </div>
 
-                    <div className="flex items-center space-x-2">
-                      <FormField
-                        control={form.control}
-                        name="limitOnePerCustomer"
-                        render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                            <FormLabel className="text-sm font-normal">
-                              Limit to one use per customer
-                            </FormLabel>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="limitOnePerCustomer"
+                      checked={form.watch("limitOnePerCustomer")}
+                      onCheckedChange={(checked) => form.setValue("limitOnePerCustomer", !!checked)}
+                    />
+                    <label htmlFor="limitOnePerCustomer" className="font-medium">
+                      Limit to one use per customer
+                    </label>
                   </div>
                 </CardContent>
               </Card>
@@ -1125,50 +1223,34 @@ export default function EditBuyXGetYPage() {
                 <CardHeader>
                   <CardTitle className="text-lg">Combinations</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="combineWithProductDiscounts"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm font-normal">
-                            Product discounts
-                          </FormLabel>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="combineWithOrderDiscounts"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm font-normal">
-                            Order discounts
-                          </FormLabel>
-                        </FormItem>
-                      )}
-                    />
+                <CardContent className="space-y-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="combineWithProductDiscounts"
+                        checked={form.watch("combineWithProductDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithProductDiscounts", !!checked)}
+                      />
+                      <label htmlFor="combineWithProductDiscounts" className="font-medium">
+                        Product discounts
+                      </label>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="combineWithOrderDiscounts"
+                        checked={form.watch("combineWithOrderDiscounts")}
+                        onCheckedChange={(checked) => form.setValue("combineWithOrderDiscounts", !!checked)}
+                      />
+                      <label htmlFor="combineWithOrderDiscounts" className="font-medium">
+                        Order discounts
+                      </label>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Active Dates Card */}
+              {/* Active dates Card */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Active dates</CardTitle>
@@ -1184,6 +1266,7 @@ export default function EditBuyXGetYPage() {
                           <Input
                             type="datetime-local"
                             {...field}
+                            value={field.value || ""}
                           />
                         </FormControl>
                         <FormMessage />
@@ -1191,27 +1274,23 @@ export default function EditBuyXGetYPage() {
                     )}
                   />
 
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <div className="flex items-center space-x-2">
-                      <FormField
-                        control={form.control}
-                        name="setEndDate"
-                        render={({ field }) => (
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <Checkbox
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                            <FormLabel className="text-sm font-normal">
-                              Set end date
-                            </FormLabel>
-                          </FormItem>
-                        )}
+                      <Checkbox
+                        id="setEndDate"
+                        checked={form.watch("setEndDate")}
+                        onCheckedChange={(checked) => {
+                          form.setValue("setEndDate", !!checked);
+                          if (!checked) {
+                            form.setValue("endsAt", undefined);
+                          }
+                        }}
                       />
+                      <label htmlFor="setEndDate" className="font-medium">
+                        Set end date
+                      </label>
                     </div>
-                    
+
                     {form.watch("setEndDate") && (
                       <FormField
                         control={form.control}
@@ -1223,6 +1302,7 @@ export default function EditBuyXGetYPage() {
                               <Input
                                 type="datetime-local"
                                 {...field}
+                                value={field.value || ""}
                               />
                             </FormControl>
                             <FormMessage />
@@ -1237,65 +1317,69 @@ export default function EditBuyXGetYPage() {
 
             {/* Sidebar */}
             <div className="space-y-4">
+              
               {/* Summary Card */}
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div>
-                    <div className="flex justify-between items-start">
-                      <h3 className="font-medium">{getDiscountTypeTitle()}</h3>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-1">
-                      {form.watch("method") === "discount_code" ? 
-                        form.watch("code") || "No discount code yet" : 
-                        form.watch("title") || "No title yet"}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
-                    </p>
-                  </div>
                   
+                  {/* Type Section */}
                   <div>
-                    <h4 className="text-sm font-medium">Type</h4>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded dark:bg-gray-700 dark:text-gray-200">
+                    <div className="text-sm text-gray-600">Type</div>
+                    <div className="space-y-1">
+                      <Badge variant="outline" className="text-xs">
                         {getProductTypeCategory()}
-                      </span>
-                      <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200">
-                        {getDiscountTypeTitle()}
-                      </span>
+                      </Badge>
+                      <div className="text-sm font-medium">{getDiscountTypeTitle()}</div>
                     </div>
                   </div>
-                  
+
+                  {/* Details Section */}
                   <div>
-                    <h4 className="text-sm font-medium">Details</h4>
-                    <ul className="text-sm text-gray-600 mt-1 space-y-1">
-                      <li>• For Buy X get Y purchases</li>
-                      <li>• Can't combine with other discounts</li>
-                      <li>• Active from {form.watch("startsAt") ? new Date(form.watch("startsAt") || "").toLocaleDateString() : "start date"}</li>
-                    </ul>
+                    <div className="text-sm text-gray-600">Details</div>
+                    <div className="text-sm">
+                      {form.watch("method") === "discount_code" && form.watch("code") ? (
+                        <div className="flex items-center gap-2">
+                          <span>{form.watch("code")}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => {
+                              navigator.clipboard.writeText(form.watch("code") || "");
+                              toast({
+                                title: "Copied",
+                                description: "Discount code copied to clipboard",
+                              });
+                            }}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : form.watch("method") === "discount_code" && !form.watch("code") ? (
+                        <span className="text-gray-500">No discount code yet</span>
+                      ) : form.watch("method") === "automatic_discount" && form.watch("title") ? (
+                        <span>{form.watch("title")}</span>
+                      ) : (
+                        <span className="text-gray-500">No title yet</span>
+                      )}
+                      <div className="text-xs text-gray-600 mt-1">
+                        {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Performance would go here in a real implementation */}
                 </CardContent>
               </Card>
 
               {/* Action Buttons */}
-              <div className="space-y-2">
-                <Button 
-                  type="submit" 
-                  className="w-full"
-                  disabled={updateDiscountMutation.isPending}
-                >
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1" disabled={updateDiscountMutation.isPending}>
                   {updateDiscountMutation.isPending ? "Saving..." : "Save discount"}
-                </Button>
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  className="w-full"
-                  onClick={() => setLocation("/admin/discounts")}
-                >
-                  Cancel
                 </Button>
               </div>
             </div>
@@ -1303,87 +1387,71 @@ export default function EditBuyXGetYPage() {
         </form>
       </Form>
 
-      {/* Product Browser Dialog for Customer Buys */}
+      {/* Product Browser Dialog */}
       <Dialog open={isProductBrowserOpen} onOpenChange={setIsProductBrowserOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Select products for customer buys</DialogTitle>
+            <DialogTitle>Browse products</DialogTitle>
             <DialogDescription>
-              Choose products that customers must purchase to qualify for this discount
+              Search and select products to apply this discount to
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Search */}
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search products..."
-                className="pl-10"
-                value={modalProductSearch}
-                onChange={(e) => setModalProductSearch(e.target.value)}
-              />
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search bar */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search products..."
+                  className="pl-10"
+                  value={modalProductSearch}
+                  onChange={(e) => setModalProductSearch(e.target.value)}
+                />
+              </div>
             </div>
 
-            {/* Selection Summary */}
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg dark:bg-gray-800">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {selectedModalProducts.length} product(s) selected for customer buys
-              </p>
+            {/* Selection summary */}
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="text-sm font-medium">
+                {selectedModalProducts.length} product(s) selected
+              </div>
             </div>
 
-            {/* Products Grid */}
+            {/* Products list */}
             <div className="flex-1 overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {filteredProducts.map((product: any) => (
+              <div className="space-y-2">
+                {filteredModalProducts.map((product: any) => (
                   <div
                     key={product.id}
-                    className={`border rounded-lg p-3 cursor-pointer transition-colors ${
+                    className={`p-3 border rounded-lg cursor-pointer transition-colors ${
                       selectedModalProducts.includes(product.id)
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
+                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
                     }`}
                     onClick={() => handleToggleModalProduct(product.id)}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center dark:bg-gray-800">
-                        <Package className="h-6 w-6 text-gray-400" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-sm text-gray-900 dark:text-white truncate">
-                          {product.name}
-                        </h3>
+                    <div className="flex items-center space-x-3">
+                      <Checkbox
+                        checked={selectedModalProducts.includes(product.id)}
+                        onChange={() => handleToggleModalProduct(product.id)}
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium">{product.name}</div>
                         {product.sku && (
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
                             SKU: {product.sku}
-                          </p>
-                        )}
-                        {product.price && (
-                          <p className="text-xs text-green-600 dark:text-green-400 mt-1 font-medium">
-                            HK${product.price}
-                          </p>
+                          </div>
                         )}
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
-
-              {filteredProducts.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Package className="h-12 w-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    No products found
-                  </h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    {modalProductSearch ? `No products match "${modalProductSearch}"` : "No products available"}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
-          <DialogFooter className="flex-shrink-0">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -1394,109 +1462,77 @@ export default function EditBuyXGetYPage() {
               Cancel
             </Button>
             <Button onClick={handleConfirmProductSelection}>
-              Confirm Selection ({selectedModalProducts.length})
+              Confirm selection
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Product Browser Dialog for Customer Gets */}
+      {/* Customer Gets Product Browser Dialog */}
       <Dialog open={isCustomerGetsProductBrowserOpen} onOpenChange={setIsCustomerGetsProductBrowserOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Select products for customer gets</DialogTitle>
+            <DialogTitle>Browse products for customer gets</DialogTitle>
             <DialogDescription>
-              Choose products that customers will receive as discount rewards
+              Search and select products that customers will get with this discount
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Search */}
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search products..."
-                className="pl-10"
-                value={modalProductSearch}
-                onChange={(e) => setModalProductSearch(e.target.value)}
-              />
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search bar */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search products..."
+                  className="pl-10"
+                  value={modalProductSearch}
+                  onChange={(e) => setModalProductSearch(e.target.value)}
+                />
+              </div>
             </div>
 
-            {/* Selection Summary */}
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg dark:bg-gray-800">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
+            {/* Selection summary */}
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="text-sm font-medium">
                 {selectedCustomerGetsProducts.length} product(s) selected for customer gets
-              </p>
+              </div>
             </div>
 
-            {/* Products Grid */}
+            {/* Products list */}
             <div className="flex-1 overflow-y-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {products && Array.isArray(products) && products
-                  .filter((product: any) =>
-                    product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
-                    (product.sku && product.sku.toLowerCase().includes(modalProductSearch.toLowerCase()))
-                  )
-                  .map((product: any) => (
-                    <div
-                      key={product.id}
-                      className={`border rounded-lg p-3 cursor-pointer transition-colors ${
-                        selectedCustomerGetsProducts.includes(product.id)
-                          ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                          : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
-                      }`}
-                      onClick={() => {
-                        setSelectedCustomerGetsProducts(prev => 
-                          prev.includes(product.id)
-                            ? prev.filter(id => id !== product.id)
-                            : [...prev, product.id]
-                        );
-                      }}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center dark:bg-gray-800">
-                          <Package className="h-6 w-6 text-gray-400" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-sm text-gray-900 dark:text-white truncate">
-                            {product.name}
-                          </h3>
-                          {product.sku && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                              SKU: {product.sku}
-                            </p>
-                          )}
-                          {product.price && (
-                            <p className="text-xs text-green-600 dark:text-green-400 mt-1 font-medium">
-                              HK${product.price}
-                            </p>
-                          )}
-                        </div>
+              <div className="space-y-2">
+                {filteredModalProducts.map((product: any) => (
+                  <div
+                    key={product.id}
+                    className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                      selectedCustomerGetsProducts.includes(product.id)
+                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                    }`}
+                    onClick={() => handleToggleCustomerGetsProduct(product.id)}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <Checkbox
+                        checked={selectedCustomerGetsProducts.includes(product.id)}
+                        onChange={() => handleToggleCustomerGetsProduct(product.id)}
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium">{product.name}</div>
+                        {product.sku && (
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                            SKU: {product.sku}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  ))}
+                  </div>
+                ))}
               </div>
-
-              {products && Array.isArray(products) && products
-                .filter((product: any) =>
-                  product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
-                  (product.sku && product.sku.toLowerCase().includes(modalProductSearch.toLowerCase()))
-                )
-                .length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Package className="h-12 w-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    No products found
-                  </h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    {modalProductSearch ? `No products match "${modalProductSearch}"` : "No products available"}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
-          <DialogFooter className="flex-shrink-0">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -1506,90 +1542,78 @@ export default function EditBuyXGetYPage() {
             >
               Cancel
             </Button>
-            <Button onClick={() => {
-              // Update form with selected products for customer gets
-              form.setValue("selectedCustomerGetsProducts", selectedCustomerGetsProducts);
-              setIsCustomerGetsProductBrowserOpen(false);
-              setModalProductSearch("");
-              toast({
-                title: "Products selected",
-                description: `${selectedCustomerGetsProducts.length} products selected for customer gets.`,
-              });
-            }}>
-              Confirm Selection ({selectedCustomerGetsProducts.length})
+            <Button onClick={handleConfirmCustomerGetsProductSelection}>
+              Confirm selection
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Collections Browser Dialog */}
+      {/* Collection Browser Dialog */}
       <Dialog open={showCollectionBrowseDialog} onOpenChange={setShowCollectionBrowseDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Select collections</DialogTitle>
+            <DialogTitle>Browse collections</DialogTitle>
             <DialogDescription>
-              Choose collections for the discount
+              Search and select collections to apply this discount to
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Search */}
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search collections..."
-                className="pl-10"
-                value={modalCollectionSearch}
-                onChange={(e) => setModalCollectionSearch(e.target.value)}
-              />
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search bar */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search collections..."
+                  className="pl-10"
+                  value={modalCollectionSearch}
+                  onChange={(e) => setModalCollectionSearch(e.target.value)}
+                />
+              </div>
             </div>
 
-            {/* Selection Summary */}
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg dark:bg-gray-800">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
+            {/* Selection summary */}
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="text-sm font-medium">
                 {selectedModalCollections.length} collection(s) selected
-              </p>
+              </div>
             </div>
 
-            {/* Collections List */}
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {filteredModalCollections.map((collection: Collection) => (
-                <div
-                  key={collection.id}
-                  className={`border rounded-lg p-3 cursor-pointer transition-colors ${
-                    selectedModalCollections.includes(collection.id)
-                      ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                      : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
-                  }`}
-                  onClick={() => handleToggleModalCollection(collection.id)}
-                >
-                  <div className="flex items-center gap-3">
-                    <Filter className="h-5 w-5 text-gray-400" />
-                    <div>
-                      <h3 className="font-medium text-sm">{collection.name}</h3>
-                      {collection.description && (
-                        <p className="text-xs text-gray-500 mt-1">{collection.description}</p>
-                      )}
+            {/* Collections list */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="space-y-2">
+                {filteredModalCollections.map((collection) => (
+                  <div
+                    key={collection.id}
+                    className={`p-3 border rounded-lg cursor-pointer transition-colors ${
+                      selectedModalCollections.includes(collection.id)
+                        ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
+                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
+                    }`}
+                    onClick={() => handleToggleModalCollection(collection.id)}
+                  >
+                    <div className="flex items-center space-x-3">
+                      <Checkbox
+                        checked={selectedModalCollections.includes(collection.id)}
+                        onChange={() => handleToggleModalCollection(collection.id)}
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium">{collection.name}</div>
+                        {collection.description && (
+                          <div className="text-sm text-gray-600 dark:text-gray-400">
+                            {collection.description}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-
-              {filteredModalCollections.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Filter className="h-12 w-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    No collections found
-                  </h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    {modalCollectionSearch ? `No collections match "${modalCollectionSearch}"` : "No collections available"}
-                  </p>
-                </div>
-              )}
+                ))}
+              </div>
             </div>
           </div>
 
-          <DialogFooter className="flex-shrink-0">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -1600,98 +1624,83 @@ export default function EditBuyXGetYPage() {
               Cancel
             </Button>
             <Button onClick={handleConfirmCollectionSelection}>
-              Confirm Selection ({selectedModalCollections.length})
+              Confirm selection
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Customer Browse Dialog */}
+      {/* Customer Browser Dialog */}
       <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
-        <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-hidden flex flex-col">
           <DialogHeader>
-            <DialogTitle>Select customers</DialogTitle>
+            <DialogTitle>Browse customers</DialogTitle>
             <DialogDescription>
-              Choose specific customers for this discount
+              Search and select customers to apply this discount to
             </DialogDescription>
           </DialogHeader>
           
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Search */}
-            <div className="relative mb-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                placeholder="Search customers..."
-                className="pl-10"
-                value={customerSearchTerm}
-                onChange={(e) => setCustomerSearchTerm(e.target.value)}
-              />
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {/* Search bar */}
+            <div className="mb-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search customers..."
+                  className="pl-10"
+                  value={customerSearchTerm}
+                  onChange={(e) => setCustomerSearchTerm(e.target.value)}
+                />
+              </div>
             </div>
 
-            {/* Selection Summary */}
-            <div className="mb-4 p-3 bg-gray-50 rounded-lg dark:bg-gray-800">
-              <p className="text-sm text-gray-600 dark:text-gray-300">
+            {/* Selection summary */}
+            <div className="mb-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="text-sm font-medium">
                 {form.watch("selectedCustomers").length} customer(s) selected
-              </p>
+              </div>
             </div>
 
-            {/* Customers List */}
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {customers && Array.isArray(customers) && (customers as any[])
-                .filter((customer: any) =>
-                  customer.firstName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
-                  customer.lastName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
-                  customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
-                )
-                .map((customer: any) => (
+            {/* Customers list */}
+            <div className="flex-1 overflow-y-auto">
+              <div className="space-y-2">
+                {filteredCustomers.map((customer: any) => (
                   <div
                     key={customer.id}
-                    className={`border rounded-lg p-3 cursor-pointer transition-colors ${
+                    className={`p-3 border rounded-lg cursor-pointer transition-colors ${
                       form.watch("selectedCustomers").includes(customer.id)
                         ? "border-blue-500 bg-blue-50 dark:bg-blue-900/20"
-                        : "border-gray-200 hover:border-gray-300 dark:border-gray-700"
+                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
                     }`}
                     onClick={() => {
-                      const currentCustomers = form.watch("selectedCustomers");
-                      const newCustomers = currentCustomers.includes(customer.id)
-                        ? currentCustomers.filter(id => id !== customer.id)
-                        : [...currentCustomers, customer.id];
-                      form.setValue("selectedCustomers", newCustomers);
+                      const current = form.watch("selectedCustomers");
+                      if (current.includes(customer.id)) {
+                        form.setValue("selectedCustomers", current.filter(id => id !== customer.id));
+                      } else {
+                        form.setValue("selectedCustomers", [...current, customer.id]);
+                      }
                     }}
                   >
-                    <div className="flex items-center gap-3">
-                      <Users className="h-5 w-5 text-gray-400" />
-                      <div>
-                        <h3 className="font-medium text-sm">
+                    <div className="flex items-center space-x-3">
+                      <Checkbox
+                        checked={form.watch("selectedCustomers").includes(customer.id)}
+                      />
+                      <div className="flex-1">
+                        <div className="font-medium">
                           {customer.firstName} {customer.lastName}
-                        </h3>
-                        <p className="text-xs text-gray-500 mt-1">{customer.email}</p>
+                        </div>
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
+                          {customer.email}
+                        </div>
                       </div>
                     </div>
                   </div>
                 ))}
-
-              {customers && Array.isArray(customers) && (customers as any[])
-                .filter((customer: any) =>
-                  customer.firstName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
-                  customer.lastName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
-                  customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
-                )
-                .length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <Users className="h-12 w-12 text-gray-400 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    No customers found
-                  </h3>
-                  <p className="text-gray-500 dark:text-gray-400">
-                    {customerSearchTerm ? `No customers match "${customerSearchTerm}"` : "No customers available"}
-                  </p>
-                </div>
-              )}
+              </div>
             </div>
           </div>
 
-          <DialogFooter className="flex-shrink-0">
+          <DialogFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -1701,15 +1710,17 @@ export default function EditBuyXGetYPage() {
             >
               Cancel
             </Button>
-            <Button onClick={() => {
-              setShowCustomerBrowseDialog(false);
-              setCustomerSearchTerm("");
-              toast({
-                title: "Customers selected",
-                description: `${form.watch("selectedCustomers").length} customers selected.`,
-              });
-            }}>
-              Confirm Selection ({form.watch("selectedCustomers").length})
+            <Button
+              onClick={() => {
+                setShowCustomerBrowseDialog(false);
+                setCustomerSearchTerm("");
+                toast({
+                  title: "Customers Selected",
+                  description: `${form.watch("selectedCustomers").length} customer(s) selected for discount`,
+                });
+              }}
+            >
+              Confirm selection
             </Button>
           </DialogFooter>
         </DialogContent>
