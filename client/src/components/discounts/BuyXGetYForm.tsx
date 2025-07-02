@@ -139,24 +139,41 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
   // Populate form with existing data in edit mode
   useEffect(() => {
     if (mode === 'edit' && discount) {
+      console.log("Populating form with discount data:", discount);
+      
+      // Map database fields to form fields based on the actual API response structure
+      const discountData = discount as any;
+      
       form.reset({
         method: discount.code ? "discount_code" : "automatic_discount",
         code: discount.code || "",
         title: discount.name || "",
         description: discount.description || "",
-        customerBuysQuantity: (discount as any).customerBuysQuantity || 1,
-        customerBuysProducts: (discount as any).customerBuysProducts || [] as number[],
-        customerGetsQuantity: (discount as any).customerGetsQuantity || 1,
-        customerGetsProducts: (discount as any).customerGetsProducts || [] as number[],
-        getValueType: (discount as any).getValueType || "percentage",
-        getValueAmount: (discount as any).getValueAmount || 0,
+        
+        // Map customerBuysValue to customerBuysQuantity
+        customerBuysQuantity: discountData.customerBuysValue || 1,
+        customerBuysAppliesTo: "specific_products", // Default to products
+        customerBuysProducts: discountData.eligibleProductIds || [],
+        customerBuysCollections: [],
+        
+        // Map customerGetsValue to customerGetsQuantity
+        customerGetsQuantity: 1, // Default value
+        customerGetsAppliesTo: "specific_products", // Default to products
+        customerGetsProducts: discountData.customerGetsProductIds || [],
+        customerGetsCollections: [],
+        
+        // Map discount value based on customerGets field
+        getValueType: discountData.customerGets === "percentage_off" ? "percentage" : 
+                     discountData.customerGets === "amount_off" ? "amount_off" : "free",
+        getValueAmount: discountData.customerGetsValue || 0,
+        
         eligibility: discount.customerEligibility === "all" ? "all_customers" : "specific_customers",
-        selectedCustomers: (discount.eligibleCustomerIds as string[]) || [] as string[],
+        selectedCustomers: (discount.eligibleCustomerIds as string[]) || [],
 
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
-        limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
-        customerUsageLimit: (discount as any).customerUsageLimit || undefined,
+        limitOnePerCustomer: false,
+        customerUsageLimit: undefined,
         combineWithProductDiscounts: discount.combinable || false,
         combineWithOrderDiscounts: discount.combinable || false,
         combineWithShippingDiscounts: discount.combinable || false,
@@ -467,6 +484,59 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                       Browse
                     </Button>
                   </div>
+
+                  {/* Selected Products/Collections Display */}
+                  {watchedValues.customerBuysAppliesTo === "specific_products" && watchedValues.customerBuysProducts && watchedValues.customerBuysProducts.length > 0 && (
+                    <div className="mt-3">
+                      <label className="text-sm font-medium mb-2 block">Selected products ({watchedValues.customerBuysProducts.length})</label>
+                      <div className="flex flex-wrap gap-2">
+                        {watchedValues.customerBuysProducts.map((productId) => {
+                          const product = products?.find(p => p.id === productId);
+                          return (
+                            <div key={productId} className="inline-flex items-center gap-2 px-2 py-1 bg-blue-50 text-blue-700 rounded text-sm">
+                              {product?.name || `Product ${productId}`}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const currentProducts = form.getValues("customerBuysProducts") || [];
+                                  form.setValue("customerBuysProducts", currentProducts.filter(id => id !== productId));
+                                }}
+                                className="text-blue-500 hover:text-blue-700"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {watchedValues.customerBuysAppliesTo === "specific_collections" && watchedValues.customerBuysCollections && watchedValues.customerBuysCollections.length > 0 && (
+                    <div className="mt-3">
+                      <label className="text-sm font-medium mb-2 block">Selected collections ({watchedValues.customerBuysCollections.length})</label>
+                      <div className="flex flex-wrap gap-2">
+                        {watchedValues.customerBuysCollections.map((collectionId) => {
+                          const collection = collections?.find(c => c.id === collectionId);
+                          return (
+                            <div key={collectionId} className="inline-flex items-center gap-2 px-2 py-1 bg-green-50 text-green-700 rounded text-sm">
+                              {collection?.name || `Collection ${collectionId}`}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const currentCollections = form.getValues("customerBuysCollections") || [];
+                                  form.setValue("customerBuysCollections", currentCollections.filter(id => id !== collectionId));
+                                }}
+                                className="text-green-500 hover:text-green-700"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -542,6 +612,59 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                       Browse
                     </Button>
                   </div>
+
+                  {/* Selected Products/Collections Display */}
+                  {watchedValues.customerGetsAppliesTo === "specific_products" && watchedValues.customerGetsProducts && watchedValues.customerGetsProducts.length > 0 && (
+                    <div className="mt-3">
+                      <label className="text-sm font-medium mb-2 block">Selected products ({watchedValues.customerGetsProducts.length})</label>
+                      <div className="flex flex-wrap gap-2">
+                        {watchedValues.customerGetsProducts.map((productId) => {
+                          const product = products?.find(p => p.id === productId);
+                          return (
+                            <div key={productId} className="inline-flex items-center gap-2 px-2 py-1 bg-purple-50 text-purple-700 rounded text-sm">
+                              {product?.name || `Product ${productId}`}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const currentProducts = form.getValues("customerGetsProducts") || [];
+                                  form.setValue("customerGetsProducts", currentProducts.filter(id => id !== productId));
+                                }}
+                                className="text-purple-500 hover:text-purple-700"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {watchedValues.customerGetsAppliesTo === "specific_collections" && watchedValues.customerGetsCollections && watchedValues.customerGetsCollections.length > 0 && (
+                    <div className="mt-3">
+                      <label className="text-sm font-medium mb-2 block">Selected collections ({watchedValues.customerGetsCollections.length})</label>
+                      <div className="flex flex-wrap gap-2">
+                        {watchedValues.customerGetsCollections.map((collectionId) => {
+                          const collection = collections?.find(c => c.id === collectionId);
+                          return (
+                            <div key={collectionId} className="inline-flex items-center gap-2 px-2 py-1 bg-orange-50 text-orange-700 rounded text-sm">
+                              {collection?.name || `Collection ${collectionId}`}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const currentCollections = form.getValues("customerGetsCollections") || [];
+                                  form.setValue("customerGetsCollections", currentCollections.filter(id => id !== collectionId));
+                                }}
+                                className="text-orange-500 hover:text-orange-700"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* At a discounted value */}
                   <div>
