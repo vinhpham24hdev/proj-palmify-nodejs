@@ -605,11 +605,10 @@ export default function AmountOffOrderPage() {
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
                       <Checkbox
-                        checked={!!form.watch("totalUsageLimit")}
+                        checked={form.watch("limitTotalUses")}
                         onCheckedChange={(checked) => {
-                          if (checked) {
-                            form.setValue("totalUsageLimit", "");
-                          } else {
+                          form.setValue("limitTotalUses", !!checked);
+                          if (!checked) {
                             form.setValue("totalUsageLimit", undefined);
                           }
                         }}
@@ -619,7 +618,7 @@ export default function AmountOffOrderPage() {
                       </label>
                     </div>
                     
-                    {form.watch("totalUsageLimit") && (
+                    {form.watch("limitTotalUses") && (
                       <div className="ml-6">
                         <FormField
                           control={form.control}
