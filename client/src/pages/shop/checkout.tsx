@@ -544,9 +544,11 @@ export default function Checkout() {
     console.log("guestCartItems:", guestCartItems);
     console.log("final cartItems:", cartItems);
     console.log("cartLoading:", cartLoading);
+    console.log("appliedPromos:", appliedPromos);
+    console.log("promoCodesForAPI:", promoCodesForAPI);
     console.log("orderSummary:", orderSummary);
     console.log("========================");
-  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading, orderSummary]);
+  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading, appliedPromos, promoCodesForAPI, orderSummary]);
 
   // Fetch markets
   const { data: markets = [] } = useQuery({
@@ -1044,20 +1046,30 @@ export default function Checkout() {
                         <div className="flex-1">
                           <p className="font-medium">{item.product?.name || 'Product'}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
-                          {/* Show applied coupon code only under the free item (product ID 11) */}
-                          {orderSummary?.breakdown?.buyXGetYDiscount > 0 && orderSummary?.breakdown?.buyXGetYCode && item.product?.id === 11 && (
-                            <p className="text-sm text-green-600 font-medium">Coupon: {orderSummary.breakdown.buyXGetYCode}</p>
+                          {/* Show applied coupon code - display any applied promo codes */}
+                          {appliedPromos.length > 0 && (
+                            <div className="flex items-center gap-1 text-sm text-green-600 font-medium">
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M4 2a2 2 0 00-2 2v11a2 2 0 002 2h3.5a.5.5 0 000-1H4a1 1 0 01-1-1V4a1 1 0 011-1h1.5a.5.5 0 000-1H4zm8.5 0a.5.5 0 000 1H14a1 1 0 011 1v11a1 1 0 01-1 1h-1.5a.5.5 0 000 1H14a2 2 0 002-2V4a2 2 0 00-2-2h-1.5zm-6 5a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5zm0 2a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5zm0 2a.5.5 0 01.5-.5h6a.5.5 0 010 1H7a.5.5 0 01-.5-.5z" clipRule="evenodd" />
+                              </svg>
+                              {appliedPromos[0].id}
+                            </div>
                           )}
                         </div>
                         
-                        {/* Price - Show "Free" if this item is discounted by Buy X Get Y */}
-                        <p className="font-medium">
-                          {orderSummary?.breakdown?.buyXGetYDiscount > 0 && item.product?.id === 11 ? (
-                            <span className="text-green-600">Free</span>
+                        {/* Price - Show "FREE" with strikethrough original price for discounted items */}
+                        <div className="text-right">
+                          {appliedPromos.length > 0 && (orderSummary?.breakdown?.promoDiscount > 0 || orderSummary?.breakdown?.buyXGetYDiscount > 0) && item.product?.id === 11 ? (
+                            <div className="flex flex-col items-end">
+                              <span className="text-sm text-gray-500 line-through">
+                                {formatPrice((item.product?.price || 0) * item.quantity)}
+                              </span>
+                              <span className="font-medium text-green-600">FREE</span>
+                            </div>
                           ) : (
-                            formatPrice((item.product?.price || 0) * item.quantity)
+                            <p className="font-medium">{formatPrice((item.product?.price || 0) * item.quantity)}</p>
                           )}
-                        </p>
+                        </div>
                       </div>
                     ))}
                   </div>
