@@ -55,6 +55,9 @@ const freeShippingSchema = z.object({
   limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
+  combineWithProductDiscounts: z.boolean().default(false),
+  combineWithOrderDiscounts: z.boolean().default(false),
+  combineWithShippingDiscounts: z.boolean().default(false),
   
   // Active dates
   startsAt: z.string().optional(),
@@ -95,7 +98,11 @@ export default function FreeShippingPage() {
       selectedCountries: [],
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
+      combineWithProductDiscounts: false,
+      combineWithOrderDiscounts: false,
+      combineWithShippingDiscounts: false,
       salesChannelAccess: true,
+      startsAt: new Date().toISOString().split('T')[0] + 'T00:00',
     },
   });
 

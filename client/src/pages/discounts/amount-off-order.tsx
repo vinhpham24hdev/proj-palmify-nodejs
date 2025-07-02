@@ -98,6 +98,7 @@ export default function AmountOffOrderPage() {
       combineWithOrderDiscounts: false,
       combineWithShippingDiscounts: false,
       salesChannelAccess: true,
+      startsAt: new Date().toISOString().split('T')[0] + 'T00:00',
     },
   });
 
