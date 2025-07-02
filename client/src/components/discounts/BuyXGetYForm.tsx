@@ -48,9 +48,7 @@ const buyXGetYSchema = z.object({
   getValueAmount: z.number().optional(),
   eligibility: z.enum(["all_customers", "specific_customers"]),
   selectedCustomers: z.array(z.string()).optional(),
-  minimumRequirement: z.enum(["minimum_purchase_amount", "minimum_quantity"]),
-  minimumAmount: z.number().optional(),
-  minimumQuantity: z.number().optional(),
+
   limitTotalUses: z.boolean(),
   totalUsageLimit: z.number().optional(),
   limitOnePerCustomer: z.boolean(),
@@ -113,7 +111,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
       getValueAmount: 0,
       eligibility: "all_customers",
       selectedCustomers: [] as string[],
-      minimumRequirement: "minimum_quantity",
+
       limitTotalUses: false,
       limitOnePerCustomer: false,
       customerUsageLimit: undefined,
@@ -154,9 +152,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         getValueAmount: (discount as any).getValueAmount || 0,
         eligibility: discount.customerEligibility === "all" ? "all_customers" : "specific_customers",
         selectedCustomers: (discount.eligibleCustomerIds as string[]) || [] as string[],
-        minimumRequirement: discount.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
-        minimumAmount: discount.minimumOrderAmount || undefined,
-        minimumQuantity: (discount as any).minimumQuantity || undefined,
+
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
         limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
@@ -192,7 +188,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         type: data.getValueType === "percentage" ? "percentage" : "fixed_amount",
         value: data.getValueAmount || 0,
         appliesTo: "specific_products" as const,
-        minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
+        minimumOrderAmount: undefined,
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
         isActive: true,
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
@@ -201,8 +197,8 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
         // Buy X Get Y specific fields using existing schema
-        customerBuys: data.minimumRequirement === "minimum_quantity" ? "minimum_quantity" : "minimum_amount",
-        customerBuysValue: data.minimumRequirement === "minimum_quantity" ? data.customerBuysQuantity : data.minimumAmount || 0,
+        customerBuys: "minimum_quantity",
+        customerBuysValue: data.customerBuysQuantity,
         customerGets: data.getValueType === "percentage" ? "percentage_off" : data.getValueType === "amount_off" ? "amount_off" : "free",
         customerGetsValue: data.getValueAmount,
         customerGetsProductIds: data.customerGetsAppliesTo === "specific_products" ? data.customerGetsProducts : undefined,
@@ -407,49 +403,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                   <CardTitle>Customer buys</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Minimum requirement selection */}
-                  <div className="space-y-3">
-                    <div className="flex items-center space-x-2">
-                      <FormField
-                        control={form.control}
-                        name="minimumRequirement"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <input
-                                type="radio"
-                                value="minimum_quantity"
-                                checked={field.value === "minimum_quantity"}
-                                onChange={() => field.onChange("minimum_quantity")}
-                                className="w-4 h-4"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <label className="text-sm font-medium">Minimum quantity of items</label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <FormField
-                        control={form.control}
-                        name="minimumRequirement"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <input
-                                type="radio"
-                                value="minimum_purchase_amount"
-                                checked={field.value === "minimum_purchase_amount"}
-                                onChange={() => field.onChange("minimum_purchase_amount")}
-                                className="w-4 h-4"
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      <label className="text-sm font-medium">Minimum purchase amount</label>
-                    </div>
-                  </div>
+
 
                   {/* Quantity and Any items from */}
                   <div className="flex gap-4 items-end">
@@ -831,124 +785,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                 </CardContent>
               </Card>
 
-              {/* Customer spends */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Customer spends</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="minimumRequirement"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <div className="space-y-3">
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                value="minimum_quantity"
-                                checked={field.value === "minimum_quantity"}
-                                onChange={() => field.onChange("minimum_quantity")}
-                                className="w-4 h-4"
-                              />
-                              <label className="text-sm font-medium">Minimum quantity of items</label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                value="minimum_purchase_amount"
-                                checked={field.value === "minimum_purchase_amount"}
-                                onChange={() => field.onChange("minimum_purchase_amount")}
-                                className="w-4 h-4"
-                              />
-                              <label className="text-sm font-medium">Minimum purchase amount</label>
-                            </div>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
 
-                  {watchedValues.minimumRequirement === "minimum_purchase_amount" && (
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Amount</label>
-                        <FormField
-                          control={form.control}
-                          name="minimumAmount"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <div className="relative">
-                                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    className="pl-8"
-                                    placeholder="0.00"
-                                    {...field}
-                                    value={field.value || ""}
-                                    onChange={(e) => field.onChange(Number(e.target.value))}
-                                  />
-                                </div>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium mb-2 block">Any items from</label>
-                        <FormField
-                          control={form.control}
-                          name="customerBuysAppliesTo"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormControl>
-                                <Select value={field.value} onValueChange={field.onChange}>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Specific products" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="specific_products">Specific products</SelectItem>
-                                    <SelectItem value="specific_collections">Specific collections</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {watchedValues.minimumRequirement === "minimum_quantity" && (
-                    <FormField
-                      control={form.control}
-                      name="minimumQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min="0"
-                              className="w-[150px]"
-                              {...field}
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
-                </CardContent>
-              </Card>
 
               {/* Maximum discount uses */}
               <Card>
@@ -1223,12 +1060,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                   <li>• Applies to {watchedValues.customerBuysProducts?.length || 0} buy product{(watchedValues.customerBuysProducts?.length || 0) !== 1 ? 's' : ''}</li>
                   <li>• Get from {watchedValues.customerGetsProducts?.length || 0} get product{(watchedValues.customerGetsProducts?.length || 0) !== 1 ? 's' : ''}</li>
                   
-                  {watchedValues.minimumRequirement === "minimum_purchase_amount" && watchedValues.minimumAmount && (
-                    <li>• Minimum purchase of ${watchedValues.minimumAmount}</li>
-                  )}
-                  {watchedValues.minimumRequirement === "minimum_quantity" && watchedValues.minimumQuantity && (
-                    <li>• Minimum quantity of {watchedValues.minimumQuantity} items</li>
-                  )}
+
                   
                   <li>• For {watchedValues.eligibility === "all_customers" ? "all customers" : `${watchedValues.selectedCustomers?.length || 0} specific customer${(watchedValues.selectedCustomers?.length || 0) !== 1 ? 's' : ''}`}</li>
                   
