@@ -33,8 +33,8 @@ import { z } from "zod";
 // Schema for Amount off products discount
 const amountOffProductsSchema = z.object({
   method: z.enum(["discount_code", "automatic_discount"]),
-  code: z.string().optional(),
-  title: z.string().optional(),
+  code: z.string().min(1, "Discount code is required").optional(),
+  title: z.string().min(1, "Title is required").optional(),
   description: z.string().optional(),
   type: z.enum(["percentage", "fixed_amount"]),
   value: z.number().min(0),
@@ -165,6 +165,14 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
+      // Validate required fields before submission
+      if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
+        throw new Error("Discount code is required");
+      }
+      if (data.method === "automatic_discount" && (!data.title || data.title.trim() === "")) {
+        throw new Error("Title is required");
+      }
+
       const discountData: Partial<InsertDiscount> = {
         code: data.method === "discount_code" ? data.code : undefined,
         name: data.method === "discount_code" ? data.code : data.title,
@@ -345,7 +353,11 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                             </Button>
                           </div>
                           <FormControl>
-                            <Input placeholder="" {...field} />
+                            <Input 
+                              placeholder="" 
+                              {...field} 
+                              required={watchedValues.method === "discount_code"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers must enter this code at checkout.
@@ -364,7 +376,11 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input placeholder="" {...field} />
+                            <Input 
+                              placeholder="" 
+                              {...field} 
+                              required={watchedValues.method === "automatic_discount"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers will see this in their cart and at checkout.

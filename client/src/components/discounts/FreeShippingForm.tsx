@@ -127,6 +127,14 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: FreeShippingForm) => {
+      // Validate required fields before submission
+      if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
+        throw new Error("Discount code is required");
+      }
+      if (data.method === "automatic_discount" && (!data.title || data.title.trim() === "")) {
+        throw new Error("Title is required");
+      }
+
       const discountData: Partial<InsertDiscount> = {
         code: data.method === "discount_code" ? data.code : undefined,
         name: data.method === "discount_code" ? data.code : data.title,
@@ -294,7 +302,11 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                             </Button>
                           </div>
                           <FormControl>
-                            <Input placeholder="" {...field} />
+                            <Input 
+                              placeholder="" 
+                              {...field} 
+                              required={watchedValues.method === "discount_code"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers must enter this code at checkout.
@@ -313,7 +325,11 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input placeholder="" {...field} />
+                            <Input 
+                              placeholder="" 
+                              {...field} 
+                              required={watchedValues.method === "automatic_discount"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers will see this in their cart and at checkout.

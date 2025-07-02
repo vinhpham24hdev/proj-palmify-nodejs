@@ -156,6 +156,14 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffOrderForm) => {
+      // Validate required fields before submission
+      if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
+        throw new Error("Discount code is required");
+      }
+      if (data.method === "automatic_discount" && (!data.title || data.title.trim() === "")) {
+        throw new Error("Title is required");
+      }
+
       const discountData: Partial<InsertDiscount> = {
         code: data.method === "discount_code" ? data.code : undefined,
         name: data.method === "discount_code" ? data.code : data.title,
@@ -354,7 +362,11 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                             </Button>
                           </div>
                           <FormControl>
-                            <Input {...field} placeholder="" />
+                            <Input 
+                              {...field} 
+                              placeholder="" 
+                              required={watchedValues.method === "discount_code"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers must enter this code at checkout.
@@ -373,7 +385,11 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                         <FormItem>
                           <FormLabel>Title</FormLabel>
                           <FormControl>
-                            <Input {...field} placeholder="" />
+                            <Input 
+                              {...field} 
+                              placeholder="" 
+                              required={watchedValues.method === "automatic_discount"}
+                            />
                           </FormControl>
                           <p className="text-sm text-gray-500 mt-1">
                             Customers will see this in their cart and at checkout.
