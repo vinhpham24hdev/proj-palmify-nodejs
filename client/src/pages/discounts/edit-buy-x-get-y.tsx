@@ -902,7 +902,11 @@ export default function EditBuyXGetYPage() {
                                   id="free"
                                   value="free"
                                   checked={field.value === "free"}
-                                  onChange={() => field.onChange("free")}
+                                  onChange={() => {
+                                    field.onChange("free");
+                                    // Set value to 100% for free items
+                                    form.setValue("customerGetsValue", 100);
+                                  }}
                                   className="w-4 h-4"
                                 />
                                 <label htmlFor="free" className="text-sm font-medium">Free</label>

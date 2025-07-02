@@ -174,7 +174,7 @@ export default function BuyXGetYPage() {
         description: data.description,
         category: "buy_x_get_y",
         type: data.type,
-        value: data.value,
+        value: data.customerGetsValue || 0,
         appliesTo: mapAppliesTo(data.appliesTo),
         eligibleProductIds: data.appliesTo === "all_products" ? null : (data.selectedProducts.length > 0 ? data.selectedProducts : null),
         eligibleCollectionIds: data.selectedCollections.length > 0 ? data.selectedCollections : null,
@@ -185,6 +185,14 @@ export default function BuyXGetYPage() {
         startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : null,
         expiresAt: data.endsAt ? new Date(data.endsAt).toISOString() : null,
         isActive: true,
+        
+        // Buy X Get Y specific fields
+        customerBuys: data.customerBuys,
+        customerBuysValue: data.customerBuysValue,
+        customerGets: data.customerGets,
+        customerGetsValue: data.customerGetsValue,
+        customerGetsProductIds: data.selectedCustomerGetsProducts.length > 0 ? data.selectedCustomerGetsProducts : null,
+        maxUsesPerOrder: data.setMaxUsesPerOrder ? data.maxUsesPerOrder : null,
       };
 
       return apiRequest("/api/discounts", "POST", discountData);
@@ -736,7 +744,11 @@ export default function BuyXGetYPage() {
                                   id="percentage_off"
                                   value="percentage_off"
                                   checked={field.value === "percentage_off"}
-                                  onChange={() => field.onChange("percentage_off")}
+                                  onChange={() => {
+                                    field.onChange("percentage_off");
+                                    // Reset value when switching types
+                                    form.setValue("customerGetsValue", 0);
+                                  }}
                                   className="w-4 h-4"
                                 />
                                 <label htmlFor="percentage_off" className="text-sm font-medium">
@@ -745,16 +757,31 @@ export default function BuyXGetYPage() {
                               </div>
                               {form.watch("customerGets") === "percentage_off" && (
                                 <div className="ml-6">
-                                  <div className="relative w-[150px]">
-                                    <Input
-                                      type="number"
-                                      placeholder="0"
-                                      className="pr-8"
-                                      value=""
-                                      onChange={() => {}}
-                                    />
-                                    <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
-                                  </div>
+                                  <FormField
+                                    control={form.control}
+                                    name="customerGetsValue"
+                                    render={({ field: valueField }) => (
+                                      <FormItem>
+                                        <FormControl>
+                                          <div className="relative w-[150px]">
+                                            <Input
+                                              type="number"
+                                              placeholder="0"
+                                              className="pr-8"
+                                              {...valueField}
+                                              value={valueField.value || ""}
+                                              onChange={(e) => {
+                                                const value = e.target.value;
+                                                valueField.onChange(value === "" ? undefined : parseFloat(value) || 0);
+                                              }}
+                                            />
+                                            <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">%</span>
+                                          </div>
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
                                 </div>
                               )}
                             </div>
@@ -765,7 +792,11 @@ export default function BuyXGetYPage() {
                                   id="amount_off"
                                   value="amount_off"
                                   checked={field.value === "amount_off"}
-                                  onChange={() => field.onChange("amount_off")}
+                                  onChange={() => {
+                                    field.onChange("amount_off");
+                                    // Reset value when switching types
+                                    form.setValue("customerGetsValue", 0);
+                                  }}
                                   className="w-4 h-4"
                                 />
                                 <label htmlFor="amount_off" className="text-sm font-medium">
@@ -774,16 +805,31 @@ export default function BuyXGetYPage() {
                               </div>
                               {form.watch("customerGets") === "amount_off" && (
                                 <div className="ml-6">
-                                  <div className="relative w-[150px]">
-                                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
-                                    <Input
-                                      type="number"
-                                      placeholder="0.00"
-                                      className="pl-8"
-                                      value=""
-                                      onChange={() => {}}
-                                    />
-                                  </div>
+                                  <FormField
+                                    control={form.control}
+                                    name="customerGetsValue"
+                                    render={({ field: valueField }) => (
+                                      <FormItem>
+                                        <FormControl>
+                                          <div className="relative w-[150px]">
+                                            <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm">$</span>
+                                            <Input
+                                              type="number"
+                                              placeholder="0.00"
+                                              className="pl-8"
+                                              {...valueField}
+                                              value={valueField.value || ""}
+                                              onChange={(e) => {
+                                                const value = e.target.value;
+                                                valueField.onChange(value === "" ? undefined : parseFloat(value) || 0);
+                                              }}
+                                            />
+                                          </div>
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
+                                  />
                                   <p className="text-xs text-gray-500 mt-1">
                                     For multiple quantities, the discount amount will be taken off each Y item.
                                   </p>
@@ -796,7 +842,11 @@ export default function BuyXGetYPage() {
                                 id="free"
                                 value="free"
                                 checked={field.value === "free"}
-                                onChange={() => field.onChange("free")}
+                                onChange={() => {
+                                  field.onChange("free");
+                                  // Set value to 100% for free items
+                                  form.setValue("customerGetsValue", 100);
+                                }}
                                 className="w-4 h-4"
                               />
                               <label htmlFor="free" className="text-sm font-medium">

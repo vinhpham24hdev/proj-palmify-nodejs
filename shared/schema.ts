@@ -403,6 +403,15 @@ export const discounts = pgTable("discounts", {
   eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
   isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
   combinable: boolean("combinable").default(false), // can be combined with other discounts
+  
+  // Buy X Get Y specific fields
+  customerBuys: text("customer_buys"), // "minimum_quantity", "minimum_amount"
+  customerBuysValue: doublePrecision("customer_buys_value"), // quantity or amount required
+  customerGets: text("customer_gets"), // "percentage_off", "amount_off", "free"
+  customerGetsValue: doublePrecision("customer_gets_value"), // discount percentage or amount
+  customerGetsProductIds: json("customer_gets_product_ids"), // products that get the discount
+  maxUsesPerOrder: integer("max_uses_per_order"), // limit per order
+  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
