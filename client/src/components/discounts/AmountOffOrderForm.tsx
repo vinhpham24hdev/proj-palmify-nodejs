@@ -920,29 +920,17 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
             <CardContent>
               <div className="flex items-center justify-between">
                 <span className="text-sm">Online Store</span>
-                <FormField
-                  control={form.control}
-                  name="salesChannelAccess"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                <Checkbox
+                  checked={watchedValues.salesChannelAccess}
+                  onCheckedChange={(checked) => form.setValue("salesChannelAccess", Boolean(checked))}
                 />
               </div>
             </CardContent>
           </Card>
         </div>
-      </div>
 
-      {/* Customer Browse Dialog */}
-      <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
+        {/* Customer Browse Dialog */}
+        <Dialog open={showCustomerBrowseDialog} onOpenChange={setShowCustomerBrowseDialog}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-auto">
           <DialogHeader>
             <DialogTitle>Select customers</DialogTitle>
@@ -1041,6 +1029,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }
