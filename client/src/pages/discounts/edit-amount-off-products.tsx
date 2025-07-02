@@ -229,6 +229,10 @@ export default function EditAmountOffProductsPage() {
     return "Amount off products";
   };
 
+  const getProductTypeCategory = () => {
+    return "Product Discount";
+  };
+
   const filteredProducts = products && Array.isArray(products) ? 
     (products as any[]).filter((product: any) =>
       product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||

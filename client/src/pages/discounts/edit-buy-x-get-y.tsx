@@ -1375,11 +1375,11 @@ export default function EditBuyXGetYPage() {
                     <label className="text-sm font-medium">Details</label>
                     <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
                       <li>• For Online Store</li>
-                      <li>• No minimum purchase requirement</li>
-                      <li>• All customers</li>
-                      <li>• No usage limits</li>
-                      <li>• Can't combine with other discounts</li>
-                      <li>• Active from today</li>
+                      <li>• {form.watch("customerBuys")} requirement</li>
+                      <li>• {form.watch("eligibility") === "all_customers" ? "All customers" : "Specific customers"}</li>
+                      <li>• {form.watch("totalUsageLimit") ? `${form.watch("totalUsageLimit")} use limit` : "No usage limits"}</li>
+                      <li>• {form.watch("combineWithOtherDiscounts") ? "Can combine with other discounts" : "Can't combine with other discounts"}</li>
+                      <li>• {form.watch("startsAt") ? "Scheduled activation" : "Active from today"}</li>
                     </ul>
                   </div>
                 </CardContent>
