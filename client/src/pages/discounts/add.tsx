@@ -1217,7 +1217,17 @@ export default function AddDiscountPage() {
                     console.log("Form errors:", form.formState.errors);
                     console.log("Form values:", form.getValues());
                     console.log("Form is valid:", form.formState.isValid);
-                    // Let the form submission proceed normally
+                    console.log("Disabled?", createDiscountMutation.isPending);
+                    
+                    // If form is invalid, prevent submission and force show errors
+                    if (!form.formState.isValid) {
+                      e.preventDefault();
+                      console.log("FORM IS INVALID - preventing submission");
+                      console.log("Detailed errors:", form.formState.errors);
+                      Object.keys(form.formState.errors).forEach(key => {
+                        console.log(`Error in ${key}:`, form.formState.errors[key as keyof typeof form.formState.errors]);
+                      });
+                    }
                   }}
                 >
                   {createDiscountMutation.isPending ? "Creating..." : "Save discount"}
