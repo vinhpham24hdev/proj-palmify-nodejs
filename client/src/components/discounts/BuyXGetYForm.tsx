@@ -48,7 +48,7 @@ const buyXGetYSchema = z.object({
   getValueAmount: z.number().optional(),
   eligibility: z.enum(["all_customers", "specific_customers"]),
   selectedCustomers: z.array(z.string()).optional(),
-  minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
+  minimumRequirement: z.enum(["minimum_purchase_amount", "minimum_quantity"]),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
   limitTotalUses: z.boolean(),
@@ -113,7 +113,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
       getValueAmount: 0,
       eligibility: "all_customers",
       selectedCustomers: [] as string[],
-      minimumRequirement: "no_minimum",
+      minimumRequirement: "minimum_quantity",
       limitTotalUses: false,
       limitOnePerCustomer: false,
       customerUsageLimit: undefined,
@@ -847,12 +847,12 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                             <div className="flex items-center space-x-2">
                               <input
                                 type="radio"
-                                value="no_minimum"
-                                checked={field.value === "no_minimum"}
-                                onChange={() => field.onChange("no_minimum")}
+                                value="minimum_quantity"
+                                checked={field.value === "minimum_quantity"}
+                                onChange={() => field.onChange("minimum_quantity")}
                                 className="w-4 h-4"
                               />
-                              <label className="text-sm font-medium">No minimum requirements</label>
+                              <label className="text-sm font-medium">Minimum quantity of items</label>
                             </div>
                             <div className="flex items-center space-x-2">
                               <input
@@ -862,17 +862,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                                 onChange={() => field.onChange("minimum_purchase_amount")}
                                 className="w-4 h-4"
                               />
-                              <label className="text-sm font-medium">Minimum purchase amount ($)</label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                              <input
-                                type="radio"
-                                value="minimum_quantity"
-                                checked={field.value === "minimum_quantity"}
-                                onChange={() => field.onChange("minimum_quantity")}
-                                className="w-4 h-4"
-                              />
-                              <label className="text-sm font-medium">Minimum quantity of items</label>
+                              <label className="text-sm font-medium">Minimum purchase amount</label>
                             </div>
                           </div>
                         </FormControl>
