@@ -155,7 +155,7 @@ export default function EditFreeShippingPage() {
         category: "free_shipping",
         type: "percentage",
         value: 100,
-        appliesTo: "specific_products",
+        appliesTo: "all_products",
         customerEligibility: mapCustomerEligibility(data.eligibility),
         eligibleCustomerIds: data.selectedCustomers.length > 0 ? data.selectedCustomers : null,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : null,

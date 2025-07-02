@@ -110,27 +110,28 @@ export default function EditAmountOffOrderPage() {
   // Populate form with existing discount data
   useEffect(() => {
     if (discount) {
+      const discountData = discount as any;
       form.reset({
-        code: discount.code || "",
-        name: discount.name || "",
-        title: discount.name || "",
-        description: discount.description || "",
-        type: discount.type as "percentage" | "fixed_amount",
-        value: discount.value || 0,
+        code: discountData.code || "",
+        name: discountData.name || "",
+        title: discountData.name || "",
+        description: discountData.description || "",
+        type: discountData.type as "percentage" | "fixed_amount",
+        value: discountData.value || 0,
         method: "discount_code",
-        minimumRequirement: discount.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
-        minimumAmount: discount.minimumOrderAmount || undefined,
+        minimumRequirement: discountData.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
+        minimumAmount: discountData.minimumOrderAmount || undefined,
         eligibility: "all_customers",
-        selectedCustomers: discount.eligibleCustomerIds || [],
+        selectedCustomers: discountData.eligibleCustomerIds || [],
         selectedSegments: [],
-        limitTotalUses: !!discount.usageLimit,
-        totalUsageLimit: discount.usageLimit || undefined,
+        limitTotalUses: !!discountData.usageLimit,
+        totalUsageLimit: discountData.usageLimit || undefined,
         limitOnePerCustomer: false,
-        combineWithOtherDiscounts: discount.combinable || false,
+        combineWithOtherDiscounts: discountData.combinable || false,
         salesChannelAccess: true,
-        startsAt: discount.startsAt ? new Date(discount.startsAt).toISOString().split('T')[0] + 'T' + new Date(discount.startsAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
-        endsAt: discount.expiresAt ? new Date(discount.expiresAt).toISOString().split('T')[0] + 'T' + new Date(discount.expiresAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
-        setEndDate: !!discount.expiresAt,
+        startsAt: discountData.startsAt ? new Date(discountData.startsAt).toISOString().split('T')[0] + 'T' + new Date(discountData.startsAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
+        endsAt: discountData.expiresAt ? new Date(discountData.expiresAt).toISOString().split('T')[0] + 'T' + new Date(discountData.expiresAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
+        setEndDate: !!discountData.expiresAt,
       });
     }
   }, [discount, form]);
@@ -148,8 +149,8 @@ export default function EditAmountOffOrderPage() {
       };
 
       const discountData: InsertDiscount = {
-        code: data.method === "discount_code" ? data.code : undefined,
-        name: data.method === "discount_code" ? data.code : data.title,
+        code: data.method === "discount_code" ? data.code || "CODE" : undefined,
+        name: data.method === "discount_code" ? (data.code || "Default Code") : (data.title || "Default Title"),
         title: data.title,
         description: data.description,
         category: "amount_off_order",
