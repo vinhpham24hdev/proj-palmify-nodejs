@@ -162,8 +162,8 @@ export default function EditAmountOffOrderPage() {
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : null,
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : null,
         combinable: data.combineWithOtherDiscounts,
-        startsAt: data.startsAt ? new Date(data.startsAt) : null,
-        expiresAt: data.setEndDate && data.endsAt ? new Date(data.endsAt) : null,
+        startsAt: data.startsAt ? data.startsAt : undefined,
+        expiresAt: data.setEndDate && data.endsAt ? data.endsAt : undefined,
         isActive: true,
       };
 
