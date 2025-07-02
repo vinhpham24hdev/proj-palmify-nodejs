@@ -505,6 +505,18 @@ export default function Checkout() {
   // Get marketId for enhanced API calls
   const marketId = getBestRegionId(selectedRegion, getCountryCode());
   
+  // Get applied promo codes from localStorage (applied in cart page)
+  const appliedPromos = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
+    return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
+  })[0];
+  
+  // Convert applied promos to API format
+  const promoCodesForAPI = appliedPromos.map(promo => ({
+    code: promo.id,
+    type: promo.type,
+    discount: promo.discount
+  }));
+  
   // Use the same order summary hook as cart page
   const { 
     data: orderSummary, 
@@ -515,6 +527,7 @@ export default function Checkout() {
     country: getCountryCode(),
     regionCode: selectedRegion,
     marketId: marketId, // Enhanced marketId for priority-based shipping region lookup
+    promoCodes: promoCodesForAPI, // Include applied promo codes from cart
     cartItems: !customer ? cartItems.map(item => ({
       productId: item.productId,
       quantity: item.quantity
@@ -1051,10 +1064,10 @@ export default function Checkout() {
                         </div>
                         
                         {/* Total Discount Section - Only show if there are individual discounts */}
-                        {(orderSummary.breakdown.productDiscount > 0 || orderSummary.breakdown.promoDiscount > 0) && (
+                        {(orderSummary.breakdown.productDiscount > 0 || orderSummary.breakdown.buyXGetYDiscount > 0 || orderSummary.breakdown.promoDiscount > 0) && (
                           <div className="flex justify-between text-green-600">
                             <span>Total Discount</span>
-                            <span>-{formatPrice(orderSummary.breakdown.productDiscount + orderSummary.breakdown.promoDiscount)}</span>
+                            <span>-{formatPrice(orderSummary.breakdown.productDiscount + (orderSummary.breakdown.buyXGetYDiscount || 0) + orderSummary.breakdown.promoDiscount)}</span>
                           </div>
                         )}
                         
@@ -1063,6 +1076,13 @@ export default function Checkout() {
                           <div className="flex justify-between text-green-600 text-sm ml-4">
                             <span>• Sale</span>
                             <span>-{formatPrice(orderSummary.breakdown.productDiscount)}</span>
+                          </div>
+                        )}
+                        
+                        {orderSummary.breakdown.buyXGetYDiscount > 0 && (
+                          <div className="flex justify-between text-green-600 text-sm ml-4">
+                            <span>• {orderSummary.breakdown.buyXGetYCode || 'Buy X Get Y'}</span>
+                            <span>-{formatPrice(orderSummary.breakdown.buyXGetYDiscount)}</span>
                           </div>
                         )}
                         

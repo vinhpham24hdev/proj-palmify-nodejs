@@ -20,6 +20,8 @@ export interface OrderSummaryData {
   breakdown: {
     totalItemsValue: number;
     productDiscount: number;
+    buyXGetYDiscount: number;
+    buyXGetYCode: string;
     promoDiscount: number;
     totalDiscount: number;
     subtotal: number;
@@ -30,6 +32,8 @@ export interface OrderSummaryData {
   display: {
     totalItemsValue: string;
     productDiscount: string | null;
+    buyXGetYDiscount: string | null;
+    buyXGetYCode: string | null;
     promoDiscount: string | null;
     totalDiscount: string | null;
     subtotal: string;
