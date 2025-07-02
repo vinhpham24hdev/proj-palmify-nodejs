@@ -399,7 +399,14 @@ export default function AddDiscountPage() {
         {/* Left Column - Main Form */}
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <form 
+              onSubmit={(e) => {
+                console.log("Form onSubmit event triggered!");
+                console.log("Form element submission event:", e);
+                form.handleSubmit(onSubmit)(e);
+              }} 
+              className="space-y-6"
+            >
 
 
               {/* Method Section */}
