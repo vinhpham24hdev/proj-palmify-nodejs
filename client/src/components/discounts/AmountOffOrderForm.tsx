@@ -1029,7 +1029,6 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      </div>
     </div>
   );
 }
