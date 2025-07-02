@@ -962,29 +962,82 @@ export default function EditAmountOffProductsPage() {
               {/* Summary Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Summary</CardTitle>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-lg">
+                          {form.watch("method") === "discount_code" 
+                            ? (form.watch("code") || "No discount code yet")
+                            : (form.watch("title") || "No title yet")
+                          }
+                        </CardTitle>
+                        {form.watch("method") === "discount_code" && form.watch("code") && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 w-6 p-0"
+                            onClick={() => {
+                              navigator.clipboard.writeText(form.watch("code"));
+                              toast({
+                                title: "Copied to clipboard",
+                                description: "Discount code has been copied to your clipboard.",
+                              });
+                            }}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {form.watch("method") === "discount_code" && (
+                        <p className="text-sm text-gray-500 mt-1">Code</p>
+                      )}
+                      {form.watch("method") === "automatic_discount" && (
+                        <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                      )}
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
+
                   <div>
-                    <h3 className="font-medium">{getDiscountTypeTitle()}</h3>
-                    <p className="text-sm text-gray-600 mt-1">
-                      {form.watch("method") === "discount_code" ? 
-                        form.watch("code") || "No discount code yet" : 
-                        form.watch("title") || "No title yet"}
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
-                    </p>
+                    <label className="text-sm font-medium">Type</label>
+                    <div className="space-y-2 mt-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
+                      </div>
+                    </div>
                   </div>
-                  
+
                   <div>
-                    <h4 className="text-sm font-medium">Details</h4>
-                    <ul className="text-sm text-gray-600 mt-1 space-y-1">
-                      <li>• For {form.watch("appliesTo") === "all_products" ? "all products" : 
-                        form.watch("appliesTo") === "specific_products" ? "specific products" : "specific collections"}</li>
+                    <label className="text-sm font-medium">Details</label>
+                    <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
+                      <li>• For Online Store</li>
+                      <li>• No minimum purchase requirement</li>
+                      <li>• All customers</li>
+                      <li>• No usage limits</li>
                       <li>• Can't combine with other discounts</li>
-                      <li>• Active from {form.watch("startsAt") ? new Date(form.watch("startsAt") || "").toLocaleDateString() : "start date"}</li>
+                      <li>• Active from today</li>
                     </ul>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Sales channel access</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <h4 className="text-sm font-medium">Online Store</h4>
+                      <p className="text-sm text-gray-500">Available in your online store.</p>
+                    </div>
+                    <Badge variant="secondary" className="text-xs">
+                      Active
+                    </Badge>
                   </div>
                 </CardContent>
               </Card>

@@ -1322,58 +1322,83 @@ export default function EditBuyXGetYPage() {
               {/* Summary Card */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Summary</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  
-                  {/* Type Section */}
-                  <div>
-                    <div className="text-sm text-gray-600">Type</div>
-                    <div className="space-y-1">
-                      <Badge variant="outline" className="text-xs">
-                        {getProductTypeCategory()}
-                      </Badge>
-                      <div className="text-sm font-medium">{getDiscountTypeTitle()}</div>
-                    </div>
-                  </div>
-
-                  {/* Details Section */}
-                  <div>
-                    <div className="text-sm text-gray-600">Details</div>
-                    <div className="text-sm">
-                      {form.watch("method") === "discount_code" && form.watch("code") ? (
-                        <div className="flex items-center gap-2">
-                          <span>{form.watch("code")}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <CardTitle className="text-lg">
+                          {form.watch("method") === "discount_code" 
+                            ? (form.watch("code") || "No discount code yet")
+                            : (form.watch("title") || "No title yet")
+                          }
+                        </CardTitle>
+                        {form.watch("method") === "discount_code" && form.watch("code") && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
                             className="h-6 w-6 p-0"
                             onClick={() => {
-                              navigator.clipboard.writeText(form.watch("code") || "");
+                              navigator.clipboard.writeText(form.watch("code"));
                               toast({
-                                title: "Copied",
-                                description: "Discount code copied to clipboard",
+                                title: "Copied to clipboard",
+                                description: "Discount code has been copied to your clipboard.",
                               });
                             }}
                           >
                             <Copy className="h-4 w-4" />
                           </Button>
-                        </div>
-                      ) : form.watch("method") === "discount_code" && !form.watch("code") ? (
-                        <span className="text-gray-500">No discount code yet</span>
-                      ) : form.watch("method") === "automatic_discount" && form.watch("title") ? (
-                        <span>{form.watch("title")}</span>
-                      ) : (
-                        <span className="text-gray-500">No title yet</span>
+                        )}
+                      </div>
+                      {form.watch("method") === "discount_code" && (
+                        <p className="text-sm text-gray-500 mt-1">Code</p>
                       )}
-                      <div className="text-xs text-gray-600 mt-1">
-                        {form.watch("method") === "discount_code" ? "Code" : "Automatic"}
+                      {form.watch("method") === "automatic_discount" && (
+                        <p className="text-sm text-gray-500 mt-1">Automatic</p>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+
+                  <div>
+                    <label className="text-sm font-medium">Type</label>
+                    <div className="space-y-2 mt-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">{getProductTypeCategory()}</Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary">{getDiscountTypeTitle()}</Badge>
                       </div>
                     </div>
                   </div>
 
-                  {/* Performance would go here in a real implementation */}
+                  <div>
+                    <label className="text-sm font-medium">Details</label>
+                    <ul className="text-sm text-gray-600 dark:text-gray-300 mt-1 space-y-1">
+                      <li>• For Online Store</li>
+                      <li>• No minimum purchase requirement</li>
+                      <li>• All customers</li>
+                      <li>• No usage limits</li>
+                      <li>• Can't combine with other discounts</li>
+                      <li>• Active from today</li>
+                    </ul>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Sales channel access</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <h4 className="text-sm font-medium">Online Store</h4>
+                      <p className="text-sm text-gray-500">Available in your online store.</p>
+                    </div>
+                    <Badge variant="secondary" className="text-xs">
+                      Active
+                    </Badge>
+                  </div>
                 </CardContent>
               </Card>
 
