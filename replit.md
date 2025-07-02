@@ -24,9 +24,10 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 ### Database Design
 - **Primary Database**: Supabase PostgreSQL
 - **Schema Management**: Drizzle migrations with incremental updates
-- **Security**: Row Level Security (RLS) policies enabled
+- **Security**: Row Level Security (RLS) policies enabled on ALL tables with complete API-only access
+- **Access Control**: All direct database connections blocked - clients must use API endpoints exclusively
 - **Architecture**: Hybrid approach with user_metadata for auth basics, profiles for extended user data, customers for commerce features
-- **Tables**: 25+ tables covering users, products, orders, customers, etc.
+- **Tables**: 35+ tables covering users, products, orders, customers, etc.
 
 ## Key Components
 
@@ -130,6 +131,8 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- July 2, 2025: ✅ COMPLETED: Implemented comprehensive Row Level Security (RLS) database lockdown - Enabled RLS on all 35+ database tables and created restrictive policies that completely block direct client database access. All authenticated and anonymous users are denied direct database connections - clients must exclusively use API endpoints for data access. This security enhancement ensures proper access control, prevents data leaks, and forces all database interactions through controlled API layer with service role authentication. System now provides enterprise-level database security with zero client-side database exposure
+- July 2, 2025: ✅ COMPLETED: Disabled method switching between discount code and automatic discount in edit mode - Added disabled state to method radio buttons across all discount form types (BuyXGetYForm, AmountOffProductsForm, AmountOffOrderForm, FreeShippingForm) when editing existing discounts. Applied visual styling with gray text and disabled cursor to clearly indicate non-interactive state. This prevents users from changing discount methods after creation, maintaining data integrity and preventing potential business logic conflicts. Restriction only applies in edit mode - new discount creation retains full method selection
 - July 2, 2025: ✅ COMPLETED: Removed "Customer spends" section from Buy X Get Y discount form - Eliminated the entire Customer spends section per user request, including all minimum requirement radio buttons (minimum quantity of items, minimum purchase amount) and related conditional inputs. Updated form schema to remove minimumRequirement, minimumAmount, and minimumQuantity fields. Cleaned up form validation, default values, mutation logic, and Details section to remove all references to removed fields. Form now focuses on core Buy X Get Y functionality without minimum spending requirements
 - July 2, 2025: ✅ COMPLETED: Fixed automatic discount creation by updating database schema - Resolved critical issue where automatic discounts couldn't be created due to NOT NULL constraint on code field. Modified database schema to allow NULL values in discounts.code column using SQL ALTER TABLE command. Enhanced form validation to properly handle both discount code and automatic discount methods. System now successfully creates automatic discounts without requiring discount codes, enabling full discount creation workflow for all discount types
 - July 2, 2025: ✅ COMPLETED: Unified discount form architecture with reusable components - Implemented shared form components approach for all discount types: AmountOffProductsForm, BuyXGetYForm, FreeShippingForm, and AmountOffOrderForm. Each shared component supports both 'create' and 'edit' modes via props (mode="create"|"edit", discountId?, onCancel). Updated all create and edit pages to use shared components, eliminating code duplication between create/edit flows. All discount forms now consistently populate with existing data in edit mode while maintaining identical UI/UX between create and edit. This architectural change ensures form modifications affect both create and edit simultaneously, providing true code reuse and consistency
