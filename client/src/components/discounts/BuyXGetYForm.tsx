@@ -37,9 +37,13 @@ const buyXGetYSchema = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   customerBuysQuantity: z.number().min(1),
+  customerBuysAppliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerBuysProducts: z.array(z.number()).optional(),
+  customerBuysCollections: z.array(z.number()).optional(),
   customerGetsQuantity: z.number().min(1),
+  customerGetsAppliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerGetsProducts: z.array(z.number()).optional(),
+  customerGetsCollections: z.array(z.number()).optional(),
   getValueType: z.enum(["percentage", "amount_off", "free"]),
   getValueAmount: z.number().optional(),
   eligibility: z.enum(["all_customers", "specific_customers"]),
@@ -98,9 +102,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
     defaultValues: {
       method: "discount_code",
       customerBuysQuantity: 1,
+      customerBuysAppliesTo: "specific_products",
       customerBuysProducts: [] as number[],
+      customerBuysCollections: [] as number[],
       customerGetsQuantity: 1,
+      customerGetsAppliesTo: "specific_products",
       customerGetsProducts: [] as number[],
+      customerGetsCollections: [] as number[],
       getValueType: "percentage",
       getValueAmount: 0,
       eligibility: "all_customers",
@@ -120,6 +128,10 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
   // Data queries
   const { data: products = [] } = useQuery<any[]>({
     queryKey: ["/api/products"],
+  });
+
+  const { data: collections = [] } = useQuery<any[]>({
+    queryKey: ["/api/collections"],
   });
 
   const { data: customers = [] } = useQuery<any[]>({
@@ -177,7 +189,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         name: data.method === "discount_code" ? data.code : data.title,
         description: data.description,
         category: "buy_x_get_y",
-        type: "percentage",
+        type: data.getValueType === "percentage" ? "percentage" : data.getValueType === "amount_off" ? "fixed_amount" : "free",
         value: data.getValueAmount || 0,
         appliesTo: "specific_products" as const,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
@@ -188,6 +200,17 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
+        // Buy X Get Y specific fields
+        customerBuysQuantity: data.customerBuysQuantity,
+        customerBuysAppliesTo: data.customerBuysAppliesTo,
+        customerBuysProducts: data.customerBuysProducts,
+        customerBuysCollections: data.customerBuysCollections,
+        customerGetsQuantity: data.customerGetsQuantity,
+        customerGetsAppliesTo: data.customerGetsAppliesTo,
+        customerGetsProducts: data.customerGetsProducts,
+        customerGetsCollections: data.customerGetsCollections,
+        getValueType: data.getValueType,
+        minimumQuantity: data.minimumRequirement === "minimum_quantity" ? data.minimumQuantity : undefined,
       };
 
       if (mode === 'edit' && discountId) {
@@ -453,22 +476,33 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                     />
                     <div className="flex-1">
                       <label className="text-sm font-medium mb-2 block">Any items from</label>
-                      <Select value="specific_products">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="specific_products">Specific products</SelectItem>
-                          <SelectItem value="specific_collections">Specific collections</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormField
+                        control={form.control}
+                        name="customerBuysAppliesTo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Select value={field.value} onValueChange={field.onChange}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="specific_products">Specific products</SelectItem>
+                                  <SelectItem value="specific_collections">Specific collections</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   </div>
 
                   {/* Search and Browse */}
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Search products"
+                      placeholder={watchedValues.customerBuysAppliesTo === "specific_collections" ? "Search collections" : "Search products"}
                       className="flex-1"
                       readOnly
                     />
@@ -517,22 +551,33 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                     />
                     <div className="flex-1">
                       <label className="text-sm font-medium mb-2 block">Any items from</label>
-                      <Select value="specific_products">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="specific_products">Specific products</SelectItem>
-                          <SelectItem value="specific_collections">Specific collections</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <FormField
+                        control={form.control}
+                        name="customerGetsAppliesTo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Select value={field.value} onValueChange={field.onChange}>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="specific_products">Specific products</SelectItem>
+                                  <SelectItem value="specific_collections">Specific collections</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   </div>
 
                   {/* Search and Browse */}
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Search products"
+                      placeholder={watchedValues.customerGetsAppliesTo === "specific_collections" ? "Search collections" : "Search products"}
                       className="flex-1"
                       readOnly
                     />
@@ -1167,13 +1212,21 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         </div>
       </div>
 
-      {/* Customer Buys Product Browser */}
+      {/* Customer Buys Browser - Products or Collections */}
       <Dialog open={showCustomerBuysBrowser} onOpenChange={setShowCustomerBuysBrowser}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Select products customers must buy</DialogTitle>
+            <DialogTitle>
+              {watchedValues.customerBuysAppliesTo === "specific_collections" 
+                ? "Select collections customers must buy from"
+                : "Select products customers must buy"
+              }
+            </DialogTitle>
             <DialogDescription>
-              Choose the products that customers need to purchase to qualify for this discount.
+              {watchedValues.customerBuysAppliesTo === "specific_collections"
+                ? "Choose the collections that customers need to purchase from to qualify for this discount."
+                : "Choose the products that customers need to purchase to qualify for this discount."
+              }
             </DialogDescription>
           </DialogHeader>
           
@@ -1183,12 +1236,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
               <Input
                 value={modalBuysProductSearch}
                 onChange={(e) => setModalBuysProductSearch(e.target.value)}
-                placeholder="Search products..."
+                placeholder={watchedValues.customerBuysAppliesTo === "specific_collections" ? "Search collections..." : "Search products..."}
                 className="pl-10"
               />
             </div>
 
-            {watchedValues.customerBuysProducts && watchedValues.customerBuysProducts.length > 0 && (
+            {/* Selection summary for products */}
+            {watchedValues.customerBuysAppliesTo === "specific_products" && watchedValues.customerBuysProducts && watchedValues.customerBuysProducts.length > 0 && (
               <div className="p-3 bg-blue-50 rounded-lg">
                 <p className="text-sm font-medium text-blue-900">
                   {watchedValues.customerBuysProducts.length} product{watchedValues.customerBuysProducts.length !== 1 ? 's' : ''} selected
@@ -1196,8 +1250,18 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
               </div>
             )}
 
+            {/* Selection summary for collections */}
+            {watchedValues.customerBuysAppliesTo === "specific_collections" && watchedValues.customerBuysCollections && watchedValues.customerBuysCollections.length > 0 && (
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <p className="text-sm font-medium text-blue-900">
+                  {watchedValues.customerBuysCollections.length} collection{watchedValues.customerBuysCollections.length !== 1 ? 's' : ''} selected
+                </p>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
-              {products
+              {/* Show products */}
+              {watchedValues.customerBuysAppliesTo === "specific_products" && products
                 .filter((product) =>
                   product.name.toLowerCase().includes(modalBuysProductSearch.toLowerCase())
                 )
@@ -1235,6 +1299,45 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                     </div>
                   </div>
                 ))}
+
+              {/* Show collections */}
+              {watchedValues.customerBuysAppliesTo === "specific_collections" && collections
+                .filter((collection) =>
+                  collection.name.toLowerCase().includes(modalBuysProductSearch.toLowerCase())
+                )
+                .map((collection) => (
+                  <div
+                    key={collection.id}
+                    className={`border rounded-lg p-3 cursor-pointer transition-colors ${
+                      watchedValues.customerBuysCollections?.includes(collection.id)
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                    onClick={() => {
+                      const currentSelected = watchedValues.customerBuysCollections || [];
+                      const isSelected = currentSelected.includes(collection.id);
+                      
+                      if (isSelected) {
+                        form.setValue("customerBuysCollections", currentSelected.filter(id => id !== collection.id));
+                      } else {
+                        form.setValue("customerBuysCollections", [...currentSelected, collection.id]);
+                      }
+                    }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={watchedValues.customerBuysCollections?.includes(collection.id) || false}
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Package className="h-4 w-4 text-gray-400" />
+                          <h4 className="font-medium text-sm">{collection.name}</h4>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">{collection.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
             </div>
           </div>
 
@@ -1248,9 +1351,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
             <Button
               onClick={() => {
                 setShowCustomerBuysBrowser(false);
+                const selectedCount = watchedValues.customerBuysAppliesTo === "specific_collections" 
+                  ? watchedValues.customerBuysCollections?.length || 0
+                  : watchedValues.customerBuysProducts?.length || 0;
+                const itemType = watchedValues.customerBuysAppliesTo === "specific_collections" ? "collections" : "products";
                 toast({
-                  title: "Products selected",
-                  description: `${watchedValues.customerBuysProducts?.length || 0} products selected for customer buys`,
+                  title: `${itemType.charAt(0).toUpperCase() + itemType.slice(1)} selected`,
+                  description: `${selectedCount} ${itemType} selected for customer buys`,
                 });
               }}
             >
@@ -1260,13 +1367,21 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         </DialogContent>
       </Dialog>
 
-      {/* Customer Gets Product Browser */}
+      {/* Customer Gets Browser - Products or Collections */}
       <Dialog open={showCustomerGetsBrowser} onOpenChange={setShowCustomerGetsBrowser}>
         <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
           <DialogHeader>
-            <DialogTitle>Select products customers can get</DialogTitle>
+            <DialogTitle>
+              {watchedValues.customerGetsAppliesTo === "specific_collections" 
+                ? "Select collections customers can get from"
+                : "Select products customers can get"
+              }
+            </DialogTitle>
             <DialogDescription>
-              Choose the products that customers can get at the discounted price.
+              {watchedValues.customerGetsAppliesTo === "specific_collections"
+                ? "Choose the collections that customers can get items from at the discounted price."
+                : "Choose the products that customers can get at the discounted price."
+              }
             </DialogDescription>
           </DialogHeader>
           
@@ -1276,12 +1391,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
               <Input
                 value={modalGetsProductSearch}
                 onChange={(e) => setModalGetsProductSearch(e.target.value)}
-                placeholder="Search products..."
+                placeholder={watchedValues.customerGetsAppliesTo === "specific_collections" ? "Search collections..." : "Search products..."}
                 className="pl-10"
               />
             </div>
 
-            {watchedValues.customerGetsProducts && watchedValues.customerGetsProducts.length > 0 && (
+            {/* Selection summary for products */}
+            {watchedValues.customerGetsAppliesTo === "specific_products" && watchedValues.customerGetsProducts && watchedValues.customerGetsProducts.length > 0 && (
               <div className="p-3 bg-blue-50 rounded-lg">
                 <p className="text-sm font-medium text-blue-900">
                   {watchedValues.customerGetsProducts.length} product{watchedValues.customerGetsProducts.length !== 1 ? 's' : ''} selected
@@ -1289,8 +1405,18 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
               </div>
             )}
 
+            {/* Selection summary for collections */}
+            {watchedValues.customerGetsAppliesTo === "specific_collections" && watchedValues.customerGetsCollections && watchedValues.customerGetsCollections.length > 0 && (
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <p className="text-sm font-medium text-blue-900">
+                  {watchedValues.customerGetsCollections.length} collection{watchedValues.customerGetsCollections.length !== 1 ? 's' : ''} selected
+                </p>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
-              {products
+              {/* Show products */}
+              {watchedValues.customerGetsAppliesTo === "specific_products" && products
                 .filter((product) =>
                   product.name.toLowerCase().includes(modalGetsProductSearch.toLowerCase())
                 )
@@ -1328,6 +1454,45 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                     </div>
                   </div>
                 ))}
+
+              {/* Show collections */}
+              {watchedValues.customerGetsAppliesTo === "specific_collections" && collections
+                .filter((collection) =>
+                  collection.name.toLowerCase().includes(modalGetsProductSearch.toLowerCase())
+                )
+                .map((collection) => (
+                  <div
+                    key={collection.id}
+                    className={`border rounded-lg p-3 cursor-pointer transition-colors ${
+                      watchedValues.customerGetsCollections?.includes(collection.id)
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                    onClick={() => {
+                      const currentSelected = watchedValues.customerGetsCollections || [];
+                      const isSelected = currentSelected.includes(collection.id);
+                      
+                      if (isSelected) {
+                        form.setValue("customerGetsCollections", currentSelected.filter(id => id !== collection.id));
+                      } else {
+                        form.setValue("customerGetsCollections", [...currentSelected, collection.id]);
+                      }
+                    }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={watchedValues.customerGetsCollections?.includes(collection.id) || false}
+                      />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <Package className="h-4 w-4 text-gray-400" />
+                          <h4 className="font-medium text-sm">{collection.name}</h4>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">{collection.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
             </div>
           </div>
 
@@ -1341,9 +1506,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
             <Button
               onClick={() => {
                 setShowCustomerGetsBrowser(false);
+                const selectedCount = watchedValues.customerGetsAppliesTo === "specific_collections" 
+                  ? watchedValues.customerGetsCollections?.length || 0
+                  : watchedValues.customerGetsProducts?.length || 0;
+                const itemType = watchedValues.customerGetsAppliesTo === "specific_collections" ? "collections" : "products";
                 toast({
-                  title: "Products selected",
-                  description: `${watchedValues.customerGetsProducts?.length || 0} products selected for customer gets`,
+                  title: `${itemType.charAt(0).toUpperCase() + itemType.slice(1)} selected`,
+                  description: `${selectedCount} ${itemType} selected for customer gets`,
                 });
               }}
             >
