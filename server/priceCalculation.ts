@@ -18,6 +18,7 @@ export interface PriceCalculationResult {
   productDiscount: number;
   salesDiscount: number; // Added dedicated sales discount tracking
   promoDiscount: number;
+  buyXGetYDiscount: number; // Buy X Get Y discount amount
   totalDiscount: number;
   subtotal: number;
   shippingCost: number;
@@ -29,6 +30,8 @@ export interface PriceCalculationResult {
     totalSavings: number;
     averageDiscountPercentage: number;
   };
+  // Applied discounts for individual products
+  appliedDiscounts: ProductDiscountResult[];
 }
 
 export interface ShippingZone {
@@ -55,6 +58,28 @@ export interface PromoCode {
   minimumAmount?: number;
 }
 
+export interface BuyXGetYDiscount {
+  id: number;
+  code: string;
+  category: string;
+  customerBuys?: string;
+  customerBuysValue?: number;
+  customerGets?: string;
+  customerGetsValue?: number;
+  customerGetsProductIds?: number[];
+  maxUsesPerOrder?: number;
+  isActive: boolean;
+}
+
+export interface ProductDiscountResult {
+  productId: number;
+  originalPrice: number;
+  discountedPrice: number;
+  discountAmount: number;
+  discountType: 'sale' | 'buy_x_get_y' | 'promo';
+  discountName?: string;
+}
+
 /**
  * Calculate total items value using original prices (compare prices when available)
  */
@@ -78,6 +103,70 @@ export function calculateProductDiscount(cartItems: CartItemWithProduct[]): numb
     }
     return total;
   }, 0);
+}
+
+/**
+ * Calculate Buy X Get Y discount for cart items
+ */
+export function calculateBuyXGetYDiscount(
+  cartItems: CartItemWithProduct[], 
+  buyXGetYDiscounts: BuyXGetYDiscount[]
+): { discountAmount: number; appliedDiscounts: ProductDiscountResult[] } {
+  let totalDiscountAmount = 0;
+  const appliedDiscounts: ProductDiscountResult[] = [];
+
+  for (const discount of buyXGetYDiscounts) {
+    if (!discount.isActive) continue;
+
+    // Check if customer meets the "buys" requirement
+    let qualifiesForDiscount = false;
+    
+    if (discount.customerBuys === 'minimum_quantity') {
+      const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+      qualifiesForDiscount = totalQuantity >= (discount.customerBuysValue || 0);
+    } else if (discount.customerBuys === 'minimum_amount') {
+      const totalValue = calculateTotalItemsValue(cartItems);
+      qualifiesForDiscount = totalValue >= (discount.customerBuysValue || 0);
+    }
+
+    if (!qualifiesForDiscount) continue;
+
+    // Apply discount to "customer gets" products
+    const targetProductIds = discount.customerGetsProductIds || [];
+    
+    for (const item of cartItems) {
+      if (!item.product) continue;
+      
+      // Check if this product is eligible for the discount
+      const isEligibleProduct = targetProductIds.length === 0 || targetProductIds.includes(item.productId);
+      if (!isEligibleProduct) continue;
+
+      let discountPerItem = 0;
+      
+      if (discount.customerGets === 'percentage_off') {
+        discountPerItem = item.product.price * ((discount.customerGetsValue || 0) / 100);
+      } else if (discount.customerGets === 'amount_off') {
+        discountPerItem = Math.min(discount.customerGetsValue || 0, item.product.price);
+      } else if (discount.customerGets === 'free') {
+        // Free = 100% discount
+        discountPerItem = item.product.price;
+      }
+
+      const itemDiscountAmount = discountPerItem * item.quantity;
+      totalDiscountAmount += itemDiscountAmount;
+      
+      appliedDiscounts.push({
+        productId: item.productId,
+        originalPrice: item.product.price,
+        discountedPrice: item.product.price - discountPerItem,
+        discountAmount: discountPerItem,
+        discountType: 'buy_x_get_y',
+        discountName: discount.code
+      });
+    }
+  }
+
+  return { discountAmount: totalDiscountAmount, appliedDiscounts };
 }
 
 /**
@@ -276,7 +365,8 @@ export async function calculateOrderTotal(
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string | number,
   selectedRegion?: string,
-  marketId?: string | number
+  marketId?: string | number,
+  buyXGetYDiscounts: BuyXGetYDiscount[] = []
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -293,7 +383,11 @@ export async function calculateOrderTotal(
   const productDiscount = calculateProductDiscount(enrichedCartItems);
   const salesDiscount = productDiscount; // Sales discount is same as product discount
   const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
-  const totalDiscount = productDiscount + promoDiscount;
+  
+  // Calculate Buy X Get Y discounts
+  const { discountAmount: buyXGetYDiscount, appliedDiscounts } = calculateBuyXGetYDiscount(enrichedCartItems, buyXGetYDiscounts);
+  
+  const totalDiscount = productDiscount + promoDiscount + buyXGetYDiscount;
   const subtotal = totalItemsValue - totalDiscount;
   
   // Calculate shipping cost using the same approach as /api/shop/calculate-price
@@ -313,12 +407,14 @@ export async function calculateOrderTotal(
     productDiscount,
     salesDiscount,
     promoDiscount,
+    buyXGetYDiscount,
     totalDiscount,
     subtotal,
     shippingCost,
     taxAmount,
     finalTotal,
-    salesDiscountDetails
+    salesDiscountDetails,
+    appliedDiscounts
   };
 }
 

@@ -922,25 +922,47 @@ export default function ShopCart() {
 
                       {/* Price and Controls */}
                       <div className="col-span-3 text-right">
-                        {item.product.comparePrice && item.product.comparePrice > item.product.price ? (
-                          <>
-                            <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                              {formatPrice(item.product.price * item.quantity)}
-                            </div>
+                        {/* Check for Buy X Get Y discount applied to this product */}
+                        {(() => {
+                          const appliedDiscount = orderSummary?.appliedDiscounts?.find(
+                            discount => discount.productId === item.product.id && discount.discountType === 'buy_x_get_y'
+                          );
+                          
+                          const hasComparePrice = item.product.comparePrice && item.product.comparePrice > item.product.price;
+                          const basePrice = item.product.price * item.quantity;
+                          const originalPrice = hasComparePrice ? item.product.comparePrice * item.quantity : basePrice;
+                          const discountedPrice = appliedDiscount ? appliedDiscount.discountedPrice * item.quantity : basePrice;
+                          
+                          return (
+                            <>
+                              <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                                {formatPrice(discountedPrice)}
+                              </div>
 
-                            <div className="text-xs text-gray-500 mt-1 line-through">
-                              {formatPrice(item.product.comparePrice * item.quantity)}
-                            </div>
-                            
-                            <div className="text-xs text-green-600 dark:text-green-400 mt-1">
-                              Save {formatPrice((item.product.comparePrice - item.product.price) * item.quantity)}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                            {formatPrice(item.product.price * item.quantity)}
-                          </div>
-                        )}
+                              {/* Show original compare price if available */}
+                              {hasComparePrice && (
+                                <div className="text-xs text-gray-500 mt-1 line-through">
+                                  {formatPrice(originalPrice)}
+                                </div>
+                              )}
+
+                              {/* Show Buy X Get Y discount if applied */}
+                              {appliedDiscount && appliedDiscount.discountAmount > 0 && (
+                                <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                                  <Tag className="inline h-3 w-3 mr-1" />
+                                  Buy X Get Y: {appliedDiscount.discountName || 'Special Offer'}
+                                </div>
+                              )}
+
+                              {/* Show regular sale discount if no Buy X Get Y but has compare price */}
+                              {!appliedDiscount && hasComparePrice && (
+                                <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+                                  Save {formatPrice((item.product.comparePrice - item.product.price) * item.quantity)}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
 
                       {/* Action Buttons */}
@@ -1124,6 +1146,13 @@ export default function ShopCart() {
                         <div className="flex justify-between text-green-600 text-sm ml-4">
                           <span>• Sale</span>
                           <span>{orderSummary.display.productDiscount}</span>
+                        </div>
+                      )}
+                      
+                      {orderSummary.display.buyXGetYDiscount && (
+                        <div className="flex justify-between text-blue-600 text-sm ml-4">
+                          <span>• Buy X Get Y</span>
+                          <span>{orderSummary.display.buyXGetYDiscount}</span>
                         </div>
                       )}
                       

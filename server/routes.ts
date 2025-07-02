@@ -3475,6 +3475,33 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
+      // Get Buy X Get Y discounts for calculation
+      const buyXGetYDiscounts = [];
+      try {
+        const allDiscounts = await storage.getDiscounts();
+        const activeBuyXGetYDiscounts = allDiscounts.filter((discount: any) => 
+          discount.isActive && discount.category === 'buy_x_get_y'
+        );
+        
+        // Convert to expected format for calculation
+        activeBuyXGetYDiscounts.forEach((discount: any) => {
+          buyXGetYDiscounts.push({
+            id: discount.id,
+            code: discount.code,
+            category: discount.category,
+            customerBuys: discount.customerBuys,
+            customerBuysValue: discount.customerBuysValue,
+            customerGets: discount.customerGets,
+            customerGetsValue: discount.customerGetsValue,
+            customerGetsProductIds: discount.customerGetsProductIds,
+            maxUsesPerOrder: discount.maxUsesPerOrder,
+            isActive: discount.isActive
+          });
+        });
+      } catch (error) {
+        console.warn("Could not fetch Buy X Get Y discounts:", error);
+      }
+
       // Calculate comprehensive pricing
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
@@ -3482,7 +3509,8 @@ Full OpenAPI JSON specification available at: /api/spec
         promoCodes,
         shippingMethodId || shippingMethod, // Use shippingMethodId when available
         selectedRegion,
-        marketId || regionId
+        marketId || regionId,
+        buyXGetYDiscounts // Pass Buy X Get Y discounts
       );
       
       // Format currency based on region
@@ -3685,6 +3713,7 @@ Full OpenAPI JSON specification available at: /api/spec
         breakdown: {
           totalItemsValue: calculation.totalItemsValue,
           productDiscount: calculation.productDiscount,
+          buyXGetYDiscount: calculation.buyXGetYDiscount,
           promoDiscount: calculation.promoDiscount,
           totalDiscount: calculation.totalDiscount,
           subtotal: calculation.subtotal,
@@ -3697,6 +3726,7 @@ Full OpenAPI JSON specification available at: /api/spec
         display: {
           totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
           productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
+          buyXGetYDiscount: calculation.buyXGetYDiscount > 0 ? `-${currencySymbol}${calculation.buyXGetYDiscount.toFixed(2)}` : null,
           promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
           totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
           subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
@@ -3721,6 +3751,9 @@ Full OpenAPI JSON specification available at: /api/spec
           type: promo.type,
           discount: promo.discount
         })),
+        
+        // Applied discounts for individual products
+        appliedDiscounts: calculation.appliedDiscounts || [],
         
         // Checkout readiness
         checkout: {
@@ -3903,6 +3936,33 @@ Full OpenAPI JSON specification available at: /api/spec
       const requestShippingMethodId = req.body.shippingMethodId;
       const finalShippingMethodId = requestShippingMethodId || shippingMethodId || shippingMethod;
       
+      // Get Buy X Get Y discounts for calculation
+      const buyXGetYDiscounts = [];
+      try {
+        const allDiscounts = await storage.getDiscounts();
+        const activeBuyXGetYDiscounts = allDiscounts.filter((discount: any) => 
+          discount.isActive && discount.category === 'buy_x_get_y'
+        );
+        
+        // Convert to expected format for calculation
+        activeBuyXGetYDiscounts.forEach((discount: any) => {
+          buyXGetYDiscounts.push({
+            id: discount.id,
+            code: discount.code,
+            category: discount.category,
+            customerBuys: discount.customerBuys,
+            customerBuysValue: discount.customerBuysValue,
+            customerGets: discount.customerGets,
+            customerGetsValue: discount.customerGetsValue,
+            customerGetsProductIds: discount.customerGetsProductIds,
+            maxUsesPerOrder: discount.maxUsesPerOrder,
+            isActive: discount.isActive
+          });
+        });
+      } catch (error) {
+        console.warn("Could not fetch Buy X Get Y discounts:", error);
+      }
+
       // If no shipping method is provided, pass null to ensure no shipping costs are calculated
       const calculationShippingMethodId = finalShippingMethodId ? finalShippingMethodId : null;
       const calculation = await calculateOrderTotal(
@@ -3911,7 +3971,8 @@ Full OpenAPI JSON specification available at: /api/spec
         promoCodes,
         calculationShippingMethodId, // Use null when no shipping method provided
         selectedRegion,
-        marketId || regionId
+        marketId || regionId,
+        buyXGetYDiscounts // Pass Buy X Get Y discounts
       );
       
       // Format currency based on region
@@ -4097,6 +4158,7 @@ Full OpenAPI JSON specification available at: /api/spec
           totalItemsValue: calculation.totalItemsValue,
           productDiscount: calculation.productDiscount,
           promoDiscount: calculation.promoDiscount,
+          buyXGetYDiscount: calculation.buyXGetYDiscount,
           totalDiscount: calculation.totalDiscount,
           subtotal: calculation.subtotal,
           shippingCost: calculation.shippingCost,
@@ -4109,12 +4171,16 @@ Full OpenAPI JSON specification available at: /api/spec
           totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
           productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
           promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
+          buyXGetYDiscount: calculation.buyXGetYDiscount > 0 ? `-${currencySymbol}${calculation.buyXGetYDiscount.toFixed(2)}` : null,
           totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
           subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
           shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
           taxAmount: calculation.taxAmount > 0 ? `${currencySymbol}${calculation.taxAmount.toFixed(2)}` : null,
           finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
         },
+        
+        // Applied product discounts for individual items
+        appliedDiscounts: calculation.appliedDiscounts || [],
         
         // Shipping information
         shipping: {
@@ -4132,6 +4198,9 @@ Full OpenAPI JSON specification available at: /api/spec
           discount: promo.type === 'percentage' ? `${promo.discount}%` : `${currencySymbol}${promo.discount}`,
           description: promo.description || `Save ${promo.type === 'percentage' ? promo.discount + '%' : currencySymbol + promo.discount}`
         })),
+        
+        // Applied discounts for individual products
+        appliedDiscounts: calculation.appliedDiscounts || [],
         
         // Summary for checkout
         checkout: {
