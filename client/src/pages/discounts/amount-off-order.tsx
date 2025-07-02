@@ -56,6 +56,9 @@ const amountOffOrderSchema = z.object({
   limitTotalUses: z.boolean().default(false),
   limitOnePerCustomer: z.boolean().default(false),
   combineWithOtherDiscounts: z.boolean().default(false),
+  combineWithProductDiscounts: z.boolean().default(false),
+  combineWithOrderDiscounts: z.boolean().default(false),
+  combineWithShippingDiscounts: z.boolean().default(false),
   
   // Active dates
   startsAt: z.string().optional(),
@@ -91,6 +94,9 @@ export default function AmountOffOrderPage() {
       limitTotalUses: false,
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
+      combineWithProductDiscounts: false,
+      combineWithOrderDiscounts: false,
+      combineWithShippingDiscounts: false,
       salesChannelAccess: true,
     },
   });
@@ -674,9 +680,11 @@ export default function AmountOffOrderPage() {
                         <label className="text-sm font-medium block">
                           Product discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Each eligible item in the cart may receive up to one product discount
-                        </p>
+                        {form.watch("combineWithProductDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Each eligible item in the cart may receive up to one product discount
+                          </p>
+                        )}
                       </div>
                     </div>
                     
@@ -690,9 +698,11 @@ export default function AmountOffOrderPage() {
                         <label className="text-sm font-medium block">
                           Order discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          All eligible order discounts will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithOrderDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            All eligible order discounts will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
                     
@@ -706,16 +716,21 @@ export default function AmountOffOrderPage() {
                         <label className="text-sm font-medium block">
                           Shipping discounts
                         </label>
-                        <p className="text-xs text-gray-500 mt-1">
-                          The largest eligible shipping discount will apply in addition to eligible product discounts
-                        </p>
+                        {form.watch("combineWithShippingDiscounts") && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            The largest eligible shipping discount will apply in addition to eligible product discounts
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
                   
                   <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-md border">
                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                      This discount won't combine with any other discount at checkout
+                      {(form.watch("combineWithProductDiscounts") || form.watch("combineWithOrderDiscounts") || form.watch("combineWithShippingDiscounts"))
+                        ? "This discount can combine with selected discount types at checkout"
+                        : "This discount won't combine with any other discount at checkout"
+                      }
                     </p>
                   </div>
                 </CardContent>
