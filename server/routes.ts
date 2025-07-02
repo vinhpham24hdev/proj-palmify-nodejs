@@ -3271,7 +3271,18 @@ Full OpenAPI JSON specification available at: /api/spec
   app.post("/api/discounts", requireAuth, async (req: Request, res: Response) => {
     try {
       console.log("Discount creation request body:", JSON.stringify(req.body, null, 2));
-      const discountData = insertDiscountSchema.parse(req.body);
+      
+      // Transform UI field values to match database schema
+      const transformedData = {
+        ...req.body,
+        // Transform appliesTo: "all_products" -> "specific_products" (database handles "all products" through null eligibleProductIds)
+        appliesTo: req.body.appliesTo === "all_products" ? "specific_products" : req.body.appliesTo,
+        // Transform customerEligibility: "all_customers" -> "all"
+        customerEligibility: req.body.customerEligibility === "all_customers" ? "all" : req.body.customerEligibility
+      };
+      
+      console.log("Transformed data:", JSON.stringify(transformedData, null, 2));
+      const discountData = insertDiscountSchema.parse(transformedData);
       const discount = await storage.createDiscount(discountData);
       
       // Log activity
