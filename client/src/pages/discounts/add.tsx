@@ -199,6 +199,8 @@ export default function AddDiscountPage() {
     mutationFn: async (data: ExtendedDiscountForm) => {
       console.log("=== MUTATION DATA TRANSFORMATION ===");
       console.log("Raw form data:", data);
+      console.log("data.appliesTo:", data.appliesTo);
+      console.log("data.eligibility:", data.eligibility);
       
       // Transform the form data to match the API schema
       const startDateTime = data.startDate && data.startTime 
