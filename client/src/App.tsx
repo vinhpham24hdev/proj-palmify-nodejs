@@ -221,6 +221,10 @@ function Router() {
       <Route path="/admin/orders/:orderId" component={AdminRoutes} />
       <Route path="/admin/orders" component={AdminRoutes} />
       <Route path="/admin/discounts/add" component={AdminRoutes} />
+      <Route path="/admin/discounts/amount-off-products/:id" component={AdminRoutes} />
+      <Route path="/admin/discounts/amount-off-order/:id" component={AdminRoutes} />
+      <Route path="/admin/discounts/free-shipping/:id" component={AdminRoutes} />
+      <Route path="/admin/discounts/buy-x-get-y/:id" component={AdminRoutes} />
       <Route path="/admin/discounts/:id" component={AdminRoutes} />
       <Route path="/admin/discounts" component={AdminRoutes} />
       <Route path="/admin/banner-slides/add" component={AdminRoutes} />
