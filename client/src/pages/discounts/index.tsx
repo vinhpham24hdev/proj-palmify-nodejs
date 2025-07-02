@@ -91,6 +91,22 @@ export default function DiscountsPage() {
     },
   });
 
+  // Helper function to get edit URL based on discount category
+  const getEditUrl = (discount: Discount) => {
+    switch (discount.category) {
+      case "amount_off_products":
+        return `/admin/discounts/amount-off-products/${discount.id}`;
+      case "buy_x_get_y":
+        return `/admin/discounts/buy-x-get-y/${discount.id}`;
+      case "amount_off_order":
+        return `/admin/discounts/amount-off-order/${discount.id}`;
+      case "free_shipping":
+        return `/admin/discounts/free-shipping/${discount.id}`;
+      default:
+        return `/admin/discounts/${discount.id}`; // fallback to detail page
+    }
+  };
+
   const filteredDiscounts = discounts.filter((discount: Discount) => {
     const matchesSearch = discount.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          discount.code.toLowerCase().includes(searchTerm.toLowerCase());
@@ -362,7 +378,7 @@ export default function DiscountsPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <Link href={`/admin/discounts/${discount.id}`}>
+                          <Link href={getEditUrl(discount)}>
                             <DropdownMenuItem>
                               <Edit className="mr-2 h-4 w-4" />
                               Edit

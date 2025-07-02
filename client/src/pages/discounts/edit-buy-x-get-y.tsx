@@ -149,44 +149,45 @@ export default function EditBuyXGetYPage() {
   useEffect(() => {
     if (discount) {
       // Set browser selection states to match existing discount data
-      setSelectedModalProducts(discount.eligibleProductIds || []);
-      setSelectedModalCollections(discount.eligibleCollectionIds || []);
-      setSelectedCustomerGetsProducts(discount.customerGetsProductIds || []);
+      setSelectedModalProducts((discount as any).eligibleProductIds || []);
+      setSelectedModalCollections((discount as any).eligibleCollectionIds || []);
+      setSelectedCustomerGetsProducts((discount as any).customerGetsProductIds || []);
       
       // Reset form with discount data
+      const discountData = discount as any;
       form.reset({
-        code: discount.code || "",
-        name: discount.name || "",
-        title: discount.name || "",
-        description: discount.description || "",
-        type: discount.type as "percentage" | "fixed_amount",
-        value: discount.value || 0,
-        method: discount.code ? "discount_code" : "automatic_discount",
-        customerBuys: discount.customerBuys as "minimum_quantity" | "minimum_amount" || "minimum_quantity",
-        customerBuysValue: discount.customerBuysValue || 1,
-        customerGets: discount.customerGets as "percentage_off" | "amount_off" | "free" || "percentage_off",
-        customerGetsValue: discount.customerGetsValue || 0,
+        code: discountData.code || "",
+        name: discountData.name || "",
+        title: discountData.name || "",
+        description: discountData.description || "",
+        type: discountData.type as "percentage" | "fixed_amount",
+        value: discountData.value || 0,
+        method: discountData.code ? "discount_code" : "automatic_discount",
+        customerBuys: discountData.customerBuys as "minimum_quantity" | "minimum_amount" || "minimum_quantity",
+        customerBuysValue: discountData.customerBuysValue || 1,
+        customerGets: discountData.customerGets as "percentage_off" | "amount_off" | "free" || "percentage_off",
+        customerGetsValue: discountData.customerGetsValue || 0,
         customerGetsProductType: "specific_products",
-        appliesTo: discount.appliesTo as "all_products" | "specific_collections" | "specific_products" || "specific_products",
+        appliesTo: discountData.appliesTo as "all_products" | "specific_collections" | "specific_products" || "specific_products",
         eligibility: "all_customers",
-        limitTotalUses: !!discount.usageLimit,
-        totalUsageLimit: discount.usageLimit || undefined,
+        limitTotalUses: !!discountData.usageLimit,
+        totalUsageLimit: discountData.usageLimit || undefined,
         limitOnePerCustomer: false,
-        combineWithOtherDiscounts: discount.combinable || false,
+        combineWithOtherDiscounts: discountData.combinable || false,
         combineWithProductDiscounts: false,
         combineWithOrderDiscounts: false,
         combineWithShippingDiscounts: false,
-        selectedProducts: discount.eligibleProductIds || [],
-        selectedCollections: discount.eligibleCollectionIds || [],
-        selectedCustomerGetsProducts: discount.customerGetsProductIds || [],
-        selectedCustomers: discount.eligibleCustomerIds || [],
+        selectedProducts: discountData.eligibleProductIds || [],
+        selectedCollections: discountData.eligibleCollectionIds || [],
+        selectedCustomerGetsProducts: discountData.customerGetsProductIds || [],
+        selectedCustomers: discountData.eligibleCustomerIds || [],
         selectedSegments: [],
         salesChannelAccess: true,
-        startsAt: discount.startsAt ? new Date(discount.startsAt).toISOString().split('T')[0] + 'T' + new Date(discount.startsAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
-        endsAt: discount.expiresAt ? new Date(discount.expiresAt).toISOString().split('T')[0] + 'T' + new Date(discount.expiresAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
-        setEndDate: !!discount.expiresAt,
-        setMaxUsesPerOrder: !!discount.maxUsesPerOrder,
-        maxUsesPerOrder: discount.maxUsesPerOrder || undefined,
+        startsAt: discountData.startsAt ? new Date(discountData.startsAt).toISOString().split('T')[0] + 'T' + new Date(discountData.startsAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
+        endsAt: discountData.expiresAt ? new Date(discountData.expiresAt).toISOString().split('T')[0] + 'T' + new Date(discountData.expiresAt).toTimeString().split(' ')[0].substring(0, 5) : undefined,
+        setEndDate: !!discountData.expiresAt,
+        setMaxUsesPerOrder: !!discountData.maxUsesPerOrder,
+        maxUsesPerOrder: discountData.maxUsesPerOrder || undefined,
       });
     }
   }, [discount, form]);
@@ -273,20 +274,20 @@ export default function EditBuyXGetYPage() {
   };
 
   // Filter functions for browsers
-  const filteredProducts = products.filter((product: any) =>
+  const filteredProducts = (products as any[]).filter((product: any) =>
     product.name.toLowerCase().includes(modalProductSearch.toLowerCase()) ||
     product.sku?.toLowerCase().includes(modalProductSearch.toLowerCase())
   );
 
   const filteredModalProducts = filteredProducts;
 
-  const filteredCollections = collections.filter((collection: Collection) =>
+  const filteredCollections = (collections as any[]).filter((collection: any) =>
     collection.name.toLowerCase().includes(modalCollectionSearch.toLowerCase())
   );
 
   const filteredModalCollections = filteredCollections;
 
-  const filteredCustomers = customers.filter((customer: any) =>
+  const filteredCustomers = (customers as any[]).filter((customer: any) =>
     customer.firstName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
     customer.lastName?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
     customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
