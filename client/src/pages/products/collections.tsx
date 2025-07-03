@@ -159,7 +159,7 @@ export default function Collections() {
         <Link href="/admin/products/collections/create">
           <Button className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
-            Add Collection
+            Create collection
           </Button>
         </Link>
       </div>

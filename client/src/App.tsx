@@ -14,7 +14,7 @@ import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products/add";
 import ProductEdit from "@/pages/products/index";
 import Collections from "@/pages/products/collections";
-import CreateCollection from "@/pages/products/create-collection";
+import CreateCollection from "@/pages/products/create-collection-test";
 import Categories from "@/pages/products/categories";
 import Brands from "@/pages/brands";
 import Inventory from "@/pages/products/inventory";
