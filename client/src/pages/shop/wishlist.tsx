@@ -4,7 +4,18 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ArrowLeft, Heart, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, Heart, ShoppingCart, Trash2, X } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Product } from "@shared/schema";
 
 interface WishlistItem {
@@ -25,9 +36,9 @@ export default function Wishlist() {
   // Get customer from localStorage
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
 
-  // Fetch wishlist items
+  // Fetch wishlist items using secure authenticated endpoint
   const { data: wishlistItems = [], isLoading, refetch } = useQuery<WishlistItem[]>({
-    queryKey: [`/api/wishlist/${customer?.id}`],
+    queryKey: ["/api/shop/wishlist"],
     enabled: !!customer,
   });
 
@@ -50,7 +61,7 @@ export default function Wishlist() {
       return await apiRequest(`/api/wishlist/${wishlistItemId}`, "DELETE");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/wishlist/${customer?.id}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/wishlist"] });
       refetch();
       toast({
         title: "Removed from Wishlist",
@@ -61,6 +72,28 @@ export default function Wishlist() {
       toast({
         title: "Error",
         description: "Failed to remove item from wishlist",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Clear entire wishlist
+  const clearWishlistMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("/api/shop/wishlist/clear", "DELETE");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/shop/wishlist"] });
+      refetch();
+      toast({
+        title: "Wishlist Cleared",
+        description: "All items have been removed from your wishlist",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to clear wishlist",
         variant: "destructive",
       });
     },
@@ -156,12 +189,41 @@ export default function Wishlist() {
                 </p>
               </div>
             </div>
-            <Link href="/shop/cart">
-              <Button variant="outline">
-                <ShoppingCart className="h-4 w-4 mr-2" />
-                View Cart
-              </Button>
-            </Link>
+            <div className="flex items-center space-x-3">
+              {wishlistWithProducts.length > 0 && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <X className="h-4 w-4 mr-2" />
+                      Clear All
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Clear Wishlist</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to remove all {wishlistWithProducts.length} items from your wishlist? This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => clearWishlistMutation.mutate()}
+                        disabled={clearWishlistMutation.isPending}
+                      >
+                        {clearWishlistMutation.isPending ? "Clearing..." : "Clear All"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+              <Link href="/shop/cart">
+                <Button variant="outline">
+                  <ShoppingCart className="h-4 w-4 mr-2" />
+                  View Cart
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

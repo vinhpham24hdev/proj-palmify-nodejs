@@ -382,7 +382,6 @@ export default function ShopCart() {
         throw new Error("Please log in to save items to wishlist");
       }
       return await apiRequest("/api/wishlist", "POST", {
-        customerId: customer.id,
         productId
       });
     },
