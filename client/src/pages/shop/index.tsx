@@ -292,6 +292,17 @@ export default function Shop() {
                 </SelectContent>
               </Select>
 
+              {customer && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.location.href = "/shop/wishlist"}
+                >
+                  <Heart className="h-4 w-4 mr-2" />
+                  Wishlist
+                </Button>
+              )}
+              
               <Button
                 variant="outline"
                 size="sm"
