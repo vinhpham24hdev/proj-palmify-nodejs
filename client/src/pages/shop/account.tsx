@@ -112,16 +112,10 @@ export default function ShopAccount() {
     }
   };
 
-  // Fetch customer's membership information using secure JWT endpoint
-  const { data: customerMembership } = useQuery<any>({
-    queryKey: ['/api/shop/membership'],
+  // Use the enhanced membership summary API with server-side calculations
+  const { data: membershipSummary, isLoading: membershipLoading } = useQuery<any>({
+    queryKey: ['/api/shop/membership/summary'],
     enabled: !!customer,
-  });
-
-  // Fetch all membership levels from database
-  const { data: membershipLevels } = useQuery<any[]>({
-    queryKey: ['/api/membership-levels'],
-    enabled: true,
   });
 
   if (!customer) {
@@ -143,46 +137,19 @@ export default function ShopAccount() {
   // Generate member ID (simplified)
   const memberId = `HKM${customer.id.replace(/-/g, '').substring(0, 10).toUpperCase()}`;
   
-  // Calculate points (example: 1 point per HK$ spent)
-  const points = Math.floor(customer.totalSpent || 0);
-  
-  // Use actual membership data from database, with fallback
-  const membershipTier = customerMembership?.membershipLevel?.name || "Bronze";
-  const tierInfo = customerMembership?.membershipLevel?.name ? `${customerMembership.membershipLevel.name} Member` : "Tiers Info";
+  // Use server-side calculated membership data
+  const membershipTier = membershipSummary?.currentTier?.name || "Bronze";
+  const tierInfo = membershipTier ? `${membershipTier} Member` : "Tiers Info";
   const tierStatus = "Permanent";
   
-  // Calculate next tier target and remaining amount needed based on database membership levels
-  let nextTierTarget = 0;
-  let remainingToSpend = 0;
-  let nextTierName = "";
+  // Get calculated values from backend API
+  const nextTierTarget = membershipSummary?.calculations?.nextTierTarget || 0;
+  const remainingToSpend = membershipSummary?.calculations?.remainingToSpend || 0;
+  const nextTierName = membershipSummary?.nextTier?.name || "";
+  const currentSpent = membershipSummary?.calculations?.currentSpent || 0;
   
-  const currentSpent = customer.totalSpent || 0;
-  
-  if (membershipLevels && membershipLevels.length > 0) {
-    // Sort membership levels by minimum spend amount
-    const sortedLevels = membershipLevels.sort((a, b) => a.minSpendAmount - b.minSpendAmount);
-    
-    // Find next tier based on current spending
-    for (let i = 0; i < sortedLevels.length; i++) {
-      const level = sortedLevels[i];
-      
-      if (currentSpent < level.minSpendAmount) {
-        nextTierTarget = level.minSpendAmount;
-        remainingToSpend = level.minSpendAmount - currentSpent;
-        nextTierName = level.name;
-        break;
-      } else if (level.maxSpendAmount && currentSpent <= level.maxSpendAmount) {
-        // Customer is in current tier, show next tier
-        if (i + 1 < sortedLevels.length) {
-          const nextLevel = sortedLevels[i + 1];
-          nextTierTarget = nextLevel.minSpendAmount;
-          remainingToSpend = nextLevel.minSpendAmount - currentSpent;
-          nextTierName = nextLevel.name;
-        }
-        break;
-      }
-    }
-  }
+  // Calculate points (example: 1 point per HK$ spent)
+  const points = Math.floor(currentSpent);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -301,7 +268,7 @@ export default function ShopAccount() {
                     <div className="border rounded-lg p-4 bg-gray-50">
                       <h3 className="font-semibold mb-2">{membershipTier} Accumulated purchases</h3>
                       <div className="flex items-center">
-                        <p className="text-2xl font-bold">{formatCurrency(customer.totalSpent || 0)}</p>
+                        <p className="text-2xl font-bold">{formatCurrency(currentSpent)}</p>
                         <ChevronRight className="h-5 w-5 ml-2 text-gray-400" />
                       </div>
                       {remainingToSpend > 0 && (
