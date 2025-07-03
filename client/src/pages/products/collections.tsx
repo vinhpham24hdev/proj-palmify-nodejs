@@ -156,7 +156,7 @@ export default function Collections() {
           <h1 className="text-2xl font-bold">Collections</h1>
           <p className="text-muted-foreground">Organize your products into collections</p>
         </div>
-        <Link href="/admin/products/collections/add">
+        <Link href="/admin/products/collections/create">
           <Button className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Add Collection

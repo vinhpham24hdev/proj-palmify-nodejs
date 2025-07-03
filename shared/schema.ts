@@ -332,6 +332,12 @@ export const collections = pgTable("collections", {
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
+  collectionType: text("collection_type").notNull().default("manual"), // "manual" or "smart"
+  onlineStore: boolean("online_store").notNull().default(true),
+  pointOfSale: boolean("point_of_sale").notNull().default(false),
+  themeTemplate: text("theme_template").notNull().default("default"),
+  searchEngineTitle: text("search_engine_title"),
+  searchEngineDescription: text("search_engine_description"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
