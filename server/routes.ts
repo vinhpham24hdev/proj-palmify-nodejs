@@ -5086,6 +5086,40 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Secure authenticated wishlist add endpoint
+  app.post("/api/shop/wishlist", customerAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.user.id;
+      const { productId } = req.body;
+      const wishlistItem = await storage.addToWishlist({
+        customerId,
+        productId
+      });
+      res.json(wishlistItem);
+    } catch (error) {
+      console.error("Error adding to wishlist:", error);
+      res.status(500).json({ message: "Failed to add to wishlist" });
+    }
+  });
+
+  // Secure authenticated wishlist remove endpoint
+  app.delete("/api/shop/wishlist/:id", customerAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.user.id;
+      const id = parseInt(req.params.id);
+      const success = await storage.removeFromWishlist(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Wishlist item not found" });
+      }
+      
+      res.json({ message: "Item removed from wishlist" });
+    } catch (error) {
+      console.error("Error removing from wishlist:", error);
+      res.status(500).json({ message: "Failed to remove from wishlist" });
+    }
+  });
+
   app.post("/api/wishlist", async (req: Request, res: Response) => {
     try {
       const wishlistData = req.body;
