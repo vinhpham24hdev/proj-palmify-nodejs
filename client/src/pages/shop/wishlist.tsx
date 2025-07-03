@@ -47,7 +47,7 @@ export default function Wishlist() {
   // Remove from wishlist
   const removeFromWishlistMutation = useMutation({
     mutationFn: async (wishlistItemId: number) => {
-      return await apiRequest("DELETE", `/api/wishlist/${wishlistItemId}`);
+      return await apiRequest(`/api/wishlist/${wishlistItemId}`, "DELETE");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/wishlist/${customer?.id}`] });
