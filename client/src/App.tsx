@@ -163,6 +163,9 @@ function AdminRoutes() {
         <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
+        {/* Test route for debugging */}
+        <Route path="/admin/settings/test" component={() => <div>TEST ROUTE WORKS</div>} />
+        
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/payment" component={PaymentMethods} />
