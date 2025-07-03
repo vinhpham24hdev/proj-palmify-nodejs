@@ -5074,7 +5074,19 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Wishlist routes
+  // Secure authenticated wishlist endpoint
+  app.get("/api/shop/wishlist", customerAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.user.id;
+      const wishlistItems = await storage.getWishlistItems(customerId);
+      res.json(wishlistItems);
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+      res.status(500).json({ message: "Failed to fetch wishlist" });
+    }
+  });
+
+  // Legacy wishlist routes (for backward compatibility)
   app.get("/api/wishlist/:customerId", async (req: Request, res: Response) => {
     try {
       const customerId = req.params.customerId;
