@@ -525,7 +525,9 @@ export const rewardPointsSettings = pgTable("reward_points_settings", {
   redeemRateAmount: doublePrecision("redeem_rate_amount").notNull().default(1.0), // dollar value of redemption
   minimumRedemption: integer("minimum_redemption").notNull().default(100), // minimum points to redeem
   maximumRedemption: integer("maximum_redemption"), // maximum points per order (null = unlimited)
-  pointsExpiry: integer("points_expiry"), // days until points expire (null = never)
+  expiryType: text("expiry_type").default("never"), // "never", "days", "date"
+  pointsExpiryDays: integer("points_expiry_days"), // days until points expire (when expiryType = "days")
+  pointsExpiryDate: timestamp("points_expiry_date"), // specific expiry date (when expiryType = "date")
   isActive: boolean("is_active").default(true),
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -536,6 +538,8 @@ export const insertRewardPointsSettingsSchema = createInsertSchema(rewardPointsS
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  expiryType: z.enum(["never", "days", "date"]).default("never"),
 });
 
 export type RewardPointsSettings = typeof rewardPointsSettings.$inferSelect;

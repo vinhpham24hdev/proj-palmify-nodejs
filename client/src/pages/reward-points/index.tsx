@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,7 +13,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Gift, Settings, TrendingUp, Calculator } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Gift, Settings, TrendingUp, Calculator, Clock } from "lucide-react";
 
 const rewardPointsSettingsSchema = z.object({
   earnRateAmount: z.number().min(0.01, "Must be at least 0.01"),
@@ -22,9 +29,22 @@ const rewardPointsSettingsSchema = z.object({
   redeemRateAmount: z.number().min(0.01, "Must be at least 0.01"),
   minimumRedemption: z.number().int().min(1, "Must be at least 1"),
   maximumRedemption: z.number().int().min(1, "Must be at least 1").optional(),
-  pointsExpiry: z.number().int().min(1, "Must be at least 1 day").optional(),
+  expiryType: z.enum(["never", "days", "date"]).default("never"),
+  pointsExpiryDays: z.number().int().min(1, "Must be at least 1 day").optional(),
+  pointsExpiryDate: z.date().optional(),
   isActive: z.boolean(),
   description: z.string().optional(),
+}).refine((data) => {
+  if (data.expiryType === "days" && !data.pointsExpiryDays) {
+    return false;
+  }
+  if (data.expiryType === "date" && !data.pointsExpiryDate) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Please provide expiry days or date based on selected expiry type",
+  path: ["pointsExpiryDays", "pointsExpiryDate"]
 });
 
 type RewardPointsSettingsForm = z.infer<typeof rewardPointsSettingsSchema>;
@@ -37,7 +57,9 @@ interface RewardPointsSettings {
   redeemRateAmount: number;
   minimumRedemption: number;
   maximumRedemption: number | null;
-  pointsExpiry: number | null;
+  expiryType: "never" | "days" | "date";
+  pointsExpiryDays: number | null;
+  pointsExpiryDate: string | null;
   isActive: boolean;
   description: string | null;
   createdAt: string;
@@ -63,14 +85,16 @@ export default function RewardPointsSettings() {
       redeemRateAmount: 1.0,
       minimumRedemption: 100,
       maximumRedemption: undefined,
-      pointsExpiry: undefined,
+      expiryType: "never",
+      pointsExpiryDays: undefined,
+      pointsExpiryDate: undefined,
       isActive: true,
       description: "",
     },
   });
 
-  // Update form values when currentSettings changes
-  React.useEffect(() => {
+  // Reset form when settings are loaded
+  useEffect(() => {
     if (currentSettings) {
       form.reset({
         earnRateAmount: currentSettings.earnRateAmount,
@@ -79,7 +103,9 @@ export default function RewardPointsSettings() {
         redeemRateAmount: currentSettings.redeemRateAmount,
         minimumRedemption: currentSettings.minimumRedemption,
         maximumRedemption: currentSettings.maximumRedemption || undefined,
-        pointsExpiry: currentSettings.pointsExpiry || undefined,
+        expiryType: currentSettings.expiryType,
+        pointsExpiryDays: currentSettings.pointsExpiryDays || undefined,
+        pointsExpiryDate: currentSettings.pointsExpiryDate ? new Date(currentSettings.pointsExpiryDate) : undefined,
         isActive: currentSettings.isActive,
         description: currentSettings.description || "",
       });
@@ -89,23 +115,22 @@ export default function RewardPointsSettings() {
   const updateMutation = useMutation({
     mutationFn: async (data: RewardPointsSettingsForm) => {
       if (currentSettings) {
-        return apiRequest(`/api/reward-points-settings/${currentSettings.id}`, "PATCH", data);
+        return apiRequest(`/api/reward-points-settings/${currentSettings.id}`, "PUT", data);
       } else {
         return apiRequest("/api/reward-points-settings", "POST", data);
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/reward-points-settings"] });
-      setEditingId(null);
       toast({
         title: "Success",
-        description: "Reward points settings updated successfully",
+        description: "Reward points settings saved successfully",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update reward points settings",
+        description: error.message || "Failed to save settings",
         variant: "destructive",
       });
     },
@@ -182,14 +207,14 @@ export default function RewardPointsSettings() {
                               step="0.01"
                               min="0.01"
                               {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-
+                    
                     <FormField
                       control={form.control}
                       name="earnRatePoints"
@@ -201,7 +226,7 @@ export default function RewardPointsSettings() {
                               type="number"
                               min="1"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
@@ -209,12 +234,10 @@ export default function RewardPointsSettings() {
                       )}
                     />
                   </div>
-
-                  <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                    <p className="text-sm text-green-700 dark:text-green-300">
-                      <strong>Example:</strong> {examples.earnExample}
-                    </p>
-                  </div>
+                  
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Example: {examples.earnExample}
+                  </p>
                 </div>
 
                 <Separator />
@@ -238,14 +261,14 @@ export default function RewardPointsSettings() {
                               type="number"
                               min="1"
                               {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-
+                    
                     <FormField
                       control={form.control}
                       name="redeemRateAmount"
@@ -258,7 +281,7 @@ export default function RewardPointsSettings() {
                               step="0.01"
                               min="0.01"
                               {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                              onChange={(e) => field.onChange(parseFloat(e.target.value))}
                             />
                           </FormControl>
                           <FormMessage />
@@ -266,12 +289,10 @@ export default function RewardPointsSettings() {
                       )}
                     />
                   </div>
-
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                    <p className="text-sm text-blue-700 dark:text-blue-300">
-                      <strong>Example:</strong> {examples.redeemExample}
-                    </p>
-                  </div>
+                  
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Example: {examples.redeemExample}
+                  </p>
                 </div>
 
                 <Separator />
@@ -280,122 +301,216 @@ export default function RewardPointsSettings() {
                 <div className="space-y-4">
                   <h3 className="font-semibold">Redemption Limits</h3>
                   
-                  <FormField
-                    control={form.control}
-                    name="minimumRedemption"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Minimum Points to Redeem</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="1"
-                            {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Minimum number of points required before customers can redeem
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="maximumRedemption"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Maximum Points per Order (Optional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="1"
-                            placeholder="No limit"
-                            {...field}
-                            onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Maximum points that can be redeemed in a single order
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="pointsExpiry"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Points Expiry (Days, Optional)</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="1"
-                            placeholder="Never expire"
-                            {...field}
-                            onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Number of days after which points expire
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="minimumRedemption"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Minimum Points</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Minimum points required to redeem
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="maximumRedemption"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Maximum Points (Optional)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              {...field}
+                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                              placeholder="No limit"
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Maximum points per order (leave empty for no limit)
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
                 </div>
 
                 <Separator />
 
-                {/* Status and Description */}
+                {/* Points Expiry Section */}
                 <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-orange-600" />
+                    <h3 className="font-semibold">Points Expiry</h3>
+                  </div>
+                  
                   <FormField
                     control={form.control}
-                    name="isActive"
+                    name="expiryType"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base">Active</FormLabel>
-                          <FormDescription>
-                            Enable or disable the reward points system
-                          </FormDescription>
-                        </div>
+                      <FormItem className="space-y-3">
+                        <FormLabel>Expiry Type</FormLabel>
                         <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
+                          <RadioGroup
+                            onValueChange={field.onChange}
+                            value={field.value}
+                            className="flex flex-col space-y-2"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="never" id="never" />
+                              <Label htmlFor="never">Never expire</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="days" id="days" />
+                              <Label htmlFor="days">Expire after number of days</Label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem value="date" id="date" />
+                              <Label htmlFor="date">Expire on specific date</Label>
+                            </div>
+                          </RadioGroup>
                         </FormControl>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description (Optional)</FormLabel>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Enter a description for the reward points program..."
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          Internal description for the reward points settings
-                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
+
+                  {/* Conditional Days Input */}
+                  {form.watch("expiryType") === "days" && (
+                    <FormField
+                      control={form.control}
+                      name="pointsExpiryDays"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Expiry Days</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              placeholder="Enter number of days"
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Points will expire after this many days
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  {/* Conditional Date Picker */}
+                  {form.watch("expiryType") === "date" && (
+                    <FormField
+                      control={form.control}
+                      name="pointsExpiryDate"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                          <FormLabel>Expiry Date</FormLabel>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <FormControl>
+                                <Button
+                                  variant={"outline"}
+                                  className={cn(
+                                    "w-[240px] pl-3 text-left font-normal",
+                                    !field.value && "text-muted-foreground"
+                                  )}
+                                >
+                                  {field.value ? (
+                                    format(field.value, "PPP")
+                                  ) : (
+                                    <span>Pick a date</span>
+                                  )}
+                                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                </Button>
+                              </FormControl>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={field.value}
+                                onSelect={field.onChange}
+                                disabled={(date) =>
+                                  date < new Date() || date < new Date("1900-01-01")
+                                }
+                                initialFocus
+                              />
+                            </PopoverContent>
+                          </Popover>
+                          <FormDescription>
+                            All points will expire on this date
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </div>
 
-                <Button type="submit" disabled={updateMutation.isPending} className="w-full">
+                <Separator />
+
+                {/* Description */}
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description (Optional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Describe your reward points program..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Active Status */}
+                <FormField
+                  control={form.control}
+                  name="isActive"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Active Status</FormLabel>
+                        <FormDescription>
+                          Enable or disable the reward points program
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <Button 
+                  type="submit" 
+                  className="w-full"
+                  disabled={updateMutation.isPending}
+                >
                   {updateMutation.isPending ? "Saving..." : "Save Settings"}
                 </Button>
               </form>
@@ -406,72 +521,74 @@ export default function RewardPointsSettings() {
         {/* Current Settings Display */}
         <Card>
           <CardHeader>
-            <CardTitle>Current Settings</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Gift className="h-5 w-5" />
+              Current Settings
+            </CardTitle>
             <CardDescription>
-              Overview of your reward points configuration
+              Overview of your active reward points configuration
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent>
             {currentSettings ? (
               <>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Status</span>
-                  <Badge variant={currentSettings.isActive ? "default" : "secondary"}>
-                    {currentSettings.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-3">
-                  <h4 className="font-medium text-green-700 dark:text-green-400">Earning Rate</h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Spend HK${currentSettings.earnRateAmount} → {currentSettings.earnRatePoints} point
-                    {currentSettings.earnRatePoints === 1 ? '' : 's'}
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-medium text-blue-700 dark:text-blue-400">Redemption Rate</h4>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {currentSettings.redeemRatePoints} points → HK${currentSettings.redeemRateAmount} discount
-                  </p>
-                </div>
-
-                <div className="space-y-3">
-                  <h4 className="font-medium">Limits</h4>
-                  <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                    <p>Minimum redemption: {currentSettings.minimumRedemption} points</p>
-                    <p>
-                      Maximum per order: {
-                        currentSettings.maximumRedemption 
-                          ? `${currentSettings.maximumRedemption} points` 
-                          : "No limit"
-                      }
-                    </p>
-                    <p>
-                      Points expiry: {
-                        currentSettings.pointsExpiry 
-                          ? `${currentSettings.pointsExpiry} days` 
-                          : "Never"
-                      }
-                    </p>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Status</span>
+                    <Badge variant={currentSettings.isActive ? "default" : "secondary"}>
+                      {currentSettings.isActive ? "Active" : "Inactive"}
+                    </Badge>
                   </div>
-                </div>
 
-                {currentSettings.description && (
+                  <Separator />
+
                   <div className="space-y-3">
-                    <h4 className="font-medium">Description</h4>
+                    <h4 className="font-medium">Earning Rate</h4>
                     <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {currentSettings.description}
+                      Spend HK${currentSettings.earnRateAmount} = {currentSettings.earnRatePoints} point{currentSettings.earnRatePoints === 1 ? '' : 's'}
                     </p>
                   </div>
-                )}
 
-                <Separator />
+                  <div className="space-y-3">
+                    <h4 className="font-medium">Redemption Rate</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {currentSettings.redeemRatePoints} points = HK${currentSettings.redeemRateAmount} discount
+                    </p>
+                  </div>
 
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  Last updated: {new Date(currentSettings.updatedAt).toLocaleDateString()}
+                  <div className="space-y-3">
+                    <h4 className="font-medium">Redemption Limits</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Min: {currentSettings.minimumRedemption} points
+                    </p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Max: {currentSettings.maximumRedemption ? `${currentSettings.maximumRedemption} points` : 'No limit'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h4 className="font-medium">Points Expiry</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      {currentSettings.expiryType === "never" && "Points never expire"}
+                      {currentSettings.expiryType === "days" && `Points expire after ${currentSettings.pointsExpiryDays} days`}
+                      {currentSettings.expiryType === "date" && `Points expire on ${currentSettings.pointsExpiryDate ? format(new Date(currentSettings.pointsExpiryDate), "PPP") : "No date set"}`}
+                    </p>
+                  </div>
+
+                  {currentSettings.description && (
+                    <div className="space-y-3">
+                      <h4 className="font-medium">Description</h4>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {currentSettings.description}
+                      </p>
+                    </div>
+                  )}
+
+                  <Separator />
+
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    Last updated: {new Date(currentSettings.updatedAt).toLocaleDateString()}
+                  </div>
                 </div>
               </>
             ) : (
