@@ -4935,7 +4935,13 @@ Full OpenAPI JSON specification available at: /api/spec
 
   app.post("/api/reward-points-settings", requireAuth, async (req: Request, res: Response) => {
     try {
-      const settingsData = req.body;
+      const settingsData = { ...req.body };
+      
+      // Handle date serialization
+      if (settingsData.pointsExpiryDate) {
+        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
+      }
+      
       const settings = await storage.createRewardPointsSettings(settingsData);
       
       // Log activity
@@ -4956,7 +4962,43 @@ Full OpenAPI JSON specification available at: /api/spec
   app.patch("/api/reward-points-settings/:id", requireAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const settingsData = req.body;
+      const settingsData = { ...req.body };
+      
+      // Handle date serialization
+      if (settingsData.pointsExpiryDate) {
+        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
+      }
+      
+      const settings = await storage.updateRewardPointsSettings(id, settingsData);
+      
+      if (!settings) {
+        return res.status(404).json({ message: "Reward points settings not found" });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "reward_points_settings_updated",
+        description: "Updated reward points settings",
+        entityId: id,
+        entityType: "reward_points_settings"
+      });
+      
+      res.json(settings);
+    } catch (error) {
+      console.error("Error updating reward points settings:", error);
+      res.status(500).json({ message: "Failed to update reward points settings" });
+    }
+  });
+
+  app.put("/api/reward-points-settings/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const settingsData = { ...req.body };
+      
+      // Handle date serialization
+      if (settingsData.pointsExpiryDate) {
+        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
+      }
       
       const settings = await storage.updateRewardPointsSettings(id, settingsData);
       

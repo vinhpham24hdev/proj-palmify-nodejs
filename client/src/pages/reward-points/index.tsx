@@ -206,8 +206,8 @@ export default function RewardPointsSettings() {
                               type="number"
                               step="0.01"
                               min="0.01"
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : "")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -225,8 +225,8 @@ export default function RewardPointsSettings() {
                             <Input
                               type="number"
                               min="1"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : "")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -260,8 +260,8 @@ export default function RewardPointsSettings() {
                             <Input
                               type="number"
                               min="1"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : "")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -280,8 +280,8 @@ export default function RewardPointsSettings() {
                               type="number"
                               step="0.01"
                               min="0.01"
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : "")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -312,8 +312,8 @@ export default function RewardPointsSettings() {
                             <Input
                               type="number"
                               min="1"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : "")}
                             />
                           </FormControl>
                           <FormDescription>
@@ -334,7 +334,7 @@ export default function RewardPointsSettings() {
                             <Input
                               type="number"
                               min="1"
-                              {...field}
+                              value={field.value || ""}
                               onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
                               placeholder="No limit"
                             />
@@ -401,8 +401,8 @@ export default function RewardPointsSettings() {
                             <Input
                               type="number"
                               min="1"
-                              {...field}
-                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : "")}
                               placeholder="Enter number of days"
                             />
                           </FormControl>
