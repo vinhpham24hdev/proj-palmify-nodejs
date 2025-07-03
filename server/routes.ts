@@ -5086,18 +5086,6 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Legacy wishlist routes (for backward compatibility)
-  app.get("/api/wishlist/:customerId", async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.customerId;
-      const wishlistItems = await storage.getWishlistItems(customerId);
-      res.json(wishlistItems);
-    } catch (error) {
-      console.error("Error fetching wishlist:", error);
-      res.status(500).json({ message: "Failed to fetch wishlist" });
-    }
-  });
-
   app.post("/api/wishlist", async (req: Request, res: Response) => {
     try {
       const wishlistData = req.body;
@@ -5125,9 +5113,10 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.delete("/api/wishlist/clear/:customerId", async (req: Request, res: Response) => {
+  // Secure authenticated wishlist clear endpoint
+  app.delete("/api/shop/wishlist/clear", customerAuth, async (req: Request, res: Response) => {
     try {
-      const customerId = req.params.customerId;
+      const customerId = req.user.id;
       const success = await storage.clearWishlist(customerId);
       res.json({ success });
     } catch (error) {
@@ -5136,9 +5125,10 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/wishlist/check/:customerId/:productId", async (req: Request, res: Response) => {
+  // Secure authenticated wishlist check endpoint
+  app.get("/api/shop/wishlist/check/:productId", customerAuth, async (req: Request, res: Response) => {
     try {
-      const customerId = req.params.customerId;
+      const customerId = req.user.id;
       const productId = parseInt(req.params.productId);
       const isInWishlist = await storage.isInWishlist(customerId, productId);
       res.json({ isInWishlist });
