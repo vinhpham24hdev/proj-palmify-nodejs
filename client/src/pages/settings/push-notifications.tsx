@@ -8,6 +8,9 @@ import { Bell, Plus } from "lucide-react";
 
 export default function PushNotifications() {
   const [, setLocation] = useLocation();
+  
+  // Debug logging to confirm component is being loaded
+  console.log('PushNotifications component loaded successfully');
 
   // Fetch push notifications
   const { data: notifications, isLoading } = useQuery({
