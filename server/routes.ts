@@ -5102,11 +5102,28 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Secure authenticated wishlist clear endpoint (MUST come before /:id route)
+  app.delete("/api/shop/wishlist/clear", customerAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.user.id;
+      const success = await storage.clearWishlist(customerId);
+      res.json({ success });
+    } catch (error) {
+      console.error("Error clearing wishlist:", error);
+      res.status(500).json({ message: "Failed to clear wishlist" });
+    }
+  });
+
   // Secure authenticated wishlist remove endpoint
   app.delete("/api/shop/wishlist/:id", customerAuth, async (req: Request, res: Response) => {
     try {
       const customerId = req.user.id;
       const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ message: "Invalid wishlist item ID" });
+      }
+      
       const success = await storage.removeFromWishlist(id);
       
       if (!success) {
@@ -5144,18 +5161,6 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error removing from wishlist:", error);
       res.status(500).json({ message: "Failed to remove from wishlist" });
-    }
-  });
-
-  // Secure authenticated wishlist clear endpoint
-  app.delete("/api/shop/wishlist/clear", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const success = await storage.clearWishlist(customerId);
-      res.json({ success });
-    } catch (error) {
-      console.error("Error clearing wishlist:", error);
-      res.status(500).json({ message: "Failed to clear wishlist" });
     }
   });
 
