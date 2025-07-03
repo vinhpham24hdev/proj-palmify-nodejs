@@ -240,9 +240,13 @@ function Router() {
       <Route path="/admin/shipping-markets" component={AdminRoutes} />
       <Route path="/admin/settings/users/add" component={AdminRoutes} />
       <Route path="/admin/settings/users" component={AdminRoutes} />
+      <Route path="/admin/settings/push-notifications/add" component={AdminRoutes} />
+      <Route path="/admin/settings/push-notifications" component={AdminRoutes} />
+      <Route path="/admin/settings/notifications" component={AdminRoutes} />
       <Route path="/admin/settings/api-docs" component={AdminRoutes} />
       <Route path="/admin/settings/menu" component={AdminRoutes} />
       <Route path="/admin/settings/general" component={AdminRoutes} />
+      <Route path="/admin/settings/test" component={AdminRoutes} />
       <Route path="/admin/settings" component={AdminRoutes} />
       <Route path="/admin/system-health" component={AdminRoutes} />
       <Route path="/admin/reports/sales" component={AdminRoutes} />
