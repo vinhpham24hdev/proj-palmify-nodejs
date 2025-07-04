@@ -441,7 +441,8 @@ Full OpenAPI JSON specification available at: /api/spec
         sessionCleared: false,
         userRole: 'unknown',
         userId: null as string | null,
-        userEmail: null as string | null
+        userEmail: null as string | null,
+        supabaseError: null as string | null
       };
 
       // Clear server-side session data
@@ -467,24 +468,34 @@ Full OpenAPI JSON specification available at: /api/spec
               console.log(`Logout: ${user.email} (${user.id}) - Role: ${logoutResults.userRole}`);
               
               // Server-side Supabase logout - signs out from ALL devices
-              const { error: signOutError } = await supabaseAdmin.auth.admin.signOut(user.id);
-              
-              if (!signOutError) {
-                logoutResults.supabaseLogout = true;
-                console.log(`Successfully signed out user ${user.id} from all Supabase sessions`);
+              try {
+                const { error: signOutError } = await supabaseAdmin.auth.admin.signOut(user.id);
                 
-                // Role-specific cleanup
-                if (logoutResults.userRole === 'admin' || logoutResults.userRole === 'staff') {
-                  // Admin/staff specific cleanup
-                  // - Clear admin caches
-                  // - Log admin activity
+                if (!signOutError) {
+                  logoutResults.supabaseLogout = true;
+                  console.log(`Successfully signed out user ${user.id} from all Supabase sessions`);
+                  
+                  // Role-specific cleanup
+                  if (logoutResults.userRole === 'admin' || logoutResults.userRole === 'staff') {
+                    // Admin/staff specific cleanup
+                    // - Clear admin caches
+                    // - Log admin activity
+                  } else {
+                    // Customer specific cleanup  
+                    // - Clear shopping cart cache
+                    // - Clear customer session data
+                  }
                 } else {
-                  // Customer specific cleanup  
-                  // - Clear shopping cart cache
-                  // - Clear customer session data
+                  console.error("Supabase admin signOut error:", signOutError);
+                  // Still consider logout successful even if Supabase signOut fails
+                  logoutResults.supabaseLogout = false;
+                  logoutResults.supabaseError = signOutError.message;
                 }
-              } else {
-                console.error("Supabase admin signOut error:", signOutError);
+              } catch (supabaseError) {
+                console.error("Supabase admin signOut exception:", supabaseError);
+                // Still consider logout successful even if Supabase signOut fails
+                logoutResults.supabaseLogout = false;
+                logoutResults.supabaseError = String((supabaseError as any)?.message || supabaseError);
               }
             }
           } catch (error) {
@@ -500,7 +511,9 @@ Full OpenAPI JSON specification available at: /api/spec
         timestamp: new Date().toISOString(),
         note: logoutResults.supabaseLogout 
           ? "User has been signed out from all devices" 
-          : "Local logout completed (Supabase logout failed or no token provided)"
+          : logoutResults.supabaseError 
+            ? `Local logout completed (Supabase logout failed: ${logoutResults.supabaseError})` 
+            : "Local logout completed (no token provided)"
       });
 
     } catch (error) {
