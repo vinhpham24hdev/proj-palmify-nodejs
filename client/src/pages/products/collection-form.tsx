@@ -79,7 +79,7 @@ export default function CollectionForm() {
     select: (data: any) => data?.products || []
   });
 
-  // Fetch products in this collection when editing
+  // Option 1: Current implementation - Frontend filtering
   const collectionProducts = useMemo(() => {
     if (!isEditing || !(existingCollection as any)?.name || !products.length) {
       return [];
@@ -91,6 +91,13 @@ export default function CollectionForm() {
       product.collections.split(',').map((c: string) => c.trim()).includes((existingCollection as any)?.name)
     );
   }, [isEditing, (existingCollection as any)?.name, products]);
+
+  // Option 2: Alternative API-based approach for better performance
+  // const { data: collectionProductsData } = useQuery({
+  //   queryKey: [`/api/collections/${collectionId}/products`],
+  //   enabled: isEditing && !!collectionId,
+  // });
+  // const collectionProducts = collectionProductsData?.products || [];
 
   // Populate form when editing
   useEffect(() => {

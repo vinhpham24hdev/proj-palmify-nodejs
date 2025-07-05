@@ -1332,6 +1332,18 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Get products in a collection
+  app.get("/api/collections/:id/products", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const products = await storage.getProductsInCollection(id);
+      res.json({ products });
+    } catch (error) {
+      console.error("Error fetching collection products:", error);
+      res.status(500).json({ message: "Failed to get collection products" });
+    }
+  });
+
   app.delete("/api/collections/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
