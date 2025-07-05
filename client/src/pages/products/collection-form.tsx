@@ -155,7 +155,7 @@ export default function CollectionForm() {
               .filter((c: string) => c !== collectionName)
               .join(',');
             
-            await apiRequest("PATCH", `/api/products/${productId}`, {
+            await apiRequest(`/api/products/${productId}`, "PATCH", {
               collections: updatedCollections || null
             });
           }
@@ -170,7 +170,7 @@ export default function CollectionForm() {
           
           if (!existingCollections.includes(collectionName)) {
             const updatedCollections = [...existingCollections, collectionName].join(',');
-            await apiRequest("PATCH", `/api/products/${productId}`, {
+            await apiRequest(`/api/products/${productId}`, "PATCH", {
               collections: updatedCollections
             });
           }
