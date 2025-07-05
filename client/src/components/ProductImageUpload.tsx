@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Trash2, Upload, Image as ImageIcon, GripVertical } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabase";
 
 interface ProductImageUploadProps {
   currentImages?: string[];
@@ -64,13 +65,18 @@ export function ProductImageUpload({
         const formData = new FormData();
         formData.append('image', file);
 
-        // Get auth token for request
-        const authData = localStorage.getItem('auth');
+        // Get auth token for request using Supabase session
         const headers: Record<string, string> = {};
         
-        if (authData) {
-          const { token } = JSON.parse(authData);
-          headers['Authorization'] = `Bearer ${token}`;
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers["Authorization"] = `Bearer ${session.access_token}`;
+          } else {
+            console.log('No Supabase session found');
+          }
+        } catch (error) {
+          console.error('Failed to get Supabase session:', error);
         }
 
         const response = await fetch('/api/upload/product-image', {
@@ -120,13 +126,16 @@ export function ProductImageUpload({
       const urlParts = imageUrl.split('/');
       const fileName = urlParts[urlParts.length - 1];
       
-      // Get auth token for request
-      const authData = localStorage.getItem('auth');
+      // Get auth token for request using Supabase session
       const headers: Record<string, string> = {};
       
-      if (authData) {
-        const { token } = JSON.parse(authData);
-        headers['Authorization'] = `Bearer ${token}`;
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+        }
+      } catch (error) {
+        console.error('Failed to get Supabase session for delete:', error);
       }
 
       await fetch(`/api/upload/product-images/${fileName}`, {

@@ -37,6 +37,7 @@ export async function apiRequest(
                          url.includes('/api/dashboard') ||
                          url.includes('/api/users') ||
                          url.includes('/api/customers') ||
+                         url.includes('/api/upload') ||
                          (url.includes('/api/products') && !url.includes('/api/shop/products')) ||
                          (method !== 'GET' && (url.includes('/api/markets') || url.includes('/api/market-shipping-methods')));
 
@@ -91,6 +92,7 @@ export const getQueryFn: <T>(options: {
                            url.includes('/api/dashboard') ||
                            url.includes('/api/users') ||
                            url.includes('/api/customers') ||
+                           url.includes('/api/upload') ||
                            url.includes('/api/shop/cart') ||
                            url.includes('/api/shop/order-summary') ||
                            (url.includes('/api/products') && !url.includes('/api/shop/products'));
