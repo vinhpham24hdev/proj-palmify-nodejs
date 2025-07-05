@@ -170,8 +170,10 @@ function AdminRoutes() {
         {/* Test route for debugging */}
         <Route path="/admin/settings/test" component={() => <div>TEST ROUTE WORKS</div>} />
         
+        {/* Simple test route for customer-codes */}
+        <Route path="/admin/customer-codes" component={() => <div>CUSTOMER CODES TEST ROUTE WORKS - ReferralSimplePage should load here</div>} />
+        
         {/* Referral routes - using completely different paths to avoid server conflicts */}
-        <Route path="/admin/customer-codes" component={ReferralSimplePage} />
         <Route path="/admin/customer-code-settings" component={ReferralSettingsPage} />
         
         {/* Emergency test route */}
