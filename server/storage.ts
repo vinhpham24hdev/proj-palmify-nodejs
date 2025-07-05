@@ -86,6 +86,22 @@ export interface IStorage {
   getProducts(): Promise<Product[]>;
   getProduct(id: number): Promise<Product | undefined>;
   getProductsByCollection(collectionId: number): Promise<Product[]>;
+  getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+  }): Promise<{
+    products: Product[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }>;
   createProduct(product: InsertProduct): Promise<Product>;
   updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
   deleteProduct(id: number): Promise<boolean>;
@@ -705,6 +721,103 @@ export class MemStorage implements IStorage {
 
   async deleteProduct(id: number): Promise<boolean> {
     return this.products.delete(id);
+  }
+
+  async getProductsByCollection(collectionId: number): Promise<Product[]> {
+    // Get collection name by ID
+    const collection = this.collections.get(collectionId);
+    if (!collection) {
+      return [];
+    }
+
+    // Filter products that have this collection name
+    return Array.from(this.products.values()).filter(product => 
+      product.collections && product.collections.includes(collection.name)
+    );
+  }
+
+  async getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+  }): Promise<{
+    products: Product[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
+    
+    // Start with all products
+    let filteredProducts = Array.from(this.products.values()).filter(p => p.isActive !== false);
+
+    // Apply search filter
+    if (search) {
+      const searchLower = search.toLowerCase();
+      filteredProducts = filteredProducts.filter(product =>
+        product.name.toLowerCase().includes(searchLower) ||
+        (product.description && product.description.toLowerCase().includes(searchLower)) ||
+        product.sku.toLowerCase().includes(searchLower) ||
+        (product.vendor && product.vendor.toLowerCase().includes(searchLower)) ||
+        (product.type && product.type.toLowerCase().includes(searchLower))
+      );
+    }
+
+    // Apply category filter
+    if (category) {
+      filteredProducts = filteredProducts.filter(product => 
+        product.category === category
+      );
+    }
+
+    // Apply brand filter (vendor field)
+    if (brand) {
+      filteredProducts = filteredProducts.filter(product => 
+        product.vendor === brand
+      );
+    }
+
+    // Apply collection filter
+    if (collection) {
+      filteredProducts = filteredProducts.filter(product => 
+        product.collections && product.collections.includes(collection)
+      );
+    }
+
+    // Apply sorting
+    const validSortFields = ['name', 'price', 'createdAt', 'stockQuantity', 'category', 'vendor'];
+    const sortField = validSortFields.includes(sortBy) ? sortBy : 'createdAt';
+    
+    filteredProducts.sort((a, b) => {
+      const aVal = a[sortField as keyof Product] || '';
+      const bVal = b[sortField as keyof Product] || '';
+      
+      if (sortOrder === 'asc') {
+        return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+      } else {
+        return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+      }
+    });
+
+    // Calculate pagination
+    const total = filteredProducts.length;
+    const totalPages = Math.ceil(total / limit);
+    const offset = (page - 1) * limit;
+    const paginatedProducts = filteredProducts.slice(offset, offset + limit);
+
+    return {
+      products: paginatedProducts,
+      total,
+      page,
+      limit,
+      totalPages
+    };
   }
 
   // Categories
@@ -1351,6 +1464,109 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error('Error in getProductsByCollection:', error);
       return [];
+    }
+  }
+
+  async getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+  }): Promise<{
+    products: Product[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }> {
+    try {
+      const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
+      const offset = (page - 1) * limit;
+
+      // Start building the query
+      let query = db.select().from(products);
+      let countQuery = db.select({ count: sql`count(*)` }).from(products);
+
+      // Build WHERE conditions
+      const conditions = [eq(products.isActive, true)];
+
+      // Search in name, description, sku, vendor, type
+      if (search) {
+        const searchTerm = `%${search}%`;
+        conditions.push(
+          sql`(
+            ${products.name} ILIKE ${searchTerm} OR 
+            ${products.description} ILIKE ${searchTerm} OR 
+            ${products.sku} ILIKE ${searchTerm} OR 
+            ${products.vendor} ILIKE ${searchTerm} OR 
+            ${products.type} ILIKE ${searchTerm}
+          )`
+        );
+      }
+
+      // Filter by category
+      if (category) {
+        conditions.push(eq(products.category, category));
+      }
+
+      // Filter by brand (vendor field)
+      if (brand) {
+        conditions.push(eq(products.vendor, brand));
+      }
+
+      // Filter by collection (collections field contains the collection name)
+      if (collection) {
+        conditions.push(sql`${products.collections} ILIKE ${'%' + collection + '%'}`);
+      }
+
+      // Apply WHERE conditions
+      if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+        countQuery = countQuery.where(and(...conditions));
+      }
+
+      // Apply sorting
+      const validSortFields = ['name', 'price', 'createdAt', 'stockQuantity', 'category', 'vendor'];
+      const sortField = validSortFields.includes(sortBy) ? sortBy : 'createdAt';
+      
+      if (sortOrder === 'asc') {
+        query = query.orderBy(sql`${products[sortField as keyof typeof products]} ASC`);
+      } else {
+        query = query.orderBy(sql`${products[sortField as keyof typeof products]} DESC`);
+      }
+
+      // Apply pagination
+      query = query.limit(limit).offset(offset);
+
+      // Execute queries
+      const [productsResult, [countResult]] = await Promise.all([
+        query.execute(),
+        countQuery.execute()
+      ]);
+
+      const total = parseInt(countResult.count as string);
+      const totalPages = Math.ceil(total / limit);
+
+      return {
+        products: productsResult,
+        total,
+        page,
+        limit,
+        totalPages
+      };
+    } catch (error) {
+      console.error('Error in getProductsWithPagination:', error);
+      return {
+        products: [],
+        total: 0,
+        page: params.page,
+        limit: params.limit,
+        totalPages: 0
+      };
     }
   }
 

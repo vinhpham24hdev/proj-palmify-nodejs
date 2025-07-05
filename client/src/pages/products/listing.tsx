@@ -48,13 +48,40 @@ export default function ProductsListing() {
   const [selectedCollection, setSelectedCollection] = useState<string>("__all__");
   const [showFilters, setShowFilters] = useState(false);
   
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
-  // Fetch products
-  const { data: products, isLoading } = useQuery<Product[]>({
-    queryKey: ["/api/products"],
+  // Build query parameters for backend search and pagination
+  const queryParams = new URLSearchParams({
+    page: currentPage.toString(),
+    limit: pageSize.toString(),
+    search: searchQuery,
+    category: selectedCategory === "__all__" ? "" : selectedCategory,
+    brand: selectedBrand === "__all__" ? "" : selectedBrand,
+    collection: selectedCollection === "__all__" ? "" : selectedCollection,
+    sortBy: sortField,
+    sortOrder: sortOrder
   });
+
+  // Fetch products with server-side pagination and search
+  const { data: paginatedData, isLoading } = useQuery({
+    queryKey: ["/api/products", queryParams.toString()],
+    queryFn: async () => {
+      const response = await fetch(`/api/products?${queryParams.toString()}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch products');
+      }
+      return response.json();
+    }
+  });
+
+  const products = paginatedData?.products || [];
+  const totalProducts = paginatedData?.total || 0;
+  const totalPages = paginatedData?.totalPages || 1;
 
   // Fetch categories for filter
   const { data: categories } = useQuery({
@@ -71,33 +98,13 @@ export default function ProductsListing() {
     queryKey: ["/api/collections"],
   });
   
-  // Filter products based on search query, filters, and active tab
+  // Reset to page 1 when filters change
+  const resetToFirstPage = () => {
+    setCurrentPage(1);
+  };
+
+  // Filter products by active tab (client-side since backend returns all active products)
   const filteredProducts = products?.filter(product => {
-    // First filter by search query
-    const matchesSearch = !searchQuery || 
-      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      ((product as any).vendor && (product as any).vendor.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      ((product as any).type && (product as any).type.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    // Filter by category
-    const matchesCategory = !selectedCategory || selectedCategory === "__all__" || 
-      product.category === selectedCategory;
-    
-    // Filter by brand (checking vendor field which contains brand info)
-    const matchesBrand = !selectedBrand || selectedBrand === "__all__" || 
-      (product as any).vendor === selectedBrand;
-    
-    // Filter by collection
-    const matchesCollection = !selectedCollection || selectedCollection === "__all__" || 
-      ((product as any).collections && (product as any).collections.includes(selectedCollection));
-    
-    // Combine all filters
-    if (!matchesSearch || !matchesCategory || !matchesBrand || !matchesCollection) {
-      return false;
-    }
-    
-    // Then filter by active tab
     switch (activeTab) {
       case "active":
         return product.isActive;
@@ -200,6 +207,28 @@ export default function ProductsListing() {
     setSelectedBrand("__all__");
     setSelectedCollection("__all__");
     setSearchQuery("");
+    resetToFirstPage();
+  };
+
+  // Filter change handlers that reset to first page
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value);
+    resetToFirstPage();
+  };
+
+  const handleBrandChange = (value: string) => {
+    setSelectedBrand(value);
+    resetToFirstPage();
+  };
+
+  const handleCollectionChange = (value: string) => {
+    setSelectedCollection(value);
+    resetToFirstPage();
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    resetToFirstPage();
   };
 
   // Count active filters (excluding "__all__" values)
@@ -437,7 +466,7 @@ export default function ProductsListing() {
                   <Input 
                     placeholder="Search products" 
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={handleSearchChange}
                     className="pl-9 h-9 md:w-[180px] lg:w-[240px] rounded-md bg-white dark:bg-gray-800"
                   />
                 </div>
@@ -469,7 +498,7 @@ export default function ProductsListing() {
                 
                 {/* Category Filter */}
                 <div className="min-w-[150px]">
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <Select value={selectedCategory} onValueChange={handleCategoryChange}>
                     <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Category" />
                     </SelectTrigger>
@@ -486,7 +515,7 @@ export default function ProductsListing() {
 
                 {/* Brand Filter */}
                 <div className="min-w-[150px]">
-                  <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                  <Select value={selectedBrand} onValueChange={handleBrandChange}>
                     <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Brand" />
                     </SelectTrigger>
@@ -503,7 +532,7 @@ export default function ProductsListing() {
 
                 {/* Collection Filter */}
                 <div className="min-w-[150px]">
-                  <Select value={selectedCollection} onValueChange={setSelectedCollection}>
+                  <Select value={selectedCollection} onValueChange={handleCollectionChange}>
                     <SelectTrigger className="h-8 text-sm">
                       <SelectValue placeholder="Collection" />
                     </SelectTrigger>
@@ -703,9 +732,64 @@ export default function ProductsListing() {
           </table>
         </div>
         
+        {/* Pagination Controls */}
         {filteredProducts && filteredProducts.length > 0 && (
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
-            Learn more about <a href="#" className="text-blue-600 dark:text-blue-400 hover:underline">products</a>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalProducts)} of {totalProducts} products
+              </span>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <Button
+                      key={pageNum}
+                      variant={currentPage === pageNum ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className="w-8 h-8"
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
+                {totalPages > 5 && (
+                  <>
+                    <span className="text-gray-500">...</span>
+                    <Button
+                      variant={currentPage === totalPages ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(totalPages)}
+                      className="w-8 h-8"
+                    >
+                      {totalPages}
+                    </Button>
+                  </>
+                )}
+              </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         )}
       </Card>

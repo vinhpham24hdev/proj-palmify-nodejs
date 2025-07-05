@@ -814,27 +814,45 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Product routes (Public - for customers and shop)
+  // Enhanced Product routes with search and pagination
   app.get("/api/products", async (req: Request, res: Response) => {
     try {
-      const { collection, collectionId } = req.query;
-      
+      const {
+        page = "1",
+        limit = "10",
+        search = "",
+        category = "",
+        brand = "",
+        collection = "",
+        sortBy = "createdAt",
+        sortOrder = "desc",
+        collectionId  // Keep for backward compatibility
+      } = req.query;
+
+      // Parse pagination parameters
+      const pageNumber = Math.max(1, parseInt(page as string));
+      const limitNumber = Math.min(100, Math.max(1, parseInt(limit as string))); // Max 100 items per page
+      const offset = (pageNumber - 1) * limitNumber;
+
+      // Handle legacy collection filtering
       if (collectionId) {
-        // Get products by collection ID
         const products = await storage.getProductsByCollection(parseInt(collectionId as string));
-        res.json(products);
-      } else if (collection) {
-        // Get products by collection name (backward compatibility)
-        const products = await storage.getProducts();
-        const filteredProducts = products.filter(product => 
-          product.collections && product.collections.includes(collection as string)
-        );
-        res.json(filteredProducts);
-      } else {
-        // Get all products
-        const products = await storage.getProducts();
-        res.json(products);
+        return res.json(products);
       }
+
+      // Get filtered and paginated products
+      const result = await storage.getProductsWithPagination({
+        page: pageNumber,
+        limit: limitNumber,
+        search: search as string,
+        category: category === "__all__" ? "" : category as string,
+        brand: brand === "__all__" ? "" : brand as string,
+        collection: collection === "__all__" ? "" : collection as string,
+        sortBy: sortBy as string,
+        sortOrder: sortOrder as "asc" | "desc"
+      });
+
+      res.json(result);
     } catch (error) {
       console.error("Error in /api/products:", error);
       res.status(500).json({ message: "Failed to get products" });
