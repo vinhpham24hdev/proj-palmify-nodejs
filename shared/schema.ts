@@ -834,6 +834,7 @@ export const referralSettings = pgTable("referral_settings", {
   rewardType: text("reward_type").default("discount").notNull(), // discount, coupon, points
   rewardValue: doublePrecision("reward_value").default(10).notNull(), // amount or percentage
   rewardDiscountId: integer("reward_discount_id").references(() => discounts.id),
+  selectedDiscountIds: integer("selected_discount_ids").array(), // multiple discount IDs for referral rewards
   minOrderAmount: doublePrecision("min_order_amount"), // minimum order for referral to be valid
   maxRewards: integer("max_rewards"), // max rewards per referrer
   codeLength: integer("code_length").default(8).notNull(),

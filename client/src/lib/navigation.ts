@@ -90,6 +90,23 @@ export const navigationConfig: NavSection[] = [
         title: "Reward Points",
         href: "/admin/reward-points",
         icon: "gift-line"
+      },
+      {
+        title: "Referral System",
+        href: "/admin/referral-settings",
+        icon: "share-line",
+        children: [
+          {
+            title: "Referral List",
+            href: "/admin/referral",
+            icon: "list-check"
+          },
+          {
+            title: "Settings",
+            href: "/admin/referral-settings",
+            icon: "settings-3-line"
+          }
+        ]
       }
     ]
   },

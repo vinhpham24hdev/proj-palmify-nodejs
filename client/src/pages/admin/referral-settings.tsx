@@ -6,8 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Plus, X } from "lucide-react";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -18,22 +21,38 @@ interface ReferralSettings {
   rewardType: string;
   rewardValue: number;
   isEnabled: boolean;
+  selectedDiscountIds?: number[];
+}
+
+interface Discount {
+  id: number;
+  name: string;
+  code: string;
+  type: string;
+  isActive: boolean;
 }
 
 export default function ReferralSettingsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [isDiscountDialogOpen, setIsDiscountDialogOpen] = useState(false);
   
   const [formData, setFormData] = useState({
     codePrefix: "REF",
     codeLength: 8,
     rewardType: "discount",
     rewardValue: 10.00,
-    isEnabled: true
+    isEnabled: true,
+    selectedDiscountIds: [] as number[]
   });
 
   const { data: settings, isLoading } = useQuery<ReferralSettings>({
     queryKey: ['/api/referral-settings'],
+    enabled: true
+  });
+
+  const { data: discounts, isLoading: isDiscountsLoading } = useQuery<Discount[]>({
+    queryKey: ['/api/discounts'],
     enabled: true
   });
 
@@ -45,7 +64,8 @@ export default function ReferralSettingsPage() {
         codeLength: settings.codeLength,
         rewardType: settings.rewardType,
         rewardValue: settings.rewardValue,
-        isEnabled: settings.isEnabled
+        isEnabled: settings.isEnabled,
+        selectedDiscountIds: settings.selectedDiscountIds || []
       });
     }
   }, [settings]);
@@ -79,6 +99,32 @@ export default function ReferralSettingsPage() {
       ...prev,
       [field]: value
     }));
+  };
+
+  const handleDiscountSelection = (discountId: number, isSelected: boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedDiscountIds: isSelected 
+        ? [...prev.selectedDiscountIds, discountId]
+        : prev.selectedDiscountIds.filter(id => id !== discountId)
+    }));
+  };
+
+  const handleRemoveDiscount = (discountId: number) => {
+    setFormData(prev => ({
+      ...prev,
+      selectedDiscountIds: prev.selectedDiscountIds.filter(id => id !== discountId)
+    }));
+  };
+
+  const getSelectedDiscounts = () => {
+    if (!discounts) return [];
+    return discounts.filter(discount => formData.selectedDiscountIds.includes(discount.id));
+  };
+
+  const getAvailableDiscounts = () => {
+    if (!discounts) return [];
+    return discounts.filter(discount => !formData.selectedDiscountIds.includes(discount.id));
   };
 
   if (isLoading) {
@@ -155,36 +201,123 @@ export default function ReferralSettingsPage() {
             <CardTitle>Reward Configuration</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Selected Discount Rewards</Label>
+              <p className="text-sm text-muted-foreground">
+                Choose which discounts customers can earn when they successfully refer new customers
+              </p>
+              
+              {/* Selected Discounts */}
               <div className="space-y-2">
-                <Label htmlFor="rewardType">Reward Type</Label>
-                <Select
-                  value={formData.rewardType}
-                  onValueChange={(value) => handleInputChange('rewardType', value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="discount">Discount</SelectItem>
-                    <SelectItem value="coupon">Coupon</SelectItem>
-                    <SelectItem value="points">Points</SelectItem>
-                  </SelectContent>
-                </Select>
+                {getSelectedDiscounts().map((discount) => (
+                  <div key={discount.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <Badge variant={discount.isActive ? "default" : "secondary"}>
+                        {discount.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                      <div>
+                        <p className="font-medium">{discount.name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {discount.code ? `Code: ${discount.code}` : 'Automatic discount'}
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveDiscount(discount.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                
+                {formData.selectedDiscountIds.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No discount rewards selected
+                  </div>
+                )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="rewardValue">
-                  Reward Value ({formData.rewardType === 'discount' ? '%' : formData.rewardType === 'points' ? 'pts' : '$'})
-                </Label>
-                <Input
-                  id="rewardValue"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.rewardValue}
-                  onChange={(e) => handleInputChange('rewardValue', parseFloat(e.target.value))}
-                />
-              </div>
+
+              {/* Add Discount Button */}
+              <Dialog open={isDiscountDialogOpen} onOpenChange={setIsDiscountDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="w-full">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Discount Reward
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Select Discount Rewards</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div className="text-sm text-muted-foreground">
+                      Select which discounts customers can earn through referrals
+                    </div>
+                    
+                    {isDiscountsLoading ? (
+                      <div className="space-y-3">
+                        {[...Array(3)].map((_, i) => (
+                          <div key={i} className="flex items-center space-x-3">
+                            <div className="w-4 h-4 bg-gray-200 rounded animate-pulse" />
+                            <div className="flex-1 space-y-2">
+                              <div className="h-4 bg-gray-200 rounded w-1/3 animate-pulse" />
+                              <div className="h-3 bg-gray-200 rounded w-1/2 animate-pulse" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                        {getAvailableDiscounts().map((discount) => (
+                          <div key={discount.id} className="flex items-center space-x-3">
+                            <Checkbox
+                              id={`discount-${discount.id}`}
+                              checked={formData.selectedDiscountIds.includes(discount.id)}
+                              onCheckedChange={(checked) => 
+                                handleDiscountSelection(discount.id, checked as boolean)
+                              }
+                            />
+                            <label 
+                              htmlFor={`discount-${discount.id}`}
+                              className="flex-1 cursor-pointer"
+                            >
+                              <div className="flex items-center gap-2">
+                                <Badge variant={discount.isActive ? "default" : "secondary"}>
+                                  {discount.isActive ? "Active" : "Inactive"}
+                                </Badge>
+                                <span className="font-medium">{discount.name}</span>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                {discount.code ? `Code: ${discount.code}` : 'Automatic discount'} • {discount.type}
+                              </p>
+                            </label>
+                          </div>
+                        ))}
+                        
+                        {getAvailableDiscounts().length === 0 && (
+                          <div className="text-center py-8 text-muted-foreground">
+                            {formData.selectedDiscountIds.length === discounts?.length 
+                              ? "All available discounts are already selected"
+                              : "No discounts available"
+                            }
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => setIsDiscountDialogOpen(false)}
+                      >
+                        Done
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </CardContent>
         </Card>

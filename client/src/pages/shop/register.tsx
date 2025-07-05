@@ -278,13 +278,13 @@ export default function ShopRegister() {
                 </Select>
               </div>
 
-              {/* Referrer */}
+              {/* Referrer Code */}
               <div className="space-y-2">
-                <Label htmlFor="referrer">Referrer</Label>
+                <Label htmlFor="referrer">Referrer Code</Label>
                 <Input
                   id="referrer"
-                  type="email"
-                  placeholder="Email Address"
+                  type="text"
+                  placeholder="Enter referral code (optional)"
                   value={formData.referrer}
                   onChange={(e) => handleInputChange("referrer", e.target.value)}
                 />

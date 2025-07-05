@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useLocation, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Customer, Tag, MembershipLevel } from "@shared/schema";
-import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus, Crown, Gift } from "lucide-react";
+import { ArrowLeft, Clock, Edit2, Calendar, Mail, Phone, MapPin, Tag as TagIcon, X, Plus, Crown, Gift, Share } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +70,18 @@ export default function CustomerDetail() {
   // Get customer membership information
   const { data: customerMembership } = useQuery({
     queryKey: [`/api/customers/${customerId}/membership`],
+    enabled: !!customerId,
+  });
+
+  // Get referral code data for this customer
+  const { data: referralCodeData } = useQuery({
+    queryKey: [`/api/customers/${customerId}/referral-code`],
+    enabled: !!customerId,
+  });
+
+  // Get referrals made by this customer
+  const { data: customerReferrals } = useQuery({
+    queryKey: [`/api/customers/${customerId}/referrals`],
     enabled: !!customerId,
   });
 
@@ -756,6 +768,83 @@ export default function CustomerDetail() {
                     <div className="font-medium text-gray-500 dark:text-gray-400">No reward points</div>
                     <div className="text-sm text-muted-foreground">
                       Customer hasn't earned any points yet
+                    </div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Share className="h-4 w-4" />
+                Referral Code Usage
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {referralCodeData ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="text-lg font-semibold text-primary">
+                        {referralCodeData.code}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Customer's referral code
+                      </div>
+                    </div>
+                    <Badge variant={referralCodeData.isActive ? "default" : "secondary"}>
+                      {referralCodeData.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+
+                  <div className="mb-4">
+                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
+                      <div className="text-2xl font-bold text-primary">
+                        {referralCodeData.usageCount || 0}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        Total uses
+                      </div>
+                    </div>
+                  </div>
+
+                  {customerReferrals && customerReferrals.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-sm font-medium">Recent Referrals</div>
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {customerReferrals.slice(0, 5).map((referral: any, index: number) => (
+                          <div key={index} className="flex items-center justify-between py-2 px-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <div className="flex-1">
+                              <div className="text-sm font-medium">
+                                Referral #{referral.id}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                Status: {referral.status}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {new Date(referral.createdAt).toLocaleDateString()}
+                              </div>
+                            </div>
+                            <Badge variant={referral.status === 'completed' ? 'default' : 'secondary'}>
+                              {referral.status}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+                    <Share className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="font-medium text-gray-500 dark:text-gray-400">No referral code</div>
+                    <div className="text-sm text-muted-foreground">
+                      Customer doesn't have a referral code yet
                     </div>
                   </div>
                 </div>
