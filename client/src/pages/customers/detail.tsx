@@ -799,21 +799,13 @@ export default function CustomerDetail() {
                     </Badge>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="mb-4">
+                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-center">
                       <div className="text-2xl font-bold text-primary">
                         {referralCodeData.usageCount || 0}
                       </div>
                       <div className="text-sm text-muted-foreground">
                         Total uses
-                      </div>
-                    </div>
-                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                      <div className="text-2xl font-bold text-green-600">
-                        {customerReferrals?.length || 0}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Successful referrals
                       </div>
                     </div>
                   </div>
