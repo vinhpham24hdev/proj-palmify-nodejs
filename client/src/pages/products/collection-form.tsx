@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams, useLocation } from "wouter";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,21 +11,26 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, Search, Upload, Package, Edit, Eye, EyeOff } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { ProductImageUpload } from "@/components/ProductImageUpload";
 
-interface CollectionFormData {
-  name: string;
-  description: string;
-  collectionType: "manual" | "smart";
-  onlineStore: boolean;
-  pointOfSale: boolean;
-  themeTemplate: string;
-  imageUrl?: string;
-}
+const collectionFormSchema = z.object({
+  name: z.string().min(1, "Collection name is required"),
+  description: z.string().optional(),
+  collectionType: z.enum(["manual", "smart"]).default("manual"),
+  onlineStore: z.boolean().default(true),
+  pointOfSale: z.boolean().default(false),
+  themeTemplate: z.string().default("default"),
+  imageUrl: z.string().optional(),
+  searchEngineTitle: z.string().optional(),
+  searchEngineDescription: z.string().optional(),
+});
+
+type CollectionFormData = z.infer<typeof collectionFormSchema>;
 
 interface Product {
   id: number;
@@ -46,14 +53,17 @@ export default function CollectionForm() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
 
   const form = useForm<CollectionFormData>({
+    resolver: zodResolver(collectionFormSchema),
     defaultValues: {
       name: "",
       description: "",
       collectionType: "manual",
       onlineStore: true,
-      pointOfSale: true,
+      pointOfSale: false,
       themeTemplate: "default",
-      imageUrl: ""
+      imageUrl: "",
+      searchEngineTitle: "",
+      searchEngineDescription: "",
     }
   });
 
@@ -106,14 +116,20 @@ export default function CollectionForm() {
       const payload = {
         name: data.name,
         description: data.description,
-        imageUrl: uploadedImages[0] || null
+        collectionType: data.collectionType,
+        onlineStore: data.onlineStore,
+        pointOfSale: data.pointOfSale,
+        themeTemplate: data.themeTemplate,
+        searchEngineTitle: data.searchEngineTitle,
+        searchEngineDescription: data.searchEngineDescription,
+        imageUrl: uploadedImages[0] || data.imageUrl || null
       };
 
       let collection;
       if (isEditing) {
-        collection = await apiRequest("PATCH", `/api/collections/${collectionId}`, payload);
+        collection = await apiRequest(`/api/collections/${collectionId}`, "PUT", payload);
       } else {
-        collection = await apiRequest("POST", "/api/collections", payload);
+        collection = await apiRequest("/api/collections", "POST", payload);
       }
 
       // Update products with collection assignment
@@ -291,6 +307,37 @@ export default function CollectionForm() {
             </CardContent>
           </Card>
 
+          {/* Search engine listing */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Search engine listing</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Add a title and description to see how this collection might appear in a search engine listing
+              </p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="search-engine-title">Page title</Label>
+                <Input
+                  id="search-engine-title"
+                  placeholder="Collection name"
+                  value={form.watch("searchEngineTitle")}
+                  onChange={(e) => form.setValue("searchEngineTitle", e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="search-engine-description">Meta description</Label>
+                <Textarea
+                  id="search-engine-description"
+                  placeholder="Collection description"
+                  value={form.watch("searchEngineDescription")}
+                  onChange={(e) => form.setValue("searchEngineDescription", e.target.value)}
+                  rows={3}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Products */}
           <Card>
             <CardHeader>
@@ -463,10 +510,9 @@ export default function CollectionForm() {
             </CardHeader>
             <CardContent>
               <ProductImageUpload
-                images={uploadedImages}
+                currentImages={uploadedImages}
                 onImagesChange={handleImagesChange}
                 maxImages={1}
-                bucketName="category-images"
               />
             </CardContent>
           </Card>

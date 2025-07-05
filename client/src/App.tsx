@@ -134,7 +134,7 @@ function AdminRoutes() {
         {/* Product management - specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
         <Route path="/admin/products/:id/edit" component={ProductEdit} />
-        <Route path="/admin/products/collections/create" component={CreateCollection} />
+        <Route path="/admin/products/collections/create" component={CollectionForm} />
         <Route path="/admin/products/collections/edit/:id" component={CollectionForm} />
         <Route path="/admin/products/collections" component={Collections} />
         <Route path="/admin/products/categories" component={Categories} />
