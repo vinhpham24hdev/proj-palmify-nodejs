@@ -469,7 +469,9 @@ export default function Customers() {
                                 {membershipLevel.name}
                               </span>
                             ) : (
-                              <span className="text-sm text-gray-500 dark:text-gray-400">Non-member</span>
+                              <span className="text-sm text-gray-500 dark:text-gray-400">
+                                {customer.id.startsWith('guest-') ? 'Non-member' : 'No Level'}
+                              </span>
                             );
                           })()}
                         </td>
