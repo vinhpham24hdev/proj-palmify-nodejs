@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Filter, Download, Upload, Home, X } from "lucide-react";
+import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Product {
   id: number;
@@ -26,19 +27,118 @@ interface InventoryItem {
 }
 
 export default function Inventory() {
-  const [searchTerm, setSearchTerm] = useState("");
+  // Search and filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("__all__");
+  const [selectedBrand, setSelectedBrand] = useState("__all__");
+  const [selectedCollection, setSelectedCollection] = useState("__all__");
+  const [sortBy, setSortBy] = useState("name");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [showFilters, setShowFilters] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  
+  // Inventory specific state
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
 
-  // Fetch all products for inventory (no pagination needed)
-  const { data: productsResponse = { products: [] }, isLoading } = useQuery({
-    queryKey: ["/api/products", { limit: 1000 }],
-    queryFn: () => fetch("/api/products?limit=1000").then(res => res.json()),
-    select: (data: { products: Product[] }) => data || { products: [] }
+  // Fetch products with filtering and pagination
+  const { data: productsResponse = { products: [], total: 0, totalPages: 0 }, isLoading } = useQuery({
+    queryKey: [
+      "/api/products",
+      {
+        page: currentPage,
+        limit: pageSize,
+        search: searchQuery,
+        category: selectedCategory !== "__all__" ? selectedCategory : undefined,
+        brand: selectedBrand !== "__all__" ? selectedBrand : undefined,
+        collection: selectedCollection !== "__all__" ? selectedCollection : undefined,
+        sortBy,
+        sortOrder
+      }
+    ],
+    queryFn: () => {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: pageSize.toString(),
+        sortBy,
+        sortOrder
+      });
+      
+      if (searchQuery) params.set("search", searchQuery);
+      if (selectedCategory !== "__all__") params.set("category", selectedCategory);
+      if (selectedBrand !== "__all__") params.set("brand", selectedBrand);
+      if (selectedCollection !== "__all__") params.set("collection", selectedCollection);
+      
+      return fetch(`/api/products?${params}`).then(res => res.json());
+    },
+    select: (data: { products: Product[], total: number, totalPages: number }) => data || { products: [], total: 0, totalPages: 0 }
   });
 
   const products = productsResponse.products || [];
+
+  // Fetch filter options
+  const { data: categories = [] } = useQuery({
+    queryKey: ["/api/categories"],
+    select: (data: any[]) => data || []
+  });
+
+  const { data: brands = [] } = useQuery({
+    queryKey: ["/api/brands"],
+    select: (data: any[]) => data || []
+  });
+
+  const { data: collections = [] } = useQuery({
+    queryKey: ["/api/collections"],
+    select: (data: any[]) => data || []
+  });
+
+  // Reset to first page helper
+  const resetToFirstPage = () => {
+    setCurrentPage(1);
+  };
+
+  // Filter change handlers that reset to first page
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value);
+    resetToFirstPage();
+  };
+
+  const handleBrandChange = (value: string) => {
+    setSelectedBrand(value);
+    resetToFirstPage();
+  };
+
+  const handleCollectionChange = (value: string) => {
+    setSelectedCollection(value);
+    resetToFirstPage();
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    resetToFirstPage();
+  };
+
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    resetToFirstPage();
+  };
+
+  const handleSortChange = (field: string) => {
+    if (sortBy === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(field);
+      setSortOrder("asc");
+    }
+    resetToFirstPage();
+  };
+
+  // Count active filters (excluding "__all__" values)
+  const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(value => value && value !== "__all__").length;
 
   // Transform products into inventory items
   const inventoryItems: InventoryItem[] = products.map(product => ({
@@ -50,15 +150,9 @@ export default function Inventory() {
     onHand: quantities[product.id]?.onHand ?? product.stockQuantity
   }));
 
-  // Filter inventory items
-  const filteredItems = inventoryItems.filter(item =>
-    item.product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.product.sku.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedItems(filteredItems.map(item => item.id));
+      setSelectedItems(inventoryItems.map(item => item.id));
     } else {
       setSelectedItems([]);
     }
@@ -161,33 +255,153 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* Search and Actions */}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Searching all inventory"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+        {/* Search and Filter Controls */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4 flex-1">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
+                    placeholder="Search inventory..."
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    className="pl-10"
+                  />
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="relative"
+                >
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filters
+                  {activeFiltersCount > 0 && (
+                    <Badge variant="secondary" className="ml-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs">
+                      {activeFiltersCount}
+                    </Badge>
+                  )}
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={sortBy} onValueChange={handleSortChange}>
+                  <SelectTrigger className="w-[180px] h-8">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="name">Sort by Name</SelectItem>
+                    <SelectItem value="sku">Sort by SKU</SelectItem>
+                    <SelectItem value="stockQuantity">Sort by Stock</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                >
+                  {sortOrder === "asc" ? "↑" : "↓"}
+                </Button>
+              </div>
             </div>
-            <Button variant="outline" size="sm">
-              <Filter className="w-4 h-4 mr-2" />
-              Add filter
-            </Button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">Cancel</Button>
-            <Button variant="ghost" size="sm">Save as</Button>
-            <Button variant="ghost" size="sm">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-              </svg>
-            </Button>
-          </div>
-        </div>
+          </CardHeader>
+
+          {/* Filter Panel */}
+          {showFilters && (
+            <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-4">
+                  <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">Filters:</h4>
+                  
+                  {/* Page Size Selector */}
+                  <div className="min-w-[120px]">
+                    <Select value={pageSize.toString()} onValueChange={(value) => handlePageSizeChange(parseInt(value))}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Page size" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="5">5 per page</SelectItem>
+                        <SelectItem value="10">10 per page</SelectItem>
+                        <SelectItem value="25">25 per page</SelectItem>
+                        <SelectItem value="50">50 per page</SelectItem>
+                        <SelectItem value="100">100 per page</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  {/* Category Filter */}
+                  <div className="min-w-[140px]">
+                    <Select value={selectedCategory} onValueChange={handleCategoryChange}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__all__">All Categories</SelectItem>
+                        {categories.map((category: any) => (
+                          <SelectItem key={category.id} value={category.name}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Brand Filter */}
+                  <div className="min-w-[120px]">
+                    <Select value={selectedBrand} onValueChange={handleBrandChange}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Brand" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__all__">All Brands</SelectItem>
+                        {brands.map((brand: any) => (
+                          <SelectItem key={brand.id} value={brand.name}>
+                            {brand.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Collection Filter */}
+                  <div className="min-w-[140px]">
+                    <Select value={selectedCollection} onValueChange={handleCollectionChange}>
+                      <SelectTrigger className="h-8 text-sm">
+                        <SelectValue placeholder="Collection" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__all__">All Collections</SelectItem>
+                        {collections.map((collection: any) => (
+                          <SelectItem key={collection.id} value={collection.name}>
+                            {collection.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Clear Filters */}
+                {activeFiltersCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelectedCategory("__all__");
+                      setSelectedBrand("__all__");
+                      setSelectedCollection("__all__");
+                      resetToFirstPage();
+                    }}
+                    className="text-sm text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-3 h-3 mr-1" />
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
 
         {/* Inventory Table */}
         <Card>
@@ -198,7 +412,7 @@ export default function Inventory() {
                   <tr>
                     <th className="text-left p-4 w-12">
                       <Checkbox
-                        checked={selectedItems.length === filteredItems.length && filteredItems.length > 0}
+                        checked={selectedItems.length === inventoryItems.length && inventoryItems.length > 0}
                         onCheckedChange={handleSelectAll}
                       />
                     </th>
@@ -218,14 +432,14 @@ export default function Inventory() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.length === 0 ? (
+                  {inventoryItems.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="text-center p-8 text-muted-foreground">
                         No inventory items found
                       </td>
                     </tr>
                   ) : (
-                    filteredItems.map((item) => (
+                    inventoryItems.map((item) => (
                       <tr key={item.id} className="border-b hover:bg-muted/30">
                         <td className="p-4">
                           <Checkbox
@@ -290,6 +504,55 @@ export default function Inventory() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Pagination */}
+        <Card>
+          <CardContent className="flex items-center justify-between py-4">
+            <div className="text-sm text-muted-foreground">
+              Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, productsResponse.total)} of {productsResponse.total} products
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </Button>
+              
+              <div className="flex items-center gap-1">
+                {[...Array(Math.min(5, productsResponse.totalPages))].map((_, index) => {
+                  const pageNumber = Math.max(1, currentPage - 2) + index;
+                  if (pageNumber > productsResponse.totalPages) return null;
+                  
+                  return (
+                    <Button
+                      key={pageNumber}
+                      variant={pageNumber === currentPage ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(pageNumber)}
+                      className="w-8 h-8 p-0"
+                    >
+                      {pageNumber}
+                    </Button>
+                  );
+                })}
+              </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(Math.min(productsResponse.totalPages, currentPage + 1))}
+                disabled={currentPage === productsResponse.totalPages}
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </Button>
             </div>
           </CardContent>
         </Card>
