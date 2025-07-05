@@ -81,9 +81,16 @@ export default function CollectionForm() {
 
   // Fetch products in this collection when editing
   const { data: collectionProducts = [] } = useQuery({
-    queryKey: [`/api/products?collectionId=${collectionId}`],
-    enabled: isEditing && Boolean(collectionId),
-    select: (data: any) => data?.products || []
+    queryKey: [`/api/products?collection=${existingCollection?.name || ''}`],
+    enabled: isEditing && Boolean(existingCollection?.name),
+    select: (data: any) => {
+      // Filter products that have this collection name in their collections field
+      const allProducts = data?.products || [];
+      return allProducts.filter((product: any) => 
+        product.collections && 
+        product.collections.split(',').map((c: string) => c.trim()).includes(existingCollection?.name)
+      );
+    }
   });
 
   // Populate form when editing
