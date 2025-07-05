@@ -116,10 +116,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   });
 
   // Data queries
-  const { data: productsData } = useQuery<{products: any[]}>({
+  const { data: products = [] } = useQuery<any[]>({
     queryKey: ["/api/products"],
   });
-  const products = productsData?.products || [];
 
   const { data: collections = [] } = useQuery<any[]>({
     queryKey: ["/api/collections"],

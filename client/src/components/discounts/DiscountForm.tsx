@@ -138,10 +138,9 @@ export default function DiscountForm({ mode, discountType, discount, onSuccess, 
   });
 
   // Fetch products
-  const { data: productsData } = useQuery<{products: any[]}>({
+  const { data: products = [] } = useQuery({
     queryKey: ['/api/products'],
   });
-  const products = productsData?.products || [];
 
   // Fetch customers
   const { data: customers = [] } = useQuery({
