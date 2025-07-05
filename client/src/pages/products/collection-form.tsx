@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -80,18 +80,17 @@ export default function CollectionForm() {
   });
 
   // Fetch products in this collection when editing
-  const { data: collectionProducts = [] } = useQuery({
-    queryKey: [`/api/products?collection=${existingCollection?.name || ''}`],
-    enabled: isEditing && Boolean(existingCollection?.name),
-    select: (data: any) => {
-      // Filter products that have this collection name in their collections field
-      const allProducts = data?.products || [];
-      return allProducts.filter((product: any) => 
-        product.collections && 
-        product.collections.split(',').map((c: string) => c.trim()).includes(existingCollection?.name)
-      );
+  const collectionProducts = useMemo(() => {
+    if (!isEditing || !(existingCollection as any)?.name || !products.length) {
+      return [];
     }
-  });
+    
+    // Filter products that have this collection name in their collections field
+    return products.filter((product: any) => 
+      product.collections && 
+      product.collections.split(',').map((c: string) => c.trim()).includes((existingCollection as any)?.name)
+    );
+  }, [isEditing, (existingCollection as any)?.name, products]);
 
   // Populate form when editing
   useEffect(() => {
