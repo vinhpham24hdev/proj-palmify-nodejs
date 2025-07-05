@@ -405,7 +405,7 @@ export const discounts = pgTable("discounts", {
   appliesTo: text("applies_to").default("specific_products"), // "specific_products", "specific_collections"
   eligibleProductIds: json("eligible_product_ids"), // array of product IDs
   eligibleCollectionIds: json("eligible_collection_ids"), // array of collection IDs
-  customerEligibility: text("customer_eligibility").default("all"), // "all", "specific_customers", "customer_groups"
+  customerEligibility: text("customer_eligibility").default("all"), // "all", "specific_customers", "customer_groups", "first_time_registration"
   eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
   isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
   combinable: boolean("combinable").default(false), // can be combined with other discounts
@@ -431,7 +431,7 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
   category: z.enum(["amount_off_products", "buy_x_get_y", "amount_off_order", "free_shipping"]).default("amount_off_products"),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
   appliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
-  customerEligibility: z.enum(["all", "specific_customers", "customer_groups"]).default("all"),
+  customerEligibility: z.enum(["all", "specific_customers", "customer_groups", "first_time_registration"]).default("all"),
   startsAt: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   expiresAt: z.string().or(z.date()).transform((val) => new Date(val)).nullable().optional(),
 });

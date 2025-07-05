@@ -41,7 +41,7 @@ const amountOffProductsSchema = z.object({
   appliesTo: z.enum(["all_products", "specific_products", "specific_collections"]),
   selectedProducts: z.array(z.number()).optional(),
   selectedCollections: z.array(z.number()).optional(),
-  eligibility: z.enum(["all_customers", "specific_customers", "specific_customer_segments"]),
+  eligibility: z.enum(["all_customers", "specific_customers", "specific_customer_segments", "first_time_registration"]),
   selectedCustomers: z.array(z.string()).optional(),
   selectedSegments: z.array(z.string()).optional(),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
@@ -583,6 +583,16 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                                 className="w-4 h-4"
                               />
                               <label className="text-sm font-medium">Specific customers</label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                value="first_time_registration"
+                                checked={field.value === "first_time_registration"}
+                                onChange={() => field.onChange("first_time_registration")}
+                                className="w-4 h-4"
+                              />
+                              <label className="text-sm font-medium">First time Registration</label>
                             </div>
                           </div>
                         </FormControl>

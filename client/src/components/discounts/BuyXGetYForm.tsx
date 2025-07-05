@@ -46,7 +46,7 @@ const buyXGetYSchema = z.object({
   customerGetsCollections: z.array(z.number()).optional(),
   getValueType: z.enum(["percentage", "amount_off", "free"]),
   getValueAmount: z.number().optional(),
-  eligibility: z.enum(["all_customers", "specific_customers"]),
+  eligibility: z.enum(["all_customers", "specific_customers", "first_time_registration"]),
   selectedCustomers: z.array(z.string()).optional(),
 
   limitTotalUses: z.boolean(),
@@ -884,6 +884,16 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                                 className="w-4 h-4"
                               />
                               <label className="text-sm font-medium">Specific customers</label>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="radio"
+                                value="first_time_registration"
+                                checked={field.value === "first_time_registration"}
+                                onChange={() => field.onChange("first_time_registration")}
+                                className="w-4 h-4"
+                              />
+                              <label className="text-sm font-medium">First time Registration</label>
                             </div>
                           </div>
                         </FormControl>
