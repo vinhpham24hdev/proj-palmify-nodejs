@@ -231,6 +231,11 @@ export default function ProductsListing() {
     resetToFirstPage();
   };
 
+  const handlePageSizeChange = (newPageSize: number) => {
+    setPageSize(newPageSize);
+    resetToFirstPage();
+  };
+
   // Count active filters (excluding "__all__" values)
   const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(value => value && value !== "__all__").length;
 
@@ -495,6 +500,22 @@ export default function ProductsListing() {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-4">
                 <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">Filters:</h4>
+                
+                {/* Page Size Selector */}
+                <div className="min-w-[120px]">
+                  <Select value={pageSize.toString()} onValueChange={(value) => handlePageSizeChange(parseInt(value))}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Page size" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="5">5 per page</SelectItem>
+                      <SelectItem value="10">10 per page</SelectItem>
+                      <SelectItem value="25">25 per page</SelectItem>
+                      <SelectItem value="50">50 per page</SelectItem>
+                      <SelectItem value="100">100 per page</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 
                 {/* Category Filter */}
                 <div className="min-w-[150px]">
