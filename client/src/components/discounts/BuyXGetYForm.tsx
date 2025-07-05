@@ -124,9 +124,10 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
   });
 
   // Data queries
-  const { data: products = [] } = useQuery<any[]>({
+  const { data: productsData } = useQuery<{products: any[]}>({
     queryKey: ["/api/products"],
   });
+  const products = productsData?.products || [];
 
   const { data: collections = [] } = useQuery<any[]>({
     queryKey: ["/api/collections"],
