@@ -43,9 +43,9 @@ export default function ProductsListing() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
   // Filter states
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedBrand, setSelectedBrand] = useState<string>("");
-  const [selectedCollection, setSelectedCollection] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("__all__");
+  const [selectedBrand, setSelectedBrand] = useState<string>("__all__");
+  const [selectedCollection, setSelectedCollection] = useState<string>("__all__");
   const [showFilters, setShowFilters] = useState(false);
   
   const { toast } = useToast();
@@ -81,15 +81,15 @@ export default function ProductsListing() {
       ((product as any).type && (product as any).type.toLowerCase().includes(searchQuery.toLowerCase()));
     
     // Filter by category
-    const matchesCategory = !selectedCategory || 
+    const matchesCategory = !selectedCategory || selectedCategory === "__all__" || 
       product.category === selectedCategory;
     
     // Filter by brand (checking vendor field which contains brand info)
-    const matchesBrand = !selectedBrand || 
+    const matchesBrand = !selectedBrand || selectedBrand === "__all__" || 
       (product as any).vendor === selectedBrand;
     
     // Filter by collection
-    const matchesCollection = !selectedCollection || 
+    const matchesCollection = !selectedCollection || selectedCollection === "__all__" || 
       ((product as any).collections && (product as any).collections.includes(selectedCollection));
     
     // Combine all filters
@@ -196,14 +196,14 @@ export default function ProductsListing() {
 
   // Clear all filters
   const clearAllFilters = () => {
-    setSelectedCategory("");
-    setSelectedBrand("");
-    setSelectedCollection("");
+    setSelectedCategory("__all__");
+    setSelectedBrand("__all__");
+    setSelectedCollection("__all__");
     setSearchQuery("");
   };
 
-  // Count active filters
-  const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(Boolean).length;
+  // Count active filters (excluding "__all__" values)
+  const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(value => value && value !== "__all__").length;
 
   // Format price for display
   const formatPrice = (price: number) => {
@@ -474,7 +474,7 @@ export default function ProductsListing() {
                       <SelectValue placeholder="Category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Categories</SelectItem>
+                      <SelectItem value="__all__">All Categories</SelectItem>
                       {categories && Array.isArray(categories) && (categories as any[]).map((category: any) => (
                         <SelectItem key={category.id} value={category.name}>
                           {category.name}
@@ -491,7 +491,7 @@ export default function ProductsListing() {
                       <SelectValue placeholder="Brand" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Brands</SelectItem>
+                      <SelectItem value="__all__">All Brands</SelectItem>
                       {brands && Array.isArray(brands) && (brands as any[]).map((brand: any) => (
                         <SelectItem key={brand.id} value={brand.name}>
                           {brand.name}
@@ -508,7 +508,7 @@ export default function ProductsListing() {
                       <SelectValue placeholder="Collection" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Collections</SelectItem>
+                      <SelectItem value="__all__">All Collections</SelectItem>
                       {collections && Array.isArray(collections) && (collections as any[]).map((collection: any) => (
                         <SelectItem key={collection.id} value={collection.name}>
                           {collection.name}
@@ -522,33 +522,33 @@ export default function ProductsListing() {
               {/* Active Filter Tags */}
               {activeFiltersCount > 0 && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  {selectedCategory && (
+                  {selectedCategory && selectedCategory !== "__all__" && (
                     <div className="flex items-center gap-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-md text-sm">
                       Category: {selectedCategory}
                       <button 
-                        onClick={() => setSelectedCategory("")}
+                        onClick={() => setSelectedCategory("__all__")}
                         className="ml-1 hover:text-blue-600 dark:hover:text-blue-400"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   )}
-                  {selectedBrand && (
+                  {selectedBrand && selectedBrand !== "__all__" && (
                     <div className="flex items-center gap-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded-md text-sm">
                       Brand: {selectedBrand}
                       <button 
-                        onClick={() => setSelectedBrand("")}
+                        onClick={() => setSelectedBrand("__all__")}
                         className="ml-1 hover:text-green-600 dark:hover:text-green-400"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   )}
-                  {selectedCollection && (
+                  {selectedCollection && selectedCollection !== "__all__" && (
                     <div className="flex items-center gap-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-1 rounded-md text-sm">
                       Collection: {selectedCollection}
                       <button 
-                        onClick={() => setSelectedCollection("")}
+                        onClick={() => setSelectedCollection("__all__")}
                         className="ml-1 hover:text-purple-600 dark:hover:text-purple-400"
                       >
                         <X className="h-3 w-3" />
