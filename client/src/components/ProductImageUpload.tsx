@@ -64,8 +64,18 @@ export function ProductImageUpload({
         const formData = new FormData();
         formData.append('image', file);
 
+        // Get auth token for request
+        const authData = localStorage.getItem('auth');
+        const headers: Record<string, string> = {};
+        
+        if (authData) {
+          const { token } = JSON.parse(authData);
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
         const response = await fetch('/api/upload/product-image', {
           method: 'POST',
+          headers,
           body: formData,
         });
 
@@ -110,8 +120,18 @@ export function ProductImageUpload({
       const urlParts = imageUrl.split('/');
       const fileName = urlParts[urlParts.length - 1];
       
+      // Get auth token for request
+      const authData = localStorage.getItem('auth');
+      const headers: Record<string, string> = {};
+      
+      if (authData) {
+        const { token } = JSON.parse(authData);
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       await fetch(`/api/upload/product-images/${fileName}`, {
         method: 'DELETE',
+        headers,
       });
       
       const updatedImages = currentImages.filter((_, i) => i !== index);
