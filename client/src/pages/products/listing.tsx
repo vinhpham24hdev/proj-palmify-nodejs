@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Popover,
   PopoverContent,
@@ -26,7 +27,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Product } from "@/types";
+import { X, Filter } from "lucide-react";
+import type { Product } from "@shared/schema";
 
 type SortField = "title" | "created" | "updated" | "inventory" | "type" | "error" | "vendor";
 type SortOrder = "asc" | "desc";
@@ -40,6 +42,12 @@ export default function ProductsListing() {
   const [showSortPopover, setShowSortPopover] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
+  // Filter states
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [selectedBrand, setSelectedBrand] = useState<string>("");
+  const [selectedCollection, setSelectedCollection] = useState<string>("");
+  const [showFilters, setShowFilters] = useState(false);
+  
   const { toast } = useToast();
   const queryClient = useQueryClient();
   
@@ -47,17 +55,49 @@ export default function ProductsListing() {
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ["/api/products"],
   });
+
+  // Fetch categories for filter
+  const { data: categories } = useQuery({
+    queryKey: ["/api/categories"],
+  });
+
+  // Fetch brands for filter
+  const { data: brands } = useQuery({
+    queryKey: ["/api/brands"],
+  });
+
+  // Fetch collections for filter
+  const { data: collections } = useQuery({
+    queryKey: ["/api/collections"],
+  });
   
-  // Filter products based on search query and active tab
+  // Filter products based on search query, filters, and active tab
   const filteredProducts = products?.filter(product => {
     // First filter by search query
     const matchesSearch = !searchQuery || 
       product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchQuery.toLowerCase());
+      product.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ((product as any).vendor && (product as any).vendor.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      ((product as any).type && (product as any).type.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    // Filter by category
+    const matchesCategory = !selectedCategory || 
+      product.category === selectedCategory;
+    
+    // Filter by brand (checking vendor field which contains brand info)
+    const matchesBrand = !selectedBrand || 
+      (product as any).vendor === selectedBrand;
+    
+    // Filter by collection
+    const matchesCollection = !selectedCollection || 
+      ((product as any).collections && (product as any).collections.includes(selectedCollection));
+    
+    // Combine all filters
+    if (!matchesSearch || !matchesCategory || !matchesBrand || !matchesCollection) {
+      return false;
+    }
     
     // Then filter by active tab
-    if (!matchesSearch) return false;
-    
     switch (activeTab) {
       case "active":
         return product.isActive;
@@ -153,6 +193,17 @@ export default function ProductsListing() {
   const handleDeleteProducts = () => {
     deleteProductsMutation.mutate(selectedProducts);
   };
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    setSelectedCategory("");
+    setSelectedBrand("");
+    setSelectedCollection("");
+    setSearchQuery("");
+  };
+
+  // Count active filters
+  const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(Boolean).length;
 
   // Format price for display
   const formatPrice = (price: number) => {
@@ -378,20 +429,145 @@ export default function ProductsListing() {
                   </div>
                 </PopoverContent>
               </Popover>
-              <div className="relative">
-                <svg className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <Input 
-                  placeholder="Search products" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 md:w-[180px] lg:w-[240px] rounded-md bg-white dark:bg-gray-800"
-                />
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <svg className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <Input 
+                    placeholder="Search products" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9 h-9 md:w-[180px] lg:w-[240px] rounded-md bg-white dark:bg-gray-800"
+                  />
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="relative bg-white dark:bg-gray-800"
+                >
+                  <Filter className="h-4 w-4 mr-1" />
+                  Filter
+                  {activeFiltersCount > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-blue-600 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </Button>
               </div>
             </div>
           </div>
         </CardHeader>
+
+        {/* Filter Panel */}
+        {showFilters && (
+          <div className="border-b border-gray-200 dark:border-gray-700 p-4 bg-gray-50 dark:bg-gray-800">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-4">
+                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">Filters:</h4>
+                
+                {/* Category Filter */}
+                <div className="min-w-[150px]">
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Categories</SelectItem>
+                      {categories && Array.isArray(categories) && (categories as any[]).map((category: any) => (
+                        <SelectItem key={category.id} value={category.name}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Brand Filter */}
+                <div className="min-w-[150px]">
+                  <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Brand" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Brands</SelectItem>
+                      {brands && Array.isArray(brands) && (brands as any[]).map((brand: any) => (
+                        <SelectItem key={brand.id} value={brand.name}>
+                          {brand.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Collection Filter */}
+                <div className="min-w-[150px]">
+                  <Select value={selectedCollection} onValueChange={setSelectedCollection}>
+                    <SelectTrigger className="h-8 text-sm">
+                      <SelectValue placeholder="Collection" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">All Collections</SelectItem>
+                      {collections && Array.isArray(collections) && (collections as any[]).map((collection: any) => (
+                        <SelectItem key={collection.id} value={collection.name}>
+                          {collection.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Active Filter Tags */}
+              {activeFiltersCount > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {selectedCategory && (
+                    <div className="flex items-center gap-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded-md text-sm">
+                      Category: {selectedCategory}
+                      <button 
+                        onClick={() => setSelectedCategory("")}
+                        className="ml-1 hover:text-blue-600 dark:hover:text-blue-400"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  {selectedBrand && (
+                    <div className="flex items-center gap-1 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded-md text-sm">
+                      Brand: {selectedBrand}
+                      <button 
+                        onClick={() => setSelectedBrand("")}
+                        className="ml-1 hover:text-green-600 dark:hover:text-green-400"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  {selectedCollection && (
+                    <div className="flex items-center gap-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-1 rounded-md text-sm">
+                      Collection: {selectedCollection}
+                      <button 
+                        onClick={() => setSelectedCollection("")}
+                        className="ml-1 hover:text-purple-600 dark:hover:text-purple-400"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  )}
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={clearAllFilters}
+                    className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 h-7 px-2 text-xs"
+                  >
+                    Clear all
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -400,7 +576,7 @@ export default function ProductsListing() {
                 <th className="px-4 py-3 text-left">
                   <Checkbox 
                     id="selectAll" 
-                    checked={filteredProducts?.length > 0 && selectedProducts.length === filteredProducts?.length}
+                    checked={Boolean(filteredProducts && filteredProducts.length > 0 && selectedProducts.length === filteredProducts.length)}
                     onCheckedChange={selectAllProducts}
                   />
                 </th>
