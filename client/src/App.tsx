@@ -125,6 +125,9 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
+        {/* Test referral route first */}
+        <Route path="/admin/referral" component={() => <div className="p-6"><h1 className="text-2xl font-bold">Referral List Test</h1><p>This is a test to see if routing works</p></div>} />
+        
         {/* Customer management - specific routes first */}
         <Route path="/admin/customers/add" component={AddCustomer} />
         <Route path="/admin/customers/:id" component={CustomerDetail} />
@@ -179,7 +182,6 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        <Route path="/admin/referral" component={() => <div className="p-6"><h1 className="text-2xl font-bold">Referral List Test</h1><p>This is a test to see if routing works</p></div>} />
         <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
