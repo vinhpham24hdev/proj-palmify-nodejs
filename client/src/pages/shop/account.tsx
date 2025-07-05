@@ -3,13 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import { 
   User, 
   Package, 
   Heart, 
   CreditCard,
   Calendar,
-  ChevronRight
+  ChevronRight,
+  Share,
+  Copy
 } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -46,6 +49,7 @@ export default function ShopAccount() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
     const customerData = localStorage.getItem("customer");
@@ -115,6 +119,12 @@ export default function ShopAccount() {
   // Use the enhanced membership summary API with server-side calculations
   const { data: membershipSummary, isLoading: membershipLoading } = useQuery<any>({
     queryKey: ['/api/shop/membership/summary'],
+    enabled: !!customer,
+  });
+
+  // Fetch customer's referral code
+  const { data: referralCode, isLoading: referralLoading } = useQuery<any>({
+    queryKey: ['/api/shop/referral-code'],
     enabled: !!customer,
   });
 
@@ -375,6 +385,53 @@ export default function ShopAccount() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Referral Code Section */}
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <Share className="h-6 w-6 text-teal-600" />
+                    <div>
+                      <h3 className="font-semibold text-lg">My Referral Code</h3>
+                      {referralCode ? (
+                        <div className="flex items-center space-x-2">
+                          <span className="text-xl font-bold text-teal-600">{referralCode.code}</span>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              navigator.clipboard.writeText(referralCode.code);
+                              toast({
+                                title: "Copied!",
+                                description: "Referral code copied to clipboard",
+                              });
+                            }}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-500">Loading...</span>
+                      )}
+                    </div>
+                  </div>
+                  {referralCode && (
+                    <div className="text-center">
+                      <div className="text-sm text-gray-600">Total uses</div>
+                      <div className="text-2xl font-bold text-teal-600">{referralCode.usageCount || 0}</div>
+                    </div>
+                  )}
+                </div>
+                {referralCode && (
+                  <div className="mt-4 pt-4 border-t">
+                    <p className="text-sm text-gray-600">
+                      Share your referral code with friends and earn rewards when they make their first purchase!
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
