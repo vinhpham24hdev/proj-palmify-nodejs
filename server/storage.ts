@@ -37,6 +37,7 @@ import {
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
@@ -2973,6 +2974,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReferralsWithDetails(): Promise<any[]> {
+    const referrerCustomers = alias(customers, 'referrer');
+    const referredCustomers = alias(customers, 'referred');
+    const discountAlias = alias(discounts, 'discount');
+    
     return await db
       .select({
         id: referrals.id,
@@ -2987,24 +2992,24 @@ export class DatabaseStorage implements IStorage {
         createdAt: referrals.createdAt,
         completedAt: referrals.completedAt,
         // Referrer customer details
-        referrerFirstName: sql<string>`referrer.first_name`,
-        referrerLastName: sql<string>`referrer.last_name`,
-        referrerEmail: sql<string>`referrer.email`,
+        referrerFirstName: referrerCustomers.firstName,
+        referrerLastName: referrerCustomers.lastName,
+        referrerEmail: referrerCustomers.email,
         // Referred customer details
-        referredFirstName: sql<string>`referred.first_name`,
-        referredLastName: sql<string>`referred.last_name`,
-        referredEmail: sql<string>`referred.email`,
+        referredFirstName: referredCustomers.firstName,
+        referredLastName: referredCustomers.lastName,
+        referredEmail: referredCustomers.email,
         // Referral code
         referralCode: referralCodes.code,
         // Discount details if applicable
-        discountCode: sql<string>`discount.code`,
-        discountName: sql<string>`discount.name`,
+        discountCode: discountAlias.code,
+        discountName: discountAlias.name,
       })
       .from(referrals)
-      .leftJoin(customers, eq(referrals.referrerId, customers.id))
-      .leftJoin(customers, eq(referrals.referredId, customers.id))
+      .leftJoin(referrerCustomers, eq(referrals.referrerId, referrerCustomers.id))
+      .leftJoin(referredCustomers, eq(referrals.referredId, referredCustomers.id))
       .leftJoin(referralCodes, eq(referrals.referralCodeId, referralCodes.id))
-      .leftJoin(discounts, eq(referrals.rewardDiscountId, discounts.id))
+      .leftJoin(discountAlias, eq(referrals.rewardDiscountId, discountAlias.id))
       .orderBy(sql`${referrals.createdAt} DESC`);
   }
 
