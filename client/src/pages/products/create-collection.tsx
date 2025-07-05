@@ -66,11 +66,10 @@ export default function CreateCollection() {
     },
   });
 
-  const { data: productsData, isLoading: productsLoading } = useQuery({
+  const { data: products = [], isLoading: productsLoading } = useQuery({
     queryKey: ["/api/products"],
+    select: (data: any) => data?.products || []
   });
-
-  const products = productsData?.products || [];
 
   const createCollectionMutation = useMutation({
     mutationFn: (data: CreateCollectionForm) => apiRequest("/api/collections", "POST", data),

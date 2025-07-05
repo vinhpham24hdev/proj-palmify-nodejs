@@ -66,14 +66,14 @@ export default function CollectionForm() {
   // Fetch products for selection
   const { data: products = [] } = useQuery({
     queryKey: ["/api/products"],
-    select: (data: Product[]) => data || []
+    select: (data: any) => data?.products || []
   });
 
   // Fetch products in this collection when editing
   const { data: collectionProducts = [] } = useQuery({
     queryKey: [`/api/products?collectionId=${collectionId}`],
     enabled: isEditing && Boolean(collectionId),
-    select: (data: Product[]) => data || []
+    select: (data: any) => data?.products || []
   });
 
   // Populate form when editing

@@ -96,7 +96,7 @@ export default function Collections() {
   };
 
   const handleEdit = (collection: Collection) => {
-    setLocation(`/products/collections/edit/${collection.id}`);
+    setLocation(`/admin/products/collections/edit/${collection.id}`);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
