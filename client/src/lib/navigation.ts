@@ -93,17 +93,17 @@ export const navigationConfig: NavSection[] = [
       },
       {
         title: "Referral",
-        href: "/admin/refer-management",
+        href: "/admin/customer-codes",
         icon: "share-line",
         children: [
           {
             title: "Referral List",
-            href: "/admin/refer-management",
+            href: "/admin/customer-codes",
             icon: "list-check"
           },
           {
             title: "Referral Settings",
-            href: "/admin/refer-settings",
+            href: "/admin/customer-code-settings",
             icon: "settings-3-line"
           }
         ]
