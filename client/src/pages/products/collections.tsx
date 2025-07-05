@@ -14,6 +14,7 @@ interface Collection {
   id: number;
   name: string;
   description: string;
+  imageUrl?: string;
   productCount: number;
   createdAt: string;
 }
