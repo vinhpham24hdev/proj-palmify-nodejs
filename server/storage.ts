@@ -36,8 +36,7 @@ import {
   referralSettings, ReferralSettings, InsertReferralSettings
 } from "@shared/schema";
 import { db, pool } from "./db";
-import { eq, and, sql, inArray, isNotNull, desc } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
@@ -283,7 +282,6 @@ export interface IStorage {
   deleteReferralCode(id: number): Promise<boolean>;
   
   getReferrals(): Promise<Referral[]>;
-  getReferralsWithCustomerDetails(): Promise<any[]>;
   getReferral(id: number): Promise<Referral | undefined>;
   getReferralsByReferrer(referrerId: string): Promise<Referral[]>;
   getReferralsByReferred(referredId: string): Promise<Referral[]>;
@@ -2972,34 +2970,6 @@ export class DatabaseStorage implements IStorage {
 
   async getReferrals(): Promise<Referral[]> {
     return await db.select().from(referrals);
-  }
-
-  async getReferralsWithCustomerDetails(): Promise<any[]> {
-    // Create aliases for customer tables
-    const referrerCustomers = alias(customers, 'referrer_customers');
-    const referredCustomers = alias(customers, 'referred_customers');
-    
-    // Join referrals with customer details for both referrer and referred customers
-    return await db
-      .select({
-        id: referrals.id,
-        status: referrals.status,
-        rewardClaimed: referrals.rewardClaimed,
-        rewardType: referrals.rewardType,
-        rewardValue: referrals.rewardValue,
-        createdAt: referrals.createdAt,
-        completedAt: referrals.completedAt,
-        referrerName: sql<string>`CONCAT(${referrerCustomers.firstName}, ' ', ${referrerCustomers.lastName})`,
-        referrerEmail: referrerCustomers.email,
-        referredName: sql<string>`CONCAT(${referredCustomers.firstName}, ' ', ${referredCustomers.lastName})`,
-        referredEmail: referredCustomers.email,
-        referralCode: referralCodes.code,
-      })
-      .from(referrals)
-      .leftJoin(referrerCustomers, eq(referrals.referrerId, referrerCustomers.id))
-      .leftJoin(referredCustomers, eq(referrals.referredId, referredCustomers.id))
-      .leftJoin(referralCodes, eq(referrals.referralCodeId, referralCodes.id))
-      .orderBy(desc(referrals.createdAt));
   }
 
   async getReferral(id: number): Promise<Referral | undefined> {

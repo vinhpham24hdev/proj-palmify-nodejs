@@ -39,7 +39,6 @@ import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
-import ReferralSimplePage from "@/pages/admin/referral-simple";
 import Settings from "@/pages/settings";
 import GeneralSettings from "@/pages/settings/general";
 import NotificationsSettings from "@/pages/settings/notifications";
@@ -170,15 +169,6 @@ function AdminRoutes() {
         {/* Test route for debugging */}
         <Route path="/admin/settings/test" component={() => <div>TEST ROUTE WORKS</div>} />
         
-        {/* Simple test route for customer-codes */}
-        <Route path="/admin/customer-codes" component={() => <div>CUSTOMER CODES TEST ROUTE WORKS - ReferralSimplePage should load here</div>} />
-        
-        {/* Referral routes - using completely different paths to avoid server conflicts */}
-        <Route path="/admin/customer-code-settings" component={ReferralSettingsPage} />
-        
-        {/* Emergency test route */}
-        <Route path="/admin/test-ref" component={() => <div>EMERGENCY TEST ROUTE WORKS</div>} />
-        
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/payment" component={PaymentMethods} />
@@ -187,6 +177,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
+        <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
