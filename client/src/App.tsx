@@ -170,6 +170,13 @@ function AdminRoutes() {
         {/* Test route for debugging */}
         <Route path="/admin/settings/test" component={() => <div>TEST ROUTE WORKS</div>} />
         
+        {/* Referral routes - moved higher to avoid conflicts */}
+        <Route path="/admin/referral" component={ReferralSimplePage} />
+        <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
+        
+        {/* Emergency test route */}
+        <Route path="/admin/test-ref" component={() => <div>EMERGENCY TEST ROUTE WORKS</div>} />
+        
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/payment" component={PaymentMethods} />
@@ -178,8 +185,6 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        <Route path="/admin/referral" component={ReferralSimplePage} />
-        <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
