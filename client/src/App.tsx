@@ -245,6 +245,7 @@ function Router() {
       <Route path="/admin/banner-slides" component={AdminRoutes} />
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
+      <Route path="/admin/referral" component={AdminRoutes} />
       <Route path="/admin/referral-settings" component={AdminRoutes} />
 
       <Route path="/admin/markets/:id" component={AdminRoutes} />
