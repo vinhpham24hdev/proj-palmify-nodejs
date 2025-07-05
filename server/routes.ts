@@ -1312,6 +1312,26 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  app.put("/api/collections/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const result = insertCollectionSchema.partial().safeParse(req.body);
+      if (!result.success) {
+        return handleZodError(result.error, res);
+      }
+      const collection = await storage.updateCollection(id, result.data);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      res.json(collection);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update collection" });
+    }
+  });
+
   app.delete("/api/collections/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
