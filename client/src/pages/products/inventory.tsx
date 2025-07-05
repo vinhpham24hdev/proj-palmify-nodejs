@@ -31,11 +31,14 @@ export default function Inventory() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
 
-  // Fetch products
-  const { data: products = [], isLoading } = useQuery({
-    queryKey: ["/api/products"],
-    select: (data: Product[]) => data || []
+  // Fetch all products for inventory (no pagination needed)
+  const { data: productsResponse = { products: [] }, isLoading } = useQuery({
+    queryKey: ["/api/products", { limit: 1000 }],
+    queryFn: () => fetch("/api/products?limit=1000").then(res => res.json()),
+    select: (data: { products: Product[] }) => data || { products: [] }
   });
+
+  const products = productsResponse.products || [];
 
   // Transform products into inventory items
   const inventoryItems: InventoryItem[] = products.map(product => ({
