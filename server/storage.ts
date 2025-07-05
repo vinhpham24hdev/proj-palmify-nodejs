@@ -3001,10 +3001,10 @@ export class DatabaseStorage implements IStorage {
         discountName: sql<string>`discount.name`,
       })
       .from(referrals)
-      .leftJoin(customers.as('referrer'), eq(referrals.referrerId, customers.as('referrer').id))
-      .leftJoin(customers.as('referred'), eq(referrals.referredId, customers.as('referred').id))
+      .leftJoin(customers, eq(referrals.referrerId, customers.id))
+      .leftJoin(customers, eq(referrals.referredId, customers.id))
       .leftJoin(referralCodes, eq(referrals.referralCodeId, referralCodes.id))
-      .leftJoin(discounts.as('discount'), eq(referrals.rewardDiscountId, discounts.as('discount').id))
+      .leftJoin(discounts, eq(referrals.rewardDiscountId, discounts.id))
       .orderBy(sql`${referrals.createdAt} DESC`);
   }
 
