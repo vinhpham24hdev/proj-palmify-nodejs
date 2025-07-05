@@ -164,7 +164,7 @@ export default function CollectionForm() {
         title: "Success",
         description: isEditing ? "Collection updated successfully" : "Collection created successfully"
       });
-      setLocation("/products/collections");
+      setLocation("/admin/products/collections");
     },
     onError: (error: Error) => {
       toast({
@@ -211,7 +211,7 @@ export default function CollectionForm() {
         <Button 
           variant="ghost" 
           size="sm"
-          onClick={() => setLocation("/products/collections")}
+          onClick={() => setLocation("/admin/products/collections")}
           className="flex items-center gap-2"
         >
           <ArrowLeft className="w-4 h-4" />
