@@ -30,7 +30,10 @@ import {
   marketShippingMethods, MarketShippingMethod, InsertMarketShippingMethod,
   pushNotifications, PushNotification, InsertPushNotification,
   fulfillmentBatches, FulfillmentBatch, InsertFulfillmentBatch,
-  fulfillmentBatchItems, FulfillmentBatchItem, InsertFulfillmentBatchItem
+  fulfillmentBatchItems, FulfillmentBatchItem, InsertFulfillmentBatchItem,
+  referralCodes, ReferralCode, InsertReferralCode,
+  referrals, Referral, InsertReferral,
+  referralSettings, ReferralSettings, InsertReferralSettings
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
@@ -252,6 +255,27 @@ export interface IStorage {
   getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]>;
   createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem>;
   getNextBatchIdentifier(orderId: number): Promise<string>;
+
+  // Referral System
+  getReferralCodes(): Promise<ReferralCode[]>;
+  getReferralCode(id: number): Promise<ReferralCode | undefined>;
+  getReferralCodeByCode(code: string): Promise<ReferralCode | undefined>;
+  getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined>;
+  createReferralCode(codeData: InsertReferralCode): Promise<ReferralCode>;
+  updateReferralCode(id: number, codeData: Partial<InsertReferralCode>): Promise<ReferralCode | undefined>;
+  deleteReferralCode(id: number): Promise<boolean>;
+  
+  getReferrals(): Promise<Referral[]>;
+  getReferral(id: number): Promise<Referral | undefined>;
+  getReferralsByReferrer(referrerId: string): Promise<Referral[]>;
+  getReferralsByReferred(referredId: string): Promise<Referral[]>;
+  createReferral(referralData: InsertReferral): Promise<Referral>;
+  updateReferral(id: number, referralData: Partial<InsertReferral>): Promise<Referral | undefined>;
+  deleteReferral(id: number): Promise<boolean>;
+  
+  getReferralSettings(): Promise<ReferralSettings | undefined>;
+  updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined>;
+  generateReferralCode(customerId: string): Promise<string>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -2687,6 +2711,139 @@ export class DatabaseStorage implements IStorage {
     // Then delete the tag
     const result = await db.delete(tags).where(eq(tags.id, id));
     return result.rowCount > 0;
+  }
+
+  // Referral System Implementation
+  async getReferralCodes(): Promise<ReferralCode[]> {
+    return await db.select().from(referralCodes);
+  }
+
+  async getReferralCode(id: number): Promise<ReferralCode | undefined> {
+    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.id, id));
+    return code || undefined;
+  }
+
+  async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
+    const [referralCode] = await db.select().from(referralCodes).where(eq(referralCodes.code, code));
+    return referralCode || undefined;
+  }
+
+  async getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined> {
+    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.customerId, customerId));
+    return code || undefined;
+  }
+
+  async createReferralCode(codeData: InsertReferralCode): Promise<ReferralCode> {
+    const [code] = await db.insert(referralCodes).values(codeData).returning();
+    return code;
+  }
+
+  async updateReferralCode(id: number, codeData: Partial<InsertReferralCode>): Promise<ReferralCode | undefined> {
+    const [code] = await db
+      .update(referralCodes)
+      .set(codeData)
+      .where(eq(referralCodes.id, id))
+      .returning();
+    return code || undefined;
+  }
+
+  async deleteReferralCode(id: number): Promise<boolean> {
+    const result = await db.delete(referralCodes).where(eq(referralCodes.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getReferrals(): Promise<Referral[]> {
+    return await db.select().from(referrals);
+  }
+
+  async getReferral(id: number): Promise<Referral | undefined> {
+    const [referral] = await db.select().from(referrals).where(eq(referrals.id, id));
+    return referral || undefined;
+  }
+
+  async getReferralsByReferrer(referrerId: string): Promise<Referral[]> {
+    return await db.select().from(referrals).where(eq(referrals.referrerId, referrerId));
+  }
+
+  async getReferralsByReferred(referredId: string): Promise<Referral[]> {
+    return await db.select().from(referrals).where(eq(referrals.referredId, referredId));
+  }
+
+  async createReferral(referralData: InsertReferral): Promise<Referral> {
+    const [referral] = await db.insert(referrals).values(referralData).returning();
+    return referral;
+  }
+
+  async updateReferral(id: number, referralData: Partial<InsertReferral>): Promise<Referral | undefined> {
+    const [referral] = await db
+      .update(referrals)
+      .set(referralData)
+      .where(eq(referrals.id, id))
+      .returning();
+    return referral || undefined;
+  }
+
+  async deleteReferral(id: number): Promise<boolean> {
+    const result = await db.delete(referrals).where(eq(referrals.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getReferralSettings(): Promise<ReferralSettings | undefined> {
+    const [settings] = await db.select().from(referralSettings).limit(1);
+    return settings || undefined;
+  }
+
+  async updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined> {
+    const settings = await this.getReferralSettings();
+    if (settings) {
+      const [updated] = await db
+        .update(referralSettings)
+        .set(settingsData)
+        .where(eq(referralSettings.id, settings.id))
+        .returning();
+      return updated || undefined;
+    }
+    // If no settings exist, create new ones
+    const [newSettings] = await db.insert(referralSettings).values(settingsData as InsertReferralSettings).returning();
+    return newSettings;
+  }
+
+  async generateReferralCode(customerId: string): Promise<string> {
+    const settings = await this.getReferralSettings();
+    const prefix = settings?.codePrefix || "REF";
+    const length = settings?.codeLength || 8;
+    
+    let code: string;
+    let attempts = 0;
+    const maxAttempts = 10;
+    
+    do {
+      // Generate random alphanumeric code
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      const randomPart = Array.from({ length: length - prefix.length }, 
+        () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
+      code = prefix + randomPart;
+      
+      // Check if code already exists
+      const existing = await this.getReferralCodeByCode(code);
+      if (!existing) break;
+      
+      attempts++;
+    } while (attempts < maxAttempts);
+    
+    if (attempts >= maxAttempts) {
+      throw new Error('Failed to generate unique referral code after maximum attempts');
+    }
+    
+    // Create the referral code record
+    await this.createReferralCode({
+      customerId,
+      code,
+      isActive: true,
+      usageCount: 0
+    });
+    
+    return code;
   }
 }
 

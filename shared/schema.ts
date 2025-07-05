@@ -64,6 +64,7 @@ export const customers = pgTable("customers", {
   emailNotifications: boolean("email_notifications").notNull().default(false),
   mobileAppPush: boolean("mobile_app_push").notNull().default(false),
   totalSpent: doublePrecision("total_spent").notNull().default(0),
+  referralCode: text("referral_code").unique(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -781,3 +782,72 @@ export const insertFulfillmentBatchItemSchema = createInsertSchema(fulfillmentBa
 
 export type FulfillmentBatchItem = typeof fulfillmentBatchItems.$inferSelect;
 export type InsertFulfillmentBatchItem = z.infer<typeof insertFulfillmentBatchItemSchema>;
+
+// Referral Codes Schema (for customer referral system)
+export const referralCodes = pgTable("referral_codes", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  code: text("code").notNull().unique(),
+  isActive: boolean("is_active").default(true).notNull(),
+  usageCount: integer("usage_count").default(0).notNull(),
+  maxUsage: integer("max_usage"), // null = unlimited
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertReferralCodeSchema = createInsertSchema(referralCodes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type ReferralCode = typeof referralCodes.$inferSelect;
+export type InsertReferralCode = z.infer<typeof insertReferralCodeSchema>;
+
+// Referrals Schema (tracks who referred whom)
+export const referrals = pgTable("referrals", {
+  id: serial("id").primaryKey(),
+  referrerId: text("referrer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  referredId: text("referred_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  referralCodeId: integer("referral_code_id").notNull().references(() => referralCodes.id, { onDelete: "cascade" }),
+  status: text("status").default("pending").notNull(), // pending, completed, expired
+  rewardClaimed: boolean("reward_claimed").default(false).notNull(),
+  rewardType: text("reward_type"), // discount, coupon, points
+  rewardValue: doublePrecision("reward_value"), // amount or percentage
+  rewardDiscountId: integer("reward_discount_id").references(() => discounts.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const insertReferralSchema = createInsertSchema(referrals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type Referral = typeof referrals.$inferSelect;
+export type InsertReferral = z.infer<typeof insertReferralSchema>;
+
+// Referral Settings Schema (for admin configuration)
+export const referralSettings = pgTable("referral_settings", {
+  id: serial("id").primaryKey(),
+  isEnabled: boolean("is_enabled").default(true).notNull(),
+  rewardType: text("reward_type").default("discount").notNull(), // discount, coupon, points
+  rewardValue: doublePrecision("reward_value").default(10).notNull(), // amount or percentage
+  rewardDiscountId: integer("reward_discount_id").references(() => discounts.id),
+  minOrderAmount: doublePrecision("min_order_amount"), // minimum order for referral to be valid
+  maxRewards: integer("max_rewards"), // max rewards per referrer
+  codeLength: integer("code_length").default(8).notNull(),
+  codePrefix: text("code_prefix").default("REF").notNull(),
+  validityDays: integer("validity_days").default(30).notNull(), // how long referral is valid
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertReferralSettingsSchema = createInsertSchema(referralSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type ReferralSettings = typeof referralSettings.$inferSelect;
+export type InsertReferralSettings = z.infer<typeof insertReferralSettingsSchema>;

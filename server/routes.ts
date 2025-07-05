@@ -29,7 +29,10 @@ import {
   insertMenuItemSchema,
   insertMarketShippingMethodSchema,
   insertPushNotificationSchema,
-  customerRewardPoints
+  customerRewardPoints,
+  insertReferralCodeSchema,
+  insertReferralSchema,
+  insertReferralSettingsSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
@@ -6325,6 +6328,196 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error('Bulk exchange rates fetch failed:', error);
       res.status(500).json({ error: 'Failed to get bulk exchange rates' });
+    }
+  });
+
+  // Referral System API Routes
+  
+  // Admin - Get all referral codes
+  app.get('/api/referral-codes', adminAuth, async (req, res) => {
+    try {
+      const codes = await storage.getReferralCodes();
+      res.json(codes);
+    } catch (error) {
+      console.error('Error fetching referral codes:', error);
+      res.status(500).json({ error: 'Failed to fetch referral codes' });
+    }
+  });
+
+  // Admin - Get referral code by ID
+  app.get('/api/referral-codes/:id', adminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const code = await storage.getReferralCode(parseInt(id));
+      if (!code) {
+        return res.status(404).json({ error: 'Referral code not found' });
+      }
+      res.json(code);
+    } catch (error) {
+      console.error('Error fetching referral code:', error);
+      res.status(500).json({ error: 'Failed to fetch referral code' });
+    }
+  });
+
+  // Admin - Create referral code
+  app.post('/api/referral-codes', adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertReferralCodeSchema.parse(req.body);
+      const code = await storage.createReferralCode(validatedData);
+      res.status(201).json(code);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error creating referral code:', error);
+      res.status(500).json({ error: 'Failed to create referral code' });
+    }
+  });
+
+  // Admin - Update referral code
+  app.patch('/api/referral-codes/:id', adminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertReferralCodeSchema.partial().parse(req.body);
+      const code = await storage.updateReferralCode(parseInt(id), validatedData);
+      if (!code) {
+        return res.status(404).json({ error: 'Referral code not found' });
+      }
+      res.json(code);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error updating referral code:', error);
+      res.status(500).json({ error: 'Failed to update referral code' });
+    }
+  });
+
+  // Admin - Delete referral code
+  app.delete('/api/referral-codes/:id', adminAuth, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteReferralCode(parseInt(id));
+      if (!success) {
+        return res.status(404).json({ error: 'Referral code not found' });
+      }
+      res.json({ message: 'Referral code deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting referral code:', error);
+      res.status(500).json({ error: 'Failed to delete referral code' });
+    }
+  });
+
+  // Customer - Get my referral code
+  app.get('/api/shop/referral-code', customerAuth, async (req, res) => {
+    try {
+      const customer = req.user!;
+      let code = await storage.getReferralCodeByCustomer(customer.id);
+      
+      if (!code) {
+        // Generate a referral code for the customer if they don't have one
+        const generatedCode = await storage.generateReferralCode(customer.id);
+        code = await storage.getReferralCodeByCode(generatedCode);
+      }
+      
+      res.json(code);
+    } catch (error) {
+      console.error('Error fetching customer referral code:', error);
+      res.status(500).json({ error: 'Failed to fetch referral code' });
+    }
+  });
+
+  // Validate referral code (public endpoint for registration)
+  app.get('/api/referral-codes/validate/:code', async (req, res) => {
+    try {
+      const { code } = req.params;
+      const referralCode = await storage.getReferralCodeByCode(code);
+      
+      if (!referralCode || !referralCode.isActive) {
+        return res.status(404).json({ error: 'Invalid or inactive referral code' });
+      }
+      
+      res.json({ 
+        valid: true, 
+        code: referralCode.code,
+        customerId: referralCode.customerId
+      });
+    } catch (error) {
+      console.error('Error validating referral code:', error);
+      res.status(500).json({ error: 'Failed to validate referral code' });
+    }
+  });
+
+  // Admin - Get all referrals
+  app.get('/api/referrals', adminAuth, async (req, res) => {
+    try {
+      const referrals = await storage.getReferrals();
+      res.json(referrals);
+    } catch (error) {
+      console.error('Error fetching referrals:', error);
+      res.status(500).json({ error: 'Failed to fetch referrals' });
+    }
+  });
+
+  // Customer - Get my referrals (people I referred)
+  app.get('/api/shop/referrals', customerAuth, async (req, res) => {
+    try {
+      const customer = req.user!;
+      const referrals = await storage.getReferralsByReferrer(customer.id);
+      res.json(referrals);
+    } catch (error) {
+      console.error('Error fetching customer referrals:', error);
+      res.status(500).json({ error: 'Failed to fetch referrals' });
+    }
+  });
+
+  // Admin - Create referral (when someone registers with a code)
+  app.post('/api/referrals', async (req, res) => {
+    try {
+      const validatedData = insertReferralSchema.parse(req.body);
+      const referral = await storage.createReferral(validatedData);
+      
+      // Update referral code usage count
+      const referralCode = await storage.getReferralCodeByCustomer(validatedData.referrerId);
+      if (referralCode) {
+        await storage.updateReferralCode(referralCode.id, {
+          usageCount: referralCode.usageCount + 1
+        });
+      }
+      
+      res.status(201).json(referral);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error creating referral:', error);
+      res.status(500).json({ error: 'Failed to create referral' });
+    }
+  });
+
+  // Admin - Get referral settings
+  app.get('/api/referral-settings', adminAuth, async (req, res) => {
+    try {
+      const settings = await storage.getReferralSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching referral settings:', error);
+      res.status(500).json({ error: 'Failed to fetch referral settings' });
+    }
+  });
+
+  // Admin - Update referral settings
+  app.patch('/api/referral-settings', adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertReferralSettingsSchema.partial().parse(req.body);
+      const settings = await storage.updateReferralSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error updating referral settings:', error);
+      res.status(500).json({ error: 'Failed to update referral settings' });
     }
   });
 

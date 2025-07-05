@@ -38,6 +38,7 @@ import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
+import ReferralSettingsPage from "@/pages/admin/referral-settings";
 import Settings from "@/pages/settings";
 import GeneralSettings from "@/pages/settings/general";
 import NotificationsSettings from "@/pages/settings/notifications";
@@ -176,6 +177,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
+        <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
@@ -236,6 +238,7 @@ function Router() {
       <Route path="/admin/banner-slides" component={AdminRoutes} />
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
+      <Route path="/admin/referral-settings" component={AdminRoutes} />
 
       <Route path="/admin/markets/:id" component={AdminRoutes} />
       <Route path="/admin/markets" component={AdminRoutes} />
