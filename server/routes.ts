@@ -4866,6 +4866,36 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Customer Referral Code and Referrals routes
+  app.get("/api/customers/:id/referral-code", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.id; // Customer ID is UUID string
+      let code = await storage.getReferralCodeByCustomer(customerId);
+      
+      if (!code) {
+        // Generate a referral code for the customer if they don't have one
+        const generatedCode = await storage.generateReferralCode(customerId);
+        code = await storage.getReferralCodeByCode(generatedCode);
+      }
+      
+      res.json(code);
+    } catch (error) {
+      console.error("Error fetching customer referral code:", error);
+      res.status(500).json({ message: "Failed to fetch referral code" });
+    }
+  });
+
+  app.get("/api/customers/:id/referrals", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.id; // Customer ID is UUID string
+      const referrals = await storage.getReferralsByReferrer(customerId);
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching customer referrals:", error);
+      res.status(500).json({ message: "Failed to fetch customer referrals" });
+    }
+  });
+
   // Membership Settings routes
   app.get("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
     try {
