@@ -7,6 +7,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+
+type SortField = "name" | "sku" | "category" | "stockQuantity" | "created" | "updated";
+type SortOrder = "asc" | "desc";
 
 interface Product {
   id: number;
@@ -32,9 +43,11 @@ export default function Inventory() {
   const [selectedCategory, setSelectedCategory] = useState("__all__");
   const [selectedBrand, setSelectedBrand] = useState("__all__");
   const [selectedCollection, setSelectedCollection] = useState("__all__");
-  const [sortBy, setSortBy] = useState("name");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortField, setSortField] = useState<SortField>("name");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [showFilters, setShowFilters] = useState(false);
+  const [showSortPopover, setShowSortPopover] = useState(false);
+  const [activeTab, setActiveTab] = useState("all");
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -56,7 +69,7 @@ export default function Inventory() {
         category: selectedCategory !== "__all__" ? selectedCategory : undefined,
         brand: selectedBrand !== "__all__" ? selectedBrand : undefined,
         collection: selectedCollection !== "__all__" ? selectedCollection : undefined,
-        sortBy,
+        sortBy: sortField,
         sortOrder
       }
     ],
@@ -64,7 +77,7 @@ export default function Inventory() {
       const params = new URLSearchParams({
         page: currentPage.toString(),
         limit: pageSize.toString(),
-        sortBy,
+        sortBy: sortField,
         sortOrder
       });
       
@@ -128,10 +141,10 @@ export default function Inventory() {
   };
 
   const handleSortChange = (field: string) => {
-    if (sortBy === field) {
+    if (sortField === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
-      setSortBy(field);
+      setSortField(field as SortField);
       setSortOrder("asc");
     }
     resetToFirstPage();
@@ -285,7 +298,7 @@ export default function Inventory() {
                 </Button>
               </div>
               <div className="flex items-center gap-2">
-                <Select value={sortBy} onValueChange={handleSortChange}>
+                <Select value={sortField} onValueChange={handleSortChange}>
                   <SelectTrigger className="w-[180px] h-8">
                     <SelectValue />
                   </SelectTrigger>
