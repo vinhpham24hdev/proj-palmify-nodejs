@@ -178,8 +178,13 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
+        <Route path="/admin/referral" component={() => (
+          <div className="container mx-auto p-6">
+            <h1 className="text-2xl font-bold mb-4">Referral Management</h1>
+            <p>This is a test to verify the route is working.</p>
+          </div>
+        )} />
         <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
-        <Route path="/admin/referral" component={ReferralListPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />

@@ -26,9 +26,22 @@ interface ReferralWithDetails {
 export default function ReferralListPage() {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: referrals = [], isLoading } = useQuery<ReferralWithDetails[]>({
+  const { data: referrals = [], isLoading, error } = useQuery<ReferralWithDetails[]>({
     queryKey: ["/api/referrals/with-details"],
   });
+
+  if (error) {
+    console.error("Error loading referrals:", error);
+    return (
+      <div className="container mx-auto p-6">
+        <div className="text-center py-8">
+          <h1 className="text-2xl font-bold mb-4">Error Loading Referrals</h1>
+          <p className="text-muted-foreground">There was an error loading the referral data.</p>
+          <p className="text-sm text-red-500 mt-2">{error.message}</p>
+        </div>
+      </div>
+    );
+  }
 
   // Filter referrals based on search term
   const filteredReferrals = referrals.filter(referral =>
