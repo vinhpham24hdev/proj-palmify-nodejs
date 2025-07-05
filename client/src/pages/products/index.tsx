@@ -424,9 +424,9 @@ export default function Products() {
   const saveProductMutation = useMutation({
     mutationFn: async (data: any) => {
       if (isEditing) {
-        return apiRequest("PATCH", `/api/products/${productId}`, data);
+        return apiRequest(`/api/products/${productId}`, "PATCH", data);
       } else {
-        return apiRequest("POST", "/api/products", data);
+        return apiRequest("/api/products", "POST", data);
       }
     },
     onSuccess: () => {

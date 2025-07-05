@@ -63,7 +63,7 @@ export default function AddCustomer() {
         referrerEmail: referrerEmail || null,
         // We'll add address fields when we implement the address form
       };
-      return apiRequest('POST', '/api/customers', customerData);
+      return apiRequest('/api/customers', 'POST', customerData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/customers'] });

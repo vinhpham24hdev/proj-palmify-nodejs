@@ -66,7 +66,7 @@ export default function Categories() {
   // Create category mutation
   const createMutation = useMutation({
     mutationFn: async (data: CategoryFormValues) => {
-      return apiRequest('POST', '/api/categories', data);
+      return apiRequest('/api/categories', 'POST', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
@@ -90,7 +90,7 @@ export default function Categories() {
   // Update category mutation
   const updateMutation = useMutation({
     mutationFn: async (data: CategoryFormValues & { id: number }) => {
-      return apiRequest('PATCH', `/api/categories/${data.id}`, data);
+      return apiRequest(`/api/categories/${data.id}`, 'PATCH', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });
@@ -115,7 +115,7 @@ export default function Categories() {
   // Delete category mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest('DELETE', `/api/categories/${id}`);
+      return apiRequest(`/api/categories/${id}`, 'DELETE');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/categories'] });

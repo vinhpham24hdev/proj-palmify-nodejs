@@ -64,7 +64,7 @@ export default function Brands() {
   // Create brand mutation
   const createMutation = useMutation({
     mutationFn: async (data: BrandFormValues) => {
-      return apiRequest('POST', '/api/brands', data);
+      return apiRequest('/api/brands', 'POST', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/brands'] });
@@ -89,7 +89,7 @@ export default function Brands() {
   // Update brand mutation
   const updateMutation = useMutation({
     mutationFn: async (data: BrandFormValues & { id: number }) => {
-      return apiRequest('PATCH', `/api/brands/${data.id}`, data);
+      return apiRequest(`/api/brands/${data.id}`, 'PATCH', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/brands'] });
@@ -115,7 +115,7 @@ export default function Brands() {
   // Delete brand mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest('DELETE', `/api/brands/${id}`);
+      return apiRequest(`/api/brands/${id}`, 'DELETE');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/brands'] });
