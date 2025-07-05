@@ -39,7 +39,7 @@ import AddBannerSlide from "@/pages/banner-slides/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
-import ReferralListPage from "@/pages/admin/referral";
+import ReferralSimplePage from "@/pages/admin/referral-simple";
 import Settings from "@/pages/settings";
 import GeneralSettings from "@/pages/settings/general";
 import NotificationsSettings from "@/pages/settings/notifications";
@@ -178,12 +178,7 @@ function AdminRoutes() {
         <Route path="/admin/orders" component={Orders} />
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
-        <Route path="/admin/referral" component={() => (
-          <div className="container mx-auto p-6">
-            <h1 className="text-2xl font-bold mb-4">Referral Management</h1>
-            <p>This is a test to verify the route is working.</p>
-          </div>
-        )} />
+        <Route path="/admin/referral" component={ReferralSimplePage} />
         <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
