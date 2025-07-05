@@ -37,6 +37,16 @@ export async function apiRequest(
                          url.includes('/api/dashboard') ||
                          url.includes('/api/users') ||
                          url.includes('/api/customers') ||
+                         url.includes('/api/referrals') ||
+                         url.includes('/api/activities') ||
+                         url.includes('/api/orders') ||
+                         url.includes('/api/discounts') ||
+                         url.includes('/api/payment-methods') ||
+                         url.includes('/api/banner-slides') ||
+                         url.includes('/api/membership-levels') ||
+                         url.includes('/api/reward-points') ||
+                         url.includes('/api/settings') ||
+                         url.includes('/api/push-notifications') ||
                          (url.includes('/api/products') && !url.includes('/api/shop/products')) ||
                          (method !== 'GET' && (url.includes('/api/markets') || url.includes('/api/market-shipping-methods')));
 
