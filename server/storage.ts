@@ -2972,6 +2972,42 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(referrals);
   }
 
+  async getReferralsWithDetails(): Promise<any[]> {
+    return await db
+      .select({
+        id: referrals.id,
+        referrerId: referrals.referrerId,
+        referredId: referrals.referredId,
+        referralCodeId: referrals.referralCodeId,
+        status: referrals.status,
+        rewardClaimed: referrals.rewardClaimed,
+        rewardType: referrals.rewardType,
+        rewardValue: referrals.rewardValue,
+        rewardDiscountId: referrals.rewardDiscountId,
+        createdAt: referrals.createdAt,
+        completedAt: referrals.completedAt,
+        // Referrer customer details
+        referrerFirstName: sql<string>`referrer.first_name`,
+        referrerLastName: sql<string>`referrer.last_name`,
+        referrerEmail: sql<string>`referrer.email`,
+        // Referred customer details
+        referredFirstName: sql<string>`referred.first_name`,
+        referredLastName: sql<string>`referred.last_name`,
+        referredEmail: sql<string>`referred.email`,
+        // Referral code
+        referralCode: referralCodes.code,
+        // Discount details if applicable
+        discountCode: sql<string>`discount.code`,
+        discountName: sql<string>`discount.name`,
+      })
+      .from(referrals)
+      .leftJoin(customers.as('referrer'), eq(referrals.referrerId, customers.as('referrer').id))
+      .leftJoin(customers.as('referred'), eq(referrals.referredId, customers.as('referred').id))
+      .leftJoin(referralCodes, eq(referrals.referralCodeId, referralCodes.id))
+      .leftJoin(discounts.as('discount'), eq(referrals.rewardDiscountId, discounts.as('discount').id))
+      .orderBy(sql`${referrals.createdAt} DESC`);
+  }
+
   async getReferral(id: number): Promise<Referral | undefined> {
     const [referral] = await db.select().from(referrals).where(eq(referrals.id, id));
     return referral || undefined;

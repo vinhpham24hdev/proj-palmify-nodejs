@@ -6507,6 +6507,17 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Admin - Get all referrals with customer details for admin panel
+  app.get('/api/referrals/details', adminAuth, async (req, res) => {
+    try {
+      const referrals = await storage.getReferralsWithDetails();
+      res.json(referrals);
+    } catch (error) {
+      console.error('Error fetching referrals with details:', error);
+      res.status(500).json({ error: 'Failed to fetch referrals with details' });
+    }
+  });
+
   // Customer - Get my referrals (people I referred)
   app.get('/api/shop/referrals', customerAuth, async (req, res) => {
     try {
