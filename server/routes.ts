@@ -1251,11 +1251,16 @@ Full OpenAPI JSON specification available at: /api/spec
   app.get("/api/collections", async (req: Request, res: Response) => {
     try {
       const collectionsData = await storage.getCollections();
-      // Add product count for each collection
-      const collections = collectionsData.map(collection => ({
-        ...collection,
-        productCount: 0 // In a real implementation, count products in this collection
-      }));
+      // Add product count for each collection by calculating actual product counts
+      const collections = await Promise.all(
+        collectionsData.map(async collection => {
+          const products = await storage.getProductsInCollection(collection.id);
+          return {
+            ...collection,
+            productCount: products.length
+          };
+        })
+      );
       res.json(collections);
     } catch (error) {
       console.error("Error fetching collections:", error);
