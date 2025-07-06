@@ -365,8 +365,7 @@ export async function calculateOrderTotal(
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string | number,
   selectedRegion?: string,
-  marketId?: string | number,
-  buyXGetYDiscounts: BuyXGetYDiscount[] = []
+  marketId?: string | number
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -384,8 +383,58 @@ export async function calculateOrderTotal(
   const salesDiscount = productDiscount; // Sales discount is same as product discount
   const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
   
+  // Get active automatic Buy X Get Y discounts from database
+  console.log("Fetching automatic discounts from database...");
+  const allDiscounts = await storage.getDiscounts();
+  const automaticBuyXGetYDiscounts = allDiscounts
+    .filter(discount => 
+      discount.category === 'buy_x_get_y' && 
+      discount.isActive && 
+      !discount.code // automatic discounts don't have a code
+    )
+    .map(discount => ({
+      id: discount.id,
+      code: discount.code || '',
+      category: discount.category,
+      customerBuys: discount.customerBuys || '',
+      customerBuysValue: discount.customerBuysValue || 0,
+      customerGets: discount.customerGets || '',
+      customerGetsValue: discount.customerGetsValue || 0,
+      customerGetsProductIds: Array.isArray(discount.customerGetsProductIds) ? discount.customerGetsProductIds : (discount.customerGetsProductIds ? Object.values(discount.customerGetsProductIds) : []),
+      maxUsesPerOrder: discount.maxUsesPerOrder || 0,
+      isActive: discount.isActive || false
+    }));
+  
+  console.log(`Found ${automaticBuyXGetYDiscounts.length} automatic Buy X Get Y discounts`);
+  
+  // Also get Buy X Get Y discounts from promo codes
+  const promoCodeBuyXGetYDiscounts = allDiscounts
+    .filter(discount => 
+      discount.category === 'buy_x_get_y' && 
+      discount.isActive && 
+      discount.code && // promo code discounts have a code
+      promoCodes.some(promo => promo.code === discount.code)
+    )
+    .map(discount => ({
+      id: discount.id,
+      code: discount.code || '',
+      category: discount.category,
+      customerBuys: discount.customerBuys || '',
+      customerBuysValue: discount.customerBuysValue || 0,
+      customerGets: discount.customerGets || '',
+      customerGetsValue: discount.customerGetsValue || 0,
+      customerGetsProductIds: Array.isArray(discount.customerGetsProductIds) ? discount.customerGetsProductIds : (discount.customerGetsProductIds ? Object.values(discount.customerGetsProductIds) : []),
+      maxUsesPerOrder: discount.maxUsesPerOrder || 0,
+      isActive: discount.isActive || false
+    }));
+  
+  console.log(`Found ${promoCodeBuyXGetYDiscounts.length} promo code Buy X Get Y discounts`);
+  
+  // Combine automatic and promo code discounts
+  const allBuyXGetYDiscounts = [...automaticBuyXGetYDiscounts, ...promoCodeBuyXGetYDiscounts];
+  
   // Calculate Buy X Get Y discounts
-  const { discountAmount: buyXGetYDiscount, appliedDiscounts } = calculateBuyXGetYDiscount(enrichedCartItems, buyXGetYDiscounts);
+  const { discountAmount: buyXGetYDiscount, appliedDiscounts } = calculateBuyXGetYDiscount(enrichedCartItems, allBuyXGetYDiscounts);
   
   const totalDiscount = productDiscount + promoDiscount + buyXGetYDiscount;
   const subtotal = totalItemsValue - totalDiscount;
