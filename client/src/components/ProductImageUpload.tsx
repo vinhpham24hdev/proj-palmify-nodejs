@@ -65,18 +65,21 @@ export function ProductImageUpload({
         const formData = new FormData();
         formData.append('image', file);
 
-        // Get auth token for request using Supabase session
+        // Use consistent auth approach from queryClient
         const headers: Record<string, string> = {};
         
         try {
           const { data: { session } } = await supabase.auth.getSession();
           if (session?.access_token) {
             headers["Authorization"] = `Bearer ${session.access_token}`;
+            console.log('Auth token added to upload request');
+            console.log('User role:', session.user?.user_metadata?.role);
+            console.log('User email:', session.user?.email);
           } else {
-            console.log('No Supabase session found');
+            console.log('No Supabase session found for upload');
           }
         } catch (error) {
-          console.error('Failed to get Supabase session:', error);
+          console.error('Failed to get Supabase session for upload:', error);
         }
 
         const response = await fetch('/api/upload/product-image', {

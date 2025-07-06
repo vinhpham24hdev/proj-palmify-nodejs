@@ -991,12 +991,25 @@ Full OpenAPI JSON specification available at: /api/spec
   // Image Upload Routes
   app.post("/api/upload/product-image", adminAuth, upload.single("image"), async (req: Request, res: Response) => {
     try {
+      console.log('Product image upload request received');
+      console.log('File received:', req.file ? 'Yes' : 'No');
+      console.log('User:', req.user ? 'Authenticated' : 'Not authenticated');
+      
       if (!req.file) {
+        console.log('No file provided in request');
         return res.status(400).json({ message: "No image file provided" });
       }
 
+      console.log('File details:', {
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      });
+
       const filePath = await uploadFile(STORAGE_BUCKETS.PRODUCTS, req.file, 'products');
       const publicUrl = getPublicUrl(STORAGE_BUCKETS.PRODUCTS, filePath);
+
+      console.log('Upload successful:', { filePath, publicUrl });
 
       res.json({
         message: "Product image uploaded successfully",
@@ -1004,6 +1017,7 @@ Full OpenAPI JSON specification available at: /api/spec
         filePath
       });
     } catch (error: any) {
+      console.error('Product image upload error:', error);
       res.status(500).json({ message: `Failed to upload product image: ${error.message}` });
     }
   });
