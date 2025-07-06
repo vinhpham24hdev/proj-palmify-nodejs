@@ -572,12 +572,13 @@ export default function CollectionForm() {
               <ImageSelector
                 open={imageSelectorOpen}
                 onOpenChange={setImageSelectorOpen}
-                onSelect={(imageUrl) => {
+                onSelect={(imageUrls) => {
+                  const imageUrl = imageUrls[0]; // Take first selected image for collections (single image)
                   setSelectedImage(imageUrl);
                   form.setValue("imageUrl", imageUrl);
                   setImageSelectorOpen(false);
                 }}
-                selectedImage={selectedImage}
+                selectedImages={selectedImage ? [selectedImage] : []}
               />
             </CardContent>
           </Card>

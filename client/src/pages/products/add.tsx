@@ -181,17 +181,15 @@ export default function AddProduct() {
   };
 
   // Handle selecting existing images
-  const handleSelectImage = (imageUrl: string) => {
+  const handleSelectImage = (imageUrls: string[]) => {
     setUploadedImages(prev => {
-      if (!prev.includes(imageUrl)) {
-        return [...prev, imageUrl];
-      }
-      return prev;
+      const newImages = imageUrls.filter(url => !prev.includes(url));
+      return [...prev, ...newImages];
     });
     setShowImageSelector(false);
     toast({
       title: "Success",
-      description: "Image added to product gallery.",
+      description: `${imageUrls.length} image${imageUrls.length === 1 ? '' : 's'} added to product gallery.`,
     });
   };
 
@@ -889,7 +887,7 @@ export default function AddProduct() {
         open={showImageSelector}
         onOpenChange={setShowImageSelector}
         onSelect={handleSelectImage}
-        selectedImage={undefined}
+        selectedImages={uploadedImages}
       />
     </div>
   );

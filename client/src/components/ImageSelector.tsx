@@ -10,8 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 interface ImageSelectorProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelect: (imageUrl: string) => void;
-  selectedImage?: string;
+  onSelect: (imageUrls: string[]) => void;
+  selectedImages?: string[];
 }
 
 interface StorageFile {
@@ -21,19 +21,19 @@ interface StorageFile {
   lastModified: string;
 }
 
-export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: ImageSelectorProps) {
+export function ImageSelector({ open, onOpenChange, onSelect, selectedImages = [] }: ImageSelectorProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [fileSize, setFileSize] = useState("all");
   const [usedIn, setUsedIn] = useState("all");
   const [product, setProduct] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
-  const [selectedImageLocal, setSelectedImageLocal] = useState<string | undefined>(selectedImage);
+  const [selectedImagesLocal, setSelectedImagesLocal] = useState<string[]>(selectedImages);
   const { toast } = useToast();
 
   // Sync local state with prop changes
   useEffect(() => {
-    setSelectedImageLocal(selectedImage);
-  }, [selectedImage]);
+    setSelectedImagesLocal(selectedImages);
+  }, [selectedImages]);
 
   // Fetch uploaded images from storage
   const { data: images = [], isLoading } = useQuery({
@@ -42,7 +42,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
   });
 
   // Filter images based on search and filters
-  const filteredImages = images.filter((image: StorageFile) => {
+  const filteredImages = (images as StorageFile[])?.filter((image: StorageFile) => {
     if (searchTerm && !image.name.toLowerCase().includes(searchTerm.toLowerCase())) {
       return false;
     }
@@ -104,10 +104,20 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
   };
 
   const handleDone = () => {
-    if (selectedImageLocal) {
-      onSelect(selectedImageLocal);
+    if (selectedImagesLocal.length > 0) {
+      onSelect(selectedImagesLocal);
     }
     onOpenChange(false);
+  };
+
+  const toggleImageSelection = (imageUrl: string) => {
+    setSelectedImagesLocal(prev => {
+      if (prev.includes(imageUrl)) {
+        return prev.filter(url => url !== imageUrl);
+      } else {
+        return [...prev, imageUrl];
+      }
+    });
   };
 
   return (
@@ -174,35 +184,38 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
                 No images found
               </div>
             ) : (
-              filteredImages.map((image: StorageFile) => (
-                <div
-                  key={image.url}
-                  className={`relative aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
-                    selectedImageLocal === image.url
-                      ? "border-blue-500 ring-2 ring-blue-200"
-                      : "border-gray-200 hover:border-gray-300"
-                  }`}
-                  onClick={() => setSelectedImageLocal(image.url)}
-                >
-                  <img
-                    src={image.url}
-                    alt={image.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className={`absolute top-2 right-2 w-5 h-5 rounded-sm flex items-center justify-center ${selectedImageLocal === image.url ? '' : 'border border-gray-600'}`}>
-                    {selectedImageLocal === image.url ? (
-                      <div className="w-full h-full bg-gray-600 rounded-sm flex items-center justify-center">
-                        <Check className="w-4 h-4 text-white" />
-                      </div>
-                    ) : (
-                      <div className="w-full h-full bg-white rounded-sm" />
-                    )}
+              filteredImages.map((image: StorageFile) => {
+                const isSelected = selectedImagesLocal.includes(image.url);
+                return (
+                  <div
+                    key={image.url}
+                    className={`relative aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
+                      isSelected
+                        ? "border-blue-500 ring-2 ring-blue-200"
+                        : "border-gray-200 hover:border-gray-300"
+                    }`}
+                    onClick={() => toggleImageSelection(image.url)}
+                  >
+                    <img
+                      src={image.url}
+                      alt={image.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className={`absolute top-2 right-2 w-5 h-5 rounded-sm flex items-center justify-center ${isSelected ? '' : 'border border-gray-600'}`}>
+                      {isSelected ? (
+                        <div className="w-full h-full bg-gray-600 rounded-sm flex items-center justify-center">
+                          <Check className="w-4 h-4 text-white" />
+                        </div>
+                      ) : (
+                        <div className="w-full h-full bg-white rounded-sm" />
+                      )}
+                    </div>
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-2">
+                      <p className="text-white text-xs truncate">{image.name}</p>
+                    </div>
                   </div>
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-2">
-                    <p className="text-white text-xs truncate">{image.name}</p>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
@@ -212,7 +225,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleDone} disabled={!selectedImageLocal}>
+          <Button onClick={handleDone} disabled={selectedImagesLocal.length === 0}>
             Done
           </Button>
         </div>
