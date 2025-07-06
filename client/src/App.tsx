@@ -259,6 +259,7 @@ function Router() {
       <Route path="/admin/settings/notifications" component={AdminRoutes} />
       <Route path="/admin/settings/api-docs" component={AdminRoutes} />
       <Route path="/admin/settings/menu" component={AdminRoutes} />
+      <Route path="/admin/settings/payments" component={AdminRoutes} />
       <Route path="/admin/settings/general" component={AdminRoutes} />
       <Route path="/admin/settings/test" component={AdminRoutes} />
       <Route path="/admin/settings" component={AdminRoutes} />
