@@ -274,72 +274,7 @@ export default function CollectionForm() {
             </CardContent>
           </Card>
 
-          {/* Collection Type */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Collection type</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RadioGroup 
-                value={form.watch("collectionType")} 
-                onValueChange={(value) => form.setValue("collectionType", value as "manual" | "smart")}
-                className="space-y-4"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="manual" id="manual" />
-                    <Label htmlFor="manual" className="font-medium">Manual</Label>
-                  </div>
-                  <p className="text-sm text-muted-foreground ml-6">
-                    Add products to this collection one by one. 
-                    <a href="#" className="text-primary ml-1">Learn more about manual collections</a>.
-                  </p>
-                </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="smart" id="smart" />
-                    <Label htmlFor="smart" className="font-medium">Smart</Label>
-                  </div>
-                  <p className="text-sm text-muted-foreground ml-6">
-                    Existing and future products that match the conditions you set will automatically be added to this collection. 
-                    <a href="#" className="text-primary ml-1">Learn more about smart collections</a>.
-                  </p>
-                </div>
-              </RadioGroup>
-            </CardContent>
-          </Card>
-
-          {/* Search engine listing */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Search engine listing</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Add a title and description to see how this collection might appear in a search engine listing
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="search-engine-title">Page title</Label>
-                <Input
-                  id="search-engine-title"
-                  placeholder="Collection name"
-                  value={form.watch("searchEngineTitle")}
-                  onChange={(e) => form.setValue("searchEngineTitle", e.target.value)}
-                />
-              </div>
-              <div>
-                <Label htmlFor="search-engine-description">Meta description</Label>
-                <Textarea
-                  id="search-engine-description"
-                  placeholder="Collection description"
-                  value={form.watch("searchEngineDescription")}
-                  onChange={(e) => form.setValue("searchEngineDescription", e.target.value)}
-                  rows={3}
-                />
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Products */}
           <Card>
