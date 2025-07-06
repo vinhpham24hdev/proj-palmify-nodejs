@@ -30,6 +30,11 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
   const [selectedImageLocal, setSelectedImageLocal] = useState<string | undefined>(selectedImage);
   const { toast } = useToast();
 
+  // Sync local state with prop changes
+  useEffect(() => {
+    setSelectedImageLocal(selectedImage);
+  }, [selectedImage]);
+
   // Fetch uploaded images from storage
   const { data: images = [], isLoading } = useQuery({
     queryKey: ["/api/storage/images"],
