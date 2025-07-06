@@ -9,9 +9,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, ArrowUpDown, Package, ArrowUp, ArrowDown, X } from "lucide-react";
+import { Plus, Search, ArrowUpDown, Package, ArrowUp, ArrowDown, X, MoreHorizontal, Trash2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 interface Collection {
@@ -262,6 +263,7 @@ export default function Collections() {
               <TableHead>Title</TableHead>
               <TableHead className="text-center">Products</TableHead>
               <TableHead>Product conditions</TableHead>
+              <TableHead className="w-10"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -301,6 +303,27 @@ export default function Collections() {
                 <TableCell className="text-muted-foreground">
                   {collection.type === 'automated' ? 'Automated conditions' : '-'}
                 </TableCell>
+                <TableCell className="w-10">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuItem 
+                        onClick={() => {
+                          setSelectedCollections([collection.id]);
+                          setDeleteDialogOpen(true);
+                        }}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete collection
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -331,27 +354,41 @@ export default function Collections() {
         </a>
       </div>
 
-      {/* Bulk Actions */}
+      {/* Bulk Actions - Top Bar */}
       {selectedCollections.length > 0 && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-background border rounded-lg shadow-lg p-4 flex items-center gap-4">
-          <span className="text-sm">
-            {selectedCollections.length} collection{selectedCollections.length > 1 ? 's' : ''} selected
-          </span>
-          <Button 
-            variant="destructive" 
-            size="sm"
-            onClick={handleBulkDelete}
-            disabled={deleteCollectionsMutation.isPending}
-          >
-            Delete
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => setSelectedCollections([])}
-          >
-            Cancel
-          </Button>
+        <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-2">
+          <div className="flex items-center gap-4">
+            <span className="text-sm font-medium">
+              {selectedCollections.length} selected
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                Bulk edit
+              </Button>
+              <Button variant="outline" size="sm">
+                Include in sales channels
+              </Button>
+              <Button variant="outline" size="sm">
+                Exclude from sales channels
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem 
+                    onClick={handleBulkDelete}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete collection
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
         </div>
       )}
 
