@@ -6634,6 +6634,47 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Storage images API endpoint for image selector
+  app.get('/api/storage/images', adminAuth, async (req, res) => {
+    try {
+      if (!supabaseAdmin) {
+        return res.status(503).json({ error: 'Storage service not available' });
+      }
+
+      // List files from product-images bucket
+      const { data: files, error } = await supabaseAdmin.storage
+        .from('product-images')
+        .list('products', {
+          limit: 100,
+          sortBy: { column: 'created_at', order: 'desc' }
+        });
+
+      if (error) {
+        console.error('Error listing storage files:', error);
+        return res.status(500).json({ error: 'Failed to fetch storage files' });
+      }
+
+      // Convert file list to expected format
+      const storageFiles = files?.map(file => {
+        const { data: { publicUrl } } = supabaseAdmin.storage
+          .from('product-images')
+          .getPublicUrl(`products/${file.name}`);
+          
+        return {
+          name: file.name,
+          url: publicUrl,
+          size: file.metadata?.size || 0,
+          lastModified: file.created_at || file.updated_at
+        };
+      }) || [];
+
+      res.json(storageFiles);
+    } catch (error) {
+      console.error('Error fetching storage images:', error);
+      res.status(500).json({ error: 'Failed to fetch storage images' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

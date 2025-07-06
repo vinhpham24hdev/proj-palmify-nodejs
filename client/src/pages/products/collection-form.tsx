@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ArrowLeft, Search, Upload, Package, Edit, Eye, EyeOff } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
-import { ProductImageUpload } from "@/components/ProductImageUpload";
+import { ImageSelector } from "@/components/ImageSelector";
 
 const collectionFormSchema = z.object({
   name: z.string().min(1, "Collection name is required"),
@@ -50,7 +50,8 @@ export default function CollectionForm() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
-  const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [imageSelectorOpen, setImageSelectorOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string>("");
 
   const form = useForm<CollectionFormData>({
     resolver: zodResolver(collectionFormSchema),
@@ -79,6 +80,15 @@ export default function CollectionForm() {
     select: (data: any) => data?.products || []
   });
 
+  interface Product {
+    id: number;
+    name: string;
+    sku: string;
+    price: number;
+    imageUrl?: string;
+    collections?: string;
+  }
+
   // Using dedicated API endpoint for better performance
   const { data: collectionProductsData } = useQuery({
     queryKey: [`/api/collections/${collectionId}/products`],
@@ -102,14 +112,14 @@ export default function CollectionForm() {
         themeTemplate: "default",
         imageUrl: collection.imageUrl || ""
       });
-      setUploadedImages(collection.imageUrl ? [collection.imageUrl] : []);
+      setSelectedImage(collection.imageUrl || "");
     }
   }, [existingCollection, isEditing, form]);
 
   // Set selected products when collection products are loaded
   useEffect(() => {
     if (collectionProducts.length > 0 && isEditing) {
-      setSelectedProducts(collectionProducts.map(p => p.id));
+      setSelectedProducts(collectionProducts.map((p: Product) => p.id));
     }
   }, [collectionProducts, isEditing]);
 
@@ -125,7 +135,7 @@ export default function CollectionForm() {
         themeTemplate: data.themeTemplate,
         searchEngineTitle: data.searchEngineTitle,
         searchEngineDescription: data.searchEngineDescription,
-        imageUrl: uploadedImages[0] || data.imageUrl || null
+        imageUrl: selectedImage || data.imageUrl || null
       };
 
       let collection;
@@ -140,11 +150,11 @@ export default function CollectionForm() {
       
       // First, remove collection from all products that had it but are no longer selected
       if (isEditing) {
-        const currentlyAssigned = collectionProducts.map(p => p.id);
-        const toRemove = currentlyAssigned.filter(id => !selectedProducts.includes(id));
+        const currentlyAssigned = collectionProducts.map((p: Product) => p.id);
+        const toRemove = currentlyAssigned.filter((id: number) => !selectedProducts.includes(id));
         
         for (const productId of toRemove) {
-          const product = products.find(p => p.id === productId);
+          const product = products.find((p: Product) => p.id === productId);
           if (product && product.collections) {
             const updatedCollections = product.collections
               .split(',')
@@ -161,7 +171,7 @@ export default function CollectionForm() {
 
       // Then, add collection to selected products
       for (const productId of selectedProducts) {
-        const product = products.find(p => p.id === productId);
+        const product = products.find((p: Product) => p.id === productId);
         if (product) {
           const existingCollections = product.collections ? product.collections.split(',').map((c: string) => c.trim()).filter(Boolean) : [];
           
@@ -194,9 +204,7 @@ export default function CollectionForm() {
     }
   });
 
-  const handleImagesChange = (images: string[]) => {
-    setUploadedImages(images);
-  };
+
 
   const handleSubmit = (data: CollectionFormData) => {
     if (!data.name.trim()) {
@@ -520,10 +528,56 @@ export default function CollectionForm() {
               <CardTitle>Collection Image</CardTitle>
             </CardHeader>
             <CardContent>
-              <ProductImageUpload
-                currentImages={uploadedImages}
-                onImagesChange={handleImagesChange}
-                maxImages={1}
+              <div className="space-y-4">
+                {selectedImage ? (
+                  <div className="relative">
+                    <img 
+                      src={selectedImage} 
+                      alt="Collection image" 
+                      className="w-full h-48 object-cover rounded-lg border"
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="absolute top-2 right-2"
+                      onClick={() => setSelectedImage("")}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                    <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                    <p className="text-gray-600 mb-4">No image selected</p>
+                    <Button
+                      variant="outline"
+                      onClick={() => setImageSelectorOpen(true)}
+                    >
+                      Choose Image
+                    </Button>
+                  </div>
+                )}
+                
+                {selectedImage && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setImageSelectorOpen(true)}
+                    className="w-full"
+                  >
+                    Change Image
+                  </Button>
+                )}
+              </div>
+              
+              <ImageSelector
+                open={imageSelectorOpen}
+                onOpenChange={setImageSelectorOpen}
+                onSelect={(imageUrl) => {
+                  setSelectedImage(imageUrl);
+                  form.setValue("imageUrl", imageUrl);
+                  setImageSelectorOpen(false);
+                }}
+                selectedImage={selectedImage}
               />
             </CardContent>
           </Card>
