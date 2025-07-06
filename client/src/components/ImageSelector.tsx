@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, X, Upload, ArrowUpDown, Grid3X3 } from "lucide-react";
+import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -114,60 +114,26 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
 
         <div className="px-6 overflow-y-auto flex-1 min-h-0">
           {/* Search and filters */}
-          <div className="flex gap-4 mb-6">
-            <div className="relative flex-1">
+          <div className="flex items-center justify-between mb-6 bg-gray-50 rounded-lg p-3">
+            <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 placeholder="Search files"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="pl-10 bg-white border-gray-200"
               />
             </div>
             <div className="flex items-center gap-2">
-              <ArrowUpDown className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm">Sort</span>
+              <Button variant="outline" size="sm" className="flex items-center gap-2 px-3 h-9 text-gray-600">
+                <ArrowUpDown className="w-4 h-4" />
+                <span className="text-sm">Sort</span>
+              </Button>
+              <Button variant="outline" size="sm" className="flex items-center gap-2 px-3 h-9 text-gray-600">
+                <Grid3X3 className="w-4 h-4" />
+                <ChevronDown className="w-4 h-4" />
+              </Button>
             </div>
-            <Grid3X3 className="w-4 h-4 text-muted-foreground" />
-          </div>
-
-          {/* Filter dropdowns */}
-          <div className="flex gap-4 mb-6">
-            <Select value={fileSize} onValueChange={setFileSize}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="File size" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">File size</SelectItem>
-                <SelectItem value="small">Small (&lt; 1MB)</SelectItem>
-                <SelectItem value="medium">Medium (1-5MB)</SelectItem>
-                <SelectItem value="large">Large (&gt; 5MB)</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={usedIn} onValueChange={setUsedIn}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Used in" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Used in</SelectItem>
-                <SelectItem value="products">Products</SelectItem>
-                <SelectItem value="collections">Collections</SelectItem>
-                <SelectItem value="unused">Unused</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={product} onValueChange={setProduct}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Product" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Product</SelectItem>
-                <SelectItem value="electronics">Electronics</SelectItem>
-                <SelectItem value="beauty">Beauty</SelectItem>
-                <SelectItem value="accessories">Accessories</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           {/* Upload area */}
