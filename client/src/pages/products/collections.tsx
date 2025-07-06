@@ -244,7 +244,7 @@ export default function Collections() {
       </div>
 
       {/* Collections Table */}
-      <div className="border rounded-lg">
+      <div className="border rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
