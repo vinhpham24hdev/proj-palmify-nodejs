@@ -8,9 +8,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, ArrowUpDown, Package, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Search, ArrowUpDown, Package, ArrowUp, ArrowDown, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 interface Collection {
@@ -33,6 +34,7 @@ export default function Collections() {
   const [sortBy, setSortBy] = useState("title");
   const [sortOrder, setSortOrder] = useState("oldest");
   const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Fetch collections
   const { data: collections = [], isLoading } = useQuery({
@@ -100,10 +102,12 @@ export default function Collections() {
 
   const handleBulkDelete = () => {
     if (selectedCollections.length === 0) return;
-    
-    if (confirm(`Are you sure you want to delete ${selectedCollections.length} collection(s)? This action cannot be undone.`)) {
-      deleteCollectionsMutation.mutate(selectedCollections);
-    }
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    deleteCollectionsMutation.mutate(selectedCollections);
+    setDeleteDialogOpen(false);
   };
 
   if (isLoading) {
@@ -350,6 +354,45 @@ export default function Collections() {
           </Button>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <DialogTitle className="text-lg font-semibold">
+              Delete {selectedCollections.length} collection{selectedCollections.length > 1 ? 's' : ''}?
+            </DialogTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-6 p-0"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">
+              This can't be undone.
+            </p>
+          </div>
+          <DialogFooter className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDelete}
+              disabled={deleteCollectionsMutation.isPending}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
