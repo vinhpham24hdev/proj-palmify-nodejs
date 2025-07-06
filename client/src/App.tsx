@@ -168,6 +168,7 @@ function AdminRoutes() {
         <Route path="/admin/settings/notifications" component={NotificationsSettings} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
+        <Route path="/admin/settings/payments" component={PaymentMethods} />
         <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
