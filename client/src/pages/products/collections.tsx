@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, Trash2, Edit3, Package } from "lucide-react";
+import { Plus, Search, ArrowUpDown, Package } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 interface Collection {
@@ -17,6 +17,7 @@ interface Collection {
   imageUrl?: string;
   productCount: number;
   createdAt: string;
+  type?: string;
 }
 
 export default function Collections() {
@@ -24,12 +25,8 @@ export default function Collections() {
   const [, setLocation] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCollections, setSelectedCollections] = useState<number[]>([]);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    description: ""
-  });
+  const [salesChannel, setSalesChannel] = useState("");
+  const [collectionType, setCollectionType] = useState("");
 
   // Fetch collections
   const { data: collections = [], isLoading } = useQuery({
@@ -37,85 +34,35 @@ export default function Collections() {
     select: (data: Collection[]) => data || []
   });
 
-  // Create/Update collection mutation
-  const saveCollectionMutation = useMutation({
-    mutationFn: async (data: { name: string; description: string; id?: number }) => {
-      if (data.id) {
-        return await apiRequest("PATCH", `/api/collections/${data.id}`, data);
-      } else {
-        return await apiRequest("POST", "/api/collections", data);
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
-      toast({
-        title: "Success",
-        description: editingCollection ? "Collection updated successfully" : "Collection created successfully"
-      });
-      resetForm();
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive"
-      });
-    }
-  });
-
   // Delete collections mutation
   const deleteCollectionsMutation = useMutation({
-    mutationFn: async (ids: number[]) => {
-      await Promise.all(ids.map(id => apiRequest("DELETE", `/api/collections/${id}`)));
+    mutationFn: async (collectionIds: number[]) => {
+      await Promise.all(
+        collectionIds.map(id => apiRequest(`/api/collections/${id}`, "DELETE"))
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
-      toast({
-        title: "Success",
-        description: `${selectedCollections.length} collection(s) deleted successfully`
-      });
       setSelectedCollections([]);
+      toast({
+        title: "Collections deleted",
+        description: "Selected collections have been deleted successfully."
+      });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message,
+        description: error.message || "Failed to delete collections.",
         variant: "destructive"
       });
     }
   });
 
+  // Filter collections based on search term
   const filteredCollections = collections.filter(collection =>
     collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     collection.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const resetForm = () => {
-    setFormData({ name: "", description: "" });
-    setShowAddForm(false);
-    setEditingCollection(null);
-  };
-
-  const handleEdit = (collection: Collection) => {
-    setLocation(`/admin/products/collections/edit/${collection.id}`);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.name.trim()) {
-      toast({
-        title: "Error",
-        description: "Collection name is required",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    saveCollectionMutation.mutate({
-      ...formData,
-      id: editingCollection?.id
-    });
-  };
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -125,11 +72,11 @@ export default function Collections() {
     }
   };
 
-  const handleSelectCollection = (id: number, checked: boolean) => {
+  const handleSelectCollection = (collectionId: number, checked: boolean) => {
     if (checked) {
-      setSelectedCollections([...selectedCollections, id]);
+      setSelectedCollections(prev => [...prev, collectionId]);
     } else {
-      setSelectedCollections(selectedCollections.filter(cId => cId !== id));
+      setSelectedCollections(prev => prev.filter(id => id !== collectionId));
     }
   };
 
@@ -149,165 +96,178 @@ export default function Collections() {
     );
   }
 
+  const isAllSelected = filteredCollections.length > 0 && selectedCollections.length === filteredCollections.length;
+  const isIndeterminate = selectedCollections.length > 0 && selectedCollections.length < filteredCollections.length;
+
   return (
     <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
+        <div className="flex items-center gap-2">
+          <Package className="h-5 w-5" />
           <h1 className="text-2xl font-bold">Collections</h1>
-          <p className="text-muted-foreground">Organize your products into collections</p>
         </div>
-        <Link href="/admin/products/collections/create">
-          <Button className="flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            Create collection
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm">
+            Sort
           </Button>
-        </Link>
+          <Link href="/admin/products/collections/create">
+            <Button className="flex items-center gap-2">
+              Create collection
+            </Button>
+          </Link>
+        </div>
       </div>
 
-      {/* Search and Actions */}
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+      {/* Search and Filters */}
+      <div className="space-y-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
           <Input
-            placeholder="Search collections..."
+            placeholder="Searching all collections"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
+            className="pl-10 max-w-2xl"
           />
+          <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
+            <Button variant="ghost" size="sm">Cancel</Button>
+            <Button variant="ghost" size="sm">Save as</Button>
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+          </div>
         </div>
-        {selectedCollections.length > 0 && (
-          <Button
-            variant="destructive"
-            onClick={handleBulkDelete}
-            disabled={deleteCollectionsMutation.isPending}
-            className="flex items-center gap-2"
-          >
-            <Trash2 className="w-4 h-4" />
-            Delete ({selectedCollections.length})
-          </Button>
-        )}
+
+        <div className="flex items-center gap-4">
+          <Select value={salesChannel} onValueChange={setSalesChannel}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="Sales channel" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="online">Online Store</SelectItem>
+              <SelectItem value="pos">Point of Sale</SelectItem>
+              <SelectItem value="all">All Channels</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={collectionType} onValueChange={setCollectionType}>
+            <SelectTrigger className="w-[100px]">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="manual">Manual</SelectItem>
+              <SelectItem value="automated">Automated</SelectItem>
+              <SelectItem value="all">All Types</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      {/* Add/Edit Form */}
-      {showAddForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{editingCollection ? "Edit Collection" : "Add New Collection"}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">Collection Name</label>
-                <Input
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Enter collection name"
-                  required
+      {/* Collections Table */}
+      <div className="border rounded-lg">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-12">
+                <Checkbox
+                  checked={isAllSelected}
+                  onCheckedChange={handleSelectAll}
+                  aria-label="Select all collections"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">Description</label>
-                <Input
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Enter collection description"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  type="submit"
-                  disabled={saveCollectionMutation.isPending}
-                  className="flex items-center gap-2"
-                >
-                  {saveCollectionMutation.isPending ? (
-                    <div className="animate-spin w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                  ) : null}
-                  {editingCollection ? "Update" : "Create"} Collection
-                </Button>
-                <Button type="button" variant="outline" onClick={resetForm}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Collections List */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Collections ({filteredCollections.length})</CardTitle>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                checked={selectedCollections.length === filteredCollections.length && filteredCollections.length > 0}
-                onCheckedChange={handleSelectAll}
-              />
-              <span className="text-sm text-muted-foreground">Select All</span>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {filteredCollections.length === 0 ? (
-            <div className="text-center py-12">
-              <Package className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-2 text-sm font-semibold">No collections found</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {searchTerm ? "Try adjusting your search terms" : "Get started by creating your first collection"}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {filteredCollections.map((collection) => (
-                <div
-                  key={collection.id}
-                  className="flex items-center gap-4 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                >
+              </TableHead>
+              <TableHead>Title</TableHead>
+              <TableHead className="text-center">Products</TableHead>
+              <TableHead>Product conditions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredCollections.map((collection) => (
+              <TableRow key={collection.id}>
+                <TableCell>
                   <Checkbox
                     checked={selectedCollections.includes(collection.id)}
                     onCheckedChange={(checked) => handleSelectCollection(collection.id, checked as boolean)}
+                    aria-label={`Select ${collection.name}`}
                   />
-                  {collection.imageUrl && (
-                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    {collection.imageUrl ? (
                       <img 
                         src={collection.imageUrl} 
                         alt={collection.name}
-                        className="w-full h-full object-cover"
+                        className="w-10 h-10 rounded object-cover"
                       />
-                    </div>
-                  )}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium">{collection.name}</h3>
-                      <Badge variant="secondary">
-                        {collection.productCount} products
-                      </Badge>
-                    </div>
-                    {collection.description && (
-                      <p className="text-sm text-muted-foreground mt-1">{collection.description}</p>
+                    ) : (
+                      <div className="w-10 h-10 rounded bg-muted flex items-center justify-center">
+                        <Package className="h-5 w-5 text-muted-foreground" />
+                      </div>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Created: {new Date(collection.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleEdit(collection)}
-                      className="flex items-center gap-1"
+                    <Link 
+                      href={`/admin/products/collections/edit/${collection.id}`}
+                      className="hover:underline font-medium"
                     >
-                      <Edit3 className="w-4 h-4" />
-                      Edit
-                    </Button>
+                      {collection.name}
+                    </Link>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                </TableCell>
+                <TableCell className="text-center">
+                  {collection.productCount}
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {collection.type === 'automated' ? 'Automated conditions' : '-'}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+
+        {filteredCollections.length === 0 && !isLoading && (
+          <div className="text-center py-12">
+            <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No collections found</h3>
+            <p className="text-muted-foreground mb-4">
+              {searchTerm ? "Try adjusting your search terms" : "Create your first collection to organize your products"}
+            </p>
+            <Link href="/admin/products/collections/create">
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Create collection
+              </Button>
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="text-center text-sm text-muted-foreground">
+        Learn more about{" "}
+        <a href="#" className="text-blue-600 hover:underline">
+          collections
+        </a>
+      </div>
+
+      {/* Bulk Actions */}
+      {selectedCollections.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-background border rounded-lg shadow-lg p-4 flex items-center gap-4">
+          <span className="text-sm">
+            {selectedCollections.length} collection{selectedCollections.length > 1 ? 's' : ''} selected
+          </span>
+          <Button 
+            variant="destructive" 
+            size="sm"
+            onClick={handleBulkDelete}
+            disabled={deleteCollectionsMutation.isPending}
+          >
+            Delete
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={() => setSelectedCollections([])}
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
