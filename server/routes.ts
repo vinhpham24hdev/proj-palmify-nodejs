@@ -1022,6 +1022,46 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Multiple product images upload endpoint
+  app.post("/api/upload/products", adminAuth, upload.array("images", 10), async (req: Request, res: Response) => {
+    try {
+      console.log('Multiple product images upload request received');
+      console.log('Files received:', req.files ? req.files.length : 0);
+      console.log('User:', req.user ? 'Authenticated' : 'Not authenticated');
+      
+      if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+        console.log('No files provided in request');
+        return res.status(400).json({ message: "No image files provided" });
+      }
+
+      console.log('Processing', req.files.length, 'files');
+      const uploadedUrls: string[] = [];
+
+      for (const file of req.files) {
+        console.log('Processing file:', {
+          originalname: file.originalname,
+          mimetype: file.mimetype,
+          size: file.size
+        });
+
+        const filePath = await uploadFile(STORAGE_BUCKETS.PRODUCTS, file, 'products');
+        const publicUrl = getPublicUrl(STORAGE_BUCKETS.PRODUCTS, filePath);
+        uploadedUrls.push(publicUrl);
+      }
+
+      console.log('All uploads successful:', uploadedUrls.length, 'files');
+
+      res.json({
+        message: `${uploadedUrls.length} product images uploaded successfully`,
+        urls: uploadedUrls,
+        count: uploadedUrls.length
+      });
+    } catch (error: any) {
+      console.error('Multiple product images upload error:', error);
+      res.status(500).json({ message: `Failed to upload product images: ${error.message}` });
+    }
+  });
+
   app.post("/api/upload/category-image", upload.single("image"), async (req: Request, res: Response) => {
     try {
       if (!req.file) {

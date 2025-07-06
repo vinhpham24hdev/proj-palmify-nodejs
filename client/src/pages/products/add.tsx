@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ImageSelector } from "@/components/ImageSelector";
+import { supabase } from "@/lib/supabase";
 
 // Define the product form schema
 const productSchema = z.object({
@@ -151,8 +152,16 @@ export default function AddProduct() {
     });
 
     try {
+      // Get auth token for the request
+      const headers: Record<string, string> = {};
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        headers["Authorization"] = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch('/api/upload/products', {
         method: 'POST',
+        headers,
         body: formData,
       });
 
@@ -351,44 +360,11 @@ export default function AddProduct() {
           <Card>
             <CardContent className="pt-6 space-y-4">
               <h3 className="text-lg font-medium">Media</h3>
-              <div className="border rounded-md border-dashed p-10 flex flex-col items-center justify-center text-center">
-                <div className="space-x-2 mb-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="rounded-md px-4"
-                  >
-                    Upload new
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowImageSelector(true)}
-                    className="rounded-md px-4"
-                  >
-                    Select existing
-                  </Button>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    multiple
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Accepts images, videos, or 3D models
-                </p>
-              </div>
               
-              {uploadedImages.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              {uploadedImages.length > 0 ? (
+                <div className="grid grid-cols-5 gap-4">
                   {uploadedImages.map((image, index) => (
-                    <div key={index} className="relative aspect-square rounded-md overflow-hidden border group">
+                    <div key={index} className="relative aspect-square rounded-lg overflow-hidden border group bg-gray-50">
                       <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <button
@@ -404,8 +380,53 @@ export default function AddProduct() {
                       </div>
                     </div>
                   ))}
+                  
+                  {/* Add more images button */}
+                  <div 
+                    className="aspect-square rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center hover:border-gray-400 hover:bg-gray-100 transition-colors cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </div>
+                </div>
+              ) : (
+                <div className="border rounded-md border-dashed p-10 flex flex-col items-center justify-center text-center">
+                  <div className="space-x-2 mb-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="rounded-md px-4"
+                    >
+                      Upload new
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowImageSelector(true)}
+                      className="rounded-md px-4"
+                    >
+                      Select existing
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Accepts images, videos, or 3D models
+                  </p>
                 </div>
               )}
+              
+              <input
+                type="file"
+                ref={fileInputRef}
+                multiple
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileChange}
+              />
             </CardContent>
           </Card>
 
