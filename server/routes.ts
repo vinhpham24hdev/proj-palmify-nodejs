@@ -1553,12 +1553,12 @@ Full OpenAPI JSON specification available at: /api/spec
       const ordersWithCustomers = await Promise.all(
         orders.map(async (order) => {
           const customer = await storage.getCustomer(order.customerId);
-          const orderItems = await storage.getOrderItems(order.id);
-          const itemCount = orderItems.reduce((total, item) => total + item.quantity, 0);
+          const orderItemsList = await storage.getOrderItems(order.id);
+          const itemCount = orderItemsList.reduce((total, item) => total + item.quantity, 0);
           
           // Get product details for each order item
           const itemsWithProducts = await Promise.all(
-            orderItems.map(async (item) => {
+            orderItemsList.map(async (item) => {
               const product = await storage.getProduct(item.productId);
               return {
                 ...item,
@@ -1588,9 +1588,9 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       
       // Get order items with product information
-      const orderItems = await storage.getOrderItems(id);
+      const orderItemsList = await storage.getOrderItems(id);
       const orderItemsWithProducts = await Promise.all(
-        orderItems.map(async (item) => {
+        orderItemsList.map(async (item) => {
           const product = await storage.getProduct(item.productId);
           return { 
             ...item, 
@@ -2177,10 +2177,10 @@ Full OpenAPI JSON specification available at: /api/spec
   app.get("/api/orders/:orderId/items", async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.orderId);
-      const orderItems = await storage.getOrderItems(orderId);
+      const orderItemsList = await storage.getOrderItems(orderId);
       // Enrich order items with product information and fix pricing
       const orderItemsWithProducts = await Promise.all(
-        orderItems.map(async (item) => {
+        orderItemsList.map(async (item) => {
           const product = await storage.getProduct(item.productId);
           
           // Fix zero pricing issue: use stored prices if available, otherwise calculate from current product prices
@@ -6181,7 +6181,7 @@ Full OpenAPI JSON specification available at: /api/spec
       console.log("Order creation successful, returning:", { orderId: order.id, orderNumber: order.orderNumber });
       
       // Get order items with product details for response
-      const orderItems = [];
+      const responseOrderItems = [];
       for (const cartItem of cartItems) {
         const unitPrice = cartItem.product?.price || 0;
         const totalPrice = unitPrice * cartItem.quantity;
@@ -6197,7 +6197,7 @@ Full OpenAPI JSON specification available at: /api/spec
           totalComparePrice: totalComparePrice,
           imageUrl: cartItem.product?.imageUrl
         };
-        orderItems.push(orderItem);
+        responseOrderItems.push(orderItem);
       }
       
       // Return comprehensive order response matching guest API format
@@ -6222,7 +6222,7 @@ Full OpenAPI JSON specification available at: /api/spec
           taxAmount: calculation.taxAmount,
           finalTotal: calculation.finalTotal
         },
-        items: orderItems,
+        items: responseOrderItems,
         currency: country === 'HK' ? 'HK$' : 
                  country === 'US' ? '$' : 
                  country === 'GB' ? '£' : 
@@ -6260,10 +6260,10 @@ Full OpenAPI JSON specification available at: /api/spec
       
       for (const order of orders) {
         // Get order items with product details
-        const orderItems = await storage.getOrderItems(order.id);
+        const orderItemsList = await storage.getOrderItems(order.id);
         const enrichedItems = [];
         
-        for (const item of orderItems) {
+        for (const item of orderItemsList) {
           const product = await storage.getProduct(item.productId);
           
           // Use stored prices if available, otherwise calculate from current product price
