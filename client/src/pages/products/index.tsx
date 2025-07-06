@@ -60,6 +60,9 @@ const productFormSchema = z.object({
   themeTemplate: z.string().nullable().optional(),
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
+  isPhysicalProduct: z.boolean().default(true),
+  weight: z.number().min(0, "Weight must be a positive number").optional(),
+  weightUnit: z.string().default("lb"),
   status: z.string().default("active"),
   hasVariants: z.boolean().default(false),
   variantOptions: z.array(variantOptionSchema).optional(),
@@ -1190,6 +1193,63 @@ export default function Products() {
                       This product has a SKU or barcode
                     </label>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Shipping */}
+            <Card>
+              <CardContent className="pt-6">
+                <div className="space-y-4">
+                  <h3 className="text-lg font-medium mb-4">Shipping</h3>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="isPhysicalProduct" 
+                      checked={form.watch("isPhysicalProduct")}
+                      onCheckedChange={(checked) => form.setValue("isPhysicalProduct", checked as boolean)}
+                    />
+                    <label
+                      htmlFor="isPhysicalProduct"
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      This is a physical product
+                    </label>
+                  </div>
+
+                  {form.watch("isPhysicalProduct") && (
+                    <div className="mt-4">
+                      <Label htmlFor="weight">Weight</Label>
+                      <div className="flex gap-2 mt-1">
+                        <Input 
+                          id="weight"
+                          type="number" 
+                          min="0" 
+                          step="0.1"
+                          placeholder="0.0"
+                          className="flex-1"
+                          {...form.register("weight", { valueAsNumber: true })}
+                        />
+                        <Select 
+                          value={form.watch("weightUnit") || "lb"}
+                          onValueChange={(value) => form.setValue("weightUnit", value)}
+                        >
+                          <SelectTrigger className="w-20">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="lb">lb</SelectItem>
+                            <SelectItem value="oz">oz</SelectItem>
+                            <SelectItem value="kg">kg</SelectItem>
+                            <SelectItem value="g">g</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {form.formState.errors.weight && (
+                        <p className="text-sm text-red-600 mt-1">{form.formState.errors.weight.message}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

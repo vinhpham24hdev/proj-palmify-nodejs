@@ -136,6 +136,9 @@ export const products = pgTable("products", {
   imageUrl: text("image_url"),
   imageGallery: json("image_gallery").$type<string[]>().default([]),
   variants: json("variants").$type<any[]>().default([]),
+  isPhysicalProduct: boolean("is_physical_product").notNull().default(true),
+  weight: doublePrecision("weight"),
+  weightUnit: text("weight_unit").default("lb"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
