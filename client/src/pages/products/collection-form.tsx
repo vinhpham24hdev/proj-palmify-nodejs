@@ -434,7 +434,8 @@ export default function CollectionForm() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {products.filter(product => selectedProducts.includes(product.id)).map((product) => (
+                  {/* Show collection products when editing, otherwise filter from products list */}
+                  {(isEditing ? collectionProducts : products.filter(product => selectedProducts.includes(product.id))).map((product) => (
                     <div key={product.id} className="flex items-center gap-3 p-3 border rounded-lg">
                       <Checkbox
                         checked={true}
