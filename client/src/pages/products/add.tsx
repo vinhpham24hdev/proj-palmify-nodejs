@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ImageSelector } from "@/components/ImageSelector";
 
 // Define the product form schema
 const productSchema = z.object({
@@ -49,6 +50,7 @@ export default function AddProduct() {
   const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
+  const [showImageSelector, setShowImageSelector] = useState(false);
 
   // State for variant management
   const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
@@ -176,6 +178,21 @@ export default function AddProduct() {
   // Remove image
   const removeImage = (index: number) => {
     setUploadedImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Handle selecting existing images
+  const handleSelectExistingImage = (imageUrl: string) => {
+    setUploadedImages(prev => {
+      if (!prev.includes(imageUrl)) {
+        return [...prev, imageUrl];
+      }
+      return prev;
+    });
+    setShowImageSelector(false);
+    toast({
+      title: "Success",
+      description: "Image added to product gallery.",
+    });
   };
 
   // Generate SKU
@@ -351,6 +368,7 @@ export default function AddProduct() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    onClick={() => setShowImageSelector(true)}
                     className="rounded-md px-4"
                   >
                     Select existing
@@ -865,6 +883,15 @@ export default function AddProduct() {
           </Card>
         </div>
       </form>
+
+      {/* Image Selector Dialog */}
+      {showImageSelector && (
+        <ImageSelector
+          selectedImage={undefined}
+          onSelectImage={handleSelectExistingImage}
+          onCancel={() => setShowImageSelector(false)}
+        />
+      )}
     </div>
   );
 }
