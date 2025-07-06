@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ImageSelector } from "@/components/ImageSelector";
 import { supabase } from "@/lib/supabase";
 
@@ -53,6 +54,8 @@ export default function AddProduct() {
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [showImageSelector, setShowImageSelector] = useState(false);
   const [selectedImages, setSelectedImages] = useState<Set<number>>(new Set());
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<string>("");
 
   // State for variant management
   const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
@@ -436,7 +439,16 @@ export default function AddProduct() {
                         }
                       }}
                     >
-                      <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
+                      <img 
+                        src={image} 
+                        alt={`Product ${index + 1}`} 
+                        className="w-full h-full object-cover cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLightboxImage(image);
+                          setLightboxOpen(true);
+                        }}
+                      />
                       {index === 0 && (
                         <div className="absolute top-2 left-2 bg-blue-500 text-white text-xs px-2 py-1 rounded">
                           Main
@@ -990,6 +1002,29 @@ export default function AddProduct() {
         onSelect={handleSelectImage}
         selectedImages={uploadedImages}
       />
+
+      {/* Lightbox Modal */}
+      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+        <DialogContent className="max-w-4xl w-full p-0 bg-black/90 border-none">
+          <div className="relative w-full h-[80vh] flex items-center justify-center">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-4 right-4 z-10 text-white hover:bg-white/20"
+              onClick={() => setLightboxOpen(false)}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </Button>
+            <img
+              src={lightboxImage}
+              alt="Large view"
+              className="max-w-full max-h-full object-contain"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
