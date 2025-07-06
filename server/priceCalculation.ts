@@ -487,26 +487,23 @@ export async function calculateOrderTotal(
   const salesDiscount = productDiscount; // Sales discount is same as product discount
   const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
   
-  // Get ALL active automatic discounts from database (all categories)
-  console.log("Fetching automatic discounts from database...");
-  const allDiscounts = await storage.getDiscounts();
+  // Get active automatic discounts with optimized database query (includes date validation)
+  console.log("Fetching active automatic discounts with date validation...");
+  const automaticDiscounts = await storage.getActiveAutomaticDiscounts();
   
-  // Get all automatic discounts (where code is null) for all categories
-  const automaticDiscounts = allDiscounts
-    .filter(discount => 
-      discount.isActive && 
-      !discount.code // automatic discounts don't have a code
-    );
+  console.log(`Found ${automaticDiscounts.length} active automatic discounts across all categories`);
   
-  console.log(`Found ${automaticDiscounts.length} automatic discounts across all categories`);
-  
-  // Get promo code discounts for all categories
-  const promoCodeDiscounts = allDiscounts
-    .filter(discount => 
-      discount.isActive && 
-      discount.code && // promo code discounts have a code
-      promoCodes.some(promo => promo.code === discount.code)
-    );
+  // Get promo code discounts (if any promo codes provided)
+  let promoCodeDiscounts: any[] = [];
+  if (promoCodes.length > 0) {
+    const allDiscounts = await storage.getDiscounts();
+    promoCodeDiscounts = allDiscounts
+      .filter(discount => 
+        discount.isActive && 
+        discount.code && // promo code discounts have a code
+        promoCodes.some(promo => promo.code === discount.code)
+      );
+  }
   
   console.log(`Found ${promoCodeDiscounts.length} promo code discounts across all categories`);
   

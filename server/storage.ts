@@ -186,6 +186,7 @@ export interface IStorage {
 
   // Discounts
   getDiscounts(): Promise<Discount[]>;
+  getActiveAutomaticDiscounts(): Promise<Discount[]>;
   getDiscount(id: number): Promise<Discount | undefined>;
   getDiscountByCode(code: string): Promise<Discount | undefined>;
   createDiscount(discount: InsertDiscount): Promise<Discount>;
@@ -2188,6 +2189,18 @@ export class DatabaseStorage implements IStorage {
   // Discounts
   async getDiscounts(): Promise<Discount[]> {
     return await db.select().from(discounts);
+  }
+
+  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
+    const now = new Date();
+    return await db.select().from(discounts).where(
+      and(
+        eq(discounts.code, null), // Automatic discounts have no code
+        eq(discounts.isActive, true), // Must be active
+        sql`${discounts.startsAt} IS NULL OR ${discounts.startsAt} <= ${now}`, // No start date or already started
+        sql`${discounts.expiresAt} IS NULL OR ${discounts.expiresAt} > ${now}` // No expiry date or not yet expired
+      )
+    );
   }
 
   async getDiscount(id: number): Promise<Discount | undefined> {
