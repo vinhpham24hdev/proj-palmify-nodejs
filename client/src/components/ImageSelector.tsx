@@ -186,8 +186,8 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
                   />
                   <div className="absolute top-2 right-2 w-5 h-5 rounded flex items-center justify-center border border-gray-600">
                     {selectedImageLocal === image.url ? (
-                      <div className="w-full h-full bg-white rounded flex items-center justify-center">
-                        <Check className="w-4 h-4 text-gray-600" />
+                      <div className="w-full h-full bg-gray-600 rounded flex items-center justify-center">
+                        <Check className="w-4 h-4 text-white" />
                       </div>
                     ) : (
                       <div className="w-full h-full bg-white rounded" />
