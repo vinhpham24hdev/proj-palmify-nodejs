@@ -107,12 +107,12 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] p-0">
-        <DialogHeader className="p-6 pb-4">
+      <DialogContent className="max-w-4xl max-h-[80vh] p-0 overflow-hidden flex flex-col">
+        <DialogHeader className="p-6 pb-4 flex-shrink-0">
           <DialogTitle>Select image</DialogTitle>
         </DialogHeader>
 
-        <div className="px-6">
+        <div className="px-6 overflow-y-auto flex-1 min-h-0">
           {/* Search and filters */}
           <div className="flex gap-4 mb-6">
             <div className="relative flex-1">
@@ -225,7 +225,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
         </div>
 
         {/* Footer */}
-        <div className="border-t p-6 flex justify-end gap-3">
+        <div className="border-t p-6 flex justify-end gap-3 flex-shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
