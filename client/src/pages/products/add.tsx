@@ -364,8 +364,47 @@ export default function AddProduct() {
               {uploadedImages.length > 0 ? (
                 <div className="grid grid-cols-5 gap-4">
                   {uploadedImages.map((image, index) => (
-                    <div key={index} className="relative aspect-square rounded-lg overflow-hidden border group bg-gray-50">
+                    <div 
+                      key={index} 
+                      className="relative aspect-square rounded-lg overflow-hidden border group bg-gray-50 cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-lg hover:scale-105"
+                      draggable={true}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/plain", index.toString());
+                        e.dataTransfer.effectAllowed = "move";
+                        e.currentTarget.classList.add("opacity-50");
+                      }}
+                      onDragEnd={(e) => {
+                        e.currentTarget.classList.remove("opacity-50");
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        e.currentTarget.classList.add("border-blue-500", "border-2");
+                      }}
+                      onDragLeave={(e) => {
+                        e.currentTarget.classList.remove("border-blue-500", "border-2");
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.currentTarget.classList.remove("border-blue-500", "border-2");
+                        const draggedIndex = parseInt(e.dataTransfer.getData("text/plain"));
+                        const targetIndex = index;
+                        
+                        if (draggedIndex !== targetIndex) {
+                          const newImages = [...uploadedImages];
+                          const draggedImage = newImages[draggedIndex];
+                          newImages.splice(draggedIndex, 1);
+                          newImages.splice(targetIndex, 0, draggedImage);
+                          setUploadedImages(newImages);
+                        }
+                      }}
+                    >
                       <img src={image} alt={`Product ${index + 1}`} className="w-full h-full object-cover" />
+                      {index === 0 && (
+                        <div className="absolute top-2 left-2 bg-blue-500 text-white text-xs px-2 py-1 rounded">
+                          Main
+                        </div>
+                      )}
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                         <button
                           type="button"
