@@ -36,8 +36,9 @@ import {
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
-import { db } from "./db";
 import { eq, desc } from "drizzle-orm";
+import { db } from "./db";
+import { orders, orderItems, cartItems as cartItemsTable, activities } from "@shared/schema";
 import { getCountriesWithNames } from "./utils/countries";
 
 
@@ -1768,43 +1769,46 @@ Full OpenAPI JSON specification available at: /api/spec
       
       console.log("Creating order with data:", orderData);
       
-      const order = await storage.createOrder(orderData);
-      console.log("Order created successfully:", order.id);
-      
-      // Create order items from cart
-      if (cartItems.length > 0) {
-        for (const cartItem of cartItems) {
-          const product = await storage.getProduct(cartItem.productId);
-          if (product) {
-            await storage.createOrderItem({
-              orderId: order.id,
-              productId: cartItem.productId,
-              quantity: cartItem.quantity,
-              unitPrice: product.price,
-              totalPrice: product.price * cartItem.quantity
-            });
+      // Use transaction for atomic order creation - equivalent to @Transactional
+      const order = await db.transaction(async (tx) => {
+        // 1. Create the order
+        const [createdOrder] = await tx.insert(orders).values(orderData).returning();
+        console.log("Order created successfully:", createdOrder.id);
+        
+        // 2. Create order items from cart
+        if (cartItems.length > 0) {
+          for (const cartItem of cartItems) {
+            const product = await storage.getProduct(cartItem.productId);
+            if (product) {
+              await tx.insert(orderItems).values({
+                orderId: createdOrder.id,
+                productId: cartItem.productId,
+                quantity: cartItem.quantity,
+                unitPrice: product.price,
+                totalPrice: product.price * cartItem.quantity,
+                fulfillmentStatus: 'unfulfilled'
+              });
+            }
           }
+          
+          // 3. Clear cart after order creation
+          await tx.delete(cartItemsTable).where(eq(cartItemsTable.customerId, customerId));
         }
         
-        // Clear cart after order creation
-        try {
-          await storage.clearCart(customerId);
-        } catch (error) {
-          console.warn("Could not clear cart after order creation:", error);
-        }
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "order_created",
-        description: `Order ${order.orderNumber} created for customer ${customerId}`,
-        entityId: order.id,
-        entityType: "order",
-        metadata: {
-          orderNumber: order.orderNumber,
-          totalAmount: order.totalAmount,
-          customerId: customerId
-        }
+        // 4. Log activity
+        await tx.insert(activities).values({
+          type: "order_created",
+          description: `Order ${createdOrder.orderNumber} created for customer ${customerId}`,
+          entityId: String(createdOrder.id),
+          entityType: "order",
+          metadata: {
+            orderNumber: createdOrder.orderNumber,
+            totalAmount: createdOrder.totalAmount,
+            customerId: customerId
+          }
+        });
+        
+        return createdOrder;
       });
       
       res.status(201).json(order);
@@ -6133,40 +6137,45 @@ Full OpenAPI JSON specification available at: /api/spec
       
       console.log("Creating order with data:", orderData);
       
-      // Create the order
-      const order = await storage.createOrder(orderData);
-      console.log("Order created:", order);
-      
-      // Create order items
-      for (const cartItem of cartItems) {
-        const orderItemData = {
-          orderId: order.id,
-          productId: cartItem.productId,
-          quantity: cartItem.quantity,
-          unitPrice: cartItem.product?.price || 0,
-          totalPrice: (cartItem.product?.price || 0) * cartItem.quantity
-        };
+      // Use transaction for atomic guest order creation
+      const order = await db.transaction(async (tx) => {
+        // 1. Create the order
+        const [createdOrder] = await tx.insert(orders).values(orderData).returning();
+        console.log("Order created:", createdOrder);
         
-        console.log("Creating order item:", orderItemData);
-        await storage.createOrderItem(orderItemData);
-      }
-      
-      // Clear the cart
-      await storage.clearCart(customerId);
-      console.log("Cart cleared for customer:", customerId);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "order_created",
-        description: `Order ${order.orderNumber} created for customer ${customerId}`,
-        entityId: order.id,
-        entityType: "order",
-        metadata: {
-          orderNumber: order.orderNumber,
-          totalAmount: order.totalAmount,
-          customerId: customerId,
-          paymentMethod: paymentMethod
+        // 2. Create order items  
+        for (const cartItem of cartItems) {
+          const orderItemData = {
+            orderId: createdOrder.id,
+            productId: cartItem.productId,
+            quantity: cartItem.quantity,
+            unitPrice: cartItem.product?.price || 0,
+            totalPrice: (cartItem.product?.price || 0) * cartItem.quantity,
+            fulfillmentStatus: 'unfulfilled'
+          };
+          
+          console.log("Creating order item:", orderItemData);
+          await tx.insert(orderItems).values(orderItemData);
         }
+        
+        // 3. Clear the cart (no cart for guest orders, skip this step)
+        // Guest orders don't have persistent carts to clear
+        
+        // 4. Log activity
+        await tx.insert(activities).values({
+          type: "order_created",
+          description: `Order ${createdOrder.orderNumber} created for customer ${customerId}`,
+          entityId: String(createdOrder.id),
+          entityType: "order",
+          metadata: {
+            orderNumber: createdOrder.orderNumber,
+            totalAmount: createdOrder.totalAmount,
+            customerId: customerId,
+            paymentMethod: paymentMethod
+          }
+        });
+        
+        return createdOrder;
       });
       
       console.log("Order creation successful, returning:", { orderId: order.id, orderNumber: order.orderNumber });
