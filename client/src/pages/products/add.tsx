@@ -181,7 +181,7 @@ export default function AddProduct() {
   };
 
   // Handle selecting existing images
-  const handleSelectExistingImage = (imageUrl: string) => {
+  const handleSelectImage = (imageUrl: string) => {
     setUploadedImages(prev => {
       if (!prev.includes(imageUrl)) {
         return [...prev, imageUrl];
@@ -885,13 +885,12 @@ export default function AddProduct() {
       </form>
 
       {/* Image Selector Dialog */}
-      {showImageSelector && (
-        <ImageSelector
-          selectedImage={undefined}
-          onSelectImage={handleSelectExistingImage}
-          onCancel={() => setShowImageSelector(false)}
-        />
-      )}
+      <ImageSelector
+        open={showImageSelector}
+        onOpenChange={setShowImageSelector}
+        onSelect={handleSelectImage}
+        selectedImage={undefined}
+      />
     </div>
   );
 }
