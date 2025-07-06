@@ -107,7 +107,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] p-0">
+      <DialogContent className="max-w-4xl max-h-[80vh] p-0">
         <DialogHeader className="p-6 pb-4">
           <div className="flex items-center justify-between">
             <DialogTitle>Select image</DialogTitle>
@@ -202,14 +202,14 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
           </div>
 
           {/* Image grid */}
-          <div className="grid grid-cols-5 gap-4 mb-6 max-h-96 overflow-y-auto">
+          <div className="grid grid-cols-6 gap-3 mb-6 max-h-80 overflow-y-auto">
             {isLoading ? (
               // Loading skeletons
               Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse" />
               ))
             ) : filteredImages.length === 0 ? (
-              <div className="col-span-5 text-center py-8 text-muted-foreground">
+              <div className="col-span-6 text-center py-8 text-muted-foreground">
                 No images found
               </div>
             ) : (
