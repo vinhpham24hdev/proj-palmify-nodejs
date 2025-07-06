@@ -46,7 +46,7 @@ export default function Collections() {
   const deleteCollectionsMutation = useMutation({
     mutationFn: async (collectionIds: number[]) => {
       await Promise.all(
-        collectionIds.map(id => apiRequest(`/api/collections/${id}`, "DELETE"))
+        collectionIds.map(id => apiRequest(`/api/collections/${id}?force=true`, "DELETE"))
       );
     },
     onSuccess: () => {
