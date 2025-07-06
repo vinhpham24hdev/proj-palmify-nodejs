@@ -109,17 +109,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[80vh] p-0">
         <DialogHeader className="p-6 pb-4">
-          <div className="flex items-center justify-between">
-            <DialogTitle>Select image</DialogTitle>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
+          <DialogTitle>Select image</DialogTitle>
         </DialogHeader>
 
         <div className="px-6">
@@ -228,10 +218,6 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
                     alt={image.name}
                     className="w-full h-full object-cover"
                   />
-                  <div className="p-2 bg-white">
-                    <p className="text-xs text-gray-600 truncate">{image.name}</p>
-                    <p className="text-xs text-gray-400">JPG</p>
-                  </div>
                 </div>
               ))
             )}
