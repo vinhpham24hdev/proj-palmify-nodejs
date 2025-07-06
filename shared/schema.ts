@@ -811,10 +811,19 @@ export const referrals = pgTable("referrals", {
   referredId: text("referred_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   referralCodeId: integer("referral_code_id").notNull().references(() => referralCodes.id, { onDelete: "cascade" }),
   status: text("status").default("pending").notNull(), // pending, completed, expired
-  rewardClaimed: boolean("reward_claimed").default(false).notNull(),
-  rewardType: text("reward_type"), // discount, coupon, points
-  rewardValue: doublePrecision("reward_value"), // amount or percentage
-  rewardDiscountId: integer("reward_discount_id").references(() => discounts.id),
+  
+  // Referrer rewards (person who refers)
+  referrerRewardClaimed: boolean("referrer_reward_claimed").default(false).notNull(),
+  referrerRewardType: text("referrer_reward_type"), // points, coupon
+  referrerRewardValue: doublePrecision("referrer_reward_value"), // amount or percentage
+  referrerRewardDiscountId: integer("referrer_reward_discount_id").references(() => discounts.id),
+  
+  // New customer rewards (person who gets referred)
+  newCustomerRewardClaimed: boolean("new_customer_reward_claimed").default(false).notNull(),
+  newCustomerRewardType: text("new_customer_reward_type"), // points, coupon
+  newCustomerRewardValue: doublePrecision("new_customer_reward_value"), // amount or percentage
+  newCustomerRewardDiscountId: integer("new_customer_reward_discount_id").references(() => discounts.id),
+  
   createdAt: timestamp("created_at").defaultNow(),
   completedAt: timestamp("completed_at"),
 });
@@ -831,10 +840,17 @@ export type InsertReferral = z.infer<typeof insertReferralSchema>;
 export const referralSettings = pgTable("referral_settings", {
   id: serial("id").primaryKey(),
   isEnabled: boolean("is_enabled").default(true).notNull(),
-  rewardType: text("reward_type").default("discount").notNull(), // discount, coupon, points
-  rewardValue: doublePrecision("reward_value").default(10).notNull(), // amount or percentage
-  rewardDiscountId: integer("reward_discount_id").references(() => discounts.id),
-  selectedDiscountIds: integer("selected_discount_ids").array(), // multiple discount IDs for referral rewards
+  
+  // Referrer benefits (person who refers)
+  referrerRewardType: text("referrer_reward_type").default("points").notNull(), // points, coupon
+  referrerRewardValue: doublePrecision("referrer_reward_value").default(100).notNull(), // points amount or discount percentage
+  referrerSelectedDiscountIds: integer("referrer_selected_discount_ids").array(), // discount IDs for referrer coupons
+  
+  // New customer benefits (person who gets referred)
+  newCustomerRewardType: text("new_customer_reward_type").default("coupon").notNull(), // points, coupon
+  newCustomerRewardValue: doublePrecision("new_customer_reward_value").default(10).notNull(), // points amount or discount percentage
+  newCustomerSelectedDiscountIds: integer("new_customer_selected_discount_ids").array(), // discount IDs for new customer coupons
+  
   minOrderAmount: doublePrecision("min_order_amount"), // minimum order for referral to be valid
   maxRewards: integer("max_rewards"), // max rewards per referrer
   codeLength: integer("code_length").default(8).notNull(),
