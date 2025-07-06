@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown } from "lucide-react";
+import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown, Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -137,7 +137,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
           </div>
 
           {/* Upload area */}
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 mb-6 text-center">
+          <div className="border border-dashed border-gray-300 rounded-lg p-8 mb-6 text-center bg-gray-50">
             <input
               type="file"
               accept="image/*"
@@ -146,15 +146,15 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
               style={{ display: 'none' }}
               id="file-upload"
             />
-            <Upload className="w-6 h-6 text-gray-400 mx-auto mb-2" />
             <Button
               variant="ghost"
               onClick={() => document.getElementById('file-upload')?.click()}
-              className="mb-2"
+              className="mb-3 text-gray-600 hover:text-gray-700"
             >
+              <Plus className="w-4 h-4 mr-2" />
               Add files
             </Button>
-            <p className="text-sm text-muted-foreground">Drag and drop images</p>
+            <p className="text-sm text-gray-500">Drag and drop images</p>
           </div>
 
           {/* Image grid */}
