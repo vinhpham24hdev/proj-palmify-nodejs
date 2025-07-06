@@ -147,7 +147,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
               id="file-upload"
             />
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => document.getElementById('file-upload')?.click()}
               className="mb-3 text-gray-600 hover:text-gray-700"
             >
