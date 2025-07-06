@@ -842,13 +842,15 @@ export const referralSettings = pgTable("referral_settings", {
   isEnabled: boolean("is_enabled").default(true).notNull(),
   
   // Referrer benefits (person who refers)
-  referrerRewardType: text("referrer_reward_type").default("points").notNull(), // points, coupon
-  referrerRewardValue: doublePrecision("referrer_reward_value").default(100).notNull(), // points amount or discount percentage
+  referrerPointsEnabled: boolean("referrer_points_enabled").default(true).notNull(),
+  referrerPointsAmount: doublePrecision("referrer_points_amount").default(100).notNull(),
+  referrerCouponsEnabled: boolean("referrer_coupons_enabled").default(false).notNull(),
   referrerSelectedDiscountIds: integer("referrer_selected_discount_ids").array(), // discount IDs for referrer coupons
   
   // New customer benefits (person who gets referred)
-  newCustomerRewardType: text("new_customer_reward_type").default("coupon").notNull(), // points, coupon
-  newCustomerRewardValue: doublePrecision("new_customer_reward_value").default(10).notNull(), // points amount or discount percentage
+  newCustomerPointsEnabled: boolean("new_customer_points_enabled").default(false).notNull(),
+  newCustomerPointsAmount: doublePrecision("new_customer_points_amount").default(50).notNull(),
+  newCustomerCouponsEnabled: boolean("new_customer_coupons_enabled").default(true).notNull(),
   newCustomerSelectedDiscountIds: integer("new_customer_selected_discount_ids").array(), // discount IDs for new customer coupons
   
   minOrderAmount: doublePrecision("min_order_amount"), // minimum order for referral to be valid
