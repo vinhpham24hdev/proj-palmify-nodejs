@@ -384,7 +384,7 @@ export default function AddProduct() {
                   {/* Add more images button */}
                   <div 
                     className="aspect-square rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center hover:border-gray-400 hover:bg-gray-100 transition-colors cursor-pointer"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => setShowImageSelector(true)}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
