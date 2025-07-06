@@ -5,9 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Plus, Search, ArrowUpDown, Package } from "lucide-react";
+import { Plus, Search, ArrowUpDown, Package, ArrowUp, ArrowDown } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
 interface Collection {
@@ -27,6 +30,9 @@ export default function Collections() {
   const [selectedCollections, setSelectedCollections] = useState<number[]>([]);
   const [salesChannel, setSalesChannel] = useState("");
   const [collectionType, setCollectionType] = useState("");
+  const [sortBy, setSortBy] = useState("title");
+  const [sortOrder, setSortOrder] = useState("oldest");
+  const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
 
   // Fetch collections
   const { data: collections = [], isLoading } = useQuery({
@@ -58,15 +64,27 @@ export default function Collections() {
     }
   });
 
-  // Filter collections based on search term
-  const filteredCollections = collections.filter(collection =>
-    collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    collection.description.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Filter and sort collections
+  const filteredAndSortedCollections = collections
+    .filter(collection =>
+      collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      collection.description.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      let comparison = 0;
+      
+      if (sortBy === "title") {
+        comparison = a.name.localeCompare(b.name);
+      } else if (sortBy === "updated") {
+        comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      }
+      
+      return sortOrder === "newest" ? -comparison : comparison;
+    });
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
-      setSelectedCollections(filteredCollections.map(c => c.id));
+      setSelectedCollections(filteredAndSortedCollections.map(c => c.id));
     } else {
       setSelectedCollections([]);
     }
@@ -96,8 +114,8 @@ export default function Collections() {
     );
   }
 
-  const isAllSelected = filteredCollections.length > 0 && selectedCollections.length === filteredCollections.length;
-  const isIndeterminate = selectedCollections.length > 0 && selectedCollections.length < filteredCollections.length;
+  const isAllSelected = filteredAndSortedCollections.length > 0 && selectedCollections.length === filteredAndSortedCollections.length;
+  const isIndeterminate = selectedCollections.length > 0 && selectedCollections.length < filteredAndSortedCollections.length;
 
   return (
     <div className="p-6 space-y-6">
@@ -108,9 +126,76 @@ export default function Collections() {
           <h1 className="text-2xl font-bold">Collections</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
-            Sort
-          </Button>
+          <Popover open={sortPopoverOpen} onOpenChange={setSortPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="w-8 h-8 p-0">
+                <ArrowUpDown className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64" align="end">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => setSortPopoverOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    className="text-muted-foreground"
+                  >
+                    Save as
+                  </Button>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="w-8 h-8 p-0"
+                    onClick={() => setSortPopoverOpen(false)}
+                  >
+                    <ArrowUpDown className="h-4 w-4" />
+                  </Button>
+                </div>
+                
+                <div className="space-y-3">
+                  <h4 className="font-medium">Sort by</h4>
+                  <RadioGroup value={sortBy} onValueChange={setSortBy}>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="title" id="title" />
+                      <Label htmlFor="title" className="text-blue-600">Collection title</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="updated" id="updated" />
+                      <Label htmlFor="updated">Updated</Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                <div className="space-y-2">
+                  <Button
+                    variant={sortOrder === "oldest" ? "default" : "ghost"}
+                    size="sm"
+                    className="w-full justify-start"
+                    onClick={() => setSortOrder("oldest")}
+                  >
+                    <ArrowUp className="h-4 w-4 mr-2" />
+                    Oldest first
+                  </Button>
+                  <Button
+                    variant={sortOrder === "newest" ? "default" : "ghost"}
+                    size="sm"
+                    className="w-full justify-start"
+                    onClick={() => setSortOrder("newest")}
+                  >
+                    <ArrowDown className="h-4 w-4 mr-2" />
+                    Newest first
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           <Link href="/admin/products/collections/create">
             <Button className="flex items-center gap-2">
               Create collection
@@ -179,7 +264,7 @@ export default function Collections() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredCollections.map((collection) => (
+            {filteredAndSortedCollections.map((collection) => (
               <TableRow key={collection.id}>
                 <TableCell>
                   <Checkbox
@@ -220,7 +305,7 @@ export default function Collections() {
           </TableBody>
         </Table>
 
-        {filteredCollections.length === 0 && !isLoading && (
+        {filteredAndSortedCollections.length === 0 && !isLoading && (
           <div className="text-center py-12">
             <Package className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No collections found</h3>
