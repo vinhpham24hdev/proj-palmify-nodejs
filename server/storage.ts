@@ -36,7 +36,7 @@ import {
   referralSettings, ReferralSettings, InsertReferralSettings
 } from "@shared/schema";
 import { db, pool } from "./db";
-import { eq, and, sql, inArray, isNotNull } from "drizzle-orm";
+import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
@@ -2197,8 +2197,14 @@ export class DatabaseStorage implements IStorage {
       and(
         eq(discounts.code, null), // Automatic discounts have no code
         eq(discounts.isActive, true), // Must be active
-        sql`${discounts.startsAt} IS NULL OR ${discounts.startsAt} <= ${now}`, // No start date or already started
-        sql`${discounts.expiresAt} IS NULL OR ${discounts.expiresAt} > ${now}` // No expiry date or not yet expired
+        or(
+          isNull(discounts.startsAt), // No start date
+          lte(discounts.startsAt, now) // Already started
+        ),
+        or(
+          isNull(discounts.expiresAt), // No expiry date
+          gt(discounts.expiresAt, now) // Not yet expired
+        )
       )
     );
   }
