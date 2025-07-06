@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown, Plus } from "lucide-react";
+import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown, Plus, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
@@ -158,21 +158,21 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
           </div>
 
           {/* Image grid */}
-          <div className="grid grid-cols-6 gap-3 mb-6 max-h-80 overflow-y-auto">
+          <div className="grid grid-cols-5 gap-4 mb-6 max-h-80 overflow-y-auto">
             {isLoading ? (
               // Loading skeletons
               Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="aspect-square bg-gray-200 rounded-lg animate-pulse" />
               ))
             ) : filteredImages.length === 0 ? (
-              <div className="col-span-6 text-center py-8 text-muted-foreground">
+              <div className="col-span-5 text-center py-8 text-muted-foreground">
                 No images found
               </div>
             ) : (
               filteredImages.map((image: StorageFile) => (
                 <div
                   key={image.url}
-                  className={`aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
+                  className={`relative aspect-square rounded-lg overflow-hidden cursor-pointer border-2 transition-all ${
                     selectedImageLocal === image.url
                       ? "border-blue-500 ring-2 ring-blue-200"
                       : "border-gray-200 hover:border-gray-300"
@@ -184,6 +184,14 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImage }: I
                     alt={image.name}
                     className="w-full h-full object-cover"
                   />
+                  {selectedImageLocal === image.url && (
+                    <div className="absolute top-2 right-2 w-5 h-5 bg-blue-600 rounded flex items-center justify-center">
+                      <Check className="w-3 h-3 text-white" />
+                    </div>
+                  )}
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/50 to-transparent p-2">
+                    <p className="text-white text-xs truncate">{image.name}</p>
+                  </div>
                 </div>
               ))
             )}
