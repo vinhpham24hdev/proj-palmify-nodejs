@@ -248,6 +248,44 @@ export default function Collections() {
         </div>
       </div>
 
+      {/* Bulk Actions - Top Bar */}
+      {selectedCollections.length > 0 && (
+        <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-2">
+          <div className="flex items-center gap-4">
+            <span className="text-sm font-medium">
+              {selectedCollections.length} selected
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm">
+                Bulk edit
+              </Button>
+              <Button variant="outline" size="sm">
+                Include in sales channels
+              </Button>
+              <Button variant="outline" size="sm">
+                Exclude from sales channels
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem 
+                    onClick={handleBulkDelete}
+                    className="text-red-600 hover:text-red-700"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete collection
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Collections Table */}
       <div className="border rounded-lg bg-white">
         <Table>
@@ -353,44 +391,6 @@ export default function Collections() {
           collections
         </a>
       </div>
-
-      {/* Bulk Actions - Top Bar */}
-      {selectedCollections.length > 0 && (
-        <div className="flex items-center justify-between border-b bg-muted/50 px-4 py-2">
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium">
-              {selectedCollections.length} selected
-            </span>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm">
-                Bulk edit
-              </Button>
-              <Button variant="outline" size="sm">
-                Include in sales channels
-              </Button>
-              <Button variant="outline" size="sm">
-                Exclude from sales channels
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem 
-                    onClick={handleBulkDelete}
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete collection
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
