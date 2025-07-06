@@ -125,83 +125,11 @@ export default function Collections() {
           <Package className="h-5 w-5" />
           <h1 className="text-2xl font-bold">Collections</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Popover open={sortPopoverOpen} onOpenChange={setSortPopoverOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="w-8 h-8 p-0">
-                <ArrowUpDown className="h-4 w-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64" align="end">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => setSortPopoverOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    className="text-muted-foreground"
-                  >
-                    Save as
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="w-8 h-8 p-0"
-                    onClick={() => setSortPopoverOpen(false)}
-                  >
-                    <ArrowUpDown className="h-4 w-4" />
-                  </Button>
-                </div>
-                
-                <div className="space-y-3">
-                  <h4 className="font-medium">Sort by</h4>
-                  <RadioGroup value={sortBy} onValueChange={setSortBy}>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="title" id="title" />
-                      <Label htmlFor="title" className="text-blue-600">Collection title</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="updated" id="updated" />
-                      <Label htmlFor="updated">Updated</Label>
-                    </div>
-                  </RadioGroup>
-                </div>
-
-                <div className="space-y-2">
-                  <Button
-                    variant={sortOrder === "oldest" ? "default" : "ghost"}
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => setSortOrder("oldest")}
-                  >
-                    <ArrowUp className="h-4 w-4 mr-2" />
-                    Oldest first
-                  </Button>
-                  <Button
-                    variant={sortOrder === "newest" ? "default" : "ghost"}
-                    size="sm"
-                    className="w-full justify-start"
-                    onClick={() => setSortOrder("newest")}
-                  >
-                    <ArrowDown className="h-4 w-4 mr-2" />
-                    Newest first
-                  </Button>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Link href="/admin/products/collections/create">
-            <Button className="flex items-center gap-2">
-              Create collection
-            </Button>
-          </Link>
-        </div>
+        <Link href="/admin/products/collections/create">
+          <Button className="flex items-center gap-2">
+            Create collection
+          </Button>
+        </Link>
       </div>
 
       {/* Search and Filters */}
@@ -217,7 +145,76 @@ export default function Collections() {
           <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
             <Button variant="ghost" size="sm">Cancel</Button>
             <Button variant="ghost" size="sm">Save as</Button>
-            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+            <Popover open={sortPopoverOpen} onOpenChange={setSortPopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-8 h-8 p-0">
+                  <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64" align="end">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={() => setSortPopoverOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      className="text-muted-foreground"
+                    >
+                      Save as
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="w-8 h-8 p-0"
+                      onClick={() => setSortPopoverOpen(false)}
+                    >
+                      <ArrowUpDown className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <h4 className="font-medium">Sort by</h4>
+                    <RadioGroup value={sortBy} onValueChange={setSortBy}>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="title" id="title" />
+                        <Label htmlFor="title" className="text-blue-600">Collection title</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="updated" id="updated" />
+                        <Label htmlFor="updated">Updated</Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Button
+                      variant={sortOrder === "oldest" ? "default" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={() => setSortOrder("oldest")}
+                    >
+                      <ArrowUp className="h-4 w-4 mr-2" />
+                      Oldest first
+                    </Button>
+                    <Button
+                      variant={sortOrder === "newest" ? "default" : "ghost"}
+                      size="sm"
+                      className="w-full justify-start"
+                      onClick={() => setSortOrder("newest")}
+                    >
+                      <ArrowDown className="h-4 w-4 mr-2" />
+                      Newest first
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
