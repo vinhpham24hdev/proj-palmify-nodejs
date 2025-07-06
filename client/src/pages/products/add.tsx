@@ -52,6 +52,7 @@ export default function AddProduct() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [showImageSelector, setShowImageSelector] = useState(false);
+  const [selectedImages, setSelectedImages] = useState<Set<number>>(new Set());
 
   // State for variant management
   const [variantOptions, setVariantOptions] = useState<Array<{ name: string; values: string[] }>>([]);
@@ -361,6 +362,40 @@ export default function AddProduct() {
             <CardContent className="pt-6 space-y-4">
               <h3 className="text-lg font-medium">Media</h3>
               
+              {/* Bulk actions bar */}
+              {selectedImages.size > 0 && (
+                <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <span className="text-sm text-blue-700">
+                    {selectedImages.size} image{selectedImages.size > 1 ? 's' : ''} selected
+                  </span>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const selectedIndices = Array.from(selectedImages).sort((a, b) => b - a);
+                        let newImages = [...uploadedImages];
+                        selectedIndices.forEach(index => {
+                          newImages.splice(index, 1);
+                        });
+                        setUploadedImages(newImages);
+                        setSelectedImages(new Set());
+                      }}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      Delete selected
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedImages(new Set())}
+                    >
+                      Clear selection
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
               {uploadedImages.length > 0 ? (
                 <div className="grid grid-cols-5 gap-4">
                   {uploadedImages.map((image, index) => (
@@ -396,6 +431,8 @@ export default function AddProduct() {
                           newImages.splice(draggedIndex, 1);
                           newImages.splice(targetIndex, 0, draggedImage);
                           setUploadedImages(newImages);
+                          // Clear selections after reordering
+                          setSelectedImages(new Set());
                         }
                       }}
                     >
@@ -405,17 +442,21 @@ export default function AddProduct() {
                           Main
                         </div>
                       )}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <button
-                          type="button"
-                          onClick={() => removeImage(index)}
-                          className="bg-white rounded-full p-1.5"
-                          title="Remove image"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded border-2 border-white bg-white/80 backdrop-blur-sm checked:bg-blue-500 checked:border-blue-500"
+                          checked={selectedImages.has(index)}
+                          onChange={(e) => {
+                            const newSelected = new Set(selectedImages);
+                            if (e.target.checked) {
+                              newSelected.add(index);
+                            } else {
+                              newSelected.delete(index);
+                            }
+                            setSelectedImages(newSelected);
+                          }}
+                        />
                       </div>
                     </div>
                   ))}
