@@ -1886,14 +1886,33 @@ Full OpenAPI JSON specification available at: /api/spec
         })
       );
       
+      // Get active Buy X Get Y discounts from database
+      const allDiscounts = await storage.getDiscounts();
+      const buyXGetYDiscounts = allDiscounts
+        .filter(discount => discount.category === 'buy_x_get_y' && discount.isActive)
+        .map(discount => ({
+          id: discount.id,
+          code: discount.code || '',
+          category: discount.category,
+          customerBuys: discount.customerBuys || '',
+          customerBuysValue: discount.customerBuysValue || 0,
+          customerGets: discount.customerGets || '',
+          customerGetsValue: discount.customerGetsValue || 0,
+          customerGetsProductIds: discount.customerGetsProductIds || [],
+          maxUsesPerOrder: discount.maxUsesPerOrder || 0,
+          isActive: discount.isActive || false
+        }));
+      console.log("Active Buy X Get Y discounts for guest order:", buyXGetYDiscounts.length);
+      
       // Calculate comprehensive pricing using same approach as /api/shop/calculate-price
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         shippingAddress.country, // Only used for tax calculation
-        promoCodes,
+        promoCodes, // Using promo codes from request
         shippingMethod, // Direct shipping method ID for accurate pricing
         undefined, // selectedRegion - not needed for direct method ID lookup
-        undefined  // marketId - not needed for direct method ID lookup
+        undefined, // marketId - not needed for direct method ID lookup
+        buyXGetYDiscounts // Now including Buy X Get Y discounts
       );
       
       // Generate unique order number
@@ -6101,14 +6120,37 @@ Full OpenAPI JSON specification available at: /api/spec
       // Import price calculation functions
       const { calculateOrderTotal } = await import('./priceCalculation');
       
-      // Calculate order totals using same approach as guest orders - just shippingMethod
+      // Get promo codes from request body if provided
+      const promoCodes = req.body.promoCodes || [];
+      console.log("Applying promo codes:", promoCodes);
+      
+      // Get active Buy X Get Y discounts from database
+      const allDiscountsForAuth = await storage.getDiscounts();
+      const buyXGetYDiscounts = allDiscountsForAuth
+        .filter(discount => discount.category === 'buy_x_get_y' && discount.isActive)
+        .map(discount => ({
+          id: discount.id,
+          code: discount.code || '',
+          category: discount.category,
+          customerBuys: discount.customerBuys || '',
+          customerBuysValue: discount.customerBuysValue || 0,
+          customerGets: discount.customerGets || '',
+          customerGetsValue: discount.customerGetsValue || 0,
+          customerGetsProductIds: discount.customerGetsProductIds || [],
+          maxUsesPerOrder: discount.maxUsesPerOrder || 0,
+          isActive: discount.isActive || false
+        }));
+      console.log("Active Buy X Get Y discounts:", buyXGetYDiscounts.length);
+      
+      // Calculate order totals with all discount types
       const calculation = await calculateOrderTotal(
         cartItems,
         country || 'HK',
-        [], // promoCodes
+        promoCodes, // Now using actual promo codes from request
         shippingMethod, // Direct shipping method ID for accurate pricing
         undefined, // selectedRegion - not needed for direct method ID lookup
-        undefined  // marketId - not needed for direct method ID lookup
+        undefined, // marketId - not needed for direct method ID lookup
+        buyXGetYDiscounts // Now including Buy X Get Y discounts
       );
       
       console.log("Price calculation:", calculation);
