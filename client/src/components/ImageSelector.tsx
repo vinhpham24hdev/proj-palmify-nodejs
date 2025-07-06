@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, X, Upload, ArrowUpDown, Grid3X3, ChevronDown, Plus, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabase";
 
 interface ImageSelectorProps {
   open: boolean;
@@ -76,8 +78,21 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImages = [
         const formData = new FormData();
         formData.append('image', file);
 
+        // Use consistent auth approach from queryClient
+        const headers: Record<string, string> = {};
+        
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.access_token) {
+            headers["Authorization"] = `Bearer ${session.access_token}`;
+          }
+        } catch (error) {
+          console.error('Failed to get Supabase session for upload:', error);
+        }
+
         const response = await fetch('/api/upload/product-image', {
           method: 'POST',
+          headers,
           body: formData,
         });
 
@@ -86,7 +101,7 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImages = [
         }
 
         // Refresh the images list
-        // This will be handled by react-query refetch
+        queryClient.invalidateQueries({ queryKey: ["/api/storage/images"] });
       }
 
       toast({
