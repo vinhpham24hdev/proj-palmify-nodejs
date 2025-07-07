@@ -39,13 +39,14 @@ import {
   StripeSettings, InsertStripeSettings
 } from "@shared/schema";
 import { stripeStorage, IStripeStorage } from "./storage/stripe";
+import { ordersStorage, IOrdersStorage, OrderWithCustomer } from "./storage/orders";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -158,21 +159,7 @@ export interface IStorage extends IStripeStorage {
   updatePaymentMethod(id: number, paymentMethodData: Partial<InsertPaymentMethod>): Promise<PaymentMethod | undefined>;
   deletePaymentMethod(id: number): Promise<boolean>;
 
-  // Orders
-  getOrders(): Promise<Order[]>;
-  getOrder(id: number): Promise<Order | undefined>;
-  getOrdersByCustomerId(customerId: string): Promise<Order[]>;
-  createOrder(order: InsertOrder): Promise<Order>;
-  updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined>;
-  deleteOrder(id: number): Promise<boolean>;
 
-  // Order Items
-  getOrderItems(orderId: number): Promise<OrderItem[]>;
-  getOrderItem(id: number): Promise<OrderItem | undefined>;
-  createOrderItem(orderItem: InsertOrderItem): Promise<OrderItem>;
-  updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined>;
-  updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null }): Promise<OrderItem | undefined>;
-  deleteOrderItem(id: number): Promise<boolean>;
 
   // Activities
   getActivities(limit?: number): Promise<Activity[]>;
@@ -276,17 +263,7 @@ export interface IStorage extends IStripeStorage {
   updatePushNotification(id: number, notification: Partial<InsertPushNotification>): Promise<PushNotification | undefined>;
   deletePushNotification(id: number): Promise<boolean>;
 
-  // Fulfillment Batches
-  getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]>;
-  getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined>;
-  createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch>;
-  updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined>;
-  deleteFulfillmentBatch(id: number): Promise<boolean>;
-  
-  // Fulfillment Batch Items
-  getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]>;
-  createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem>;
-  getNextBatchIdentifier(orderId: number): Promise<string>;
+
 
   // Referral System
   getReferralCodes(): Promise<ReferralCode[]>;
@@ -347,8 +324,7 @@ export class MemStorage implements IStorage {
   private categories: Map<number, Category> = new Map();
   private shippingMethods: Map<number, ShippingMethod> = new Map();
   private paymentMethods: Map<number, PaymentMethod> = new Map();
-  private orders: Map<number, Order> = new Map();
-  private orderItems: Map<number, OrderItem> = new Map();
+
   private activities: Map<number, Activity> = new Map();
   private tags: Map<number, Tag> = new Map();
   private customerTags: Map<number, CustomerTag> = new Map();
@@ -361,8 +337,7 @@ export class MemStorage implements IStorage {
   private categoryCurrentId = 1;
   private shippingMethodCurrentId = 1;
   private paymentMethodCurrentId = 1;
-  private orderCurrentId = 1;
-  private orderItemCurrentId = 1;
+
   private activityCurrentId = 1;
   private tagCurrentId = 1;
   private customerTagCurrentId = 1;
@@ -1102,48 +1077,46 @@ export class MemStorage implements IStorage {
     return this.paymentMethods.delete(id);
   }
 
-  // Orders
+  // Orders - Delegated to orders storage
   async getOrders(): Promise<Order[]> {
-    return Array.from(this.orders.values());
+    return ordersStorage.getOrders();
   }
 
   async getOrder(id: number): Promise<Order | undefined> {
-    return this.orders.get(id);
+    return ordersStorage.getOrder(id);
+  }
+
+  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
+    return ordersStorage.getOrdersByCustomerId(customerId);
   }
 
   async createOrder(orderData: InsertOrder): Promise<Order> {
-    const id = this.orderCurrentId++;
-    const now = new Date();
-    const order: Order = { ...orderData, id, createdAt: now };
-    this.orders.set(id, order);
+    const order = await ordersStorage.createOrder(orderData);
     
-    // Create activity for new order
+    // Create activity for new order (keeping this in main storage for now)
     this.createActivity({
-      type: "order_created",
+      type: "order_created", 
       description: `New order #${orderData.orderNumber}`,
-      entityId: id,
+      entityId: order.id,
       entityType: "order",
-      metadata: { orderId: id }
+      metadata: { orderId: order.id }
     });
     
     return order;
   }
 
   async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
-    const order = this.orders.get(id);
-    if (!order) return undefined;
-
-    const updatedOrder = { ...order, ...orderData };
-    this.orders.set(id, updatedOrder);
+    const existingOrder = await ordersStorage.getOrder(id);
+    const updatedOrder = await ordersStorage.updateOrder(id, orderData);
     
-    // Create activity for order update
-    if (orderData.status && orderData.status !== order.status) {
+    // Create activity for order update (keeping this in main storage for now)
+    if (updatedOrder && existingOrder && orderData.status && orderData.status !== existingOrder.status) {
       this.createActivity({
         type: "order_status_updated",
-        description: `Order #${order.orderNumber} status changed to ${orderData.status}`,
+        description: `Order #${existingOrder.orderNumber} status changed to ${orderData.status}`,
         entityId: id,
         entityType: "order",
-        metadata: { orderId: id, newStatus: orderData.status, oldStatus: order.status }
+        metadata: { orderId: id, newStatus: orderData.status, oldStatus: existingOrder.status }
       });
     }
     
@@ -1151,36 +1124,66 @@ export class MemStorage implements IStorage {
   }
 
   async deleteOrder(id: number): Promise<boolean> {
-    return this.orders.delete(id);
+    return ordersStorage.deleteOrder(id);
   }
 
-  // Order Items
+  async getRecentOrders(limit?: number): Promise<OrderWithCustomer[]> {
+    return ordersStorage.getRecentOrders(limit);
+  }
+
+  // Order Items - Delegated to orders storage
   async getOrderItems(orderId: number): Promise<OrderItem[]> {
-    return Array.from(this.orderItems.values()).filter(item => item.orderId === orderId);
+    return ordersStorage.getOrderItems(orderId);
   }
 
   async getOrderItem(id: number): Promise<OrderItem | undefined> {
-    return this.orderItems.get(id);
+    return ordersStorage.getOrderItem(id);
   }
 
   async createOrderItem(orderItemData: InsertOrderItem): Promise<OrderItem> {
-    const id = this.orderItemCurrentId++;
-    const orderItem: OrderItem = { ...orderItemData, id };
-    this.orderItems.set(id, orderItem);
-    return orderItem;
+    return ordersStorage.createOrderItem(orderItemData);
   }
 
   async updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
-    const orderItem = this.orderItems.get(id);
-    if (!orderItem) return undefined;
+    return ordersStorage.updateOrderItem(id, orderItemData);
+  }
 
-    const updatedOrderItem = { ...orderItem, ...orderItemData };
-    this.orderItems.set(id, updatedOrderItem);
-    return updatedOrderItem;
+  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null, fulfilledQuantity?: number }): Promise<OrderItem | undefined> {
+    return ordersStorage.updateOrderItemFulfillment(id, fulfillmentData);
   }
 
   async deleteOrderItem(id: number): Promise<boolean> {
-    return this.orderItems.delete(id);
+    return ordersStorage.deleteOrderItem(id);
+  }
+
+  // Fulfillment Batches - Delegated to orders storage
+  async getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]> {
+    return ordersStorage.getFulfillmentBatches(orderId);
+  }
+
+  async getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined> {
+    return ordersStorage.getFulfillmentBatch(id);
+  }
+
+  async createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch> {
+    return ordersStorage.createFulfillmentBatch(batchData);
+  }
+
+  async updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined> {
+    return ordersStorage.updateFulfillmentBatch(id, batchData);
+  }
+
+  // Fulfillment Batch Items - Delegated to orders storage
+  async getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]> {
+    return ordersStorage.getFulfillmentBatchItems(batchId);
+  }
+
+  async createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem> {
+    return ordersStorage.createFulfillmentBatchItem(itemData);
+  }
+
+  async getNextBatchIdentifier(orderId: number): Promise<string> {
+    return ordersStorage.getNextBatchIdentifier(orderId);
   }
 
   // Activities
@@ -1213,16 +1216,7 @@ export class MemStorage implements IStorage {
     };
   }
 
-  async getRecentOrders(limit = 5): Promise<OrderWithCustomer[]> {
-    const orders = Array.from(this.orders.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
 
-    return orders.map(order => {
-      const customer = this.customers.get(order.customerId);
-      return { ...order, customer: customer! };
-    });
-  }
 
   async getTopProducts(limit = 5): Promise<TopProduct[]> {
     // In a real implementation, this would calculate based on order items
@@ -2085,85 +2079,58 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Orders
+  // Orders - Delegated to orders storage
   async getOrders(): Promise<Order[]> {
-    return await db.select().from(orders);
+    return ordersStorage.getOrders();
   }
 
   async getOrder(id: number): Promise<Order | undefined> {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
-    return order || undefined;
+    return ordersStorage.getOrder(id);
   }
 
   async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
-    return await db.select().from(orders).where(eq(orders.customerId, customerId));
+    return ordersStorage.getOrdersByCustomerId(customerId);
   }
 
   async createOrder(orderData: InsertOrder): Promise<Order> {
-    const [order] = await db.insert(orders).values(orderData).returning();
-    return order;
+    return ordersStorage.createOrder(orderData);
   }
 
   async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
-    const [order] = await db
-      .update(orders)
-      .set(orderData)
-      .where(eq(orders.id, id))
-      .returning();
-    return order || undefined;
+    return ordersStorage.updateOrder(id, orderData);
   }
 
   async deleteOrder(id: number): Promise<boolean> {
-    const result = await db.delete(orders).where(eq(orders.id, id));
-    return result.rowCount > 0;
+    return ordersStorage.deleteOrder(id);
   }
 
-  // Order Items
+  async getRecentOrders(limit?: number): Promise<OrderWithCustomer[]> {
+    return ordersStorage.getRecentOrders(limit);
+  }
+
+  // Order Items - Delegated to orders storage
   async getOrderItems(orderId: number): Promise<OrderItem[]> {
-    return await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    return ordersStorage.getOrderItems(orderId);
   }
 
   async getOrderItem(id: number): Promise<OrderItem | undefined> {
-    const [item] = await db.select().from(orderItems).where(eq(orderItems.id, id));
-    return item || undefined;
+    return ordersStorage.getOrderItem(id);
   }
 
   async createOrderItem(itemData: InsertOrderItem): Promise<OrderItem> {
-    const [item] = await db.insert(orderItems).values(itemData).returning();
-    return item;
+    return ordersStorage.createOrderItem(itemData);
   }
 
   async updateOrderItem(id: number, itemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
-    const [item] = await db
-      .update(orderItems)
-      .set(itemData)
-      .where(eq(orderItems.id, id))
-      .returning();
-    return item || undefined;
+    return ordersStorage.updateOrderItem(id, itemData);
   }
 
   async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null, fulfilledQuantity?: number }): Promise<OrderItem | undefined> {
-    const updateData: any = {
-      fulfillmentStatus: fulfillmentData.fulfillmentStatus,
-      trackingNumber: fulfillmentData.trackingNumber,
-      shippingCarrier: fulfillmentData.shippingCarrier
-    };
-    
-    if (fulfillmentData.fulfilledQuantity !== undefined) {
-      updateData.fulfilledQuantity = fulfillmentData.fulfilledQuantity;
-    }
-    
-    const [item] = await db
-      .update(orderItems)
-      .set(updateData)
-      .where(eq(orderItems.id, id))
-      .returning();
-    return item || undefined;
+    return ordersStorage.updateOrderItemFulfillment(id, fulfillmentData);
   }
 
   async deleteOrderItem(id: number): Promise<boolean> {
-    const result = await db.delete(orderItems).where(eq(orderItems.id, id));
-    return result.rowCount > 0;
+    return ordersStorage.deleteOrderItem(id);
   }
 
   // Activities
@@ -2256,19 +2223,7 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  async getRecentOrders(limit = 5): Promise<OrderWithCustomer[]> {
-    const recentOrders = await db.select().from(orders).limit(limit);
-    const ordersWithCustomers: OrderWithCustomer[] = [];
 
-    for (const order of recentOrders) {
-      const customer = await this.getCustomer(order.customerId);
-      if (customer) {
-        ordersWithCustomers.push({ ...order, customer });
-      }
-    }
-
-    return ordersWithCustomers;
-  }
 
   async getTopProducts(limit = 5): Promise<TopProduct[]> {
     const allOrderItems = await db.select().from(orderItems);
@@ -3005,55 +2960,34 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount ? result.rowCount > 0 : false;
   }
 
-  // Fulfillment Batches methods
+  // Fulfillment Batches - Delegated to orders storage
   async getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]> {
-    return await db.select().from(fulfillmentBatches).where(eq(fulfillmentBatches.orderId, orderId));
+    return ordersStorage.getFulfillmentBatches(orderId);
   }
 
   async getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined> {
-    const [batch] = await db.select().from(fulfillmentBatches).where(eq(fulfillmentBatches.id, id));
-    return batch;
+    return ordersStorage.getFulfillmentBatch(id);
   }
 
   async createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch> {
-    const [newBatch] = await db.insert(fulfillmentBatches).values(batchData).returning();
-    return newBatch;
+    return ordersStorage.createFulfillmentBatch(batchData);
   }
 
   async updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined> {
-    const [updatedBatch] = await db
-      .update(fulfillmentBatches)
-      .set({ ...batchData, updatedAt: new Date() })
-      .where(eq(fulfillmentBatches.id, id))
-      .returning();
-    return updatedBatch;
+    return ordersStorage.updateFulfillmentBatch(id, batchData);
   }
 
-  async deleteFulfillmentBatch(id: number): Promise<boolean> {
-    const result = await db.delete(fulfillmentBatches).where(eq(fulfillmentBatches.id, id));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  // Fulfillment Batch Items methods
+  // Fulfillment Batch Items - Delegated to orders storage
   async getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]> {
-    return await db.select().from(fulfillmentBatchItems).where(eq(fulfillmentBatchItems.batchId, batchId));
+    return ordersStorage.getFulfillmentBatchItems(batchId);
   }
 
   async createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem> {
-    const [newItem] = await db.insert(fulfillmentBatchItems).values(itemData).returning();
-    return newItem;
+    return ordersStorage.createFulfillmentBatchItem(itemData);
   }
 
   async getNextBatchIdentifier(orderId: number): Promise<string> {
-    const existingBatches = await this.getFulfillmentBatches(orderId);
-    const batchNumbers = existingBatches
-      .map(batch => batch.batchIdentifier)
-      .filter(identifier => identifier.startsWith('F'))
-      .map(identifier => parseInt(identifier.substring(1)))
-      .filter(num => !isNaN(num));
-    
-    const nextNumber = batchNumbers.length > 0 ? Math.max(...batchNumbers) + 1 : 1;
-    return `F${nextNumber}`;
+    return ordersStorage.getNextBatchIdentifier(orderId);
   }
 
   // Customer Tags - Database implementation
