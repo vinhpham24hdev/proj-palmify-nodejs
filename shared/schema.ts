@@ -81,6 +81,30 @@ export const insertCustomerSchema = createInsertSchema(customers).omit({
 export type Customer = typeof customers.$inferSelect;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 
+// FCM Tokens Schema (for push notifications - multiple tokens per user)
+export const fcmTokens = pgTable("fcm_tokens", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(), // Links to profiles.id (Supabase Auth UUID)
+  token: text("token").notNull().unique(), // FCM token string
+  deviceType: text("device_type"), // "android", "ios", "web"
+  deviceId: text("device_id"), // Optional device identifier
+  appVersion: text("app_version"), // App version when token was registered
+  isActive: boolean("is_active").notNull().default(true),
+  lastUsed: timestamp("last_used").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertFcmTokenSchema = createInsertSchema(fcmTokens).omit({
+  id: true,
+  createdAt: true,
+  lastUsed: true,
+}).extend({
+  deviceType: z.enum(["android", "ios", "web"]).optional(),
+});
+
+export type FcmToken = typeof fcmTokens.$inferSelect;
+export type InsertFcmToken = z.infer<typeof insertFcmTokenSchema>;
+
 // Shopping Cart Schema
 export const cartItems = pgTable("cart_items", {
   id: serial("id").primaryKey(),

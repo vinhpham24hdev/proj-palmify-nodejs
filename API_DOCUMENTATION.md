@@ -1,8 +1,8 @@
-# Order Management API Documentation
+# E-commerce Platform API Documentation
 
 ## Overview
 
-The e-commerce platform provides comprehensive order management APIs including price calculation, order creation, and order retrieval. All pricing calculations are performed server-side to prevent client-side price manipulation and return detailed breakdowns including discounts, shipping costs, and final totals.
+The e-commerce platform provides comprehensive APIs including order management, price calculation, order creation, order retrieval, and push notification management. All pricing calculations are performed server-side to prevent client-side price manipulation and return detailed breakdowns including discounts, shipping costs, and final totals.
 
 ## Authentication Modes
 
@@ -735,6 +735,306 @@ Authorization: Bearer <jwt_token>
 
 ---
 
+## FCM Token Management API
+
+### Overview
+
+The FCM (Firebase Cloud Messaging) Token Management API allows mobile and web applications to register, update, and manage push notification tokens. Each user can have multiple FCM tokens to support multi-device login scenarios.
+
+### Authentication
+
+All FCM token endpoints require authentication via JWT token in the Authorization header:
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+The user ID is automatically extracted from the JWT token to ensure secure token management.
+
+### Endpoints
+
+#### 1. Get User FCM Tokens
+
+**Endpoint:** `GET /api/fcm-tokens`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Retrieves all active FCM tokens for the authenticated user.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+[
+  {
+    "id": 1,
+    "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
+    "token": "fcm_token_string_here",
+    "deviceType": "android",
+    "deviceId": "device_12345",
+    "appVersion": "1.2.0",
+    "isActive": true,
+    "lastUsed": "2025-07-07T21:30:00.000Z",
+    "createdAt": "2025-07-07T20:00:00.000Z"
+  }
+]
+```
+
+#### 2. Register FCM Token
+
+**Endpoint:** `POST /api/fcm-tokens`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Registers a new FCM token for push notifications. If the token already exists, it updates the existing record with new device information.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "token": "fcm_token_string_from_client",
+  "deviceType": "android",
+  "deviceId": "device_unique_identifier",
+  "appVersion": "1.2.0"
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "FCM token registered successfully",
+  "token": {
+    "id": 1,
+    "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
+    "token": "fcm_token_string_from_client",
+    "deviceType": "android",
+    "deviceId": "device_unique_identifier",
+    "appVersion": "1.2.0",
+    "isActive": true,
+    "lastUsed": "2025-07-07T21:30:00.000Z",
+    "createdAt": "2025-07-07T21:30:00.000Z"
+  }
+}
+```
+
+#### 3. Update FCM Token
+
+**Endpoint:** `PUT /api/fcm-tokens/:id`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Updates an existing FCM token's metadata (device type, app version, etc.).
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+```
+
+**Request Body:**
+```json
+{
+  "deviceType": "ios",
+  "appVersion": "1.3.0",
+  "isActive": true
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "FCM token updated successfully",
+  "token": {
+    "id": 1,
+    "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
+    "token": "fcm_token_string_from_client",
+    "deviceType": "ios",
+    "appVersion": "1.3.0",
+    "isActive": true,
+    "lastUsed": "2025-07-07T21:30:00.000Z",
+    "createdAt": "2025-07-07T20:00:00.000Z"
+  }
+}
+```
+
+#### 4. Delete FCM Token by ID
+
+**Endpoint:** `DELETE /api/fcm-tokens/:id`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Deletes an FCM token by its database ID.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "FCM token deleted successfully"
+}
+```
+
+#### 5. Delete FCM Token by Token String
+
+**Endpoint:** `DELETE /api/fcm-tokens/by-token/:token`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Deletes an FCM token by its token string value.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "FCM token deleted successfully"
+}
+```
+
+#### 6. Update Last Used Timestamp
+
+**Endpoint:** `PATCH /api/fcm-tokens/:token/last-used`
+
+**Authentication:** Required (JWT token)
+
+**Description:** Updates the last used timestamp for an FCM token to track active devices.
+
+**Request Headers:**
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "FCM token last used updated successfully"
+}
+```
+
+### Data Types
+
+#### Device Types
+- `"android"` - Android mobile devices
+- `"ios"` - iOS mobile devices  
+- `"web"` - Web browser clients
+
+### Multi-Device Support
+
+The API is designed to support multiple devices per user account:
+- Each user can register multiple FCM tokens
+- Tokens are identified by unique token strings from FCM
+- Device metadata helps identify and manage different devices
+- Inactive tokens can be disabled without deletion
+
+### Security Features
+
+- **Token-based Authentication:** User ID extracted from validated JWT tokens
+- **User Isolation:** Users can only manage their own FCM tokens
+- **Automatic Token Management:** Duplicate tokens are updated instead of creating duplicates
+- **Active Status Tracking:** Tokens can be deactivated without deletion
+
+### Error Responses
+
+**401 Unauthorized:**
+```json
+{
+  "error": "Authentication required",
+  "message": "Missing or invalid authorization header"
+}
+```
+
+**400 Bad Request:**
+```json
+{
+  "message": "Invalid token data",
+  "errors": [
+    {
+      "path": ["deviceType"],
+      "message": "Invalid enum value. Expected 'android' | 'ios' | 'web'"
+    }
+  ]
+}
+```
+
+**404 Not Found:**
+```json
+{
+  "message": "FCM token not found"
+}
+```
+
+**500 Internal Server Error:**
+```json
+{
+  "message": "Failed to register FCM token"
+}
+```
+
+### Usage Examples
+
+#### Register FCM Token (Mobile App)
+```javascript
+const response = await fetch('/api/fcm-tokens', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${userToken}`,
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    token: fcmTokenFromFirebase,
+    deviceType: 'android',
+    deviceId: deviceUniqueId,
+    appVersion: '1.2.0'
+  })
+});
+
+const result = await response.json();
+console.log('FCM token registered:', result.success);
+```
+
+#### Get All User Tokens
+```javascript
+const response = await fetch('/api/fcm-tokens', {
+  headers: {
+    'Authorization': `Bearer ${userToken}`
+  }
+});
+
+const tokens = await response.json();
+console.log('User has', tokens.length, 'registered devices');
+```
+
+#### Update Last Used (Background Sync)
+```javascript
+const response = await fetch(`/api/fcm-tokens/${fcmToken}/last-used`, {
+  method: 'PATCH',
+  headers: {
+    'Authorization': `Bearer ${userToken}`
+  }
+});
+```
+
+---
+
 ## Support
 
 For technical support or API questions:
@@ -743,3 +1043,4 @@ For technical support or API questions:
 - Confirm shipping zones are configured for target countries
 - Review promotional code settings in admin panel
 - Ensure JWT tokens are properly formatted and valid
+- For FCM token issues, verify Firebase project configuration and token generation

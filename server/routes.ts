@@ -7,6 +7,7 @@ import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_B
 import { 
   insertProfileSchema, 
   insertCustomerSchema, 
+  insertFcmTokenSchema,
   insertProductSchema, 
   insertCategorySchema,
   insertBrandSchema,
@@ -524,6 +525,129 @@ Full OpenAPI JSON specification available at: /api/spec
       res.json(req.session.user);
     } else {
       res.status(401).json({ message: "Not authenticated" });
+    }
+  });
+
+  // FCM Token routes for push notifications
+  app.get("/api/fcm-tokens", requireAuth, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      const tokens = await storage.getFcmTokensByUserId(userId);
+      res.json(tokens);
+    } catch (error) {
+      console.error("Error getting FCM tokens:", error);
+      res.status(500).json({ message: "Failed to get FCM tokens" });
+    }
+  });
+
+  app.post("/api/fcm-tokens", requireAuth, async (req: any, res: Response) => {
+    try {
+      const userId = req.user?.id;
+      const tokenData = insertFcmTokenSchema.parse({ ...req.body, userId });
+      
+      const token = await storage.createFcmToken(tokenData);
+      
+      res.status(201).json({
+        success: true,
+        message: "FCM token registered successfully",
+        token
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid token data", 
+          errors: error.errors 
+        });
+      } else {
+        console.error("Error creating FCM token:", error);
+        res.status(500).json({ message: "Failed to register FCM token" });
+      }
+    }
+  });
+
+  app.put("/api/fcm-tokens/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const tokenData = insertFcmTokenSchema.partial().parse(req.body);
+      
+      const token = await storage.updateFcmToken(id, tokenData);
+      
+      if (!token) {
+        return res.status(404).json({ message: "FCM token not found" });
+      }
+      
+      res.json({
+        success: true,
+        message: "FCM token updated successfully",
+        token
+      });
+    } catch (error) {
+      if (error instanceof ZodError) {
+        res.status(400).json({ 
+          message: "Invalid token data", 
+          errors: error.errors 
+        });
+      } else {
+        console.error("Error updating FCM token:", error);
+        res.status(500).json({ message: "Failed to update FCM token" });
+      }
+    }
+  });
+
+  app.delete("/api/fcm-tokens/:id", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteFcmToken(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "FCM token not found" });
+      }
+      
+      res.json({
+        success: true,
+        message: "FCM token deleted successfully"
+      });
+    } catch (error) {
+      console.error("Error deleting FCM token:", error);
+      res.status(500).json({ message: "Failed to delete FCM token" });
+    }
+  });
+
+  app.delete("/api/fcm-tokens/by-token/:token", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const token = req.params.token;
+      const success = await storage.deleteFcmTokenByToken(token);
+      
+      if (!success) {
+        return res.status(404).json({ message: "FCM token not found" });
+      }
+      
+      res.json({
+        success: true,
+        message: "FCM token deleted successfully"
+      });
+    } catch (error) {
+      console.error("Error deleting FCM token by token:", error);
+      res.status(500).json({ message: "Failed to delete FCM token" });
+    }
+  });
+
+  app.patch("/api/fcm-tokens/:token/last-used", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const token = req.params.token;
+      const success = await storage.updateFcmTokenLastUsed(token);
+      
+      if (!success) {
+        return res.status(404).json({ message: "FCM token not found" });
+      }
+      
+      res.json({
+        success: true,
+        message: "FCM token last used updated successfully"
+      });
+    } catch (error) {
+      console.error("Error updating FCM token last used:", error);
+      res.status(500).json({ message: "Failed to update FCM token last used" });
     }
   });
 

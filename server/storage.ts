@@ -1,6 +1,7 @@
 import { 
   profiles, Profile, InsertProfile,
   customers, Customer, InsertCustomer,
+  fcmTokens, FcmToken, InsertFcmToken,
   products, Product, InsertProduct,
   categories, Category, InsertCategory,
   brands, Brand, InsertBrand,
@@ -68,6 +69,15 @@ export interface IStorage {
   deleteCustomer(id: number): Promise<boolean>;
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
   getCustomerRewardPoints(customerId: string): Promise<any>;
+
+  // FCM Tokens
+  getFcmTokensByUserId(userId: string): Promise<FcmToken[]>;
+  getFcmToken(id: number): Promise<FcmToken | undefined>;
+  createFcmToken(token: InsertFcmToken): Promise<FcmToken>;
+  updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined>;
+  deleteFcmToken(id: number): Promise<boolean>;
+  deleteFcmTokenByToken(token: string): Promise<boolean>;
+  updateFcmTokenLastUsed(token: string): Promise<boolean>;
 
   // Shopping Cart
   getCartItems(customerId: string): Promise<CartItem[]>;
@@ -322,6 +332,7 @@ export interface TopProduct extends Product {
 export class MemStorage implements IStorage {
   private profiles: Map<string, Profile> = new Map();
   private customers: Map<number, Customer> = new Map();
+  private fcmTokens: Map<number, FcmToken> = new Map();
   private products: Map<number, Product> = new Map();
   private categories: Map<number, Category> = new Map();
   private shippingMethods: Map<number, ShippingMethod> = new Map();
@@ -335,6 +346,7 @@ export class MemStorage implements IStorage {
 
   private profileCurrentId = 1;
   private customerCurrentId = 1;
+  private fcmTokenCurrentId = 1;
   private productCurrentId = 1;
   private categoryCurrentId = 1;
   private shippingMethodCurrentId = 1;
@@ -693,6 +705,109 @@ export class MemStorage implements IStorage {
 
   async deleteCustomer(id: number): Promise<boolean> {
     return this.customers.delete(id);
+  }
+
+  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
+    const customer = Array.from(this.customers.values()).find(c => 
+      c.email === email && c.password === password
+    );
+    return customer;
+  }
+
+  async getCustomerRewardPoints(customerId: string): Promise<any> {
+    // Mock implementation for MemStorage
+    return {
+      totalPoints: 0,
+      pointsExpiringSoon: 0,
+      pointsHistory: [],
+      nextExpiryDate: null,
+      settings: {
+        earnRate: "Spend HK$1 = 1 point",
+        redeemRate: "100 points = HK$1 discount",
+        minimumRedemption: 100,
+        pointsExpiry: "365 days"
+      }
+    };
+  }
+
+  async getCustomerById(id: string): Promise<Customer | undefined> {
+    // Find customer by string ID
+    return Array.from(this.customers.values()).find(c => c.id.toString() === id);
+  }
+
+  async getCustomerByEmail(email: string): Promise<Customer | undefined> {
+    return Array.from(this.customers.values()).find(c => c.email === email);
+  }
+
+  // FCM Tokens
+  async getFcmTokensByUserId(userId: string): Promise<FcmToken[]> {
+    return Array.from(this.fcmTokens.values()).filter(token => 
+      token.userId === userId && token.isActive
+    );
+  }
+
+  async getFcmToken(id: number): Promise<FcmToken | undefined> {
+    return this.fcmTokens.get(id);
+  }
+
+  async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
+    // Check if token already exists
+    const existingToken = Array.from(this.fcmTokens.values()).find(t => t.token === tokenData.token);
+    
+    if (existingToken) {
+      // Update existing token
+      const updatedToken: FcmToken = {
+        ...existingToken,
+        ...tokenData,
+        isActive: true,
+        lastUsed: new Date()
+      };
+      this.fcmTokens.set(existingToken.id, updatedToken);
+      return updatedToken;
+    } else {
+      // Create new token
+      const id = this.fcmTokenCurrentId++;
+      const now = new Date();
+      const token: FcmToken = {
+        ...tokenData,
+        id,
+        createdAt: now,
+        lastUsed: now
+      };
+      this.fcmTokens.set(id, token);
+      return token;
+    }
+  }
+
+  async updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
+    const token = this.fcmTokens.get(id);
+    if (!token) return undefined;
+
+    const updatedToken = { ...token, ...tokenData };
+    this.fcmTokens.set(id, updatedToken);
+    return updatedToken;
+  }
+
+  async deleteFcmToken(id: number): Promise<boolean> {
+    return this.fcmTokens.delete(id);
+  }
+
+  async deleteFcmTokenByToken(token: string): Promise<boolean> {
+    const fcmToken = Array.from(this.fcmTokens.values()).find(t => t.token === token);
+    if (fcmToken) {
+      return this.fcmTokens.delete(fcmToken.id);
+    }
+    return false;
+  }
+
+  async updateFcmTokenLastUsed(token: string): Promise<boolean> {
+    const fcmToken = Array.from(this.fcmTokens.values()).find(t => t.token === token);
+    if (fcmToken) {
+      const updatedToken = { ...fcmToken, lastUsed: new Date() };
+      this.fcmTokens.set(fcmToken.id, updatedToken);
+      return true;
+    }
+    return false;
   }
 
   // Products
@@ -1380,6 +1495,72 @@ export class DatabaseStorage implements IStorage {
         pointsExpiry: settings.pointsExpiry ? `${settings.pointsExpiry} days` : 'Never'
       }
     };
+  }
+
+  // FCM Tokens
+  async getFcmTokensByUserId(userId: string): Promise<FcmToken[]> {
+    return await db.select().from(fcmTokens).where(and(
+      eq(fcmTokens.userId, userId),
+      eq(fcmTokens.isActive, true)
+    ));
+  }
+
+  async getFcmToken(id: number): Promise<FcmToken | undefined> {
+    const [token] = await db.select().from(fcmTokens).where(eq(fcmTokens.id, id));
+    return token || undefined;
+  }
+
+  async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
+    // Check if token already exists and update it instead
+    const [existingToken] = await db
+      .select()
+      .from(fcmTokens)
+      .where(eq(fcmTokens.token, tokenData.token));
+
+    if (existingToken) {
+      // Update existing token with new data
+      const [updatedToken] = await db
+        .update(fcmTokens)
+        .set({ 
+          ...tokenData,
+          isActive: true,
+          lastUsed: new Date()
+        })
+        .where(eq(fcmTokens.token, tokenData.token))
+        .returning();
+      return updatedToken;
+    } else {
+      // Create new token
+      const [token] = await db.insert(fcmTokens).values(tokenData).returning();
+      return token;
+    }
+  }
+
+  async updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
+    const [token] = await db
+      .update(fcmTokens)
+      .set(tokenData)
+      .where(eq(fcmTokens.id, id))
+      .returning();
+    return token || undefined;
+  }
+
+  async deleteFcmToken(id: number): Promise<boolean> {
+    const result = await db.delete(fcmTokens).where(eq(fcmTokens.id, id));
+    return result.rowCount > 0;
+  }
+
+  async deleteFcmTokenByToken(token: string): Promise<boolean> {
+    const result = await db.delete(fcmTokens).where(eq(fcmTokens.token, token));
+    return result.rowCount > 0;
+  }
+
+  async updateFcmTokenLastUsed(token: string): Promise<boolean> {
+    const result = await db
+      .update(fcmTokens)
+      .set({ lastUsed: new Date() })
+      .where(eq(fcmTokens.token, token));
+    return result.rowCount > 0;
   }
 
   // Shopping Cart
