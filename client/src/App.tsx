@@ -41,7 +41,7 @@ import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
 import ReferralListPage from "@/pages/admin/referral-list";
 import Settings from "@/pages/settings";
-import AdminSettings from "@/pages/admin/settings";
+import StripeSettings from "@/pages/admin/stripe-settings";
 import GeneralSettings from "@/pages/settings/general";
 import NotificationsSettings from "@/pages/settings/notifications";
 import PushNotifications from "@/pages/settings/push-notifications";
@@ -169,7 +169,7 @@ function AdminRoutes() {
         <Route path="/admin/settings/notifications" component={NotificationsSettings} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
-        <Route path="/admin/settings/payments" component={AdminSettings} />
+        <Route path="/admin/settings/payments" component={StripeSettings} />
         <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
