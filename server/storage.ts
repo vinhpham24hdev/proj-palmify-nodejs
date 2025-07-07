@@ -36,15 +36,16 @@ import {
   referrals, Referral, InsertReferral,
   referralSettings, ReferralSettings, InsertReferralSettings,
   systemSettings, SystemSettings, InsertSystemSettings,
-  stripeSettings, StripeSettings, InsertStripeSettings
+  StripeSettings, InsertStripeSettings
 } from "@shared/schema";
+import { stripeStorage, IStripeStorage } from "./storage/stripe";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage {
+export interface IStorage extends IStripeStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -312,9 +313,7 @@ export interface IStorage {
   getSystemSettings(): Promise<SystemSettings | undefined>;
   updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings | undefined>;
 
-  // Stripe Settings
-  getStripeSettings(): Promise<StripeSettings | undefined>;
-  updateStripeSettings(settingsData: Partial<InsertStripeSettings>): Promise<StripeSettings | undefined>;
+
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -3349,26 +3348,13 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Stripe Settings Implementation
+  // Stripe Settings Implementation - delegated to stripeStorage
   async getStripeSettings(): Promise<StripeSettings | undefined> {
-    const [settings] = await db.select().from(stripeSettings).limit(1);
-    return settings || undefined;
+    return stripeStorage.getStripeSettings();
   }
 
   async updateStripeSettings(settingsData: Partial<InsertStripeSettings>): Promise<StripeSettings | undefined> {
-    const settings = await this.getStripeSettings();
-    if (settings) {
-      const [updated] = await db
-        .update(stripeSettings)
-        .set({ ...settingsData, updatedAt: new Date() })
-        .where(eq(stripeSettings.id, settings.id))
-        .returning();
-      return updated;
-    } else {
-      // Create new settings record if none exists
-      const [newSettings] = await db.insert(stripeSettings).values(settingsData as InsertStripeSettings).returning();
-      return newSettings;
-    }
+    return stripeStorage.updateStripeSettings(settingsData);
   }
 }
 
