@@ -20,6 +20,44 @@ The e-commerce platform provides comprehensive APIs including order management, 
 
 ## API Endpoints
 
+### Stripe Configuration APIs
+
+#### Get Stripe Publishable Key (Public)
+**Endpoint:** `GET /api/stripe/publishable-key`
+
+**Authentication:** None (Public endpoint)
+
+**Description:** Get Stripe publishable key for frontend payment processing. This endpoint is accessible to all users and returns only the publishable key and test mode status.
+
+**Example cURL:**
+```bash
+curl -X GET "https://your-domain.replit.dev/api/stripe/publishable-key"
+```
+
+**Response:**
+```json
+{
+  "publishableKey": "pk_test_51234567890abcdef...",
+  "testMode": true
+}
+```
+
+#### Get Stripe Settings (Admin)
+**Endpoint:** `GET /api/stripe-settings`
+
+**Authentication:** Admin required
+
+**Description:** Retrieve all Stripe configuration settings (admin only)
+
+#### Update Stripe Settings (Admin)  
+**Endpoint:** `PATCH /api/stripe-settings`
+
+**Authentication:** Admin required
+
+**Description:** Update Stripe configuration settings
+
+---
+
 ### 1. Get User Orders API (Authenticated Users)
 
 **Endpoint:** `GET /api/shop/orders`

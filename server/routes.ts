@@ -6935,6 +6935,25 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
+  // Public - Get Stripe publishable key (no auth required for frontend payment processing)
+  app.get('/api/stripe/publishable-key', async (req, res) => {
+    try {
+      const settings = await storage.getStripeSettings();
+      if (!settings || !settings.publishableKey) {
+        return res.status(404).json({ error: 'Stripe configuration not found' });
+      }
+      
+      // Only return the publishable key and test mode - never expose secret key
+      res.json({
+        publishableKey: settings.publishableKey,
+        testMode: settings.testMode
+      });
+    } catch (error) {
+      console.error('Error fetching Stripe publishable key:', error);
+      res.status(500).json({ error: 'Failed to fetch Stripe configuration' });
+    }
+  });
+
   // Storage images API endpoint for image selector
   app.get('/api/storage/images', adminAuth, async (req, res) => {
     try {
