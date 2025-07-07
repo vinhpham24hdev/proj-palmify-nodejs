@@ -35,7 +35,8 @@ import {
   referralCodes, ReferralCode, InsertReferralCode,
   referrals, Referral, InsertReferral,
   referralSettings, ReferralSettings, InsertReferralSettings,
-  systemSettings, SystemSettings, InsertSystemSettings
+  systemSettings, SystemSettings, InsertSystemSettings,
+  stripeSettings, StripeSettings, InsertStripeSettings
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
@@ -310,6 +311,10 @@ export interface IStorage {
   // System Settings
   getSystemSettings(): Promise<SystemSettings | undefined>;
   updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings | undefined>;
+
+  // Stripe Settings
+  getStripeSettings(): Promise<StripeSettings | undefined>;
+  updateStripeSettings(settingsData: Partial<InsertStripeSettings>): Promise<StripeSettings | undefined>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -3340,6 +3345,28 @@ export class DatabaseStorage implements IStorage {
     } else {
       // Create new settings record if none exists
       const [newSettings] = await db.insert(systemSettings).values(settingsData as InsertSystemSettings).returning();
+      return newSettings;
+    }
+  }
+
+  // Stripe Settings Implementation
+  async getStripeSettings(): Promise<StripeSettings | undefined> {
+    const [settings] = await db.select().from(stripeSettings).limit(1);
+    return settings || undefined;
+  }
+
+  async updateStripeSettings(settingsData: Partial<InsertStripeSettings>): Promise<StripeSettings | undefined> {
+    const settings = await this.getStripeSettings();
+    if (settings) {
+      const [updated] = await db
+        .update(stripeSettings)
+        .set({ ...settingsData, updatedAt: new Date() })
+        .where(eq(stripeSettings.id, settings.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new settings record if none exists
+      const [newSettings] = await db.insert(stripeSettings).values(settingsData as InsertStripeSettings).returning();
       return newSettings;
     }
   }

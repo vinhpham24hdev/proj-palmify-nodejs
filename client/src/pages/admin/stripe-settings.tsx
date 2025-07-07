@@ -11,25 +11,14 @@ import { AlertTriangle, Save, Shield, Eye, EyeOff } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-interface SystemSettings {
+interface StripeSettings {
   id?: number;
-  businessName: string;
-  businessEmail: string;
-  businessPhone: string;
-  businessAddress: string;
-  taxRate: number;
-  currency: string;
-  timezone: string;
-  enableNotifications: boolean;
-  enableInventoryAlerts: boolean;
-  lowStockThreshold: number;
-  enableGuestCheckout: boolean;
-  enableEmailReceipts: boolean;
-  maxLoginAttempts: number;
-  sessionTimeout: number;
-  stripeSecretKey: string;
-  stripePublishableKey: string;
-  stripeTestMode: boolean;
+  publishableKey: string;
+  secretKey: string;
+  testMode: boolean;
+  webhookSecret: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export default function StripeSettings() {
@@ -38,46 +27,33 @@ export default function StripeSettings() {
   
   const [showSecretKey, setShowSecretKey] = useState(false);
   
-  // Fetch current system settings
-  const { data: systemSettings, isLoading } = useQuery<SystemSettings>({
-    queryKey: ["/api/system-settings"],
+  // Fetch current Stripe settings
+  const { data: stripeSettingsData, isLoading } = useQuery<StripeSettings>({
+    queryKey: ["/api/stripe-settings"],
   });
 
   // Local state for form
-  const [settings, setSettings] = useState<SystemSettings>({
-    businessName: "Your Business Name",
-    businessEmail: "business@example.com",
-    businessPhone: "+1 (555) 123-4567",
-    businessAddress: "123 Business St, City, State 12345",
-    taxRate: 8.5,
-    currency: "USD",
-    timezone: "America/New_York",
-    enableNotifications: true,
-    enableInventoryAlerts: true,
-    lowStockThreshold: 10,
-    enableGuestCheckout: true,
-    enableEmailReceipts: true,
-    maxLoginAttempts: 5,
-    sessionTimeout: 30,
-    stripeSecretKey: "",
-    stripePublishableKey: "",
-    stripeTestMode: true,
+  const [settings, setSettings] = useState<StripeSettings>({
+    publishableKey: "",
+    secretKey: "",
+    testMode: true,
+    webhookSecret: "",
   });
 
   // Update local state when backend data loads
   useEffect(() => {
-    if (systemSettings) {
-      setSettings(systemSettings);
+    if (stripeSettingsData) {
+      setSettings(stripeSettingsData);
     }
-  }, [systemSettings]);
+  }, [stripeSettingsData]);
 
   // Save settings mutation
   const saveSettingsMutation = useMutation({
-    mutationFn: async (data: Partial<SystemSettings>) => {
-      return apiRequest("/api/system-settings", "PATCH", data);
+    mutationFn: async (data: Partial<StripeSettings>) => {
+      return apiRequest("/api/stripe-settings", "PATCH", data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/system-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/stripe-settings"] });
       toast({
         title: "Settings saved",
         description: "Your Stripe payment settings have been updated successfully.",
@@ -95,13 +71,13 @@ export default function StripeSettings() {
 
   const handleSaveSettings = () => {
     saveSettingsMutation.mutate({
-      stripeSecretKey: settings.stripeSecretKey,
-      stripePublishableKey: settings.stripePublishableKey,
-      stripeTestMode: settings.stripeTestMode,
+      secretKey: settings.secretKey,
+      publishableKey: settings.publishableKey,
+      testMode: settings.testMode,
     });
   };
 
-  const updateSetting = (key: keyof SystemSettings, value: any) => {
+  const updateSetting = (key: keyof StripeSettings, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
   };
 
@@ -141,8 +117,8 @@ export default function StripeSettings() {
               <CardDescription>Use test API keys for development and testing</CardDescription>
             </div>
             <Switch
-              checked={settings.stripeTestMode}
-              onCheckedChange={(checked) => updateSetting('stripeTestMode', checked)}
+              checked={settings.testMode}
+              onCheckedChange={(checked) => updateSetting('testMode', checked)}
             />
           </div>
         </CardHeader>
@@ -153,21 +129,21 @@ export default function StripeSettings() {
         <CardHeader>
           <CardTitle>API Keys</CardTitle>
           <CardDescription>
-            {settings.stripeTestMode ? 'Test' : 'Live'} API keys for Stripe payment processing
+            {settings.testMode ? 'Test' : 'Live'} API keys for Stripe payment processing
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Publishable Key */}
           <div className="space-y-2">
             <Label htmlFor="publishableKey">
-              Stripe Publishable Key ({settings.stripeTestMode ? 'Test' : 'Live'})
+              Stripe Publishable Key ({settings.testMode ? 'Test' : 'Live'})
             </Label>
             <Input
               id="publishableKey"
               type="text"
-              placeholder={settings.stripeTestMode ? "pk_test_..." : "pk_live_..."}
-              value={settings.stripePublishableKey}
-              onChange={(e) => updateSetting('stripePublishableKey', e.target.value)}
+              placeholder={settings.testMode ? "pk_test_..." : "pk_live_..."}
+              value={settings.publishableKey}
+              onChange={(e) => updateSetting('publishableKey', e.target.value)}
             />
             <p className="text-sm text-gray-600 dark:text-gray-400">
               Public key used in frontend payment forms. Safe to expose in client-side code.
@@ -177,15 +153,15 @@ export default function StripeSettings() {
           {/* Secret Key */}
           <div className="space-y-2">
             <Label htmlFor="secretKey">
-              Stripe Secret Key ({settings.stripeTestMode ? 'Test' : 'Live'})
+              Stripe Secret Key ({settings.testMode ? 'Test' : 'Live'})
             </Label>
             <div className="relative">
               <Input
                 id="secretKey"
                 type={showSecretKey ? "text" : "password"}
-                placeholder={settings.stripeTestMode ? "sk_test_..." : "sk_live_..."}
-                value={settings.stripeSecretKey}
-                onChange={(e) => updateSetting('stripeSecretKey', e.target.value)}
+                placeholder={settings.testMode ? "sk_test_..." : "sk_live_..."}
+                value={settings.secretKey}
+                onChange={(e) => updateSetting('secretKey', e.target.value)}
                 className="pr-10"
               />
               <Button

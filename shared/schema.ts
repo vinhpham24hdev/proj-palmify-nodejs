@@ -930,3 +930,23 @@ export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omi
 
 export type SystemSettings = typeof systemSettings.$inferSelect;
 export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;
+
+// Stripe Settings Schema (dedicated table for Stripe configuration)
+export const stripeSettings = pgTable("stripe_settings", {
+  id: serial("id").primaryKey(),
+  publishableKey: text("publishable_key").default(""),
+  secretKey: text("secret_key").default(""),
+  testMode: boolean("test_mode").default(true),
+  webhookSecret: text("webhook_secret").default(""),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertStripeSettingsSchema = createInsertSchema(stripeSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type StripeSettings = typeof stripeSettings.$inferSelect;
+export type InsertStripeSettings = z.infer<typeof insertStripeSettingsSchema>;

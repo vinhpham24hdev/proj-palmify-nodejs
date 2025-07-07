@@ -34,7 +34,8 @@ import {
   insertReferralCodeSchema,
   insertReferralSchema,
   insertReferralSettingsSchema,
-  insertSystemSettingsSchema
+  insertSystemSettingsSchema,
+  insertStripeSettingsSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
@@ -6905,6 +6906,32 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       console.error('Error updating system settings:', error);
       res.status(500).json({ error: 'Failed to update system settings' });
+    }
+  });
+
+  // Admin - Get Stripe settings
+  app.get('/api/stripe-settings', adminAuth, async (req, res) => {
+    try {
+      const settings = await storage.getStripeSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching Stripe settings:', error);
+      res.status(500).json({ error: 'Failed to fetch Stripe settings' });
+    }
+  });
+
+  // Admin - Update Stripe settings
+  app.patch('/api/stripe-settings', adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertStripeSettingsSchema.partial().parse(req.body);
+      const settings = await storage.updateStripeSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error updating Stripe settings:', error);
+      res.status(500).json({ error: 'Failed to update Stripe settings' });
     }
   });
 
