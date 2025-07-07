@@ -6939,6 +6939,7 @@ Full OpenAPI JSON specification available at: /api/spec
   app.get('/api/stripe/publishable-key', async (req, res) => {
     try {
       const settings = await storage.getStripeSettings();
+      
       if (!settings || !settings.publishableKey) {
         return res.status(404).json({ error: 'Stripe configuration not found' });
       }
