@@ -82,6 +82,7 @@ import {
 // Import API modules
 import { registerStripeRoutes } from './api/stripe';
 import { registerOrderRoutes } from './api/orders';
+import { registerProductsRoutes } from './api/products';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -101,6 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register API modules
   registerStripeRoutes(app, storage);
   registerOrderRoutes(app, storage);
+  registerProductsRoutes(app, storage);
 
   // Remove session middleware - using simplified auth instead
 
@@ -896,178 +898,8 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Enhanced Product routes with search and pagination
-  app.get("/api/products", async (req: Request, res: Response) => {
-    try {
-      const {
-        page = "1",
-        limit = "10",
-        search = "",
-        category = "",
-        brand = "",
-        collection = "",
-        sortBy = "createdAt",
-        sortOrder = "desc",
-        collectionId  // Keep for backward compatibility
-      } = req.query;
 
-      // Parse pagination parameters
-      const pageNumber = Math.max(1, parseInt(page as string));
-      const limitNumber = Math.min(100, Math.max(1, parseInt(limit as string))); // Max 100 items per page
-      const offset = (pageNumber - 1) * limitNumber;
 
-      // Handle legacy collection filtering
-      if (collectionId) {
-        const products = await storage.getProductsByCollection(parseInt(collectionId as string));
-        return res.json(products);
-      }
-
-      // Get filtered and paginated products
-      const result = await storage.getProductsWithPagination({
-        page: pageNumber,
-        limit: limitNumber,
-        search: search as string,
-        category: category === "__all__" ? "" : category as string,
-        brand: brand === "__all__" ? "" : brand as string,
-        collection: collection === "__all__" ? "" : collection as string,
-        sortBy: sortBy as string,
-        sortOrder: sortOrder as "asc" | "desc"
-      });
-
-      res.json(result);
-    } catch (error) {
-      console.error("Error in /api/products:", error);
-      res.status(500).json({ message: "Failed to get products" });
-    }
-  });
-
-  app.get("/api/products/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const product = await storage.getProduct(id);
-      if (!product) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-      res.json(product);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get product" });
-    }
-  });
-
-  app.post("/api/products", 
-    adminAuth, 
-    requireResourcePermission('products', 'create'),
-    auditLog('create', 'product'),
-    async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const productData = insertProductSchema.parse(req.body);
-      const product = await storage.createProduct(productData);
-      
-      // Create activity for new product
-      await storage.createActivity({
-        type: "product_created",
-        description: `New product added: ${productData.name} by ${req.user?.email}`,
-        entityId: product.id,
-        entityType: "product",
-        metadata: { 
-          productId: product.id,
-          createdBy: req.user?.id,
-          createdByEmail: req.user?.email
-        }
-      });
-      
-      res.status(201).json(product);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create product" });
-    }
-  });
-
-  app.patch("/api/products/:id", 
-    adminAuth, 
-    requireResourcePermission('products', 'update'),
-    auditLog('update', 'product'),
-    async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const productData = insertProductSchema.partial().parse(req.body);
-      
-      // Get current product to check for existing image
-      const currentProduct = await storage.getProduct(id);
-      if (!currentProduct) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-      
-      // If updating image URL and there's an old image, delete it from storage
-      if (productData.imageUrl && currentProduct.imageUrl && 
-          productData.imageUrl !== currentProduct.imageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentProduct.imageUrl, STORAGE_BUCKETS.PRODUCTS);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.PRODUCTS, oldImagePath);
-            console.log('Deleted old product image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old product image:', deleteError);
-        }
-      }
-      
-      const product = await storage.updateProduct(id, productData);
-      
-      // Create activity for product update
-      await storage.createActivity({
-        type: "product_updated",
-        description: `Product updated: ${currentProduct.name} by ${req.user?.email}`,
-        entityId: id,
-        entityType: "product",
-        metadata: { 
-          productId: id,
-          updatedBy: req.user?.id,
-          updatedByEmail: req.user?.email,
-          changes: Object.keys(productData)
-        }
-      });
-      
-      res.json(product);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update product" });
-    }
-  });
-
-  app.delete("/api/products/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      
-      // Get product to check for existing image before deletion
-      const product = await storage.getProduct(id);
-      if (!product) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-      
-      // Delete associated image from storage before deleting product
-      if (product.imageUrl) {
-        try {
-          const imagePath = extractFilePathFromUrl(product.imageUrl, STORAGE_BUCKETS.PRODUCTS);
-          if (imagePath) {
-            await deleteFile(STORAGE_BUCKETS.PRODUCTS, imagePath);
-            console.log('Deleted product image:', imagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete product image:', deleteError);
-        }
-      }
-      
-      const success = await storage.deleteProduct(id);
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete product" });
-    }
-  });
 
   // Image Upload Routes
   app.post("/api/upload/product-image", adminAuth, upload.single("image"), async (req: Request, res: Response) => {
@@ -1791,32 +1623,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Public shop API routes
-  app.get("/api/shop/products", async (req: Request, res: Response) => {
-    try {
-      const products = await storage.getProducts();
-      res.json(products);
-    } catch (error) {
-      console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
-    }
-  });
 
-  app.get("/api/shop/products/:id", async (req: Request, res: Response) => {
-    try {
-      const productId = parseInt(req.params.id);
-      const product = await storage.getProduct(productId);
-      
-      if (!product) {
-        return res.status(404).json({ message: "Product not found" });
-      }
-      
-      res.json(product);
-    } catch (error) {
-      console.error("Error fetching product:", error);
-      res.status(500).json({ message: "Failed to fetch product" });
-    }
-  });
 
   app.get("/api/shop/categories", async (req: Request, res: Response) => {
     try {
