@@ -915,9 +915,6 @@ export const systemSettings = pgTable("system_settings", {
   enableEmailReceipts: boolean("enable_email_receipts").default(true),
   maxLoginAttempts: integer("max_login_attempts").default(5),
   sessionTimeout: integer("session_timeout").default(30),
-  stripeSecretKey: text("stripe_secret_key").default(""),
-  stripePublishableKey: text("stripe_publishable_key").default(""),
-  stripeTestMode: boolean("stripe_test_mode").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
