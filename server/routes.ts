@@ -540,114 +540,61 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.post("/api/fcm-tokens", requireAuth, async (req: any, res: Response) => {
+  // FCM Token Registration/Update - Single endpoint for app startup
+  app.post('/api/fcm-token/register', customerAuth, async (req: Request, res: Response) => {
     try {
-      const userId = req.user?.id;
-      const tokenData = insertFcmTokenSchema.parse({ ...req.body, userId });
+      const userId = (req as any).user.id;
+      const { fcmToken, deviceId, deviceType = 'android', appVersion = '1.0.0' } = req.body;
+
+      if (!fcmToken || !deviceId) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'FCM token and device ID are required' 
+        });
+      }
+
+      // Check if this device already has a token registered
+      const existingToken = await storage.getFcmTokenByDeviceId(userId, deviceId);
       
-      const token = await storage.createFcmToken(tokenData);
-      
-      res.status(201).json({
-        success: true,
-        message: "FCM token registered successfully",
-        token
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        res.status(400).json({ 
-          message: "Invalid token data", 
-          errors: error.errors 
+      if (existingToken) {
+        // Update existing token for this device
+        const updatedToken = await storage.updateFcmToken(existingToken.id, {
+          token: fcmToken,
+          deviceType,
+          appVersion,
+          isActive: true,
+          lastUsed: new Date()
+        });
+        res.json({ 
+          success: true, 
+          message: 'FCM token updated for device',
+          token: updatedToken 
         });
       } else {
-        console.error("Error creating FCM token:", error);
-        res.status(500).json({ message: "Failed to register FCM token" });
-      }
-    }
-  });
-
-  app.put("/api/fcm-tokens/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const tokenData = insertFcmTokenSchema.partial().parse(req.body);
-      
-      const token = await storage.updateFcmToken(id, tokenData);
-      
-      if (!token) {
-        return res.status(404).json({ message: "FCM token not found" });
-      }
-      
-      res.json({
-        success: true,
-        message: "FCM token updated successfully",
-        token
-      });
-    } catch (error) {
-      if (error instanceof ZodError) {
-        res.status(400).json({ 
-          message: "Invalid token data", 
-          errors: error.errors 
+        // Create new token for this device
+        const tokenData = {
+          userId,
+          token: fcmToken,
+          deviceType,
+          deviceId,
+          appVersion,
+          isActive: true,
+          lastUsed: new Date()
+        };
+        
+        const newToken = await storage.createFcmToken(tokenData);
+        res.json({ 
+          success: true, 
+          message: 'FCM token registered for device',
+          token: newToken 
         });
-      } else {
-        console.error("Error updating FCM token:", error);
-        res.status(500).json({ message: "Failed to update FCM token" });
       }
-    }
-  });
-
-  app.delete("/api/fcm-tokens/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteFcmToken(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "FCM token not found" });
-      }
-      
-      res.json({
-        success: true,
-        message: "FCM token deleted successfully"
-      });
     } catch (error) {
-      console.error("Error deleting FCM token:", error);
-      res.status(500).json({ message: "Failed to delete FCM token" });
-    }
-  });
-
-  app.delete("/api/fcm-tokens/by-token/:token", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const token = req.params.token;
-      const success = await storage.deleteFcmTokenByToken(token);
-      
-      if (!success) {
-        return res.status(404).json({ message: "FCM token not found" });
-      }
-      
-      res.json({
-        success: true,
-        message: "FCM token deleted successfully"
+      console.error('Error registering FCM token:', error);
+      res.status(500).json({ 
+        success: false, 
+        message: 'Failed to register FCM token' 
       });
-    } catch (error) {
-      console.error("Error deleting FCM token by token:", error);
-      res.status(500).json({ message: "Failed to delete FCM token" });
-    }
-  });
-
-  app.patch("/api/fcm-tokens/:token/last-used", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const token = req.params.token;
-      const success = await storage.updateFcmTokenLastUsed(token);
-      
-      if (!success) {
-        return res.status(404).json({ message: "FCM token not found" });
-      }
-      
-      res.json({
-        success: true,
-        message: "FCM token last used updated successfully"
-      });
-    } catch (error) {
-      console.error("Error updating FCM token last used:", error);
-      res.status(500).json({ message: "Failed to update FCM token last used" });
     }
   });
 

@@ -739,11 +739,11 @@ Authorization: Bearer <jwt_token>
 
 ### Overview
 
-The FCM (Firebase Cloud Messaging) Token Management API allows mobile and web applications to register, update, and manage push notification tokens. Each user can have multiple FCM tokens to support multi-device login scenarios.
+The FCM (Firebase Cloud Messaging) Token Management API provides a simple single endpoint for mobile and web applications to register and update push notification tokens. The API automatically handles device identification and token updates for seamless multi-device support.
 
 ### Authentication
 
-All FCM token endpoints require authentication via JWT token in the Authorization header:
+The FCM token endpoint requires authentication via JWT token in the Authorization header:
 
 ```
 Authorization: Bearer <jwt_token>
@@ -751,45 +751,15 @@ Authorization: Bearer <jwt_token>
 
 The user ID is automatically extracted from the JWT token to ensure secure token management.
 
-### Endpoints
+### Endpoint
 
-#### 1. Get User FCM Tokens
+#### Register/Update FCM Token
 
-**Endpoint:** `GET /api/fcm-tokens`
-
-**Authentication:** Required (JWT token)
-
-**Description:** Retrieves all active FCM tokens for the authenticated user.
-
-**Request Headers:**
-```
-Authorization: Bearer <jwt_token>
-```
-
-**Response:**
-```json
-[
-  {
-    "id": 1,
-    "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
-    "token": "fcm_token_string_here",
-    "deviceType": "android",
-    "deviceId": "device_12345",
-    "appVersion": "1.2.0",
-    "isActive": true,
-    "lastUsed": "2025-07-07T21:30:00.000Z",
-    "createdAt": "2025-07-07T20:00:00.000Z"
-  }
-]
-```
-
-#### 2. Register FCM Token
-
-**Endpoint:** `POST /api/fcm-tokens`
+**Endpoint:** `POST /api/fcm-token/register`
 
 **Authentication:** Required (JWT token)
 
-**Description:** Registers a new FCM token for push notifications. If the token already exists, it updates the existing record with new device information.
+**Description:** Registers a new FCM token or updates an existing token for a device. The API uses device ID to identify if a token already exists for this device and user combination, automatically updating or creating as needed.
 
 **Request Headers:**
 ```
@@ -800,24 +770,30 @@ Content-Type: application/json
 **Request Body:**
 ```json
 {
-  "token": "fcm_token_string_from_client",
+  "fcmToken": "fcm_token_string_from_firebase",
+  "deviceId": "unique_device_identifier",
   "deviceType": "android",
-  "deviceId": "device_unique_identifier",
   "appVersion": "1.2.0"
 }
 ```
 
-**Response:**
+**Request Parameters:**
+- `fcmToken` (required): FCM token string from Firebase SDK
+- `deviceId` (required): Unique device identifier (e.g., device UUID, IMEI, or custom ID)
+- `deviceType` (optional): Device type - "android", "ios", or "web" (defaults to "android")
+- `appVersion` (optional): Application version string (defaults to "1.0.0")
+
+**Response (New Token):**
 ```json
 {
   "success": true,
-  "message": "FCM token registered successfully",
+  "message": "FCM token registered for device",
   "token": {
     "id": 1,
     "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
-    "token": "fcm_token_string_from_client",
+    "token": "fcm_token_string_from_firebase",
     "deviceType": "android",
-    "deviceId": "device_unique_identifier",
+    "deviceId": "unique_device_identifier",
     "appVersion": "1.2.0",
     "isActive": true,
     "lastUsed": "2025-07-07T21:30:00.000Z",
@@ -826,107 +802,22 @@ Content-Type: application/json
 }
 ```
 
-#### 3. Update FCM Token
-
-**Endpoint:** `PUT /api/fcm-tokens/:id`
-
-**Authentication:** Required (JWT token)
-
-**Description:** Updates an existing FCM token's metadata (device type, app version, etc.).
-
-**Request Headers:**
-```
-Authorization: Bearer <jwt_token>
-Content-Type: application/json
-```
-
-**Request Body:**
-```json
-{
-  "deviceType": "ios",
-  "appVersion": "1.3.0",
-  "isActive": true
-}
-```
-
-**Response:**
+**Response (Updated Token):**
 ```json
 {
   "success": true,
-  "message": "FCM token updated successfully",
+  "message": "FCM token updated for device",
   "token": {
     "id": 1,
     "userId": "cd4e9044-9d81-4427-95c7-fa0c397be48e",
-    "token": "fcm_token_string_from_client",
-    "deviceType": "ios",
-    "appVersion": "1.3.0",
+    "token": "new_fcm_token_string",
+    "deviceType": "android",
+    "deviceId": "unique_device_identifier",
+    "appVersion": "1.2.0",
     "isActive": true,
     "lastUsed": "2025-07-07T21:30:00.000Z",
-    "createdAt": "2025-07-07T20:00:00.000Z"
+    "createdAt": "2025-07-06T15:00:00.000Z"
   }
-}
-```
-
-#### 4. Delete FCM Token by ID
-
-**Endpoint:** `DELETE /api/fcm-tokens/:id`
-
-**Authentication:** Required (JWT token)
-
-**Description:** Deletes an FCM token by its database ID.
-
-**Request Headers:**
-```
-Authorization: Bearer <jwt_token>
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "FCM token deleted successfully"
-}
-```
-
-#### 5. Delete FCM Token by Token String
-
-**Endpoint:** `DELETE /api/fcm-tokens/by-token/:token`
-
-**Authentication:** Required (JWT token)
-
-**Description:** Deletes an FCM token by its token string value.
-
-**Request Headers:**
-```
-Authorization: Bearer <jwt_token>
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "FCM token deleted successfully"
-}
-```
-
-#### 6. Update Last Used Timestamp
-
-**Endpoint:** `PATCH /api/fcm-tokens/:token/last-used`
-
-**Authentication:** Required (JWT token)
-
-**Description:** Updates the last used timestamp for an FCM token to track active devices.
-
-**Request Headers:**
-```
-Authorization: Bearer <jwt_token>
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "message": "FCM token last used updated successfully"
 }
 ```
 
@@ -991,47 +882,132 @@ The API is designed to support multiple devices per user account:
 
 ### Usage Examples
 
-#### Register FCM Token (Mobile App)
+#### Register/Update FCM Token on App Startup (Recommended)
 ```javascript
-const response = await fetch('/api/fcm-tokens', {
+// Call this when your app starts or when user logs in
+const response = await fetch('/api/fcm-token/register', {
   method: 'POST',
   headers: {
     'Authorization': `Bearer ${userToken}`,
     'Content-Type': 'application/json'
   },
   body: JSON.stringify({
-    token: fcmTokenFromFirebase,
-    deviceType: 'android',
-    deviceId: deviceUniqueId,
+    fcmToken: fcmTokenFromFirebase,
+    deviceId: await getDeviceId(), // Your device identification method
+    deviceType: Platform.OS, // 'android' or 'ios' for React Native
     appVersion: '1.2.0'
   })
 });
 
 const result = await response.json();
-console.log('FCM token registered:', result.success);
+if (result.success) {
+  console.log('FCM token registered for device');
+} else {
+  console.error('Failed to register FCM token:', result.message);
+}
 ```
 
-#### Get All User Tokens
+#### Android Example (React Native)
 ```javascript
-const response = await fetch('/api/fcm-tokens', {
-  headers: {
-    'Authorization': `Bearer ${userToken}`
-  }
-});
+import messaging from '@react-native-firebase/messaging';
+import DeviceInfo from 'react-native-device-info';
 
-const tokens = await response.json();
-console.log('User has', tokens.length, 'registered devices');
+const registerFCMToken = async () => {
+  try {
+    const fcmToken = await messaging().getToken();
+    const deviceId = await DeviceInfo.getUniqueId();
+    const appVersion = DeviceInfo.getVersion();
+    
+    const response = await fetch('/api/fcm-token/register', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${userAuthToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        fcmToken,
+        deviceId,
+        deviceType: 'android',
+        appVersion
+      })
+    });
+    
+    const result = await response.json();
+    console.log('FCM registration result:', result);
+  } catch (error) {
+    console.error('FCM registration failed:', error);
+  }
+};
+
+// Call on app startup
+registerFCMToken();
 ```
 
-#### Update Last Used (Background Sync)
+#### Web Browser Example
 ```javascript
-const response = await fetch(`/api/fcm-tokens/${fcmToken}/last-used`, {
-  method: 'PATCH',
-  headers: {
-    'Authorization': `Bearer ${userToken}`
+import { getMessaging, getToken } from 'firebase/messaging';
+
+const registerWebFCMToken = async () => {
+  try {
+    const messaging = getMessaging();
+    const fcmToken = await getToken(messaging, {
+      vapidKey: 'your-vapid-key'
+    });
+    
+    const deviceId = localStorage.getItem('deviceId') || 
+                    'web_' + Math.random().toString(36).substring(2);
+    localStorage.setItem('deviceId', deviceId);
+    
+    const response = await fetch('/api/fcm-token/register', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${userAuthToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        fcmToken,
+        deviceId,
+        deviceType: 'web',
+        appVersion: '1.0.0'
+      })
+    });
+    
+    const result = await response.json();
+    console.log('Web FCM registration result:', result);
+  } catch (error) {
+    console.error('Web FCM registration failed:', error);
   }
-});
+};
 ```
+
+### Integration Notes
+
+#### Multi-Device Support
+- The API automatically handles multiple devices per user
+- Each device is identified by its unique `deviceId`
+- When the same device registers a new FCM token, it updates the existing record
+- Users can have unlimited active devices registered
+
+#### Security Features
+- All endpoints require JWT authentication
+- FCM tokens are associated with authenticated user accounts only
+- Device IDs are user-scoped (different users can have the same device ID)
+- Inactive tokens are automatically marked for cleanup
+
+#### Best Practices
+1. **Call on App Startup**: Register FCM tokens every time your app starts
+2. **Handle Token Refresh**: Firebase tokens can change, so re-register when they do
+3. **Use Unique Device IDs**: Ensure device IDs are consistent across app launches
+4. **Error Handling**: Always check for success/failure in API responses
+5. **Offline Support**: Queue registration requests if device is offline
+
+#### Firebase Integration
+This API is designed to work with Firebase Cloud Messaging. Your client applications should:
+1. Initialize Firebase messaging
+2. Request notification permissions
+3. Get FCM token from Firebase SDK
+4. Register the token with this API
+5. Handle token refresh events by re-registering
 
 ---
 

@@ -73,6 +73,7 @@ export interface IStorage {
   // FCM Tokens
   getFcmTokensByUserId(userId: string): Promise<FcmToken[]>;
   getFcmToken(id: number): Promise<FcmToken | undefined>;
+  getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined>;
   createFcmToken(token: InsertFcmToken): Promise<FcmToken>;
   updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined>;
   deleteFcmToken(id: number): Promise<boolean>;
@@ -748,6 +749,12 @@ export class MemStorage implements IStorage {
 
   async getFcmToken(id: number): Promise<FcmToken | undefined> {
     return this.fcmTokens.get(id);
+  }
+
+  async getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined> {
+    return Array.from(this.fcmTokens.values()).find(token => 
+      token.userId === userId && token.deviceId === deviceId
+    );
   }
 
   async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
@@ -1507,6 +1514,13 @@ export class DatabaseStorage implements IStorage {
 
   async getFcmToken(id: number): Promise<FcmToken | undefined> {
     const [token] = await db.select().from(fcmTokens).where(eq(fcmTokens.id, id));
+    return token || undefined;
+  }
+
+  async getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined> {
+    const [token] = await db.select().from(fcmTokens).where(
+      and(eq(fcmTokens.userId, userId), eq(fcmTokens.deviceId, deviceId))
+    );
     return token || undefined;
   }
 
