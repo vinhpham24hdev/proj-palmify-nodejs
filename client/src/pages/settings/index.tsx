@@ -78,7 +78,7 @@ export default function Settings() {
       ),
       title: 'Payments',
       description: 'Enable and manage your store\'s payment providers',
-      href: '/settings/payments'
+      href: '/admin/settings/payments'
     },
     {
       id: 'gift-cards',

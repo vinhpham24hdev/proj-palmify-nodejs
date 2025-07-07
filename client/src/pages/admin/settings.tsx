@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,8 +38,16 @@ interface SystemSettings {
 export default function AdminSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [location] = useLocation();
   
   const [activeTab, setActiveTab] = useState("business");
+
+  // Set payment tab when accessed via /admin/settings/payments
+  useEffect(() => {
+    if (location.includes('/admin/settings/payments')) {
+      setActiveTab("payment");
+    }
+  }, [location]);
 
   // Fetch current system settings
   const { data: systemSettings, isLoading } = useQuery<SystemSettings>({
