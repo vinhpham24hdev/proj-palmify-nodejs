@@ -79,6 +79,9 @@ import {
   AuthenticatedRequest 
 } from './middleware/auth';
 
+// Import API modules
+import { registerStripeRoutes } from './api/stripe';
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
   const upload = multer({ storage: multer.memoryStorage() });
@@ -93,6 +96,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   } catch (error) {
     console.warn('Warning: Could not initialize storage buckets:', error);
   }
+
+  // Register API modules
+  registerStripeRoutes(app, storage);
 
   // Remove session middleware - using simplified auth instead
 
@@ -6909,51 +6915,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Admin - Get Stripe settings
-  app.get('/api/stripe-settings', adminAuth, async (req, res) => {
-    try {
-      const settings = await storage.getStripeSettings();
-      res.json(settings);
-    } catch (error) {
-      console.error('Error fetching Stripe settings:', error);
-      res.status(500).json({ error: 'Failed to fetch Stripe settings' });
-    }
-  });
 
-  // Admin - Update Stripe settings
-  app.patch('/api/stripe-settings', adminAuth, async (req, res) => {
-    try {
-      const validatedData = insertStripeSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateStripeSettings(validatedData);
-      res.json(settings);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ error: 'Validation failed', details: error.errors });
-      }
-      console.error('Error updating Stripe settings:', error);
-      res.status(500).json({ error: 'Failed to update Stripe settings' });
-    }
-  });
-
-  // Public - Get Stripe publishable key (no auth required for frontend payment processing)
-  app.get('/api/stripe/publishable-key', async (req, res) => {
-    try {
-      const settings = await storage.getStripeSettings();
-      
-      if (!settings || !settings.publishableKey) {
-        return res.status(404).json({ error: 'Stripe configuration not found' });
-      }
-      
-      // Only return the publishable key and test mode - never expose secret key
-      res.json({
-        publishableKey: settings.publishableKey,
-        testMode: settings.testMode
-      });
-    } catch (error) {
-      console.error('Error fetching Stripe publishable key:', error);
-      res.status(500).json({ error: 'Failed to fetch Stripe configuration' });
-    }
-  });
 
   // Storage images API endpoint for image selector
   app.get('/api/storage/images', adminAuth, async (req, res) => {
