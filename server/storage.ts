@@ -40,13 +40,14 @@ import {
 } from "@shared/schema";
 import { stripeStorage, IStripeStorage } from "./storage/stripe";
 import { ordersStorage, IOrdersStorage, OrderWithCustomer } from "./storage/orders";
+import { productsStorage, IProductsStorage } from "./storage/products";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -98,29 +99,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage {
   clearWishlist(customerId: string): Promise<boolean>;
   isInWishlist(customerId: string, productId: number): Promise<boolean>;
 
-  // Products
-  getProducts(): Promise<Product[]>;
-  getProduct(id: number): Promise<Product | undefined>;
-  getProductsByCollection(collectionId: number): Promise<Product[]>;
-  getProductsWithPagination(params: {
-    page: number;
-    limit: number;
-    search: string;
-    category: string;
-    brand: string;
-    collection: string;
-    sortBy: string;
-    sortOrder: "asc" | "desc";
-  }): Promise<{
-    products: Product[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }>;
-  createProduct(product: InsertProduct): Promise<Product>;
-  updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
-  deleteProduct(id: number): Promise<boolean>;
+
 
   // Product Categories
   getCategories(): Promise<Category[]>;
@@ -320,7 +299,6 @@ export class MemStorage implements IStorage {
   private profiles: Map<string, Profile> = new Map();
   private customers: Map<number, Customer> = new Map();
   private fcmTokens: Map<number, FcmToken> = new Map();
-  private products: Map<number, Product> = new Map();
   private categories: Map<number, Category> = new Map();
   private shippingMethods: Map<number, ShippingMethod> = new Map();
   private paymentMethods: Map<number, PaymentMethod> = new Map();
@@ -333,7 +311,6 @@ export class MemStorage implements IStorage {
   private profileCurrentId = 1;
   private customerCurrentId = 1;
   private fcmTokenCurrentId = 1;
-  private productCurrentId = 1;
   private categoryCurrentId = 1;
   private shippingMethodCurrentId = 1;
   private paymentMethodCurrentId = 1;
@@ -801,47 +778,29 @@ export class MemStorage implements IStorage {
     return false;
   }
 
-  // Products
+  // Products - Delegate to products storage
   async getProducts(): Promise<Product[]> {
-    return Array.from(this.products.values());
+    return productsStorage.getProducts();
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
-    return this.products.get(id);
+    return productsStorage.getProduct(id);
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
-    const id = this.productCurrentId++;
-    const now = new Date();
-    const product: Product = { ...productData, id, createdAt: now };
-    this.products.set(id, product);
-    return product;
+    return productsStorage.createProduct(productData);
   }
 
   async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
-    const product = this.products.get(id);
-    if (!product) return undefined;
-
-    const updatedProduct = { ...product, ...productData };
-    this.products.set(id, updatedProduct);
-    return updatedProduct;
+    return productsStorage.updateProduct(id, productData);
   }
 
   async deleteProduct(id: number): Promise<boolean> {
-    return this.products.delete(id);
+    return productsStorage.deleteProduct(id);
   }
 
   async getProductsByCollection(collectionId: number): Promise<Product[]> {
-    // Get collection name by ID
-    const collection = this.collections.get(collectionId);
-    if (!collection) {
-      return [];
-    }
-
-    // Filter products that have this collection name
-    return Array.from(this.products.values()).filter(product => 
-      product.collections && product.collections.includes(collection.name)
-    );
+    return productsStorage.getProductsByCollection(collectionId);
   }
 
   async getProductsWithPagination(params: {
@@ -860,72 +819,7 @@ export class MemStorage implements IStorage {
     limit: number;
     totalPages: number;
   }> {
-    const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
-    
-    // Start with all products
-    let filteredProducts = Array.from(this.products.values()).filter(p => p.isActive !== false);
-
-    // Apply search filter
-    if (search) {
-      const searchLower = search.toLowerCase();
-      filteredProducts = filteredProducts.filter(product =>
-        product.name.toLowerCase().includes(searchLower) ||
-        (product.description && product.description.toLowerCase().includes(searchLower)) ||
-        product.sku.toLowerCase().includes(searchLower) ||
-        (product.vendor && product.vendor.toLowerCase().includes(searchLower)) ||
-        (product.type && product.type.toLowerCase().includes(searchLower))
-      );
-    }
-
-    // Apply category filter
-    if (category) {
-      filteredProducts = filteredProducts.filter(product => 
-        product.category === category
-      );
-    }
-
-    // Apply brand filter (vendor field)
-    if (brand) {
-      filteredProducts = filteredProducts.filter(product => 
-        product.vendor === brand
-      );
-    }
-
-    // Apply collection filter
-    if (collection) {
-      filteredProducts = filteredProducts.filter(product => 
-        product.collections && product.collections.includes(collection)
-      );
-    }
-
-    // Apply sorting
-    const validSortFields = ['name', 'price', 'createdAt', 'stockQuantity', 'category', 'vendor'];
-    const sortField = validSortFields.includes(sortBy) ? sortBy : 'createdAt';
-    
-    filteredProducts.sort((a, b) => {
-      const aVal = a[sortField as keyof Product] || '';
-      const bVal = b[sortField as keyof Product] || '';
-      
-      if (sortOrder === 'asc') {
-        return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
-      } else {
-        return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
-      }
-    });
-
-    // Calculate pagination
-    const total = filteredProducts.length;
-    const totalPages = Math.ceil(total / limit);
-    const offset = (page - 1) * limit;
-    const paginatedProducts = filteredProducts.slice(offset, offset + limit);
-
-    return {
-      products: paginatedProducts,
-      total,
-      page,
-      limit,
-      totalPages
-    };
+    return productsStorage.getProductsWithPagination(params);
   }
 
   // Categories
@@ -1626,45 +1520,17 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount >= 0;
   }
 
-  // Products
+  // Products - Delegate to products storage
   async getProducts(): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.isActive, true));
+    return productsStorage.getProducts();
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.id, id));
-    return product || undefined;
+    return productsStorage.getProduct(id);
   }
 
   async getProductsByCollection(collectionId: number): Promise<Product[]> {
-    try {
-      // First get the collection name by ID
-      const [collection] = await db.select().from(collections).where(eq(collections.id, collectionId));
-      if (!collection) {
-        return [];
-      }
-
-      // Then find products that have this collection name in their collections field
-      const productList = await db.select().from(products).where(and(
-        eq(products.isActive, true),
-        isNotNull(products.collections)
-      ));
-      
-      return productList.filter(product => {
-        if (!product.collections) return false;
-        // Handle both string and array formats
-        if (typeof product.collections === 'string') {
-          return product.collections.includes(collection.name);
-        }
-        if (Array.isArray(product.collections)) {
-          return product.collections.includes(collection.name);
-        }
-        return false;
-      });
-    } catch (error) {
-      console.error('Error in getProductsByCollection:', error);
-      return [];
-    }
+    return productsStorage.getProductsByCollection(collectionId);
   }
 
   async getProductsWithPagination(params: {
@@ -1683,110 +1549,19 @@ export class DatabaseStorage implements IStorage {
     limit: number;
     totalPages: number;
   }> {
-    try {
-      const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
-      const offset = (page - 1) * limit;
-
-      // Start building the query
-      let query = db.select().from(products);
-      let countQuery = db.select({ count: sql`count(*)` }).from(products);
-
-      // Build WHERE conditions
-      const conditions = [eq(products.isActive, true)];
-
-      // Search in name, description, sku, vendor, type
-      if (search) {
-        const searchTerm = `%${search}%`;
-        conditions.push(
-          sql`(
-            ${products.name} ILIKE ${searchTerm} OR 
-            ${products.description} ILIKE ${searchTerm} OR 
-            ${products.sku} ILIKE ${searchTerm} OR 
-            ${products.vendor} ILIKE ${searchTerm} OR 
-            ${products.type} ILIKE ${searchTerm}
-          )`
-        );
-      }
-
-      // Filter by category
-      if (category) {
-        conditions.push(eq(products.category, category));
-      }
-
-      // Filter by brand (vendor field)
-      if (brand) {
-        conditions.push(eq(products.vendor, brand));
-      }
-
-      // Filter by collection (collections field contains the collection name)
-      if (collection) {
-        conditions.push(sql`${products.collections} ILIKE ${'%' + collection + '%'}`);
-      }
-
-      // Apply WHERE conditions
-      if (conditions.length > 0) {
-        query = query.where(and(...conditions));
-        countQuery = countQuery.where(and(...conditions));
-      }
-
-      // Apply sorting
-      const validSortFields = ['name', 'price', 'createdAt', 'stockQuantity', 'category', 'vendor'];
-      const sortField = validSortFields.includes(sortBy) ? sortBy : 'createdAt';
-      
-      if (sortOrder === 'asc') {
-        query = query.orderBy(sql`${products[sortField as keyof typeof products]} ASC`);
-      } else {
-        query = query.orderBy(sql`${products[sortField as keyof typeof products]} DESC`);
-      }
-
-      // Apply pagination
-      query = query.limit(limit).offset(offset);
-
-      // Execute queries
-      const [productsResult, [countResult]] = await Promise.all([
-        query.execute(),
-        countQuery.execute()
-      ]);
-
-      const total = parseInt(countResult.count as string);
-      const totalPages = Math.ceil(total / limit);
-
-      return {
-        products: productsResult,
-        total,
-        page,
-        limit,
-        totalPages
-      };
-    } catch (error) {
-      console.error('Error in getProductsWithPagination:', error);
-      return {
-        products: [],
-        total: 0,
-        page: params.page,
-        limit: params.limit,
-        totalPages: 0
-      };
-    }
+    return productsStorage.getProductsWithPagination(params);
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
-    const [product] = await db.insert(products).values(productData).returning();
-    return product;
+    return productsStorage.createProduct(productData);
   }
 
   async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
-    const [product] = await db
-      .update(products)
-      .set(productData)
-      .where(eq(products.id, id))
-      .returning();
-    return product || undefined;
+    return productsStorage.updateProduct(id, productData);
   }
 
   async deleteProduct(id: number): Promise<boolean> {
-    const result = await db.delete(products).where(eq(products.id, id));
-    return result.rowCount > 0;
+    return productsStorage.deleteProduct(id);
   }
 
   // Categories with image support
@@ -1931,10 +1706,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProductsInCollection(collectionId: number): Promise<Product[]> {
-    return this.getProductsByCollection(collectionId);
+    return productsStorage.getProductsByCollection(collectionId);
   }
 
   async removeCollectionFromProducts(collectionName: string): Promise<void> {
+    // Delegate to products storage for consistent handling
+    // This method may need to be added to IProductsStorage interface if needed
     // Get all products that have this collection
     const allProducts = await db.select().from(products);
     
