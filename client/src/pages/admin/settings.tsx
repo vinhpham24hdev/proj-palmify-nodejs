@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,8 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/components/AuthProvider";
 import { useToast } from "@/hooks/use-toast";
-import { AlertTriangle, Save, Shield, Store, Users, Globe, Bell, Database } from "lucide-react";
+import { AlertTriangle, Save, Shield, Store, Users, Globe, Bell, Database, CreditCard } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface SystemSettings {
   businessName: string;
@@ -27,12 +29,23 @@ interface SystemSettings {
   enableEmailReceipts: boolean;
   maxLoginAttempts: number;
   sessionTimeout: number;
+  stripeSecretKey: string;
+  stripePublishableKey: string;
+  stripeTestMode: boolean;
 }
 
 export default function AdminSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
   
+  const [activeTab, setActiveTab] = useState("business");
+
+  // Fetch current system settings
+  const { data: systemSettings, isLoading } = useQuery<SystemSettings>({
+    queryKey: ["/api/system-settings"],
+  });
+
+  // Local state for form
   const [settings, setSettings] = useState<SystemSettings>({
     businessName: "Your Business Name",
     businessEmail: "business@example.com",
@@ -48,30 +61,42 @@ export default function AdminSettings() {
     enableEmailReceipts: true,
     maxLoginAttempts: 5,
     sessionTimeout: 30,
+    stripeSecretKey: "",
+    stripePublishableKey: "",
+    stripeTestMode: true,
   });
 
-  const [isSaving, setIsSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("business");
+  // Update local state when backend data loads
+  useEffect(() => {
+    if (systemSettings) {
+      setSettings(systemSettings);
+    }
+  }, [systemSettings]);
 
-  const handleSaveSettings = async () => {
-    setIsSaving(true);
-    try {
-      // In a real implementation, this would save to the backend
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
-      
+  // Save settings mutation
+  const saveSettingsMutation = useMutation({
+    mutationFn: async (data: Partial<SystemSettings>) => {
+      return apiRequest("/api/system-settings", "PATCH", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/system-settings"] });
       toast({
         title: "Settings saved",
         description: "Your system settings have been updated successfully.",
       });
-    } catch (error) {
+    },
+    onError: (error) => {
+      console.error("Save settings error:", error);
       toast({
         title: "Save failed",
         description: "Failed to save settings. Please try again.",
         variant: "destructive",
       });
-    } finally {
-      setIsSaving(false);
-    }
+    },
+  });
+
+  const handleSaveSettings = () => {
+    saveSettingsMutation.mutate(settings);
   };
 
   const updateSetting = (key: keyof SystemSettings, value: any) => {
@@ -87,9 +112,9 @@ export default function AdminSettings() {
             Configure your POS system settings and preferences
           </p>
         </div>
-        <Button onClick={handleSaveSettings} disabled={isSaving}>
+        <Button onClick={handleSaveSettings} disabled={saveSettingsMutation.isPending || isLoading}>
           <Save className="h-4 w-4 mr-2" />
-          {isSaving ? "Saving..." : "Save Changes"}
+          {saveSettingsMutation.isPending ? "Saving..." : "Save Changes"}
         </Button>
       </div>
 
@@ -101,7 +126,7 @@ export default function AdminSettings() {
       </Alert>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="business" className="flex items-center gap-2">
             <Store className="h-4 w-4" />
             Business
@@ -109,6 +134,10 @@ export default function AdminSettings() {
           <TabsTrigger value="sales" className="flex items-center gap-2">
             <Globe className="h-4 w-4" />
             Sales
+          </TabsTrigger>
+          <TabsTrigger value="payments" className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4" />
+            Payments
           </TabsTrigger>
           <TabsTrigger value="inventory" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
@@ -249,6 +278,86 @@ export default function AdminSettings() {
                   checked={settings.enableEmailReceipts}
                   onCheckedChange={(checked) => updateSetting("enableEmailReceipts", checked)}
                 />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="payments" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Stripe Payment Configuration</CardTitle>
+              <CardDescription>
+                Configure Stripe API keys for payment processing. Test mode allows safe testing without processing real payments.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Test Mode</Label>
+                  <p className="text-sm text-gray-500">Use test API keys for development and testing</p>
+                </div>
+                <Switch
+                  checked={settings.stripeTestMode}
+                  onCheckedChange={(checked) => updateSetting("stripeTestMode", checked)}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="stripePublishableKey">
+                  Stripe Publishable Key {settings.stripeTestMode ? "(Test)" : "(Live)"}
+                </Label>
+                <Input
+                  id="stripePublishableKey"
+                  type="password"
+                  value={settings.stripePublishableKey}
+                  onChange={(e) => updateSetting("stripePublishableKey", e.target.value)}
+                  placeholder={settings.stripeTestMode ? "pk_test_..." : "pk_live_..."}
+                />
+                <p className="text-sm text-gray-500">
+                  Public key used in frontend payment forms. Safe to expose in client-side code.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="stripeSecretKey">
+                  Stripe Secret Key {settings.stripeTestMode ? "(Test)" : "(Live)"}
+                </Label>
+                <Input
+                  id="stripeSecretKey"
+                  type="password"
+                  value={settings.stripeSecretKey}
+                  onChange={(e) => updateSetting("stripeSecretKey", e.target.value)}
+                  placeholder={settings.stripeTestMode ? "sk_test_..." : "sk_live_..."}
+                />
+                <p className="text-sm text-gray-500">
+                  Secret key used for server-side payment processing. Keep this secure and never expose in frontend code.
+                </p>
+              </div>
+
+              <Alert>
+                <Shield className="h-4 w-4" />
+                <AlertDescription>
+                  {settings.stripeTestMode ? (
+                    <>
+                      <strong>Test Mode Active:</strong> No real payments will be processed. Use test card numbers like 4242 4242 4242 4242 for testing.
+                    </>
+                  ) : (
+                    <>
+                      <strong>Live Mode Active:</strong> Real payments will be processed. Ensure you're using live API keys from your Stripe dashboard.
+                    </>
+                  )}
+                </AlertDescription>
+              </Alert>
+
+              <div className="pt-4 border-t">
+                <h4 className="text-sm font-medium mb-2">Quick Setup Guide:</h4>
+                <ol className="text-sm text-gray-600 space-y-1">
+                  <li>1. Create a Stripe account at <code className="bg-gray-100 px-1 rounded">stripe.com</code></li>
+                  <li>2. Get your API keys from the Stripe Dashboard → Developers → API keys</li>
+                  <li>3. Start with test keys (pk_test_... and sk_test_...) in test mode</li>
+                  <li>4. Switch to live keys when ready for production</li>
+                </ol>
               </div>
             </CardContent>
           </Card>

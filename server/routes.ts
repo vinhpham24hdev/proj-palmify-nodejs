@@ -33,7 +33,8 @@ import {
   customerRewardPoints,
   insertReferralCodeSchema,
   insertReferralSchema,
-  insertReferralSettingsSchema
+  insertReferralSettingsSchema,
+  insertSystemSettingsSchema
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
@@ -6878,6 +6879,32 @@ Full OpenAPI JSON specification available at: /api/spec
       }
       console.error('Error updating referral settings:', error);
       res.status(500).json({ error: 'Failed to update referral settings' });
+    }
+  });
+
+  // Admin - Get system settings
+  app.get('/api/system-settings', adminAuth, async (req, res) => {
+    try {
+      const settings = await storage.getSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching system settings:', error);
+      res.status(500).json({ error: 'Failed to fetch system settings' });
+    }
+  });
+
+  // Admin - Update system settings
+  app.patch('/api/system-settings', adminAuth, async (req, res) => {
+    try {
+      const validatedData = insertSystemSettingsSchema.partial().parse(req.body);
+      const settings = await storage.updateSystemSettings(validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({ error: 'Validation failed', details: error.errors });
+      }
+      console.error('Error updating system settings:', error);
+      res.status(500).json({ error: 'Failed to update system settings' });
     }
   });
 

@@ -897,3 +897,36 @@ export const insertReferralSettingsSchema = createInsertSchema(referralSettings)
 
 export type ReferralSettings = typeof referralSettings.$inferSelect;
 export type InsertReferralSettings = z.infer<typeof insertReferralSettingsSchema>;
+
+// System Settings Schema (for general application configuration)
+export const systemSettings = pgTable("system_settings", {
+  id: serial("id").primaryKey(),
+  businessName: text("business_name").default("Your Business Name"),
+  businessEmail: text("business_email").default("business@example.com"),
+  businessPhone: text("business_phone").default("+1 (555) 123-4567"),
+  businessAddress: text("business_address").default("123 Business St, City, State 12345"),
+  taxRate: doublePrecision("tax_rate").default(8.5),
+  currency: text("currency").default("USD"),
+  timezone: text("timezone").default("America/New_York"),
+  enableNotifications: boolean("enable_notifications").default(true),
+  enableInventoryAlerts: boolean("enable_inventory_alerts").default(true),
+  lowStockThreshold: integer("low_stock_threshold").default(10),
+  enableGuestCheckout: boolean("enable_guest_checkout").default(true),
+  enableEmailReceipts: boolean("enable_email_receipts").default(true),
+  maxLoginAttempts: integer("max_login_attempts").default(5),
+  sessionTimeout: integer("session_timeout").default(30),
+  stripeSecretKey: text("stripe_secret_key").default(""),
+  stripePublishableKey: text("stripe_publishable_key").default(""),
+  stripeTestMode: boolean("stripe_test_mode").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSystemSettingsSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type SystemSettings = typeof systemSettings.$inferSelect;
+export type InsertSystemSettings = z.infer<typeof insertSystemSettingsSchema>;

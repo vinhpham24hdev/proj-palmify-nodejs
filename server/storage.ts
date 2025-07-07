@@ -34,7 +34,8 @@ import {
   fulfillmentBatchItems, FulfillmentBatchItem, InsertFulfillmentBatchItem,
   referralCodes, ReferralCode, InsertReferralCode,
   referrals, Referral, InsertReferral,
-  referralSettings, ReferralSettings, InsertReferralSettings
+  referralSettings, ReferralSettings, InsertReferralSettings,
+  systemSettings, SystemSettings, InsertSystemSettings
 } from "@shared/schema";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
@@ -305,6 +306,10 @@ export interface IStorage {
   getReferralSettings(): Promise<ReferralSettings | undefined>;
   updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined>;
   generateReferralCode(customerId: string): Promise<string>;
+
+  // System Settings
+  getSystemSettings(): Promise<SystemSettings | undefined>;
+  updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings | undefined>;
 
   // Dashboard Data
   getDashboardStats(): Promise<DashboardStats>;
@@ -3315,6 +3320,28 @@ export class DatabaseStorage implements IStorage {
     });
     
     return code;
+  }
+
+  // System Settings Implementation
+  async getSystemSettings(): Promise<SystemSettings | undefined> {
+    const [settings] = await db.select().from(systemSettings).limit(1);
+    return settings || undefined;
+  }
+
+  async updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings | undefined> {
+    const settings = await this.getSystemSettings();
+    if (settings) {
+      const [updated] = await db
+        .update(systemSettings)
+        .set({ ...settingsData, updatedAt: new Date() })
+        .where(eq(systemSettings.id, settings.id))
+        .returning();
+      return updated;
+    } else {
+      // Create new settings record if none exists
+      const [newSettings] = await db.insert(systemSettings).values(settingsData as InsertSystemSettings).returning();
+      return newSettings;
+    }
   }
 }
 
