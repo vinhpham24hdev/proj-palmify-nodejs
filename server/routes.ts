@@ -81,6 +81,7 @@ import {
 
 // Import API modules
 import { registerStripeRoutes } from './api/stripe';
+import { registerOrderRoutes } from './api/orders';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -99,6 +100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Register API modules
   registerStripeRoutes(app, storage);
+  registerOrderRoutes(app, storage);
 
   // Remove session middleware - using simplified auth instead
 
@@ -1678,298 +1680,13 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Order routes
-  app.get("/api/orders", async (req: Request, res: Response) => {
-    try {
-      const orders = await storage.getOrders();
-      // Enrich orders with customer data, order items, and product details
-      const ordersWithCustomers = await Promise.all(
-        orders.map(async (order) => {
-          const customer = await storage.getCustomer(order.customerId);
-          const orderItemsList = await storage.getOrderItems(order.id);
-          const itemCount = orderItemsList.reduce((total, item) => total + item.quantity, 0);
-          
-          // Get product details for each order item
-          const itemsWithProducts = await Promise.all(
-            orderItemsList.map(async (item) => {
-              const product = await storage.getProduct(item.productId);
-              return {
-                ...item,
-                product,
-                productName: product?.name || `Product ${item.productId}`,
-                unitPrice: item.unitPrice || product?.price || 0,
-                totalPrice: item.totalPrice || (product?.price || 0) * item.quantity
-              };
-            })
-          );
-          
-          return { ...order, customer, itemCount, items: itemsWithProducts };
-        })
-      );
-      res.json(ordersWithCustomers);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get orders" });
-    }
-  });
 
-  app.get("/api/orders/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const order = await storage.getOrder(id);
-      if (!order) {
-        return res.status(404).json({ message: "Order not found" });
-      }
-      
-      // Get order items with product information
-      const orderItemsList = await storage.getOrderItems(id);
-      const orderItemsWithProducts = await Promise.all(
-        orderItemsList.map(async (item) => {
-          const product = await storage.getProduct(item.productId);
-          return { 
-            ...item, 
-            product,
-            productName: product?.name || `Product ${item.productId}`,
-            unitPrice: item.unitPrice || product?.price || 0,
-            totalPrice: item.totalPrice || (product?.price || 0) * item.quantity
-          };
-        })
-      );
 
-      // Get payment method information
-      let paymentMethod = null;
-      if (order.paymentMethodId) {
-        paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
-      }
 
-      // Get shipping method information - check both regular and market shipping methods
-      let shippingMethod = null;
-      if (order.shippingMethodId) {
-        // First try regular shipping methods
-        shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
-        
-        // If not found, check market shipping methods
-        if (!shippingMethod) {
-          const marketMethods = await storage.getMarketShippingMethods();
-          shippingMethod = marketMethods.find((method: any) => method.id === order.shippingMethodId);
-        }
-      }
-      
-      res.json({ 
-        ...order, 
-        items: orderItemsWithProducts,
-        paymentMethod,
-        shippingMethod
-      });
-    } catch (error) {
-      console.error("Error fetching order details:", error);
-      res.status(500).json({ message: "Failed to get order" });
-    }
-  });
 
-  app.post("/api/orders", async (req: Request, res: Response) => {
-    try {
-      const orderData = insertOrderSchema.parse(req.body);
-      
-      // Import price calculation functions
-      const { validatePriceCalculation, calculateOrderTotal } = await import('./priceCalculation');
-      
-      // Handle guest customers by creating a customer record if needed
-      let customerId = orderData.customerId;
-      if (customerId.startsWith('guest-')) {
-        // Create a guest customer record with unique email to avoid conflicts
-        const shippingAddress = orderData.shippingAddress as any;
-        const userEmail = shippingAddress?.email;
-        
-        // Check if customer with this email already exists
-        let existingCustomer = null;
-        if (userEmail) {
-          try {
-            existingCustomer = await storage.getCustomerByEmail(userEmail);
-          } catch (error) {
-            console.log("No existing customer found for email:", userEmail);
-          }
-        }
+  // Orders API moved to server/api/orders.ts
 
-        if (existingCustomer) {
-          // Use existing customer for the order
-          customerId = existingCustomer.id;
-          orderData.customerId = customerId;
-          console.log("Using existing customer ID:", customerId);
-        } else {
-          // Create new guest customer with unique email to avoid conflicts
-          const timestamp = Date.now();
-          const randomId = Math.random().toString(36).substr(2, 9);
-          const uniqueGuestEmail = `guest-${timestamp}-${randomId}@guest.local`;
-          
-          const guestCustomerData = {
-            email: uniqueGuestEmail, // Use unique guest email to prevent conflicts
-            firstName: shippingAddress?.firstName || 'Guest',
-            lastName: shippingAddress?.lastName || 'Customer',
-            name: `${shippingAddress?.firstName || 'Guest'} ${shippingAddress?.lastName || 'Customer'}`,
-            password: 'guest', // Placeholder password for guest accounts
-            phone: shippingAddress?.phone || '',
-            address: shippingAddress?.address || '',
-            city: shippingAddress?.city || '',
-            state: shippingAddress?.state || '',
-            country: shippingAddress?.country || '',
-            zipCode: shippingAddress?.zipCode || '',
-            marketingConsent: false,
-            termsAccepted: true,
-            privacyPolicyAccepted: true,
-            dataCollectionConsent: true,
-            emailNotifications: false,
-            mobileAppPush: false,
-            totalSpent: orderData.totalAmount || 0,
-            isActive: true
-          };
-          
-          try {
-            // Insert guest customer directly into database with specified ID
-            const { db } = await import('./db');
-            const { customers } = await import('../shared/schema');
-            
-            console.log("Creating guest customer with ID:", customerId);
-            console.log("Guest customer data:", guestCustomerData);
-            
-            const [guestCustomer] = await db.insert(customers).values({
-              id: customerId,
-              ...guestCustomerData
-            }).returning();
-            
-            console.log("Guest customer created successfully:", guestCustomer.id);
-            customerId = guestCustomer.id;
-            orderData.customerId = customerId;
-          } catch (error) {
-            console.error("Failed to create guest customer:", error);
-            console.error("Error details:", error);
-            return res.status(500).json({ 
-              message: "Failed to create guest customer",
-              error: error instanceof Error ? error.message : String(error)
-            });
-          }
-        }
-      }
-      
-      // Get cart items for price validation
-      let cartItems = [];
-      
-      try {
-        cartItems = await storage.getCartItems(customerId);
-      } catch (error) {
-        console.warn("Could not fetch cart items for price validation:", error);
-        // Continue with order creation if cart items can't be fetched
-        // (this handles guest orders or edge cases)
-      }
-      
-      // Extract country from shipping address
-      const shippingAddress = orderData.shippingAddress as any;
-      const country = shippingAddress?.country || 'US';
-      
-      // Validate price calculation if cart items are available
-      if (cartItems.length > 0) {
-        const validation = await validatePriceCalculation(
-          cartItems,
-          country,
-          {
-            totalAmount: orderData.totalAmount,
-            subtotalAmount: orderData.subtotalAmount || 0,
-            shippingAmount: orderData.shippingAmount || 0,
-            discountAmount: orderData.discountAmount || 0,
-            taxAmount: orderData.taxAmount || 0
-          },
-          [], // TODO: Add promo codes from request
-          undefined, // TODO: Add shipping method from request
-          0.01 // 1 cent tolerance
-        );
-        
-        if (!validation.isValid) {
-          console.error("Price validation failed:", validation);
-          return res.status(400).json({
-            message: "Price calculation mismatch detected",
-            serverCalculation: validation.serverCalculation,
-            clientCalculation: validation.clientCalculation,
-            differences: validation.differences
-          });
-        }
-        
-        // Use server-calculated amounts for security
-        orderData.totalAmount = validation.serverCalculation.finalTotal;
-        orderData.subtotalAmount = validation.serverCalculation.subtotal;
-        orderData.shippingAmount = validation.serverCalculation.shippingCost;
-        orderData.discountAmount = validation.serverCalculation.totalDiscount;
-        orderData.taxAmount = validation.serverCalculation.taxAmount;
-      }
-      
-      console.log("Creating order with data:", orderData);
-      
-      // Use transaction for atomic order creation - equivalent to @Transactional
-      const order = await db.transaction(async (tx) => {
-        // 1. Create the order
-        const [createdOrder] = await tx.insert(orders).values(orderData).returning();
-        console.log("Order created successfully:", createdOrder.id);
-        
-        // 2. Create order items from cart
-        if (cartItems.length > 0) {
-          for (const cartItem of cartItems) {
-            const product = await storage.getProduct(cartItem.productId);
-            if (product) {
-              await tx.insert(orderItems).values({
-                orderId: createdOrder.id,
-                productId: cartItem.productId,
-                quantity: cartItem.quantity,
-                unitPrice: product.price,
-                totalPrice: product.price * cartItem.quantity,
-                fulfillmentStatus: 'unfulfilled'
-              });
-            }
-          }
-          
-          // 3. Clear cart after order creation
-          await tx.delete(cartItemsTable).where(eq(cartItemsTable.customerId, customerId));
-        }
-        
-        // 4. Log activity
-        await tx.insert(activities).values({
-          type: "order_created",
-          description: `Order ${createdOrder.orderNumber} created for customer ${customerId}`,
-          entityId: String(createdOrder.id),
-          entityType: "order",
-          metadata: {
-            orderNumber: createdOrder.orderNumber,
-            totalAmount: createdOrder.totalAmount,
-            customerId: customerId
-          }
-        });
-        
-        return createdOrder;
-      });
-      
-      res.status(201).json(order);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Order creation endpoint error:", error);
-      res.status(500).json({ 
-        message: "Failed to create order",
-        error: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
-
-  // Guest order creation API - accepts cart items in request body
-  app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
-    try {
-      const { 
-        cartItems = [], 
-        shippingAddress, 
-        billingAddress, 
-        paymentMethod, 
-        country, 
-        promoCodes = [], 
-        shippingMethod,
-        customerInfo = {}
-      } = req.body;
+  // Guest order creation API moved to server/api/orders.ts
       
       if (!Array.isArray(cartItems) || cartItems.length === 0) {
         return res.status(400).json({ 
@@ -2269,103 +1986,13 @@ Full OpenAPI JSON specification available at: /api/spec
         billingAddress: billingAddress || shippingAddress
       };
       
-      res.status(201).json(response);
-    } catch (error) {
-      console.error("Guest order creation error:", error);
-      res.status(500).json({ 
-        message: "Failed to create guest order",
-        error: error instanceof Error ? error.message : String(error)
-      });
-    }
-  });
 
-  app.patch("/api/orders/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const orderData = insertOrderSchema.partial().parse(req.body);
-      const order = await storage.updateOrder(id, orderData);
-      if (!order) {
-        return res.status(404).json({ message: "Order not found" });
-      }
-      res.json(order);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update order" });
-    }
-  });
 
-  app.delete("/api/orders/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteOrder(id);
-      if (!success) {
-        return res.status(404).json({ message: "Order not found" });
-      }
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete order" });
-    }
-  });
+  // Order PATCH and DELETE endpoints moved to server/api/orders.ts
 
-  // Order Items routes
-  app.get("/api/orders/:orderId/items", async (req: Request, res: Response) => {
-    try {
-      const orderId = parseInt(req.params.orderId);
-      const orderItemsList = await storage.getOrderItems(orderId);
-      // Enrich order items with product information and fix pricing
-      const orderItemsWithProducts = await Promise.all(
-        orderItemsList.map(async (item) => {
-          const product = await storage.getProduct(item.productId);
-          
-          // Fix zero pricing issue: use stored prices if available, otherwise calculate from current product prices
-          const correctedUnitPrice = item.unitPrice && item.unitPrice > 0 ? item.unitPrice : (product?.price || 0);
-          const correctedTotalPrice = item.totalPrice && item.totalPrice > 0 ? item.totalPrice : (correctedUnitPrice * item.quantity);
-          
-          return { 
-            ...item, 
-            product,
-            unitPrice: correctedUnitPrice,
-            totalPrice: correctedTotalPrice
-          };
-        })
-      );
-      res.json(orderItemsWithProducts);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get order items" });
-    }
-  });
+  // Order Items endpoints moved to server/api/orders.ts
 
-  app.post("/api/orders/:orderId/items", async (req: Request, res: Response) => {
-    try {
-      const orderId = parseInt(req.params.orderId);
-      const orderItemData = insertOrderItemSchema.parse({
-        ...req.body,
-        orderId
-      });
-      const orderItem = await storage.createOrderItem(orderItemData);
-      res.status(201).json(orderItem);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create order item" });
-    }
-  });
-
-  // Order fulfillment route with batch tracking (F1, F2, F3 identifiers)
-  app.post("/api/orders/:orderId/fulfill", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const orderId = parseInt(req.params.orderId);
-      const { itemIds, trackingNumber, shippingCarrier, notifyCustomer, fulfillQuantities } = req.body;
-
-      if (!itemIds || !Array.isArray(itemIds) || itemIds.length === 0) {
-        return res.status(400).json({ message: "Item IDs are required" });
-      }
-
-      // Validate that the order exists
-      const order = await storage.getOrder(orderId);
+  // Order fulfillment endpoints moved to server/api/orders.ts
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
       }
@@ -2491,11 +2118,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Get fulfillment batches for an order
-  app.get("/api/orders/:orderId/fulfillment-batches", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const orderId = parseInt(req.params.orderId);
-      const batches = await storage.getFulfillmentBatches(orderId);
+  // Fulfillment batches endpoints moved to server/api/orders.ts
       
       // Get batch items for each batch
       const batchesWithItems = await Promise.all(
@@ -2515,12 +2138,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Update fulfillment batch tracking information
-  app.patch("/api/orders/:orderId/fulfillment-batches/:batchId", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const orderId = parseInt(req.params.orderId);
-      const batchId = parseInt(req.params.batchId);
-      const { trackingNumber, shippingCarrier, notifyCustomer } = req.body;
+  // Fulfillment batch tracking update moved to server/api/orders.ts
 
       // Validate batch exists and belongs to the order
       const batch = await storage.getFulfillmentBatch(batchId);
@@ -6321,12 +5939,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Shop order creation endpoint for authenticated users
-  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      console.log("=== SHOP ORDER CREATION DEBUG ===");
-      console.log("Request body:", JSON.stringify(req.body, null, 2));
-      console.log("User:", req.user);
+  // Shop order creation endpoint moved to server/api/orders.ts
       
       const { shippingAddress, billingAddress, paymentMethod, shippingMethod, country, customerInfo } = req.body;
       
@@ -6506,13 +6119,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Get all orders for authenticated user with comprehensive details
-  app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const customerId = req.user!.id;
-      
-      // Get all orders for the customer
-      const orders = await storage.getOrdersByCustomerId(customerId);
+  // Shop orders GET endpoint moved to server/api/orders.ts
       
       if (!orders || orders.length === 0) {
         return res.json([]);
