@@ -4334,6 +4334,9 @@ Full OpenAPI JSON specification available at: /api/spec
         // Applied discounts for individual products
         appliedDiscounts: calculation.appliedDiscounts || [],
         
+        // Available automatic discounts for user selection
+        availableAutomaticDiscounts: calculation.availableAutomaticDiscounts || [],
+        
         // Summary for checkout
         checkout: {
           canProceed: totalItems > 0,
@@ -4348,6 +4351,125 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error calculating order summary:", error);
       res.status(500).json({ message: "Failed to calculate order summary" });
+    }
+  });
+
+  // Available automatic discounts API for user selection
+  app.post("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get cart items for the customer
+      let customerRecord = await storage.getCustomer(customerId);
+      if (!customerRecord) {
+        const userProfile = await storage.getProfile(customerId);
+        if (userProfile?.email) {
+          const customers = await storage.getCustomers();
+          customerRecord = customers.find(c => c.email === userProfile.email);
+        }
+      }
+
+      if (!customerRecord) {
+        return res.status(404).json({ message: "Customer record not found" });
+      }
+
+      const cartItems = await storage.getCartItems(customerRecord.id);
+      
+      if (cartItems.length === 0) {
+        return res.json({ availableDiscounts: [] });
+      }
+
+      // Enrich cart items with product data
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return { ...item, product };
+        })
+      );
+
+      // Import the function
+      const { getAvailableAutomaticDiscounts } = await import('./priceCalculation');
+      
+      // Get available automatic discounts
+      const availableDiscounts = await getAvailableAutomaticDiscounts(enrichedCartItems);
+
+      res.json({ availableDiscounts });
+    } catch (error) {
+      console.error("Error fetching available discounts:", error);
+      res.status(500).json({ message: "Failed to fetch available discounts" });
+    }
+  });
+
+  // Apply selected automatic discounts and recalculate order
+  app.post("/api/shop/apply-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { selectedDiscountIds, country, promoCodes = [], shippingMethodId, regionId, marketId } = req.body;
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get cart items
+      let customerRecord = await storage.getCustomer(customerId);
+      if (!customerRecord) {
+        const userProfile = await storage.getProfile(customerId);
+        if (userProfile?.email) {
+          const customers = await storage.getCustomers();
+          customerRecord = customers.find(c => c.email === userProfile.email);
+        }
+      }
+
+      if (!customerRecord) {
+        return res.status(404).json({ message: "Customer record not found" });
+      }
+
+      const cartItems = await storage.getCartItems(customerRecord.id);
+      const selectedRegion = country || 'HK';
+
+      // Import calculation function
+      const { calculateOrderTotal } = await import('./priceCalculation');
+      
+      // Calculate with selected automatic discounts
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        country || 'HK',
+        promoCodes,
+        shippingMethodId,
+        selectedRegion,
+        marketId || regionId,
+        selectedDiscountIds || []
+      );
+
+      // Format currency
+      const currencySymbol = country === 'HK' ? 'HK$' : '$';
+
+      const response = {
+        success: true,
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        display: {
+          totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
+          totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
+          subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
+          shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
+          finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
+        }
+      };
+
+      res.json(response);
+    } catch (error) {
+      console.error("Error applying discounts:", error);
+      res.status(500).json({ message: "Failed to apply discounts" });
     }
   });
 

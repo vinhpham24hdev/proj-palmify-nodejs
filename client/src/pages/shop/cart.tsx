@@ -13,6 +13,7 @@ import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truc
 import { Product } from "@shared/schema";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
 import { useRegionMapping } from "@/hooks/useRegionMapping";
+import { AvailableDiscounts } from "@/components/shop/AvailableDiscounts";
 
 interface CartItem {
   id: number;
@@ -996,6 +997,9 @@ export default function ShopCart() {
 
             {/* Promo & Offers and Order Summary */}
             <div className="lg:col-span-1 space-y-4">
+              {/* Available Automatic Discounts */}
+              <AvailableDiscounts onDiscountApplied={refetchOrderSummary} />
+              
               {/* Promo & Offers Section */}
               <Card>
                 <CardHeader className="pb-3">
