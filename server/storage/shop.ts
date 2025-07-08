@@ -237,12 +237,12 @@ export class DatabaseShopStorage implements IShopStorage {
     // Get all membership levels ordered by spending requirement
     const allLevels = await db.select()
       .from(membershipLevels)
-      .orderBy(membershipLevels.spendingRequirement);
+      .orderBy(membershipLevels.minSpendAmount);
 
     // Find current tier
     let currentTier: MembershipLevel | null = null;
     for (const level of allLevels) {
-      if (totalSpent >= level.spendingRequirement) {
+      if (totalSpent >= level.minSpendAmount) {
         currentTier = level;
       } else {
         break;
@@ -252,7 +252,7 @@ export class DatabaseShopStorage implements IShopStorage {
     // Find next tier
     let nextTier: MembershipLevel | null = null;
     for (const level of allLevels) {
-      if (totalSpent < level.spendingRequirement) {
+      if (totalSpent < level.minSpendAmount) {
         nextTier = level;
         break;
       }
@@ -263,13 +263,13 @@ export class DatabaseShopStorage implements IShopStorage {
     let progress = 0;
 
     if (nextTier) {
-      remainingSpend = nextTier.spendingRequirement - totalSpent;
+      remainingSpend = nextTier.minSpendAmount - totalSpent;
       if (currentTier) {
-        const tierRange = nextTier.spendingRequirement - currentTier.spendingRequirement;
-        const currentProgress = totalSpent - currentTier.spendingRequirement;
+        const tierRange = nextTier.minSpendAmount - currentTier.minSpendAmount;
+        const currentProgress = totalSpent - currentTier.minSpendAmount;
         progress = tierRange > 0 ? (currentProgress / tierRange) * 100 : 0;
       } else {
-        progress = (totalSpent / nextTier.spendingRequirement) * 100;
+        progress = (totalSpent / nextTier.minSpendAmount) * 100;
       }
     } else {
       // Already at highest tier
