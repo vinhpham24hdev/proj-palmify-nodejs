@@ -730,6 +730,29 @@ export async function calculateOrderTotal(
     }
   }
 
+  // Calculate free shipping qualification
+  let qualifiesForFreeShipping = false;
+  let amountForFreeShipping = 0;
+  
+  if (marketId && subtotal > 0) {
+    try {
+      const markets = await storage.getMarkets();
+      const market = markets.find(m => m.id === Number(marketId));
+      
+      // Default free shipping threshold if not set (can be configured in admin)
+      const freeShippingThreshold = (market as any)?.freeShippingThreshold || 300; // Default HK$300 for free shipping
+      
+      if (market) {
+        qualifiesForFreeShipping = subtotal >= freeShippingThreshold;
+        if (!qualifiesForFreeShipping) {
+          amountForFreeShipping = freeShippingThreshold - subtotal;
+        }
+      }
+    } catch (error) {
+      console.error("Error calculating free shipping qualification:", error);
+    }
+  }
+
   return {
     totalItemsValue,
     productDiscount,
@@ -743,7 +766,11 @@ export async function calculateOrderTotal(
     finalTotal,
     salesDiscountDetails,
     appliedDiscounts,
-    availableAutomaticDiscounts
+    availableAutomaticDiscounts,
+    shipping: {
+      qualifiesForFreeShipping,
+      amountForFreeShipping: amountForFreeShipping > 0 ? amountForFreeShipping : null
+    }
   };
 }
 
