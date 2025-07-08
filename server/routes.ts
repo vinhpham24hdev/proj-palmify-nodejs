@@ -85,6 +85,7 @@ import { registerOrderRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
 import { registerCustomersRoutes } from './api/customers';
 import { registerUploadRoutes } from './api/uploads';
+import { registerCollectionRoutes } from './api/collections';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -107,6 +108,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerProductsRoutes(app, storage);
   registerCustomersRoutes(app);
   registerUploadRoutes(app);
+  registerCollectionRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -927,148 +929,13 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Collections routes (Public - for customers and shop)
-  app.get("/api/collections", async (req: Request, res: Response) => {
-    try {
-      const collectionsData = await storage.getCollections();
-      // Add product count for each collection by calculating actual product counts
-      const collections = await Promise.all(
-        collectionsData.map(async collection => {
-          const products = await storage.getProductsInCollection(collection.id);
-          return {
-            ...collection,
-            productCount: products.length
-          };
-        })
-      );
-      res.json(collections);
-    } catch (error) {
-      console.error("Error fetching collections:", error);
-      res.status(500).json({ message: "Failed to fetch collections" });
-    }
-  });
 
-  app.get("/api/collections/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const collection = await storage.getCollection(id);
-      if (!collection) {
-        return res.status(404).json({ message: "Collection not found" });
-      }
-      res.json(collection);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get collection" });
-    }
-  });
 
-  app.post("/api/collections", async (req: Request, res: Response) => {
-    try {
-      const result = insertCollectionSchema.safeParse(req.body);
-      if (!result.success) {
-        return handleZodError(result.error, res);
-      }
-      const collection = await storage.createCollection(result.data);
-      res.status(201).json(collection);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create collection" });
-    }
-  });
 
-  app.patch("/api/collections/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const result = insertCollectionSchema.partial().safeParse(req.body);
-      if (!result.success) {
-        return handleZodError(result.error, res);
-      }
-      const collection = await storage.updateCollection(id, result.data);
-      if (!collection) {
-        return res.status(404).json({ message: "Collection not found" });
-      }
-      res.json(collection);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update collection" });
-    }
-  });
 
-  app.put("/api/collections/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const result = insertCollectionSchema.partial().safeParse(req.body);
-      if (!result.success) {
-        return handleZodError(result.error, res);
-      }
-      const collection = await storage.updateCollection(id, result.data);
-      if (!collection) {
-        return res.status(404).json({ message: "Collection not found" });
-      }
-      res.json(collection);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update collection" });
-    }
-  });
 
-  // Get products in a collection
-  app.get("/api/collections/:id/products", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const products = await storage.getProductsInCollection(id);
-      res.json({ products });
-    } catch (error) {
-      console.error("Error fetching collection products:", error);
-      res.status(500).json({ message: "Failed to get collection products" });
-    }
-  });
 
-  app.delete("/api/collections/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const { force } = req.query;
-      
-      // Get the collection first to check if it exists
-      const collection = await storage.getCollection(id);
-      if (!collection) {
-        return res.status(404).json({ message: "Collection not found" });
-      }
-      
-      // Check if collection has products
-      const productsInCollection = await storage.getProductsInCollection(id);
-      
-      if (productsInCollection.length > 0 && force !== 'true') {
-        return res.status(400).json({ 
-          message: "Cannot delete collection with products", 
-          details: `Collection "${collection.name}" contains ${productsInCollection.length} product(s)`,
-          productsCount: productsInCollection.length,
-          products: productsInCollection.map(p => ({ id: p.id, name: p.name })),
-          suggestion: "Remove products from collection or use force=true to remove collection from all products"
-        });
-      }
-      
-      // If force=true, remove collection from all products before deletion
-      if (force === 'true') {
-        await storage.removeCollectionFromProducts(collection.name);
-      }
-      
-      const success = await storage.deleteCollection(id);
-      if (!success) {
-        return res.status(404).json({ message: "Collection not found" });
-      }
-      
-      res.status(204).end();
-    } catch (error) {
-      console.error("Error deleting collection:", error);
-      res.status(500).json({ message: "Failed to delete collection" });
-    }
-  });
+
 
   // Shipping Method routes
   app.get("/api/shipping-methods", async (req: Request, res: Response) => {
