@@ -452,18 +452,23 @@ export function registerShopRoutes(app: Express): void {
       // Enrich cart items with product details for accurate calculations
       const enrichedCartItems = [];
       for (const cartItem of cartItems) {
-        const product = await storage.getProduct(cartItem.productId);
+        const product = await shopStorage.getProduct(cartItem.productId);
         if (product) {
           enrichedCartItems.push({
-            id: cartItem.productId,
+            id: cartItem.id,
             cartId: cartItem.id, // Add explicit cartId field for frontend identification
             productId: cartItem.productId,
             quantity: cartItem.quantity,
-            name: product.name,
-            price: product.price,
-            comparePrice: product.comparePrice || product.price,
-            imageUrl: product.imageUrl,
-            description: product.description,
+            product: {
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              comparePrice: product.comparePrice || product.price,
+              imageUrl: product.imageUrl,
+              description: product.description,
+              imageGallery: product.imageGallery || []
+            },
+            unitPrice: product.price,
             totalPrice: product.price * cartItem.quantity,
             totalComparePrice: (product.comparePrice || product.price) * cartItem.quantity,
             savings: product.comparePrice ? (product.comparePrice - product.price) * cartItem.quantity : 0
@@ -474,9 +479,17 @@ export function registerShopRoutes(app: Express): void {
       // Import price calculation functions
       const { calculateOrderTotal } = await import('../priceCalculation');
       
+      // Prepare cart items for price calculation (need simpler structure for calculation)
+      const calculationCartItems = enrichedCartItems.map(item => ({
+        id: item.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        product: item.product
+      }));
+      
       // Calculate total using enriched cart items with product details
       const calculation = await calculateOrderTotal(
-        enrichedCartItems,
+        calculationCartItems,
         promoCodes,
         shippingMethodId,
         marketId
