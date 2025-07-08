@@ -640,9 +640,9 @@ export function registerShopRoutes(app: Express): void {
         product: item.product
       }));
 
-      if (!shippingAddress || !paymentMethod || !shippingMethod) {
+      if (!shippingAddress || !shippingMethod) {
         return res.status(400).json({ 
-          message: "Shipping address, payment method, and shipping method are required" 
+          message: "Shipping address and shipping method are required" 
         });
       }
 
@@ -773,12 +773,6 @@ export function registerShopRoutes(app: Express): void {
       if (!shippingAddress) {
         return res.status(400).json({ 
           message: "Shipping address is required" 
-        });
-      }
-      
-      if (!paymentMethod) {
-        return res.status(400).json({ 
-          message: "Payment method is required" 
         });
       }
       
