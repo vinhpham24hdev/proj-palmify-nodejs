@@ -1293,39 +1293,7 @@ Full OpenAPI JSON specification available at: /api/spec
   });
 
   // Guest mode price calculation API - accepts cart items directly
-  app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
-    try {
-      const { 
-        cartItems, 
-        promoCodes = [], 
-        shippingMethodId, 
-        marketId, 
-        country = 'HK' 
-      } = req.body;
-      
-      // Validate required parameters
-      if (!cartItems || cartItems.length === 0) {
-        return res.status(400).json({ message: "Cart items are required" });
-      }
-      
-      // Calculate order total using price calculation service
-      const { calculateOrderTotal } = await import('./priceCalculation');
-      const calculation = await calculateOrderTotal(
-        cartItems,
-        promoCodes,
-        shippingMethodId,
-        marketId
-      );
-      
-      res.json(calculation);
-    } catch (error) {
-      console.error("Price calculation error:", error);
-      res.status(500).json({ 
-        message: "Failed to calculate price",
-        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
-      });
-    }
-  });
+  // (calculate-price endpoint moved to shop API module)
 
   // (order-summary endpoint moved to shop API module)
 
