@@ -237,10 +237,13 @@ export default function ShopCart() {
   };
 
   // Fetch products for guest cart - always fetch for proper loading
-  const { data: allProducts = [], isLoading: productsLoading } = useQuery<Product[]>({
+  const { data: productsResponse, isLoading: productsLoading } = useQuery<{products: Product[]}>({
     queryKey: ["/api/shop/products"],
     enabled: true, // Always fetch products so guest cart can work
   });
+  
+  // Extract products array from response
+  const allProducts = productsResponse?.products || [];
 
   // Load guest cart items with product details
   useEffect(() => {
