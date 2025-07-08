@@ -6,6 +6,10 @@ import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
 import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
+import { sql } from 'drizzle-orm';
+import { db } from '../db';
+import { orders } from '../../shared/schema';
+import { eq } from 'drizzle-orm';
 
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
@@ -245,6 +249,30 @@ export function registerStripeRoutes(app: Express) {
       // Reserve inventory during payment processing
       // PostgreSQL timeout cleanup automatically handles abandoned payments after 15 minutes
       await reserveInventoryForOrder(orderId);
+
+      console.log(`PaymentIntent created with status: ${paymentIntent.status}`);
+
+      // If payment succeeded immediately, update order status to paid
+      if (paymentIntent.status === 'succeeded') {
+        try {
+          console.log(`PaymentIntent ${paymentIntent.id} succeeded immediately, updating order ${orderId} to paid status`);
+          
+          // Use direct SQL to avoid timestamp issues with Drizzle ORM
+          const updateResult = await db
+            .update(orders)
+            .set({ 
+              status: 'paid',
+              paidAt: sql`now()`
+            })
+            .where(eq(orders.id, orderId))
+            .returning();
+          
+          console.log(`Order ${orderId} automatically marked as paid (PaymentIntent succeeded immediately)`, updateResult);
+        } catch (error) {
+          console.error('Error updating order status to paid:', error);
+          // Continue even if status update fails - webhook will handle it
+        }
+      }
 
       // Build response object
       const response: any = {
