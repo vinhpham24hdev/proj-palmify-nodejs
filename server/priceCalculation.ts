@@ -730,24 +730,37 @@ export async function calculateOrderTotal(
     }
   }
 
-  // Calculate free shipping qualification
+  // Calculate free shipping qualification using same logic as shipping cost calculation
   let qualifiesForFreeShipping = false;
   let amountForFreeShipping = 0;
   
-  if (marketId && subtotal > 0) {
+  if (subtotal > 0) {
     try {
       const markets = await storage.getMarkets();
-      const market = markets.find(m => m.id === Number(marketId));
+      let market = null;
       
-      // Default free shipping threshold if not set (can be configured in admin)
-      const freeShippingThreshold = (market as any)?.freeShippingThreshold || 300; // Default HK$300 for free shipping
+      // Use same market lookup logic as shipping cost calculation
+      if (marketId) {
+        market = markets.find((m: any) => m.id.toString() === marketId.toString());
+      }
+      
+      // Fallback: Find market by country code if no marketId or market not found
+      if (!market) {
+        market = markets.find((m: any) => 
+          m.countries && m.countries.includes(country)
+        );
+      }
       
       if (market) {
+        // Default free shipping threshold if not set (can be configured in admin)
+        const freeShippingThreshold = (market as any)?.freeShippingThreshold || 300; // Default HK$300 for free shipping
+        
         qualifiesForFreeShipping = subtotal >= freeShippingThreshold;
         if (!qualifiesForFreeShipping) {
           amountForFreeShipping = freeShippingThreshold - subtotal;
         }
       }
+    }
     } catch (error) {
       console.error("Error calculating free shipping qualification:", error);
     }
@@ -759,16 +772,28 @@ export async function calculateOrderTotal(
                         country === 'GB' ? '£' : 
                         country === 'AU' ? 'A$' : 'HK$';
 
-  // Get the actual free shipping threshold for display
+  // Get the actual free shipping threshold for display using same market lookup logic
   let freeShippingThreshold = 300; // default
-  if (marketId) {
-    try {
-      const markets = await storage.getMarkets();
-      const market = markets.find(m => m.id === Number(marketId));
-      freeShippingThreshold = (market as any)?.freeShippingThreshold || 300;
-    } catch (error) {
-      // Use default
+  try {
+    const markets = await storage.getMarkets();
+    let market = null;
+    
+    if (marketId) {
+      market = markets.find((m: any) => m.id.toString() === marketId.toString());
     }
+    
+    // Fallback: Find market by country code if no marketId or market not found
+    if (!market) {
+      market = markets.find((m: any) => 
+        m.countries && m.countries.includes(country)
+      );
+    }
+    
+    if (market) {
+      freeShippingThreshold = (market as any)?.freeShippingThreshold || 300;
+    }
+  } catch (error) {
+    // Use default
   }
 
   return {
@@ -786,11 +811,27 @@ export async function calculateOrderTotal(
     appliedDiscounts,
     availableAutomaticDiscounts,
     currency: currencySymbol,
+    breakdown: {
+      totalItemsValue,
+      productDiscount,
+      salesDiscount,
+      promoDiscount,
+      buyXGetYDiscount,
+      totalDiscount,
+      subtotal,
+      shippingCost,
+      taxAmount,
+      finalTotal
+    },
     display: {
       subtotal: `${currencySymbol}${subtotal.toFixed(2)}`,
       finalTotal: `${currencySymbol}${finalTotal.toFixed(2)}`,
       totalItemsValue: `${currencySymbol}${totalItemsValue.toFixed(2)}`,
-      shippingCost: shippingCost > 0 ? `${currencySymbol}${shippingCost.toFixed(2)}` : 'Free'
+      shippingCost: shippingCost > 0 ? `${currencySymbol}${shippingCost.toFixed(2)}` : 'Free',
+      productDiscount: productDiscount > 0 ? `-${currencySymbol}${productDiscount.toFixed(2)}` : null,
+      buyXGetYDiscount: buyXGetYDiscount > 0 ? `-${currencySymbol}${buyXGetYDiscount.toFixed(2)}` : null,
+      promoDiscount: promoDiscount > 0 ? `-${currencySymbol}${promoDiscount.toFixed(2)}` : null,
+      totalDiscount: totalDiscount > 0 ? `-${currencySymbol}${totalDiscount.toFixed(2)}` : null
     },
     shipping: {
       qualifiesForFreeShipping,
