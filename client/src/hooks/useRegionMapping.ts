@@ -1,76 +1,78 @@
 import { useQuery } from "@tanstack/react-query";
 
-interface ShippingRegion {
+interface Market {
   id: number;
   name: string;
   countries: string[] | null;
-  zoneId: number;
-  isActive: boolean;
+  countriesWithNames: Array<{
+    code: string;
+    name: string;
+  }>;
 }
 
 /**
- * Hook to map region names to shipping region IDs for enhanced API calls
+ * Hook to map region names to market IDs for enhanced API calls
  */
 export function useRegionMapping() {
-  // Fetch all shipping regions from admin system
-  const { data: shippingRegions = [] } = useQuery<ShippingRegion[]>({
-    queryKey: ["/api/all-regions"],
+  // Fetch all markets from admin system
+  const { data: markets = [] } = useQuery<Market[]>({
+    queryKey: ["/api/markets"],
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   /**
-   * Get regionId by region name (case-insensitive)
+   * Get marketId by market name (case-insensitive)
    */
-  const getRegionId = (regionName: string): string | undefined => {
-    if (!regionName) return undefined;
+  const getMarketId = (marketName: string): string | undefined => {
+    if (!marketName) return undefined;
     
-    const region = shippingRegions.find(r => 
-      r.name.toLowerCase() === regionName.toLowerCase()
+    const market = markets.find(m => 
+      m.name.toLowerCase() === marketName.toLowerCase()
     );
     
-    return region ? region.id.toString() : undefined;
+    return market ? market.id.toString() : undefined;
   };
 
   /**
-   * Get regionId by country code
+   * Get marketId by country code
    */
-  const getRegionIdByCountry = (countryCode: string): string | undefined => {
+  const getMarketIdByCountry = (countryCode: string): string | undefined => {
     if (!countryCode) return undefined;
     
-    const region = shippingRegions.find(r => {
-      if (!r.countries) return false;
-      const countries = Array.isArray(r.countries) ? r.countries : JSON.parse(r.countries);
+    const market = markets.find(m => {
+      if (!m.countries) return false;
+      const countries = Array.isArray(m.countries) ? m.countries : JSON.parse(m.countries);
       return countries.includes(countryCode.toUpperCase());
     });
     
-    return region ? region.id.toString() : undefined;
+    return market ? market.id.toString() : undefined;
   };
 
   /**
-   * Get best regionId match using priority system:
-   * 1. Direct region name match
+   * Get best marketId match using priority system:
+   * 1. Direct market name match
    * 2. Country code match
    */
-  const getBestRegionId = (regionName?: string, countryCode?: string): string | undefined => {
-    // First try direct region name match
-    if (regionName) {
-      const regionId = getRegionId(regionName);
-      if (regionId) return regionId;
+  const getBestRegionId = (marketName?: string, countryCode?: string): string | undefined => {
+    // First try direct market name match
+    if (marketName) {
+      const marketId = getMarketId(marketName);
+      if (marketId) return marketId;
     }
     
     // Fallback to country code match
     if (countryCode) {
-      return getRegionIdByCountry(countryCode);
+      return getMarketIdByCountry(countryCode);
     }
     
     return undefined;
   };
 
   return {
-    shippingRegions,
-    getRegionId,
-    getRegionIdByCountry,
+    markets,
+    getMarketId,
+    getMarketIdByCountry,
     getBestRegionId,
-    isLoading: shippingRegions.length === 0
+    isLoading: markets.length === 0
   };
 }
