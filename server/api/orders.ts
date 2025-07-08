@@ -1,7 +1,87 @@
 import { Express } from 'express';
 import { ordersStorage } from '../storage/orders';
+import { storage } from '../storage';
 
 export function registerOrdersRoutes(app: Express) {
+  // Get all orders with pagination and filtering
+  app.get("/api/orders", async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search as string;
+      const status = req.query.status as string;
+      const fulfillmentStatus = req.query.fulfillmentStatus as string;
+      
+      const orders = await storage.getOrders({
+        page,
+        limit,
+        search,
+        status,
+        fulfillmentStatus
+      });
+      
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+      res.status(500).json({ message: "Failed to get orders" });
+    }
+  });
+
+  // Get order by ID with complete details
+  app.get("/api/orders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const order = await storage.getOrder(id);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      
+      // Get order items with product information
+      const orderItems = await storage.getOrderItems(id);
+      const orderItemsWithProducts = await Promise.all(
+        orderItems.map(async (item) => {
+          const product = await storage.getProduct(item.productId);
+          return { 
+            ...item, 
+            product,
+            productName: product?.name || `Product ${item.productId}`,
+            unitPrice: item.unitPrice || product?.price || 0,
+            totalPrice: item.totalPrice || (product?.price || 0) * item.quantity
+          };
+        })
+      );
+
+      // Get payment method information
+      let paymentMethod = null;
+      if (order.paymentMethodId) {
+        paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
+      }
+
+      // Get shipping method information - check both regular and market shipping methods
+      let shippingMethod = null;
+      if (order.shippingMethodId) {
+        // First try regular shipping methods
+        shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
+        
+        // If not found, check market shipping methods
+        if (!shippingMethod) {
+          const marketMethods = await storage.getMarketShippingMethods();
+          shippingMethod = marketMethods.find((method: any) => method.id === order.shippingMethodId);
+        }
+      }
+      
+      res.json({ 
+        ...order, 
+        items: orderItemsWithProducts,
+        paymentMethod,
+        shippingMethod
+      });
+    } catch (error) {
+      console.error("Error fetching order details:", error);
+      res.status(500).json({ message: "Failed to get order" });
+    }
+  });
+
   // Create order endpoint with proper initial status
   app.post('/api/orders/create', async (req, res) => {
     try {
@@ -71,6 +151,37 @@ export function registerOrdersRoutes(app: Express) {
         error: 'Failed to cancel order',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
+    }
+  });
+
+  // Update order endpoint
+  app.patch("/api/orders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const orderData = req.body;
+      const order = await storage.updateOrder(id, orderData);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.json(order);
+    } catch (error) {
+      console.error("Error updating order:", error);
+      res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
+  // Delete order endpoint
+  app.delete("/api/orders/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.deleteOrder(id);
+      if (!success) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting order:", error);
+      res.status(500).json({ message: "Failed to delete order" });
     }
   });
 }
