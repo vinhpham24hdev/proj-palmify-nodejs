@@ -93,33 +93,32 @@ export function registerShopRoutes(app: Express): void {
       const tokenToRefresh = refreshToken || refresh_token;
       
       if (!tokenToRefresh) {
-        return res.status(400).json({ error: "Refresh token is required" });
+        return res.status(400).json({ message: "Refresh token is required" });
       }
 
-      // Use Supabase to refresh the token
-      const { data, error } = await supabase.auth.refreshSession({
+      // Use Supabase Admin to refresh the token (same as backup file)
+      const { data: authData, error: authError } = await supabaseAdmin.auth.refreshSession({
         refresh_token: tokenToRefresh
       });
 
-      if (error) {
-        console.error("Token refresh error:", error);
-        return res.status(401).json({ error: "Invalid refresh token" });
+      if (authError || !authData.session) {
+        return res.status(401).json({ message: "Invalid or expired refresh token" });
       }
 
-      if (!data.session) {
-        return res.status(401).json({ error: "Failed to refresh session" });
-      }
-
-      // Return the new tokens
+      // Return the new tokens in the same format as the old API
       res.json({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token,
-        expires_in: data.session.expires_in,
-        user: data.session.user
+        message: "Token refreshed successfully",
+        auth: {
+          access_token: authData.session.access_token,
+          refresh_token: authData.session.refresh_token,
+          expires_at: authData.session.expires_at,
+          expires_in: authData.session.expires_in,
+          token_type: authData.session.token_type
+        }
       });
     } catch (error) {
-      console.error("Error refreshing token:", error);
-      res.status(500).json({ error: "Internal server error" });
+      console.error("Token refresh error:", error);
+      res.status(500).json({ message: "Token refresh failed" });
     }
   });
 
