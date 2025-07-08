@@ -42,13 +42,14 @@ import { stripeStorage, IStripeStorage } from "./storage/stripe";
 import { ordersStorage, IOrdersStorage, OrderWithCustomer } from "./storage/orders";
 import { productsStorage, IProductsStorage } from "./storage/products";
 import { customersStorage, ICustomersStorage } from "./storage/customers";
+import { collectionsStorage, ICollectionsStorage } from "./storage/collections";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -111,14 +112,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined>;
   deleteBrand(id: number): Promise<boolean>;
 
-  // Collections
-  getCollections(): Promise<Collection[]>;
-  getCollection(id: number): Promise<Collection | undefined>;
-  createCollection(collection: InsertCollection): Promise<Collection>;
-  updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined>;
-  deleteCollection(id: number): Promise<boolean>;
-  getProductsInCollection(collectionId: number): Promise<Product[]>;
-  removeCollectionFromProducts(collectionName: string): Promise<void>;
+
 
   // Shipping Methods
   getShippingMethods(): Promise<ShippingMethod[]>;
@@ -1141,6 +1135,35 @@ export class MemStorage implements IStorage {
   async deleteBannerSlide(id: number): Promise<boolean> {
     return this.bannerSlides.delete(id);
   }
+
+  // Collections - Delegated to collections storage
+  async getCollections(): Promise<(Collection & { productCount: number })[]> {
+    return collectionsStorage.getCollections();
+  }
+
+  async getCollection(id: number): Promise<Collection | null> {
+    return collectionsStorage.getCollection(id);
+  }
+
+  async createCollection(collectionData: InsertCollection): Promise<Collection> {
+    return collectionsStorage.createCollection(collectionData);
+  }
+
+  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | null> {
+    return collectionsStorage.updateCollection(id, collectionData);
+  }
+
+  async deleteCollection(id: number): Promise<boolean> {
+    return collectionsStorage.deleteCollection(id);
+  }
+
+  async getProductsInCollection(collectionId: number): Promise<any[]> {
+    return collectionsStorage.getProductsInCollection(collectionId);
+  }
+
+  async removeCollectionFromProducts(collectionName: string): Promise<void> {
+    return collectionsStorage.removeCollectionFromProducts(collectionName);
+  }
 }
 
 // Database Storage Implementation
@@ -1643,62 +1666,33 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Collections
-  async getCollections(): Promise<Collection[]> {
-    return await db.select().from(collections);
+  // Collections - Delegated to collections storage
+  async getCollections(): Promise<(Collection & { productCount: number })[]> {
+    return collectionsStorage.getCollections();
   }
 
-  async getCollection(id: number): Promise<Collection | undefined> {
-    const [collection] = await db.select().from(collections).where(eq(collections.id, id));
-    return collection || undefined;
+  async getCollection(id: number): Promise<Collection | null> {
+    return collectionsStorage.getCollection(id);
   }
 
   async createCollection(collectionData: InsertCollection): Promise<Collection> {
-    const [collection] = await db.insert(collections).values(collectionData).returning();
-    return collection;
+    return collectionsStorage.createCollection(collectionData);
   }
 
-  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined> {
-    const [collection] = await db
-      .update(collections)
-      .set({ ...collectionData, updatedAt: new Date() })
-      .where(eq(collections.id, id))
-      .returning();
-    return collection || undefined;
+  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | null> {
+    return collectionsStorage.updateCollection(id, collectionData);
   }
 
   async deleteCollection(id: number): Promise<boolean> {
-    const result = await db.delete(collections).where(eq(collections.id, id));
-    return result.rowCount > 0;
+    return collectionsStorage.deleteCollection(id);
   }
 
-  async getProductsInCollection(collectionId: number): Promise<Product[]> {
-    return productsStorage.getProductsByCollection(collectionId);
+  async getProductsInCollection(collectionId: number): Promise<any[]> {
+    return collectionsStorage.getProductsInCollection(collectionId);
   }
 
   async removeCollectionFromProducts(collectionName: string): Promise<void> {
-    // Delegate to products storage for consistent handling
-    // This method may need to be added to IProductsStorage interface if needed
-    // Get all products that have this collection
-    const allProducts = await db.select().from(products);
-    
-    for (const product of allProducts) {
-      if (product.collections && typeof product.collections === 'string' && product.collections.includes(collectionName)) {
-        // Remove the collection from the product's collections string
-        const updatedCollections = product.collections
-          .split(',')
-          .map(c => c.trim())
-          .filter(c => c !== collectionName)
-          .join(',');
-        
-        await db.update(products)
-          .set({ 
-            collections: updatedCollections || null,
-            updatedAt: new Date() 
-          })
-          .where(eq(products.id, product.id));
-      }
-    }
+    return collectionsStorage.removeCollectionFromProducts(collectionName);
   }
 
   // Shipping Zones
