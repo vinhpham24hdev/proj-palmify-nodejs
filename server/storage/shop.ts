@@ -7,6 +7,7 @@ import {
   paymentMethods, 
   customers, 
   membershipLevels, 
+  customerMemberships,
   referralCodes, 
   referrals,
   profiles
@@ -20,6 +21,7 @@ import type {
   PaymentMethod, 
   Customer, 
   MembershipLevel, 
+  CustomerMembership,
   ReferralCode, 
   Referral,
   Profile
@@ -297,21 +299,21 @@ export class DatabaseShopStorage implements IShopStorage {
   }
 
   async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
-    const [customer] = await db.select()
-      .from(customers)
-      .where(eq(customers.id, customerId));
+    const [membership] = await db.select()
+      .from(customerMemberships)
+      .leftJoin(membershipLevels, eq(customerMemberships.membershipLevelId, membershipLevels.id))
+      .where(and(
+        eq(customerMemberships.customerId, customerId),
+        eq(customerMemberships.isActive, true)
+      ));
     
-    if (!customer || !customer.membershipLevelId) {
+    if (!membership) {
       return null;
     }
-
-    const [membershipLevel] = await db.select()
-      .from(membershipLevels)
-      .where(eq(membershipLevels.id, customer.membershipLevelId));
     
     return {
-      ...customer,
-      membershipLevel: membershipLevel || null
+      ...membership.customer_memberships,
+      membershipLevel: membership.membership_levels
     };
   }
 
