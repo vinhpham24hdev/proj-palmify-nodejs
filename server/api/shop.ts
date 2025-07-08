@@ -682,14 +682,23 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
-      // Transform cart items to the format expected by price calculation
-      const cartItems = userCartItems.map(item => ({
-        id: item.id,
-        productId: item.productId,
-        quantity: item.quantity,
-        price: item.product?.price,
-        product: item.product
-      }));
+      // Transform cart items to the format expected by price calculation with full product enrichment
+      const cartItems = await Promise.all(
+        userCartItems.map(async (item) => {
+          // Get complete product data if not already available
+          const product = item.product || await storage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            id: item.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            price: product.price,
+            product
+          };
+        })
+      );
 
       if (!shippingAddress || !shippingMethod) {
         return res.status(400).json({ 
@@ -776,20 +785,50 @@ export function registerShopRoutes(app: Express): void {
       // Clear user's cart after successful order creation
       await shopStorage.clearCart(customerId);
 
-      // Return order with comprehensive details
-      res.status(201).json({
+      // Determine currency format based on shipping address country
+      const currency = shippingAddress.country === 'HK' ? 'HK$' : 
+                      shippingAddress.country === 'GB' ? '£' : 
+                      shippingAddress.country === 'AU' ? 'A$' : 
+                      shippingAddress.country === 'MO' ? 'HK$' : '$';
+
+      // Return comprehensive order response matching guest format
+      const response = {
         success: true,
         order: {
           id: order.id,
           orderNumber: order.orderNumber,
           status: order.status,
-          total: order.total,
-          finalTotal: order.finalTotal,
-          currency: order.currency,
+          totalAmount: order.totalAmount,
+          customerId: customer.id,
+          paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
         },
-        calculation
-      });
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        items: cartItems.map(item => ({
+          productId: item.productId,
+          productName: item.product?.name,
+          quantity: item.quantity,
+          unitPrice: item.product.price,
+          totalPrice: item.product.price * item.quantity,
+          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity,
+          imageUrl: item.product?.imageUrl
+        })),
+        currency,
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      res.status(201).json(response);
 
     } catch (error) {
       console.error("Order creation error:", error);
