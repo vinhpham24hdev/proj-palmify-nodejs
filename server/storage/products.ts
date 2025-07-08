@@ -3,14 +3,22 @@ import { db } from '../db';
 import { products, type Product, type InsertProduct } from '../../shared/schema';
 
 export interface IProductsStorage {
-  // Product CRUD
-  getProducts(params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    category?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
+  // Product CRUD - Simple version for backward compatibility
+  getProducts(): Promise<Product[]>;
+  getProduct(id: number): Promise<Product | undefined>;
+  createProduct(productData: InsertProduct): Promise<Product>;
+  updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
+  deleteProduct(id: number): Promise<boolean>;
+  getProductsByCollection(collectionId: number): Promise<Product[]>;
+  getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
   }): Promise<{
     products: Product[];
     total: number;
@@ -18,28 +26,64 @@ export interface IProductsStorage {
     limit: number;
     totalPages: number;
   }>;
-  getProduct(id: number): Promise<Product | undefined>;
-  createProduct(productData: InsertProduct): Promise<Product>;
-  updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
-  deleteProduct(id: number): Promise<boolean>;
 }
 
 class DatabaseProductsStorage implements IProductsStorage {
-  async getProducts(params: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    category?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-  } = {}): Promise<{
+  async getProducts(): Promise<Product[]> {
+    const result = await db.select().from(products);
+    return result;
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const [product] = await db.insert(products).values(productData).returning();
+    return product;
+  }
+
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
+    const [product] = await db
+      .update(products)
+      .set(productData)
+      .where(eq(products.id, id))
+      .returning();
+    return product || undefined;
+  }
+
+  async deleteProduct(id: number): Promise<boolean> {
+    const result = await db.delete(products).where(eq(products.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getProductsByCollection(collectionId: number): Promise<Product[]> {
+    // For now, return all products - collection filtering would require collection relationships
+    const result = await db.select().from(products);
+    return result;
+  }
+
+  async getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+  }): Promise<{
     products: Product[];
     total: number;
     page: number;
     limit: number;
     totalPages: number;
   }> {
-    const { page = 1, limit = 10, search, category, sortBy = 'createdAt', sortOrder = 'desc' } = params;
+    const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
     const offset = (page - 1) * limit;
 
     let query = db.select().from(products);
@@ -55,8 +99,14 @@ class DatabaseProductsStorage implements IProductsStorage {
         )
       );
     }
-    if (category) {
+    if (category && category !== "__all__") {
       filters.push(eq(products.category, category));
+    }
+    if (brand && brand !== "__all__") {
+      filters.push(eq(products.vendor, brand));
+    }
+    if (collection && collection !== "__all__") {
+      filters.push(like(products.collections, `%${collection}%`));
     }
 
     if (filters.length > 0) {
@@ -91,54 +141,65 @@ class DatabaseProductsStorage implements IProductsStorage {
       totalPages
     };
   }
-
-  async getProduct(id: number): Promise<Product | undefined> {
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, id));
-    return product || undefined;
-  }
-
-  async createProduct(productData: InsertProduct): Promise<Product> {
-    const [product] = await db.insert(products).values(productData).returning();
-    return product;
-  }
-
-  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
-    const [product] = await db
-      .update(products)
-      .set(productData)
-      .where(eq(products.id, id))
-      .returning();
-    return product || undefined;
-  }
-
-  async deleteProduct(id: number): Promise<boolean> {
-    const result = await db.delete(products).where(eq(products.id, id));
-    return result.rowCount > 0;
-  }
 }
 
 class MemoryProductsStorage implements IProductsStorage {
   private products: Map<number, Product> = new Map();
   private currentProductId = 1;
 
-  async getProducts(params: {
-    page?: number;
-    limit?: number;
-    search?: string;
-    category?: string;
-    sortBy?: string;
-    sortOrder?: 'asc' | 'desc';
-  } = {}): Promise<{
+  async getProducts(): Promise<Product[]> {
+    return Array.from(this.products.values());
+  }
+
+  async getProduct(id: number): Promise<Product | undefined> {
+    return this.products.get(id);
+  }
+
+  async createProduct(productData: InsertProduct): Promise<Product> {
+    const product: Product = {
+      ...productData,
+      id: this.currentProductId++,
+      createdAt: new Date(),
+    };
+    this.products.set(product.id, product);
+    return product;
+  }
+
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
+    const existing = this.products.get(id);
+    if (!existing) return undefined;
+
+    const updated: Product = { ...existing, ...productData };
+    this.products.set(id, updated);
+    return updated;
+  }
+
+  async deleteProduct(id: number): Promise<boolean> {
+    return this.products.delete(id);
+  }
+
+  async getProductsByCollection(collectionId: number): Promise<Product[]> {
+    // For now, return all products - collection filtering would require collection relationships
+    return Array.from(this.products.values());
+  }
+
+  async getProductsWithPagination(params: {
+    page: number;
+    limit: number;
+    search: string;
+    category: string;
+    brand: string;
+    collection: string;
+    sortBy: string;
+    sortOrder: "asc" | "desc";
+  }): Promise<{
     products: Product[];
     total: number;
     page: number;
     limit: number;
     totalPages: number;
   }> {
-    const { page = 1, limit = 10, search, category, sortBy = 'createdAt', sortOrder = 'desc' } = params;
+    const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
     let filteredProducts = Array.from(this.products.values());
 
     // Apply filters
@@ -149,8 +210,16 @@ class MemoryProductsStorage implements IProductsStorage {
         (product.description && product.description.toLowerCase().includes(searchLower))
       );
     }
-    if (category) {
+    if (category && category !== "__all__") {
       filteredProducts = filteredProducts.filter(product => product.category === category);
+    }
+    if (brand && brand !== "__all__") {
+      filteredProducts = filteredProducts.filter(product => product.vendor === brand);
+    }
+    if (collection && collection !== "__all__") {
+      filteredProducts = filteredProducts.filter(product => 
+        product.collections && product.collections.includes(collection)
+      );
     }
 
     // Apply sorting
@@ -189,33 +258,6 @@ class MemoryProductsStorage implements IProductsStorage {
       limit,
       totalPages
     };
-  }
-
-  async getProduct(id: number): Promise<Product | undefined> {
-    return this.products.get(id);
-  }
-
-  async createProduct(productData: InsertProduct): Promise<Product> {
-    const product: Product = {
-      ...productData,
-      id: this.currentProductId++,
-      createdAt: new Date(),
-    };
-    this.products.set(product.id, product);
-    return product;
-  }
-
-  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
-    const existing = this.products.get(id);
-    if (!existing) return undefined;
-
-    const updated: Product = { ...existing, ...productData };
-    this.products.set(id, updated);
-    return updated;
-  }
-
-  async deleteProduct(id: number): Promise<boolean> {
-    return this.products.delete(id);
   }
 }
 
