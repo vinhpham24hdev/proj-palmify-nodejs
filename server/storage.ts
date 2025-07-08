@@ -41,13 +41,14 @@ import {
 import { stripeStorage, IStripeStorage } from "./storage/stripe";
 import { ordersStorage, IOrdersStorage, OrderWithCustomer } from "./storage/orders";
 import { productsStorage, IProductsStorage } from "./storage/products";
+import { customersStorage, ICustomersStorage } from "./storage/customers";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -63,17 +64,12 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   getUserByUsername(username: string): Promise<Profile | undefined>;
   getUserByEmail(email: string): Promise<Profile | undefined>;
 
-  // Customers
-  getCustomers(): Promise<Customer[]>;
+  // Legacy customer methods (kept for backward compatibility)
   getCustomer(id: number): Promise<Customer | undefined>;
   getCustomerById(id: string): Promise<Customer | undefined>;
   getCustomerByEmail(email: string): Promise<Customer | undefined>;
-  createCustomer(customer: InsertCustomer): Promise<Customer>;
   createCustomerWithId(id: string, customer: InsertCustomer): Promise<Customer>;
-  updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined>;
-  deleteCustomer(id: number): Promise<boolean>;
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
-  getCustomerRewardPoints(customerId: string): Promise<any>;
 
   // FCM Tokens
   getFcmTokensByUserId(userId: string): Promise<FcmToken[]>;
@@ -152,10 +148,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined>;
   deleteTag(id: number): Promise<boolean>;
 
-  // Customer Tags
-  getCustomerTags(customerId: string): Promise<Tag[]>;
-  addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag>;
-  removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean>;
+
 
   // Banner Slides
   getBannerSlides(): Promise<BannerSlide[]>;
@@ -247,15 +240,14 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   // Referral System
   getReferralCodes(): Promise<ReferralCode[]>;
   getReferralCode(id: number): Promise<ReferralCode | undefined>;
-  getReferralCodeByCode(code: string): Promise<ReferralCode | undefined>;
-  getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined>;
+
   createReferralCode(codeData: InsertReferralCode): Promise<ReferralCode>;
   updateReferralCode(id: number, codeData: Partial<InsertReferralCode>): Promise<ReferralCode | undefined>;
   deleteReferralCode(id: number): Promise<boolean>;
   
   getReferrals(): Promise<Referral[]>;
   getReferral(id: number): Promise<Referral | undefined>;
-  getReferralsByReferrer(referrerId: string): Promise<Referral[]>;
+
   getReferralsByReferred(referredId: string): Promise<Referral[]>;
   createReferral(referralData: InsertReferral): Promise<Referral>;
   updateReferral(id: number, referralData: Partial<InsertReferral>): Promise<Referral | undefined>;
@@ -263,7 +255,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   
   getReferralSettings(): Promise<ReferralSettings | undefined>;
   updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined>;
-  generateReferralCode(customerId: string): Promise<string>;
+
 
   // System Settings
   getSystemSettings(): Promise<SystemSettings | undefined>;
@@ -297,7 +289,6 @@ export interface TopProduct extends Product {
 
 export class MemStorage implements IStorage {
   private profiles: Map<string, Profile> = new Map();
-  private customers: Map<number, Customer> = new Map();
   private fcmTokens: Map<number, FcmToken> = new Map();
   private categories: Map<number, Category> = new Map();
   private shippingMethods: Map<number, ShippingMethod> = new Map();
@@ -305,11 +296,9 @@ export class MemStorage implements IStorage {
 
   private activities: Map<number, Activity> = new Map();
   private tags: Map<number, Tag> = new Map();
-  private customerTags: Map<number, CustomerTag> = new Map();
   private bannerSlides: Map<number, BannerSlide> = new Map();
 
   private profileCurrentId = 1;
-  private customerCurrentId = 1;
   private fcmTokenCurrentId = 1;
   private categoryCurrentId = 1;
   private shippingMethodCurrentId = 1;
@@ -317,7 +306,6 @@ export class MemStorage implements IStorage {
 
   private activityCurrentId = 1;
   private tagCurrentId = 1;
-  private customerTagCurrentId = 1;
   private bannerSlideCurrentId = 1;
 
   private idCounters = {
@@ -630,9 +618,9 @@ export class MemStorage implements IStorage {
     return this.getProfileByEmail(email);
   }
 
-  // Customers
+  // Customers - Delegated to customers storage
   async getCustomers(): Promise<Customer[]> {
-    return Array.from(this.customers.values());
+    return customersStorage.getCustomers();
   }
 
   async getCustomer(id: number): Promise<Customer | undefined> {
@@ -640,11 +628,7 @@ export class MemStorage implements IStorage {
   }
 
   async createCustomer(customerData: InsertCustomer): Promise<Customer> {
-    const id = this.customerCurrentId++;
-    const now = new Date();
-    const customer: Customer = { ...customerData, id, createdAt: now };
-    this.customers.set(id, customer);
-    return customer;
+    return customersStorage.createCustomer(customerData);
   }
 
   async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
@@ -657,16 +641,13 @@ export class MemStorage implements IStorage {
   }
 
   async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
-    const customer = this.customers.get(id);
-    if (!customer) return undefined;
-
-    const updatedCustomer = { ...customer, ...customerData };
-    this.customers.set(id, updatedCustomer);
-    return updatedCustomer;
+    // Convert number ID to string for customers storage delegation
+    return customersStorage.updateCustomer(id.toString(), customerData);
   }
 
   async deleteCustomer(id: number): Promise<boolean> {
-    return this.customers.delete(id);
+    // Convert number ID to string for customers storage delegation
+    return customersStorage.deleteCustomer(id.toString());
   }
 
   async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
@@ -677,19 +658,7 @@ export class MemStorage implements IStorage {
   }
 
   async getCustomerRewardPoints(customerId: string): Promise<any> {
-    // Mock implementation for MemStorage
-    return {
-      totalPoints: 0,
-      pointsExpiringSoon: 0,
-      pointsHistory: [],
-      nextExpiryDate: null,
-      settings: {
-        earnRate: "Spend HK$1 = 1 point",
-        redeemRate: "100 points = HK$1 discount",
-        minimumRedemption: 100,
-        pointsExpiry: "365 days"
-      }
-    };
+    return customersStorage.getCustomerRewardPoints(customerId);
   }
 
   async getCustomerById(id: string): Promise<Customer | undefined> {
@@ -1273,7 +1242,7 @@ export class DatabaseStorage implements IStorage {
 
   // Customers
   async getCustomers(): Promise<Customer[]> {
-    return await db.select().from(customers);
+    return customersStorage.getCustomers();
   }
 
   async getCustomer(id: number): Promise<Customer | undefined> {
@@ -1292,8 +1261,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCustomer(customerData: InsertCustomer): Promise<Customer> {
-    const [customer] = await db.insert(customers).values(customerData).returning();
-    return customer;
+    return customersStorage.createCustomer(customerData);
   }
 
   async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
@@ -1311,8 +1279,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteCustomer(id: number): Promise<boolean> {
-    const result = await db.delete(customers).where(eq(customers.id, id));
-    return result.rowCount > 0;
+    return customersStorage.deleteCustomer(id.toString());
   }
 
   async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
@@ -2074,52 +2041,17 @@ export class DatabaseStorage implements IStorage {
     return this.tags.delete(id);
   }
 
-  // Customer Tags
-  async getCustomerTags(customerId: number): Promise<Tag[]> {
-    const customerTagAssociations = Array.from(this.customerTags.values())
-      .filter(ct => ct.customerId === customerId);
-    
-    const tags: Tag[] = [];
-    for (const association of customerTagAssociations) {
-      const tag = this.tags.get(association.tagId!);
-      if (tag) {
-        tags.push(tag);
-      }
-    }
-    return tags;
+  // Customer Tags - Delegated to customers storage
+  async getCustomerTags(customerId: string): Promise<CustomerTag[]> {
+    return customersStorage.getCustomerTags(customerId);
   }
 
-  async addTagToCustomer(customerId: number, tagId: number): Promise<CustomerTag> {
-    // Check if association already exists
-    const existing = Array.from(this.customerTags.values())
-      .find(ct => ct.customerId === customerId && ct.tagId === tagId);
-    
-    if (existing) {
-      return existing;
-    }
-
-    const id = this.customerTagCurrentId++;
-    const now = new Date();
-    const customerTag: CustomerTag = {
-      id,
-      customerId,
-      tagId,
-      createdAt: now
-    };
-    
-    this.customerTags.set(id, customerTag);
-    return customerTag;
+  async addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag> {
+    return customersStorage.addTagToCustomer(customerId, tagId);
   }
 
-  async removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean> {
-    const association = Array.from(this.customerTags.values())
-      .find(ct => ct.customerId === customerId && ct.tagId === tagId);
-    
-    if (association && association.id) {
-      return this.customerTags.delete(association.id);
-    }
-    
-    return false;
+  async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
+    return customersStorage.removeTagFromCustomer(customerId, tagId);
   }
 
   // Discounts
@@ -2767,63 +2699,17 @@ export class DatabaseStorage implements IStorage {
     return ordersStorage.getNextBatchIdentifier(orderId);
   }
 
-  // Customer Tags - Database implementation
-  async getCustomerTags(customerId: string): Promise<Tag[]> {
-    const customerTagsResult = await db
-      .select({
-        tagId: customerTags.tagId,
-        tagName: tags.name,
-        tagColor: tags.color,
-        tagCreatedAt: tags.createdAt,
-        id: tags.id
-      })
-      .from(customerTags)
-      .innerJoin(tags, eq(customerTags.tagId, tags.id))
-      .where(eq(customerTags.customerId, customerId));
-
-    return customerTagsResult.map(result => ({
-      id: result.id,
-      name: result.tagName,
-      color: result.tagColor || "#3B82F6",
-      createdAt: result.tagCreatedAt
-    }));
+  // Customer Tags - Delegated to customers storage
+  async getCustomerTags(customerId: string): Promise<CustomerTag[]> {
+    return customersStorage.getCustomerTags(customerId);
   }
 
   async addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag> {
-    // Check if association already exists
-    const [existing] = await db
-      .select()
-      .from(customerTags)
-      .where(and(
-        eq(customerTags.customerId, customerId),
-        eq(customerTags.tagId, tagId)
-      ));
-
-    if (existing) {
-      return existing;
-    }
-
-    const [customerTag] = await db
-      .insert(customerTags)
-      .values({
-        customerId,
-        tagId,
-        createdAt: new Date()
-      })
-      .returning();
-
-    return customerTag;
+    return customersStorage.addTagToCustomer(customerId, tagId);
   }
 
   async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
-    const result = await db
-      .delete(customerTags)
-      .where(and(
-        eq(customerTags.customerId, customerId),
-        eq(customerTags.tagId, tagId)
-      ));
-    
-    return result.rowCount > 0;
+    return customersStorage.removeTagFromCustomer(customerId, tagId);
   }
 
   // Tags - Database implementation
@@ -2875,13 +2761,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
-    const [referralCode] = await db.select().from(referralCodes).where(eq(referralCodes.code, code));
-    return referralCode || undefined;
+    return customersStorage.getReferralCodeByCode(code);
   }
 
   async getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined> {
-    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.customerId, customerId));
-    return code || undefined;
+    return customersStorage.getReferralCodeByCustomer(customerId);
   }
 
   async createReferralCode(codeData: InsertReferralCode): Promise<ReferralCode> {
@@ -2953,7 +2837,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getReferralsByReferrer(referrerId: string): Promise<Referral[]> {
-    return await db.select().from(referrals).where(eq(referrals.referrerId, referrerId));
+    return customersStorage.getReferralsByReferrer(referrerId);
   }
 
   async getReferralsByReferred(referredId: string): Promise<Referral[]> {
@@ -3000,41 +2884,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async generateReferralCode(customerId: string): Promise<string> {
-    const settings = await this.getReferralSettings();
-    const prefix = settings?.codePrefix || "REF";
-    const length = settings?.codeLength || 8;
-    
-    let code: string;
-    let attempts = 0;
-    const maxAttempts = 10;
-    
-    do {
-      // Generate random alphanumeric code
-      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      const randomPart = Array.from({ length: length - prefix.length }, 
-        () => chars.charAt(Math.floor(Math.random() * chars.length))).join('');
-      code = prefix + randomPart;
-      
-      // Check if code already exists
-      const existing = await this.getReferralCodeByCode(code);
-      if (!existing) break;
-      
-      attempts++;
-    } while (attempts < maxAttempts);
-    
-    if (attempts >= maxAttempts) {
-      throw new Error('Failed to generate unique referral code after maximum attempts');
-    }
-    
-    // Create the referral code record
-    await this.createReferralCode({
-      customerId,
-      code,
-      isActive: true,
-      usageCount: 0
-    });
-    
-    return code;
+    return customersStorage.generateReferralCode(customerId);
   }
 
   // System Settings Implementation

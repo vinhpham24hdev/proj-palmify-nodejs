@@ -83,6 +83,7 @@ import {
 import { registerStripeRoutes } from './api/stripe';
 import { registerOrderRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
+import { registerCustomersRoutes } from './api/customers';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -103,6 +104,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerStripeRoutes(app, storage);
   registerOrderRoutes(app, storage);
   registerProductsRoutes(app, storage);
+  registerCustomersRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -810,93 +812,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer routes
-  app.get("/api/customers", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customers = await storage.getCustomers();
-      res.json(customers);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get customers" });
-    }
-  });
 
-  app.get("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = req.params.id; // Customer ID is UUID string
-      const customer = await storage.getCustomer(id);
-      if (!customer) {
-        return res.status(404).json({ message: "Customer not found" });
-      }
-      res.json(customer);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get customer" });
-    }
-  });
-
-  app.post("/api/customers", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerData = insertCustomerSchema.parse(req.body);
-      const customer = await storage.createCustomer(customerData);
-      
-      // Create activity for new customer
-      await storage.createActivity({
-        type: "customer_created",
-        description: "New customer registered",
-        entityId: customer.id,
-        entityType: "customer",
-        metadata: { customerId: customer.id }
-      });
-      
-      res.status(201).json(customer);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create customer" });
-    }
-  });
-
-  app.patch("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = req.params.id; // Customer ID is UUID string
-      const customerData = insertCustomerSchema.partial().parse(req.body);
-      const customer = await storage.updateCustomer(id, customerData);
-      if (!customer) {
-        return res.status(404).json({ message: "Customer not found" });
-      }
-      res.json(customer);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update customer" });
-    }
-  });
-
-  app.delete("/api/customers/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = req.params.id; // Customer ID is UUID string
-      const success = await storage.deleteCustomer(id);
-      if (!success) {
-        return res.status(404).json({ message: "Customer not found" });
-      }
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete customer" });
-    }
-  });
-
-  // Customer reward points
-  app.get("/api/customers/:id/reward-points", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id;
-      const result = await storage.getCustomerRewardPoints(customerId);
-      res.json(result);
-    } catch (error) {
-      console.error("Error fetching customer reward points:", error);
-      res.status(500).json({ message: "Failed to get customer reward points" });
-    }
-  });
 
 
 
@@ -1790,52 +1706,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Customer Tag routes - Admin only
-  app.get("/api/customers/:id/tags", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      const tags = await storage.getCustomerTags(customerId);
-      res.json(tags);
-    } catch (error) {
-      console.error("Error fetching customer tags:", error);
-      res.status(500).json({ message: "Failed to fetch customer tags" });
-    }
-  });
 
-  app.post("/api/customers/:id/tags", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      const { tagId } = req.body;
-      
-      if (!tagId) {
-        return res.status(400).json({ message: "Tag ID is required" });
-      }
-      
-      const customerTag = await storage.addTagToCustomer(customerId, tagId);
-      res.status(201).json(customerTag);
-    } catch (error) {
-      console.error("Error adding tag to customer:", error);
-      res.status(500).json({ message: "Failed to add tag to customer" });
-    }
-  });
-
-  app.delete("/api/customers/:id/tags/:tagId", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      const tagId = parseInt(req.params.tagId);
-      
-      const success = await storage.removeTagFromCustomer(customerId, tagId);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Customer tag association not found" });
-      }
-      
-      res.json({ message: "Tag removed from customer" });
-    } catch (error) {
-      console.error("Error removing tag from customer:", error);
-      res.status(500).json({ message: "Failed to remove tag from customer" });
-    }
-  });
 
   // Discount routes
   app.get("/api/discounts", requireAuth, async (req: Request, res: Response) => {
@@ -3537,55 +3408,11 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Get discount for membership level (used in checkout)
-  app.get("/api/customers/:id/membership-discount", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      const membership = await storage.getCustomerMembershipWithLevel(customerId);
-      
-      if (!membership || !membership.isActive) {
-        return res.json({ discountPercentage: 0, membershipLevel: null });
-      }
-      
-      res.json({
-        discountPercentage: membership.membershipLevel.discountPercentage,
-        membershipLevel: membership.membershipLevel
-      });
-    } catch (error) {
-      console.error("Error fetching membership discount:", error);
-      res.status(500).json({ message: "Failed to fetch membership discount" });
-    }
-  });
 
-  // Customer Referral Code and Referrals routes
-  app.get("/api/customers/:id/referral-code", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      let code = await storage.getReferralCodeByCustomer(customerId);
-      
-      if (!code) {
-        // Generate a referral code for the customer if they don't have one
-        const generatedCode = await storage.generateReferralCode(customerId);
-        code = await storage.getReferralCodeByCode(generatedCode);
-      }
-      
-      res.json(code);
-    } catch (error) {
-      console.error("Error fetching customer referral code:", error);
-      res.status(500).json({ message: "Failed to fetch referral code" });
-    }
-  });
 
-  app.get("/api/customers/:id/referrals", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.params.id; // Customer ID is UUID string
-      const referrals = await storage.getReferralsByReferrer(customerId);
-      res.json(referrals);
-    } catch (error) {
-      console.error("Error fetching customer referrals:", error);
-      res.status(500).json({ message: "Failed to fetch customer referrals" });
-    }
-  });
+
+
+
 
   // Membership Settings routes
   app.get("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
