@@ -247,7 +247,7 @@ export const orders = pgTable("orders", {
   taxAmount: doublePrecision("tax_amount").default(0),
   totalAmount: doublePrecision("total_amount").notNull(),
   shippingMethodId: integer("shipping_method_id").notNull(),
-  paymentMethodId: integer("payment_method_id").notNull(),
+  paymentMethod: text("payment_method").notNull().default("STRIPE"),
   shippingAddress: jsonb("shipping_address").notNull(),
   billingAddress: jsonb("billing_address").notNull(),
   // Payment tracking fields

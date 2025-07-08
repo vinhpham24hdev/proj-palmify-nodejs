@@ -695,8 +695,7 @@ export function registerShopRoutes(app: Express): void {
         billingAddress: typeof billingAddress === 'string' ? billingAddress : JSON.stringify(billingAddress || shippingAddress),
         
         // Methods
-        paymentMethod: typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.id : paymentMethod,
-        paymentMethodId: typeof paymentMethod === 'object' ? paymentMethod.id : parseInt(paymentMethod) || paymentMethod,
+        paymentMethod: "STRIPE", // Hardcoded for now as we only have one payment method
         shippingMethod: typeof shippingMethod === 'object' ? shippingMethod.name || shippingMethod.id : shippingMethod,
         shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : parseInt(shippingMethod) || shippingMethod,
         
