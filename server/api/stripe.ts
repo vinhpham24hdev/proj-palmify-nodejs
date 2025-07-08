@@ -233,6 +233,16 @@ export function registerStripeRoutes(app: Express) {
 
       const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
 
+      // Update order with PaymentIntent ID for tracking and webhook processing
+      try {
+        await ordersStorage.updateOrder(orderId, {
+          paymentIntentId: paymentIntent.id
+        });
+      } catch (error) {
+        console.error('Error updating order with PaymentIntent ID:', error);
+        // Continue with payment creation even if database update fails
+      }
+
       // Reserve inventory during payment processing
       // PostgreSQL timeout cleanup automatically handles abandoned payments after 15 minutes
       await reserveInventoryForOrder(orderId);
