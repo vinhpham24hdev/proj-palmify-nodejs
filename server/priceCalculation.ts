@@ -946,8 +946,9 @@ export async function calculateOrderTotal(
     },
     shipping: {
       qualifiesForFreeShipping,
-      amountForFreeShipping:
-        amountForFreeShipping > 0 ? amountForFreeShipping : null,
+      amountForFreeShipping: freeShippingSupported 
+        ? (qualifiesForFreeShipping ? 0 : amountForFreeShipping) 
+        : null,
       freeShippingSupported,
     },
   };
