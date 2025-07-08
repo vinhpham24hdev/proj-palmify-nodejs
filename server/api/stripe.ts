@@ -193,81 +193,128 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Order status management for payment processing
-  // Update order status after payment success
-  app.post('/api/payments/confirm', async (req, res) => {
-    try {
-      const { orderId, paymentIntentId, status } = req.body;
+  // Stripe webhook handler for payment events
+  app.post('/api/webhooks/stripe', async (req, res) => {
+    const sig = req.headers['stripe-signature'];
 
-      if (!orderId || !paymentIntentId || !status) {
-        return res.status(400).json({ 
-          error: 'Missing required fields: orderId, paymentIntentId, status' 
-        });
+    let event;
+
+    try {
+      // Get webhook secret from stripe settings
+      const stripeSettings = await stripeStorage.getStripeSettings();
+      const endpointSecret = stripeSettings?.webhookSecret;
+
+      if (!endpointSecret) {
+        console.error('Stripe webhook secret not configured');
+        return res.status(400).send('Webhook secret not configured');
+      }
+
+      // Verify webhook signature
+      event = stripe.webhooks.constructEvent(req.body, sig!, endpointSecret);
+    } catch (err) {
+      console.error('Webhook signature verification failed:', err);
+      return res.status(400).send(`Webhook Error: ${err}`);
+    }
+
+    // Handle the event
+    switch (event.type) {
+      case 'payment_intent.succeeded':
+        const paymentIntentSucceeded = event.data.object;
+        await handlePaymentSuccess(paymentIntentSucceeded);
+        break;
+        
+      case 'payment_intent.payment_failed':
+        const paymentIntentFailed = event.data.object;
+        await handlePaymentFailure(paymentIntentFailed);
+        break;
+        
+      case 'payment_intent.canceled':
+        const paymentIntentCanceled = event.data.object;
+        await handlePaymentCancellation(paymentIntentCanceled);
+        break;
+        
+      default:
+        console.log(`Unhandled event type ${event.type}`);
+    }
+
+    res.json({ received: true });
+  });
+
+  // Helper function to handle successful payments
+  async function handlePaymentSuccess(paymentIntent: any) {
+    try {
+      const orderId = paymentIntent.metadata?.orderId;
+      if (!orderId) {
+        console.error('No orderId found in payment intent metadata');
+        return;
       }
 
       // Get order details
-      const order = await ordersStorage.getOrder(orderId);
+      const order = await ordersStorage.getOrder(parseInt(orderId));
       if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
+        console.error(`Order ${orderId} not found`);
+        return;
       }
 
-      // Update order status based on payment result
-      if (status === 'succeeded') {
-        // Payment successful - update order status and reserve inventory
-        await ordersStorage.updateOrder(orderId, {
-          status: 'paid',
-          paymentIntentId: paymentIntentId,
-          paidAt: new Date(),
-        });
-
-        // Reserve inventory for paid orders
-        await reserveInventoryForOrder(orderId);
-
-        res.json({ 
-          success: true, 
-          message: 'Order payment confirmed and inventory reserved',
-          orderId,
-          status: 'paid'
-        });
-
-      } else if (status === 'requires_payment_method' || status === 'canceled') {
-        // Payment failed - update order status but don't touch inventory
-        await ordersStorage.updateOrder(orderId, {
-          status: 'payment_failed',
-          paymentIntentId: paymentIntentId,
-          paymentFailedAt: new Date(),
-        });
-
-        res.json({ 
-          success: true, 
-          message: 'Order marked as payment failed',
-          orderId,
-          status: 'payment_failed'
-        });
-
-      } else {
-        // Other payment statuses (processing, requires_action, etc.)
-        await ordersStorage.updateOrder(orderId, {
-          status: 'processing',
-          paymentIntentId: paymentIntentId,
-        });
-
-        res.json({ 
-          success: true, 
-          message: 'Order status updated to processing',
-          orderId,
-          status: 'processing'
-        });
-      }
-
-    } catch (error) {
-      console.error('Error confirming payment:', error);
-      res.status(500).json({ 
-        error: 'Failed to confirm payment status',
-        message: error instanceof Error ? error.message : 'Unknown error'
+      // Update order status to paid
+      await ordersStorage.updateOrder(parseInt(orderId), {
+        status: 'paid',
+        paymentIntentId: paymentIntent.id,
+        paidAt: new Date(),
       });
+
+      // Reserve inventory for paid orders
+      await reserveInventoryForOrder(parseInt(orderId));
+
+      console.log(`Payment successful for order ${orderId}, inventory reserved`);
+    } catch (error) {
+      console.error('Error handling payment success:', error);
     }
-  });
+  }
+
+  // Helper function to handle failed payments
+  async function handlePaymentFailure(paymentIntent: any) {
+    try {
+      const orderId = paymentIntent.metadata?.orderId;
+      if (!orderId) {
+        console.error('No orderId found in payment intent metadata');
+        return;
+      }
+
+      // Update order status to payment failed
+      await ordersStorage.updateOrder(parseInt(orderId), {
+        status: 'payment_failed',
+        paymentIntentId: paymentIntent.id,
+        paymentFailedAt: new Date(),
+      });
+
+      console.log(`Payment failed for order ${orderId}`);
+    } catch (error) {
+      console.error('Error handling payment failure:', error);
+    }
+  }
+
+  // Helper function to handle payment cancellations
+  async function handlePaymentCancellation(paymentIntent: any) {
+    try {
+      const orderId = paymentIntent.metadata?.orderId;
+      if (!orderId) {
+        console.error('No orderId found in payment intent metadata');
+        return;
+      }
+
+      // Update order status to payment failed (treated same as failure)
+      await ordersStorage.updateOrder(parseInt(orderId), {
+        status: 'payment_failed',
+        paymentIntentId: paymentIntent.id,
+        paymentFailedAt: new Date(),
+      });
+
+      console.log(`Payment canceled for order ${orderId}`);
+    } catch (error) {
+      console.error('Error handling payment cancellation:', error);
+    }
+  }
 
   // Enhanced order cancellation with inventory management
   app.post('/api/orders/:orderId/cancel', async (req, res) => {

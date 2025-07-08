@@ -191,18 +191,15 @@ const processPayment = async (orderId) => {
     paymentMethodType: 'Card',
   });
   
-  // 3. Confirm payment status
-  const confirmResponse = await fetch('/api/payments/confirm', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      orderId,
-      paymentIntentId: paymentIntent.id,
-      status: paymentIntent.status
-    })
-  });
+  // 3. Payment status handled automatically via webhooks
+  // No manual confirmation needed - Stripe webhooks update order status
+  if (error) {
+    console.log('Payment failed:', error.message);
+  } else if (paymentIntent.status === 'succeeded') {
+    console.log('Payment succeeded! Order status will be updated via webhook.');
+  }
   
-  return confirmResponse.json();
+  return { success: !error, paymentIntent };
 };
 
 // Complete workflow
@@ -215,12 +212,12 @@ const completeOrderWorkflow = async (orderData) => {
     // Step 2: Process payment
     const paymentResult = await processPayment(orderId);
     
-    if (paymentResult.status === 'paid') {
-      // Order successful - redirect to success page
+    if (paymentResult.success && paymentResult.paymentIntent.status === 'succeeded') {
+      // Payment successful - webhooks will handle order status update
       navigation.navigate('OrderSuccess', { orderId });
     } else {
       // Payment failed - handle error
-      Alert.alert('Payment Failed', paymentResult.message);
+      Alert.alert('Payment Failed', 'Please try again or use a different payment method');
     }
   } catch (error) {
     console.error('Order workflow error:', error);
