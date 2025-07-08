@@ -996,7 +996,14 @@ export function registerShopRoutes(app: Express): void {
         }
       });
       
-      // Return comprehensive order response
+      // Format currency based on shipping address country
+      const currency = shippingAddress.country === 'HK' ? 'HK$' : 
+                      shippingAddress.country === 'US' ? '$' : 
+                      shippingAddress.country === 'GB' ? '£' : 
+                      shippingAddress.country === 'AU' ? 'A$' : 
+                      shippingAddress.country === 'MO' ? 'HK$' : '$';
+
+      // Return comprehensive order response matching backup format
       const response = {
         success: true,
         order: {
@@ -1025,9 +1032,12 @@ export function registerShopRoutes(app: Express): void {
           quantity: item.quantity,
           unitPrice: item.product.price,
           totalPrice: item.product.price * item.quantity,
-          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity
+          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity,
+          imageUrl: item.product?.imageUrl
         })),
-        currency: calculation.currency || "HK$"
+        currency,
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
       };
       
       res.json(response);
