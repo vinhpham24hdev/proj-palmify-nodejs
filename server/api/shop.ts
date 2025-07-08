@@ -613,12 +613,22 @@ export function registerShopRoutes(app: Express): void {
   // Membership and Referrals
   app.get("/api/shop/membership", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
-      const membership = await shopStorage.getCustomerMembership(customerId);
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
+      
+      if (!membership) {
+        return res.status(404).json({ message: "Customer membership not found" });
+      }
+      
       res.json(membership);
     } catch (error) {
-      console.error("Error fetching membership:", error);
-      res.status(500).json({ message: "Failed to fetch membership" });
+      console.error("Error fetching customer membership:", error);
+      res.status(500).json({ message: "Failed to fetch customer membership" });
     }
   });
 
