@@ -861,48 +861,25 @@ export function registerShopRoutes(app: Express): void {
         }
       }
 
-      // Resolve payment method ID - use "stripe" as default for Stripe integration
-      let paymentMethodId;
-      try {
-        const paymentMethods = await storage.getPaymentMethods();
-        let foundMethod;
-        
-        // Try to find the payment method
-        if (typeof paymentMethod === 'string' && !isNaN(Number(paymentMethod))) {
-          foundMethod = paymentMethods.find((pm: any) => pm.id.toString() === paymentMethod);
-        } else if (typeof paymentMethod === 'string') {
-          foundMethod = paymentMethods.find((pm: any) => pm.name.toLowerCase() === paymentMethod.toLowerCase());
-        } else if (typeof paymentMethod === 'number') {
-          foundMethod = paymentMethods.find((pm: any) => pm.id === paymentMethod);
-        }
-        
-        // If not found, use any available payment method or create a default for Stripe
-        if (foundMethod) {
-          paymentMethodId = foundMethod.id;
-        } else {
-          // Use the first available payment method or default to "stripe"
-          if (paymentMethods.length > 0) {
-            paymentMethodId = paymentMethods[0].id;
-          } else {
-            // For Stripe integration, we'll use a default value
-            paymentMethodId = "stripe"; 
-          }
-        }
-      } catch (error) {
-        console.error("Error resolving payment method:", error);
-        // Use default for Stripe integration
-        paymentMethodId = "stripe";
-      }
+      // Use STRIPE as hardcoded payment method since we only support one payment method
+      const finalPaymentMethod = "STRIPE";
 
       // Resolve shipping method ID
       let shippingMethodId;
       try {
         if (shippingMethod) {
           const marketMethods = await storage.getMarketShippingMethods();
-          const foundMethod = marketMethods.find((m: any) => 
-            m.id.toString() === shippingMethod || 
-            m.name.toLowerCase() === shippingMethod.toLowerCase()
-          );
+          const foundMethod = marketMethods.find((m: any) => {
+            // Handle numeric shipping method IDs (most common case)
+            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+              return m.id === parseInt(shippingMethod.toString());
+            }
+            // Handle string shipping method names
+            if (typeof shippingMethod === 'string') {
+              return m.name.toLowerCase() === shippingMethod.toLowerCase();
+            }
+            return false;
+          });
           if (foundMethod) {
             shippingMethodId = foundMethod.id;
           } else {
@@ -934,7 +911,7 @@ export function registerShopRoutes(app: Express): void {
         discountAmount: calculation.totalDiscount,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
-        paymentMethodId,
+        paymentMethod: finalPaymentMethod,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
         currency: "HKD" // Set currency based on market/region
@@ -945,6 +922,7 @@ export function registerShopRoutes(app: Express): void {
       // Create the order
       const order = await storage.createOrder(orderData);
       console.log("Guest order created successfully:", order.id);
+
       
       // Create order items from enriched cart items
       for (const cartItem of enrichedCartItems) {
@@ -982,6 +960,7 @@ export function registerShopRoutes(app: Express): void {
           status: order.status,
           totalAmount: order.totalAmount,
           customerId: guestCustomerId,
+          paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
         },
         calculation: {
