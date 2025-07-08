@@ -679,11 +679,11 @@ export function registerShopRoutes(app: Express): void {
         currency: calculation.currency.replace('$', '') || 'HK$',
         
         // Pricing from calculation
-        subtotal: calculation.subtotal || 0,
+        subtotalAmount: calculation.subtotal || 0,
         discountAmount: calculation.totalDiscount || 0,
-        shippingCost: calculation.shippingCost || 0,
+        shippingAmount: calculation.shippingCost || 0,
         taxAmount: calculation.taxAmount || 0,
-        total: calculation.finalTotal || 0,
+        totalAmount: calculation.finalTotal || 0,
         finalTotal: calculation.finalTotal || 0,
         
         // Contact information
