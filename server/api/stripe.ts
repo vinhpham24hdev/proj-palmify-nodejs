@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
+import { customersStorage } from '../storage/customers';
 
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
@@ -162,20 +163,65 @@ export function registerStripeRoutes(app: Express) {
       
       console.log('Payment initiation:', { orderId, orderTotal, amountInCents });
 
-      // Create PaymentIntent with order details
-      const paymentIntent = await stripe.paymentIntents.create({
+      // Get or create Stripe customer for this order
+      let stripeCustomerId = null;
+      
+      if (order.customerId) {
+        // Get customer from database to check for existing Stripe customer ID
+        const customer = await customersStorage.getCustomer(order.customerId);
+        
+        if (customer?.stripeCustomerId) {
+          // Use existing Stripe customer
+          stripeCustomerId = customer.stripeCustomerId;
+          console.log('Using existing Stripe customer:', stripeCustomerId);
+        } else if (customer?.email) {
+          // Create new Stripe customer
+          try {
+            const stripeCustomer = await stripe.customers.create({
+              email: customer.email,
+              name: customer.name || `${customer.firstName || ''} ${customer.lastName || ''}`.trim(),
+              metadata: {
+                customerId: order.customerId,
+                orderNumber: order.orderNumber || `ORDER-${orderId}`,
+              },
+            });
+            
+            stripeCustomerId = stripeCustomer.id;
+            
+            // Save Stripe customer ID to database
+            await customersStorage.updateCustomer(order.customerId, {
+              stripeCustomerId: stripeCustomerId,
+            });
+            
+            console.log('Created new Stripe customer:', stripeCustomerId, 'for email:', customer.email);
+          } catch (error) {
+            console.error('Error creating Stripe customer:', error);
+            // Continue without customer - payment will still work
+          }
+        }
+      }
+
+      // Create PaymentIntent with order details and customer
+      const paymentIntentOptions: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
-          customerEmail: order.customerEmail || '',
+          customerId: order.customerId || '',
         },
         description: `Payment for order #${order.orderNumber || orderId}`,
         automatic_payment_methods: {
           enabled: true,
         },
-      });
+      };
+
+      // Add customer to PaymentIntent if we have one
+      if (stripeCustomerId) {
+        paymentIntentOptions.customer = stripeCustomerId;
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create(paymentIntentOptions);
 
       // Return client_secret for frontend payment processing
       res.json({

@@ -65,6 +65,7 @@ export const customers = pgTable("customers", {
   mobileAppPush: boolean("mobile_app_push").notNull().default(false),
   totalSpent: doublePrecision("total_spent").notNull().default(0),
   referralCode: text("referral_code").unique(),
+  stripeCustomerId: text("stripe_customer_id").unique(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
