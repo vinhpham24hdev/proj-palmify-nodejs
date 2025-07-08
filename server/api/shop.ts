@@ -631,6 +631,7 @@ export function registerShopRoutes(app: Express): void {
         customerId: finalCustomerId,
         status: "pending",
         totalAmount: calculation.finalTotal,
+        finalTotal: calculation.finalTotal, // Add finalTotal field for payment processing
         subtotalAmount: calculation.subtotal,
         shippingAmount: calculation.shippingCost,
         discountAmount: calculation.totalDiscount,
@@ -638,7 +639,8 @@ export function registerShopRoutes(app: Express): void {
         shippingMethodId,
         paymentMethodId,
         shippingAddress: shippingAddress,
-        billingAddress: billingAddress || shippingAddress
+        billingAddress: billingAddress || shippingAddress,
+        currency: "HKD" // Set currency based on market/region
       };
       
       console.log("Creating guest order with data:", orderData);

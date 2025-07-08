@@ -911,6 +911,11 @@ export default function Checkout() {
       email: formData.email
     };
 
+    // Find the selected market for proper shipping calculation
+    const selectedMarket = markets.find((market: Market) => 
+      market.countries.includes(formData.selectedRegion)
+    );
+
     const orderData = {
       cartItems: isAuthenticated ? undefined : cartItems.map(item => ({
         productId: item.productId,
@@ -920,6 +925,7 @@ export default function Checkout() {
       billingAddress: shippingAddress, // Use same as shipping for now
       paymentMethod: "stripe", // Stripe payment method will be handled separately
       shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
+      marketId: selectedMarket?.id, // Add marketId for proper shipping calculation
       country: getCountryCode(), // Add country for shipping calculation
       promoCodes: [], // Add support for promo codes if needed
       customerInfo: {
