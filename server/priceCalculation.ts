@@ -838,18 +838,28 @@ export async function calculateOrderTotal(
   let amountForFreeShipping = 0;
   let freeShippingSupported = false;
 
+  console.log("DEBUG FREE SHIPPING - subtotal:", subtotal, "marketId:", marketId);
   if (subtotal > 0 && marketId) {
     try {
       const markets = await storage.getMarkets();
       const marketMethods = await storage.getMarketShippingMethods();
+      console.log("DEBUG FREE SHIPPING - markets found:", markets.length, "methods found:", marketMethods.length);
 
       // Find market by marketId
       const market = markets.find(
         (m: any) => m.id.toString() === marketId.toString(),
       );
+      console.log("DEBUG FREE SHIPPING - market found:", market?.name);
 
       if (market) {
         // Get free shipping methods for this specific market
+        console.log("DEBUG FREE SHIPPING - filtering methods for market ID:", market.id);
+        const allMarketMethods = marketMethods.filter(method => method.marketId === market.id);
+        console.log("DEBUG FREE SHIPPING - all methods for market:", allMarketMethods.length);
+        allMarketMethods.forEach(method => {
+          console.log("DEBUG FREE SHIPPING - checking method:", method.name, "type:", method.type, "active:", method.isActive, "minAmount:", method.minAmount);
+        });
+        
         const marketFreeShippingMethods = marketMethods.filter(
           (method) =>
             method.marketId === market.id &&
@@ -858,6 +868,10 @@ export async function calculateOrderTotal(
             method.minAmount &&
             method.minAmount > 0,
         );
+        console.log("DEBUG FREE SHIPPING - free shipping methods found:", marketFreeShippingMethods.length);
+        marketFreeShippingMethods.forEach(method => {
+          console.log("DEBUG FREE SHIPPING - qualifying method:", method.name, "minAmount:", method.minAmount);
+        });
 
         if (marketFreeShippingMethods.length > 0) {
           freeShippingSupported = true;
@@ -868,7 +882,13 @@ export async function calculateOrderTotal(
           qualifiesForFreeShipping = subtotal >= freeShippingThreshold;
           if (!qualifiesForFreeShipping) {
             amountForFreeShipping = freeShippingThreshold - subtotal;
+          } else {
+            amountForFreeShipping = 0;
           }
+          
+          console.log("DEBUG FREE SHIPPING - freeShippingThreshold:", freeShippingThreshold);
+          console.log("DEBUG FREE SHIPPING - qualifiesForFreeShipping:", qualifiesForFreeShipping);
+          console.log("DEBUG FREE SHIPPING - amountForFreeShipping:", amountForFreeShipping);
 
         }
       }
