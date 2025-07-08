@@ -613,7 +613,6 @@ export function registerShopRoutes(app: Express): void {
     try {
       const customerId = req.user.id;
       const { 
-        cartItems = [], 
         shippingAddress, 
         billingAddress, 
         paymentMethod, 
@@ -622,12 +621,24 @@ export function registerShopRoutes(app: Express): void {
         marketId
       } = req.body;
       
+      // Fetch cart items from database using user's cart
+      const userCartItems = await shopStorage.getCart(customerId);
+      
       // Validation
-      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+      if (!Array.isArray(userCartItems) || userCartItems.length === 0) {
         return res.status(400).json({ 
-          message: "Cart items are required" 
+          message: "Your cart is empty. Please add items to your cart before placing an order." 
         });
       }
+
+      // Transform cart items to the format expected by price calculation
+      const cartItems = userCartItems.map(item => ({
+        id: item.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        price: item.product?.price,
+        product: item.product
+      }));
 
       if (!shippingAddress || !paymentMethod || !shippingMethod) {
         return res.status(400).json({ 

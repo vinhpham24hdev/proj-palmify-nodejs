@@ -924,11 +924,15 @@ export default function Checkout() {
     );
 
     const orderData = {
-      cartItems: cartItems.map(item => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        price: item.product?.price
-      })),
+      // For authenticated users, backend fetches cart from database
+      // For guest users, we need to pass cart items
+      ...(isAuthenticated ? {} : {
+        cartItems: cartItems.map(item => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product?.price
+        }))
+      }),
       shippingAddress,
       billingAddress: shippingAddress, // Use same as shipping for now
       paymentMethod: "stripe", // Stripe payment method will be handled separately
