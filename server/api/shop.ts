@@ -314,7 +314,7 @@ export function registerShopRoutes(app: Express): void {
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
       const { 
-        cartItems, 
+        cartItems: frontendCartItems = [], 
         promoCodes = [], 
         shippingMethodId, 
         marketId, 
@@ -322,20 +322,71 @@ export function registerShopRoutes(app: Express): void {
       } = req.body;
       
       // Validate required parameters
-      if (!cartItems || cartItems.length === 0) {
-        return res.status(400).json({ message: "Cart items are required" });
+      if (!Array.isArray(frontendCartItems)) {
+        return res.status(400).json({ 
+          message: "Cart items array is required" 
+        });
       }
+
+      if (frontendCartItems.length === 0) {
+        return res.json({
+          isEmpty: true,
+          message: "Cart is empty",
+          itemCount: 0,
+          currency: country === 'HK' ? 'HK$' : '$',
+          items: [],
+          breakdown: {
+            totalItemsValue: 0,
+            productDiscount: 0,
+            salesDiscount: 0,
+            promoDiscount: 0,
+            buyXGetYDiscount: 0,
+            totalDiscount: 0,
+            subtotal: 0,
+            shippingCost: 0,
+            taxAmount: 0,
+            finalTotal: 0,
+            salesDiscountDetails: {
+              itemsOnSale: 0,
+              totalSavings: 0,
+              averageDiscountPercentage: 0
+            }
+          }
+        });
+      }
+
+      // Enrich cart items with full product data
+      const enrichedCartItems = await Promise.all(
+        frontendCartItems.map(async (item: any) => {
+          const product = await storage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            ...item,
+            product,
+            unitPrice: product.price || 0,
+            totalPrice: (product.price || 0) * item.quantity,
+            totalComparePrice: (product.comparePrice || 0) * item.quantity
+          };
+        })
+      );
       
       // Calculate order total using price calculation service
       const { calculateOrderTotal } = await import('../priceCalculation');
       const calculation = await calculateOrderTotal(
-        cartItems,
+        enrichedCartItems,
         promoCodes,
         shippingMethodId,
         marketId
       );
-      
-      res.json(calculation);
+
+      // Create final response with enriched items
+      res.json({
+        ...calculation,
+        items: enrichedCartItems,
+        itemCount: enrichedCartItems.reduce((total, item) => total + item.quantity, 0)
+      });
     } catch (error) {
       console.error("Price calculation error:", error);
       res.status(500).json({ 
