@@ -811,7 +811,7 @@ export default function ShopCart() {
                   <div className="flex items-center space-x-2">
                     <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <span className="text-sm font-medium text-gray-900 dark:text-white">
-                      Spend HK${orderSummary.shipping.amountForFreeShipping} more for FREE {currentRegion.name} Delivery
+                      Spend {orderSummary.shipping.amountForFreeShipping} more for FREE {currentRegion.name} Delivery
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
