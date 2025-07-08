@@ -104,21 +104,28 @@ const getStripePromise = () => {
   return stripePromise;
 };
 
-// Stripe Card Form Component
-const StripeCardForm = ({ 
+// Credit Card Form Component
+const CreditCardForm = ({ 
   onPaymentSuccess, 
   orderId, 
   isProcessing, 
-  setIsProcessing 
+  setIsProcessing,
+  onCreateOrder,
+  canPlaceOrder,
+  orderCreated
 }: { 
   onPaymentSuccess: (orderId: number) => void;
-  orderId: number;
+  orderId: number | null;
   isProcessing: boolean;
   setIsProcessing: (processing: boolean) => void;
+  onCreateOrder: () => void;
+  canPlaceOrder: boolean;
+  orderCreated: boolean;
 }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [errorMessage, setErrorMessage] = useState("");
+  const [cardComplete, setCardComplete] = useState(false);
 
   const handlePayment = async () => {
     if (!stripe || !elements || !orderId) {
@@ -176,22 +183,54 @@ const StripeCardForm = ({
     }
   };
 
+  const handleCompletePayment = () => {
+    if (!orderCreated) {
+      // Create order first
+      onCreateOrder();
+    } else {
+      // Process payment
+      handlePayment();
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div className="p-4 border rounded-lg">
-        <CardElement 
-          options={{
-            style: {
-              base: {
-                fontSize: '16px',
-                color: '#424770',
-                '::placeholder': {
-                  color: '#aab7c4',
+      {/* Credit Card Input */}
+      <div className="space-y-3">
+        <Label htmlFor="card-element">Credit or debit card</Label>
+        <div className="p-4 border rounded-lg bg-white">
+          <CardElement 
+            id="card-element"
+            options={{
+              style: {
+                base: {
+                  fontSize: '16px',
+                  color: '#424770',
+                  fontFamily: '"Helvetica Neue", Helvetica, sans-serif',
+                  fontSmoothing: 'antialiased',
+                  '::placeholder': {
+                    color: '#aab7c4',
+                  },
+                },
+                invalid: {
+                  color: '#9e2146',
                 },
               },
-            },
-          }}
-        />
+              hidePostalCode: false,
+            }}
+            onChange={(event) => {
+              setCardComplete(event.complete);
+              if (event.error) {
+                setErrorMessage(event.error.message);
+              } else {
+                setErrorMessage("");
+              }
+            }}
+          />
+        </div>
+        <p className="text-xs text-gray-500">
+          Your payment information is encrypted and secure.
+        </p>
       </div>
       
       {errorMessage && (
@@ -201,19 +240,25 @@ const StripeCardForm = ({
       )}
 
       <Button 
-        onClick={handlePayment}
-        disabled={!stripe || isProcessing}
+        onClick={handleCompletePayment}
+        disabled={(!canPlaceOrder && !orderCreated) || isProcessing || (!cardComplete && orderCreated)}
         className="w-full"
+        size="lg"
       >
         {isProcessing ? (
           <>
             <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-            Processing Payment...
+            {orderCreated ? "Processing Payment..." : "Creating Order..."}
+          </>
+        ) : orderCreated ? (
+          <>
+            <CreditCard className="w-4 h-4 mr-2" />
+            Complete Payment
           </>
         ) : (
           <>
             <CreditCard className="w-4 h-4 mr-2" />
-            Pay Now
+            Place Order & Pay
           </>
         )}
       </Button>
@@ -1162,7 +1207,7 @@ export default function Checkout() {
           </div>
           */}
 
-          {/* Stripe Payment Section */}
+          {/* Credit Card Payment Section */}
           <div>
             <h2 className="text-lg font-semibold mb-4">PAYMENT</h2>
             <div className="space-y-4">
@@ -1172,20 +1217,17 @@ export default function Checkout() {
                 <span>Secure payment with Stripe</span>
               </div>
               
-              {createdOrderId ? (
-                <Elements stripe={getStripePromise()}>
-                  <StripeCardForm 
-                    onPaymentSuccess={handlePaymentSuccess}
-                    orderId={createdOrderId}
-                    isProcessing={isProcessingPayment}
-                    setIsProcessing={setIsProcessingPayment}
-                  />
-                </Elements>
-              ) : (
-                <div className="p-4 border rounded-lg text-center text-gray-500">
-                  Please complete your order details to proceed with payment
-                </div>
-              )}
+              <Elements stripe={getStripePromise()}>
+                <CreditCardForm 
+                  onPaymentSuccess={handlePaymentSuccess}
+                  orderId={createdOrderId}
+                  isProcessing={isProcessingPayment}
+                  setIsProcessing={setIsProcessingPayment}
+                  onCreateOrder={handleSubmit}
+                  canPlaceOrder={canPlaceOrder}
+                  orderCreated={!!createdOrderId}
+                />
+              </Elements>
             </div>
           </div>
         </div>
@@ -1338,26 +1380,7 @@ export default function Checkout() {
                 </div>
               )}
 
-              <Button
-                onClick={handleSubmit}
-                disabled={!canPlaceOrder || createdOrderId}
-                className="w-full"
-                size="lg"
-              >
-                {createOrderMutation.isPending ? (
-                  "Creating Order..."
-                ) : createdOrderId ? (
-                  "Order Created - Complete Payment Below"
-                ) : !formValid ? (
-                  "Complete Required Fields"
-                ) : !isShippingCalculated || !formData.shippingMethod ? (
-                  "Select Shipping Method"
-                ) : !orderSummary ? (
-                  "Calculating Order..."
-                ) : (
-                  `Create Order • ${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
-                )}
-              </Button>
+              {/* Order button now handled by CreditCardForm */}
             </CardContent>
           </Card>
         </div>
