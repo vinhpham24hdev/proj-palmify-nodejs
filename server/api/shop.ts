@@ -137,7 +137,8 @@ export function registerShopRoutes(app: Express): void {
         return res.status(404).json({ message: "Customer profile not found" });
       }
 
-      res.json({
+      console.log("Profile endpoint - returning customer wrapped response");
+      const response = {
         customer: {
           id: customer.id,
           firstName: customer.firstName,
@@ -167,7 +168,9 @@ export function registerShopRoutes(app: Express): void {
           isActive: customer.isActive,
           createdAt: customer.createdAt
         }
-      });
+      };
+      
+      res.json(response);
     } catch (error) {
       console.error("Profile fetch error:", error);
       res.status(500).json({ message: "Failed to fetch profile" });
