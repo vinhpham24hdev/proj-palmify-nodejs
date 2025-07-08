@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { shopStorage } from '../storage/shop';
 import { storage } from '../storage';
 import { customersStorage } from '../storage/customers';
-import { supabase } from '../supabase';
+import { supabase, supabaseAdmin } from '../supabase';
 import { 
   customerAuth,
   AuthenticatedRequest 
@@ -15,6 +15,77 @@ import { calculateOrderTotal } from '../priceCalculation';
 export function registerShopRoutes(app: Express): void {
   
   // Authentication and Profile
+  app.post("/api/shop/login", async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email and password required" });
+      }
+
+      // Authenticate with Supabase Auth
+      const { data: authData, error: authError } = await supabaseAdmin.auth.signInWithPassword({
+        email: email.toLowerCase().trim(),
+        password
+      });
+
+      if (authError || !authData.user || !authData.session) {
+        return res.status(401).json({ message: "Invalid credentials" });
+      }
+
+      // Get customer data from database using auth user ID
+      const customer = await storage.getCustomerById(authData.user.id);
+      
+      if (!customer) {
+        return res.status(404).json({ message: "Customer profile not found" });
+      }
+
+      res.json({ 
+        message: "Login successful",
+        customer: {
+          id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          country: customer.country,
+          zipCode: customer.zipCode,
+          birthMonth: customer.birthMonth,
+          birthDay: customer.birthDay,
+          birthYear: customer.birthYear,
+          ageGroup: customer.ageGroup,
+          gender: customer.gender,
+          languagePreference: customer.languagePreference,
+          referrer: customer.referrer,
+          marketingConsent: customer.marketingConsent,
+          termsAccepted: customer.termsAccepted,
+          privacyPolicyAccepted: customer.privacyPolicyAccepted,
+          dataCollectionConsent: customer.dataCollectionConsent,
+          emailNotifications: customer.emailNotifications,
+          mobileAppPush: customer.mobileAppPush,
+          totalSpent: customer.totalSpent,
+          isActive: customer.isActive,
+          createdAt: customer.createdAt
+        },
+        auth: {
+          access_token: authData.session.access_token,
+          refresh_token: authData.session.refresh_token,
+          expires_at: authData.session.expires_at,
+          expires_in: authData.session.expires_in,
+          token_type: authData.session.token_type,
+          user: authData.user
+        }
+      });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
   app.post("/api/shop/refresh-token", async (req: Request, res: Response) => {
     try {
       const { refreshToken } = req.body;
