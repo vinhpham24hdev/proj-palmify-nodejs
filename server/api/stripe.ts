@@ -118,135 +118,123 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Payment initiation endpoint - creates Stripe PaymentIntent for an order
+  // Helper function to calculate order amount in cents
+  const calculateOrderAmount = (order: any): number => {
+    const orderTotal = order.finalTotal || order.total || order.subtotal || 25.99;
+    return Math.round(parseFloat(orderTotal.toString()) * 100);
+  };
+
+  // Helper function to get or create Stripe customer
+  const getOrCreateStripeCustomer = async (stripe: any, order: any): Promise<string | null> => {
+    if (!order.customerId) return null;
+
+    const customer = await customersStorage.getCustomer(order.customerId);
+    if (!customer) return null;
+
+    // Return existing Stripe customer ID
+    if (customer.stripeCustomerId) {
+      return customer.stripeCustomerId;
+    }
+
+    // Create new Stripe customer if email exists
+    if (customer.email) {
+      try {
+        const stripeCustomer = await stripe.customers.create({
+          email: customer.email,
+          name: customer.name || `${customer.firstName || ''} ${customer.lastName || ''}`.trim(),
+          metadata: {
+            customerId: order.customerId,
+            orderNumber: order.orderNumber || `ORDER-${order.id}`,
+          },
+        });
+
+        // Save Stripe customer ID to database
+        await customersStorage.updateCustomer(order.customerId, {
+          stripeCustomerId: stripeCustomer.id,
+        });
+
+        return stripeCustomer.id;
+      } catch (error) {
+        console.error('Error creating Stripe customer:', error);
+        return null;
+      }
+    }
+
+    return null;
+  };
+
+  // Clean payment initiation endpoint - creates PaymentIntent for mobile clients
   app.post('/api/payments/initiate', async (req, res) => {
     try {
       const { orderId, paymentMethodId } = req.body;
       
+      // Validate required parameters
       if (!orderId) {
-        return res.status(400).json({ error: 'Order ID is required' });
-      }
-      
-      if (!paymentMethodId) {
-        return res.status(400).json({ error: 'Payment method ID is required' });
+        return res.status(400).json({ 
+          error: 'Missing required parameter: orderId'
+        });
       }
 
-      // Get Stripe settings from database
+      // Get Stripe configuration
       const stripeSettings = await stripeStorage.getStripeSettings();
-      if (!stripeSettings || !stripeSettings.secretKey) {
+      if (!stripeSettings?.secretKey) {
         return res.status(500).json({ error: 'Stripe configuration not found' });
       }
 
-      // Initialize Stripe with secret key from database
-      const stripe = new Stripe(stripeSettings.secretKey, {
-        apiVersion: '2023-10-16',
-      });
+      const stripe = new Stripe(stripeSettings.secretKey, { apiVersion: '2023-10-16' });
 
-      // Get order details to calculate amount
+      // Get order details
       const order = await ordersStorage.getOrder(orderId);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
 
-      // Convert order total to cents (Stripe requires amounts in smallest currency unit)
-      // Try to get order total from various fields, with fallbacks
-      let orderTotal = 0;
+      // Calculate payment amount
+      const amountInCents = calculateOrderAmount(order);
       
-      // Parse order total from different possible fields
-      if (order.finalTotal && !isNaN(parseFloat(order.finalTotal))) {
-        orderTotal = parseFloat(order.finalTotal);
-      } else if (order.total && !isNaN(parseFloat(order.total))) {
-        orderTotal = parseFloat(order.total);
-      } else if (order.subtotal && !isNaN(parseFloat(order.subtotal))) {
-        orderTotal = parseFloat(order.subtotal);
-      } else {
-        // For demo purposes, use a default test amount
-        orderTotal = 25.99;
-      }
-      
-      const amountInCents = Math.round(orderTotal * 100);
-      
-      console.log('Payment initiation:', { orderId, orderTotal, amountInCents });
+      // Get or create Stripe customer
+      const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
-      // Get or create Stripe customer for this order
-      let stripeCustomerId = null;
-      
-      if (order.customerId) {
-        // Get customer from database to check for existing Stripe customer ID
-        const customer = await customersStorage.getCustomer(order.customerId);
-        
-        if (customer?.stripeCustomerId) {
-          // Use existing Stripe customer
-          stripeCustomerId = customer.stripeCustomerId;
-          console.log('Using existing Stripe customer:', stripeCustomerId);
-        } else if (customer?.email) {
-          // Create new Stripe customer
-          try {
-            const stripeCustomer = await stripe.customers.create({
-              email: customer.email,
-              name: customer.name || `${customer.firstName || ''} ${customer.lastName || ''}`.trim(),
-              metadata: {
-                customerId: order.customerId,
-                orderNumber: order.orderNumber || `ORDER-${orderId}`,
-              },
-            });
-            
-            stripeCustomerId = stripeCustomer.id;
-            
-            // Save Stripe customer ID to database
-            await customersStorage.updateCustomer(order.customerId, {
-              stripeCustomerId: stripeCustomerId,
-            });
-            
-            console.log('Created new Stripe customer:', stripeCustomerId, 'for email:', customer.email);
-          } catch (error) {
-            console.error('Error creating Stripe customer:', error);
-            // Continue without customer - payment will still work
-          }
-        }
-      }
-
-      // Create PaymentIntent with order details, customer, and payment method
-      const paymentIntentOptions: any = {
+      // Create PaymentIntent for client-side confirmation
+      const paymentIntentData: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
-        payment_method: paymentMethodId,
-        confirmation_method: 'manual',
-        confirm: true,
-        return_url: 'https://your-app.com/return', // This can be configured based on your app
+        automatic_payment_methods: {
+          enabled: true,
+          allow_redirects: 'never'
+        },
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
           customerId: order.customerId || '',
-          paymentMethodId: paymentMethodId,
         },
         description: `Payment for order #${order.orderNumber || orderId}`,
       };
 
-      // Add customer to PaymentIntent if we have one
       if (stripeCustomerId) {
-        paymentIntentOptions.customer = stripeCustomerId;
+        paymentIntentData.customer = stripeCustomerId;
       }
 
-      const paymentIntent = await stripe.paymentIntents.create(paymentIntentOptions);
+      if (paymentMethodId) {
+        paymentIntentData.payment_method = paymentMethodId;
+      }
 
-      // Reserve inventory for this order during payment processing
-      // This prevents other customers from purchasing the same items while user is entering OTP
+      const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
+
+      // Reserve inventory during payment processing
+      // PostgreSQL timeout cleanup automatically handles abandoned payments after 15 minutes
       await reserveInventoryForOrder(orderId);
-      console.log(`Inventory reserved for order ${orderId} during payment initiation`);
 
-      // Note: Supabase timeout cleanup function runs automatically via scheduled job
-      // No need to start individual timeouts - pg_cron handles this efficiently
-
-      // Return client_secret for frontend payment processing
       res.json({
         client_secret: paymentIntent.client_secret,
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
+        payment_intent_id: paymentIntent.id,
+        status: paymentIntent.status
       });
 
     } catch (error) {
-      console.error('Error creating payment intent:', error);
+      console.error('Payment initiation failed:', error);
       res.status(500).json({ 
         error: 'Failed to initiate payment',
         message: error instanceof Error ? error.message : 'Unknown error'
