@@ -257,10 +257,8 @@ export function registerShopRoutes(app: Express): void {
       const { calculateOrderTotal } = await import('../priceCalculation');
       const calculation = await calculateOrderTotal(
         cartItems,
-        country,
         promoCodes,
         shippingMethodId,
-        undefined, // selectedRegion - deprecated
         marketId
       );
       
@@ -307,10 +305,8 @@ export function registerShopRoutes(app: Express): void {
       // Calculate total
       const calculation = await calculateOrderTotal(
         cartItemsWithCartId,
-        country,
         promoCodes,
         shippingMethodId,
-        undefined, // selectedRegion - deprecated
         marketId
       );
       

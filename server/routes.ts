@@ -1421,10 +1421,8 @@ Full OpenAPI JSON specification available at: /api/spec
       const { calculateOrderTotal } = await import('./priceCalculation');
       const calculation = await calculateOrderTotal(
         cartItems,
-        country,
         promoCodes,
         shippingMethodId,
-        undefined, // selectedRegion - deprecated
         marketId
       );
       
@@ -1633,10 +1631,8 @@ Full OpenAPI JSON specification available at: /api/spec
       const calculationShippingMethodId = finalShippingMethodId ? finalShippingMethodId : null;
       const calculation = await calculateOrderTotal(
         cartItems,
-        countryToUse,
         promoCodes,
         calculationShippingMethodId, // Use null when no shipping method provided
-        selectedRegion,
         marketId || regionId
       );
       
@@ -1969,10 +1965,8 @@ Full OpenAPI JSON specification available at: /api/spec
       // Calculate with selected automatic discounts
       const calculation = await calculateOrderTotal(
         cartItems,
-        country || 'HK',
         promoCodes,
         shippingMethodId,
-        selectedRegion,
         marketId || regionId,
         selectedDiscountIds || []
       );
@@ -2086,7 +2080,6 @@ Full OpenAPI JSON specification available at: /api/spec
       // Calculate total
       const calculation = await calculateOrderTotal(
         cartItems,
-        country,
         promoCodes,
         shippingMethod
       );

@@ -221,11 +221,22 @@ export function calculateSalesDiscountDetails(cartItems: CartItemWithProduct[]) 
  */
 export function calculatePromoDiscount(
   cartItems: CartItemWithProduct[], 
-  promoCodes: PromoCode[]
+  promoCodes: PromoCode[] = []
 ): number {
   const subtotal = calculateTotalItemsValue(cartItems) - calculateProductDiscount(cartItems);
   
-  return promoCodes.reduce((total, promo) => {
+  // Ensure promoCodes is an array
+  if (!promoCodes) {
+    return 0;
+  }
+  
+  const codesArray = Array.isArray(promoCodes) ? promoCodes : [];
+  
+  if (codesArray.length === 0) {
+    return 0;
+  }
+  
+  return codesArray.reduce((total, promo) => {
     if (!promo.isActive) return total;
     
     // Check minimum amount requirement
@@ -244,47 +255,32 @@ export function calculatePromoDiscount(
 
 
 /**
- * Calculate shipping cost based on country and market shipping methods (legacy)
- * @param country - Country code (e.g., 'HK', 'US')
+ * Calculate shipping cost based on market shipping methods
  * @param shippingMethodId - Specific shipping method ID to use for calculation
- * @param selectedRegion - Region name for market matching (legacy fallback)
  * @param orderSubtotal - Order subtotal to check free shipping qualification
- * @param marketId - Market ID for direct market lookup (preferred method)
+ * @param marketId - Market ID for direct market lookup (required)
  */
 export async function calculateShippingCost(
-  country: string, 
   shippingMethodId?: string | number,
-  selectedRegion?: string,
   orderSubtotal?: number,
   marketId?: string | number
 ): Promise<number> {
   try {
+    // Require marketId for shipping calculation
+    if (!marketId) {
+      console.log('No marketId provided, cannot calculate shipping cost');
+      return 0;
+    }
+
     // Get markets and their shipping methods
     const markets = await storage.getMarkets();
     const allShippingMethods = await storage.getMarketShippingMethods();
     
-    let market = null;
-    
-    // If marketId is provided, use it directly for market lookup
-    if (marketId) {
-      market = markets.find((m: any) => m.id.toString() === marketId.toString());
-      if (market) {
-        console.log(`Found market by marketId: ${market.name}`);
-      }
-    }
-    
-    // Fallback: Find market by country code if no marketId or market not found
-    if (!market) {
-      market = markets.find((m: any) => 
-        m.countries && m.countries.includes(country)
-      );
-      if (market) {
-        console.log(`Found market by country code: ${market.name}`);
-      }
-    }
+    // Find market by marketId
+    const market = markets.find((m: any) => m.id.toString() === marketId.toString());
     
     if (!market) {
-      console.log(`No market found for country: ${country}, marketId: ${marketId}`);
+      console.log(`No market found for marketId: ${marketId}`);
       return 0;
     }
     
@@ -364,9 +360,9 @@ export async function calculateShippingCost(
 export function calculateTaxAmount(
   subtotal: number, 
   shippingCost: number, 
-  country: string
+  marketId?: string | number
 ): number {
-  // Tax calculation would be implemented based on business rules
+  // Tax calculation would be implemented based on market-specific business rules
   // For now, return 0 as the current system doesn't include taxes
   return 0;
 }
@@ -619,10 +615,8 @@ export async function getAvailableAutomaticDiscounts(cartItems: CartItemWithProd
  */
 export async function calculateOrderTotal(
   cartItems: CartItemWithProduct[],
-  country: string,
   promoCodes: PromoCode[] = [],
   shippingMethodId?: string | number,
-  selectedRegion?: string,
   marketId?: string | number,
   selectedAutomaticDiscountIds: number[] = []
 ): Promise<PriceCalculationResult> {
@@ -640,7 +634,9 @@ export async function calculateOrderTotal(
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
   const salesDiscount = productDiscount; // Sales discount is same as product discount
-  const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
+  // Ensure promoCodes is properly handled
+  const codesArray = Array.isArray(promoCodes) ? promoCodes : [];
+  const promoDiscount = calculatePromoDiscount(enrichedCartItems, codesArray);
   
   // Get selected automatic discounts (if any selected)
   let selectedAutomaticDiscounts: any[] = [];
@@ -707,15 +703,13 @@ export async function calculateOrderTotal(
   const totalDiscount = productDiscount + promoDiscount + buyXGetYDiscount + automaticAmountOffProductsDiscount + automaticAmountOffOrderDiscount + automaticFreeShippingDiscount;
   const subtotal = totalItemsValue - totalDiscount;
   
-  // Calculate shipping cost using the same approach as /api/shop/calculate-price
+  // Calculate shipping cost using marketId and shippingMethodId
   const shippingCost = await calculateShippingCost(
-    country,
     shippingMethodId,
-    selectedRegion,
     subtotal,
     marketId
   );
-  const taxAmount = calculateTaxAmount(subtotal, shippingCost, country);
+  const taxAmount = calculateTaxAmount(subtotal, shippingCost, marketId);
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
@@ -730,34 +724,37 @@ export async function calculateOrderTotal(
     }
   }
 
-  // Calculate free shipping qualification using same logic as shipping cost calculation
+  // Calculate free shipping qualification using market-based configuration
   let qualifiesForFreeShipping = false;
   let amountForFreeShipping = 0;
+  let freeShippingSupported = false;
   
-  if (subtotal > 0) {
+  if (subtotal > 0 && marketId) {
     try {
       const markets = await storage.getMarkets();
-      let market = null;
+      const marketMethods = await storage.getMarketShippingMethods();
       
-      // Use same market lookup logic as shipping cost calculation
-      if (marketId) {
-        market = markets.find((m: any) => m.id.toString() === marketId.toString());
-      }
-      
-      // Fallback: Find market by country code if no marketId or market not found
-      if (!market) {
-        market = markets.find((m: any) => 
-          m.countries && m.countries.includes(country)
-        );
-      }
+      // Find market by marketId
+      const market = markets.find((m: any) => m.id.toString() === marketId.toString());
       
       if (market) {
-        // Default free shipping threshold if not set (can be configured in admin)
-        const freeShippingThreshold = (market as any)?.freeShippingThreshold || 300; // Default HK$300 for free shipping
+        // Get free shipping methods for this specific market
+        const marketFreeShippingMethods = marketMethods.filter(method => 
+          method.marketId === market.id &&
+          method.type === "free_shipping" && 
+          method.isActive && 
+          method.minAmount && 
+          method.minAmount > 0
+        );
         
-        qualifiesForFreeShipping = subtotal >= freeShippingThreshold;
-        if (!qualifiesForFreeShipping) {
-          amountForFreeShipping = freeShippingThreshold - subtotal;
+        if (marketFreeShippingMethods.length > 0) {
+          freeShippingSupported = true;
+          const freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
+          
+          qualifiesForFreeShipping = subtotal >= freeShippingThreshold;
+          if (!qualifiesForFreeShipping) {
+            amountForFreeShipping = freeShippingThreshold - subtotal;
+          }
         }
       }
     } catch (error) {
@@ -765,34 +762,18 @@ export async function calculateOrderTotal(
     }
   }
 
-  // Format currency based on country
-  const currencySymbol = country === 'HK' ? 'HK$' : 
-                        country === 'US' ? '$' : 
-                        country === 'GB' ? '£' : 
-                        country === 'AU' ? 'A$' : 'HK$';
-
-  // Get the actual free shipping threshold for display using same market lookup logic
-  let freeShippingThreshold = 300; // default
-  try {
-    const markets = await storage.getMarkets();
-    let market = null;
-    
-    if (marketId) {
-      market = markets.find((m: any) => m.id.toString() === marketId.toString());
+  // Get currency symbol from market configuration
+  let currencySymbol = 'HK$'; // default
+  if (marketId) {
+    try {
+      const markets = await storage.getMarkets();
+      const market = markets.find((m: any) => m.id.toString() === marketId.toString());
+      if (market && market.currency) {
+        currencySymbol = market.currency;
+      }
+    } catch (error) {
+      // Use default currency
     }
-    
-    // Fallback: Find market by country code if no marketId or market not found
-    if (!market) {
-      market = markets.find((m: any) => 
-        m.countries && m.countries.includes(country)
-      );
-    }
-    
-    if (market) {
-      freeShippingThreshold = (market as any)?.freeShippingThreshold || 300;
-    }
-  } catch (error) {
-    // Use default
   }
 
   return {
@@ -835,7 +816,7 @@ export async function calculateOrderTotal(
     shipping: {
       qualifiesForFreeShipping,
       amountForFreeShipping: amountForFreeShipping > 0 ? amountForFreeShipping : null,
-      freeShippingThreshold
+      freeShippingSupported
     }
   };
 }
