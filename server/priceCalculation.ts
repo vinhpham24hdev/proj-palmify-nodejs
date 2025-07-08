@@ -869,7 +869,7 @@ export async function calculateOrderTotal(
           if (!qualifiesForFreeShipping) {
             amountForFreeShipping = freeShippingThreshold - subtotal;
           }
-          console.log("DEBUG FREE SHIPPING - marketId:", marketId, "subtotal:", subtotal, "threshold:", freeShippingThreshold, "qualifies:", qualifiesForFreeShipping, "amountNeeded:", amountForFreeShipping);
+
         }
       }
     } catch (error) {
