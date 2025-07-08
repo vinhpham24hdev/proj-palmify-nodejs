@@ -80,7 +80,8 @@ Creates Stripe PaymentIntent for the order using database-driven configuration.
 **Request Body:**
 ```json
 {
-  "orderId": 89
+  "orderId": 89,
+  "paymentMethodId": "pm_card_visa"
 }
 ```
 
@@ -181,7 +182,7 @@ const processPayment = async (orderId) => {
   const paymentResponse = await fetch('/api/payments/initiate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderId })
+    body: JSON.stringify({ orderId, paymentMethodId: 'pm_card_visa' })
   });
   
   const { client_secret } = await paymentResponse.json();

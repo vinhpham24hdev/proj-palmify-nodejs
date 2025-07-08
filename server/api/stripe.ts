@@ -120,10 +120,14 @@ export function registerStripeRoutes(app: Express) {
   // Payment initiation endpoint - creates Stripe PaymentIntent for an order
   app.post('/api/payments/initiate', async (req, res) => {
     try {
-      const { orderId } = req.body;
+      const { orderId, paymentMethodId } = req.body;
       
       if (!orderId) {
         return res.status(400).json({ error: 'Order ID is required' });
+      }
+      
+      if (!paymentMethodId) {
+        return res.status(400).json({ error: 'Payment method ID is required' });
       }
 
       // Get Stripe settings from database
@@ -201,19 +205,21 @@ export function registerStripeRoutes(app: Express) {
         }
       }
 
-      // Create PaymentIntent with order details and customer
+      // Create PaymentIntent with order details, customer, and payment method
       const paymentIntentOptions: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
+        payment_method: paymentMethodId,
+        confirmation_method: 'manual',
+        confirm: true,
+        return_url: 'https://your-app.com/return', // This can be configured based on your app
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
           customerId: order.customerId || '',
+          paymentMethodId: paymentMethodId,
         },
         description: `Payment for order #${order.orderNumber || orderId}`,
-        automatic_payment_methods: {
-          enabled: true,
-        },
       };
 
       // Add customer to PaymentIntent if we have one
