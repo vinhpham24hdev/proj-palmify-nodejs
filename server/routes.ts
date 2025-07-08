@@ -87,6 +87,7 @@ import { registerCustomersRoutes } from './api/customers';
 import { registerUploadRoutes } from './api/uploads';
 import { registerCollectionRoutes } from './api/collections';
 import { registerShopRoutes } from './api/shop';
+import { registerDiscountsRoutes } from './api/discounts';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -111,6 +112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerUploadRoutes(app);
   registerCollectionRoutes(app);
   registerShopRoutes(app);
+  registerDiscountsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -1373,182 +1375,25 @@ Full OpenAPI JSON specification available at: /api/spec
 
 
 
-  // Discount routes
-  app.get("/api/discounts", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const discounts = await storage.getDiscounts();
-      res.json(discounts);
-    } catch (error) {
-      console.error("Error fetching discounts:", error);
-      res.status(500).json({ message: "Failed to fetch discounts" });
-    }
-  });
 
-  app.get("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const discount = await storage.getDiscount(id);
-      if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
-      }
-      res.json(discount);
-    } catch (error) {
-      console.error("Error fetching discount:", error);
-      res.status(500).json({ message: "Failed to fetch discount" });
-    }
-  });
 
-  app.post("/api/discounts", requireAuth, async (req: Request, res: Response) => {
-    try {
-      console.log("Discount creation request body:", JSON.stringify(req.body, null, 2));
-      
-      // Transform UI field values to match database schema
-      const transformedData = {
-        ...req.body,
-        // Transform appliesTo: "all_products" -> "specific_products" (database handles "all products" through null eligibleProductIds)
-        appliesTo: req.body.appliesTo === "all_products" ? "specific_products" : req.body.appliesTo,
-        // Transform customerEligibility: "all_customers" -> "all"
-        customerEligibility: req.body.customerEligibility === "all_customers" ? "all" : req.body.customerEligibility
-      };
-      
-      console.log("Transformed data:", JSON.stringify(transformedData, null, 2));
-      const discountData = insertDiscountSchema.parse(transformedData);
-      const discount = await storage.createDiscount(discountData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "discount_created",
-        description: `Created discount "${discount.name}" with code "${discount.code}"`,
-        entityId: discount.id,
-        entityType: "discount"
-      });
-      
-      res.status(201).json(discount);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        console.log("Validation error details:", JSON.stringify(error.errors, null, 2));
-        return handleZodError(error, res);
-      }
-      
-      console.error("Error creating discount:", error);
-      
-      // Handle duplicate key constraint violation
-      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
-        const pgError = error as any;
-        if (pgError.constraint === 'discounts_code_unique') {
-          return res.status(400).json({ 
-            message: "A discount with this code already exists. Please use a different code.",
-            error: "DUPLICATE_CODE"
-          });
-        }
-      }
-      
-      res.status(500).json({ message: "Failed to create discount" });
-    }
-  });
 
-  app.patch("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const discountData = insertDiscountSchema.partial().parse(req.body);
-      const discount = await storage.updateDiscount(id, discountData);
-      
-      if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "discount_updated",
-        description: `Updated discount "${discount.name}"`,
-        entityId: discount.id,
-        entityType: "discount"
-      });
-      
-      res.json(discount);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error updating discount:", error);
-      res.status(500).json({ message: "Failed to update discount" });
-    }
-  });
-
-  app.put("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const discountData = insertDiscountSchema.parse(req.body);
-      const discount = await storage.updateDiscount(id, discountData);
-      
-      if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "discount_updated",
-        description: `Updated discount "${discount.name}"`,
-        entityId: discount.id,
-        entityType: "discount"
-      });
-      
-      res.json(discount);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error updating discount:", error);
-      res.status(500).json({ message: "Failed to update discount" });
-    }
-  });
-
-  app.delete("/api/discounts/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const discount = await storage.getDiscount(id);
-      
-      if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
-      }
-      
-      const success = await storage.deleteDiscount(id);
-      
-      if (!success) {
-        return res.status(500).json({ message: "Failed to delete discount" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "discount_deleted",
-        description: `Deleted discount "${discount.name}"`,
-        entityId: id,
-        entityType: "discount"
-      });
-      
-      res.json({ message: "Discount deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting discount:", error);
-      res.status(500).json({ message: "Failed to delete discount" });
-    }
-  });
-
-  // Validate discount code endpoint (for shop frontend)
+  // Validate discount code endpoint (for shop frontend)  
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
-      const { code, customerId, orderAmount } = req.body;
+      const { code, customerId, orderAmount, cartItems } = req.body;
       
       if (!code) {
         return res.status(400).json({ message: "Discount code is required" });
       }
       
       // Get cart items for the customer to validate product-specific discounts
-      let cartItems = [];
+      let customerCartItems = [];
       if (customerId) {
-        cartItems = await storage.getCartItems(customerId);
+        customerCartItems = await storage.getCartItems(customerId);
       }
       
-      const validation = await storage.validateDiscountCode(code, customerId, orderAmount, cartItems);
+      const validation = await storage.validateDiscountCode(code, customerId, orderAmount, customerCartItems);
       res.json(validation);
     } catch (error) {
       console.error("Error validating discount code:", error);

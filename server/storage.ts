@@ -44,13 +44,14 @@ import { productsStorage, IProductsStorage } from "./storage/products";
 import { customersStorage, ICustomersStorage } from "./storage/customers";
 import { collectionsStorage, ICollectionsStorage } from "./storage/collections";
 import { shopStorage, IShopStorage } from "./storage/shop";
+import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -147,15 +148,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
   deleteBannerSlide(id: number): Promise<boolean>;
 
-  // Discounts
-  getDiscounts(): Promise<Discount[]>;
-  getActiveAutomaticDiscounts(): Promise<Discount[]>;
-  getDiscount(id: number): Promise<Discount | undefined>;
-  getDiscountByCode(code: string): Promise<Discount | undefined>;
-  createDiscount(discount: InsertDiscount): Promise<Discount>;
-  updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined>;
-  deleteDiscount(id: number): Promise<boolean>;
-  validateDiscountCode(code: string, customerId?: number, orderAmount?: number): Promise<{ valid: boolean; discount?: Discount; error?: string }>;
+
 
   // Banner Slides
   getBannerSlides(): Promise<BannerSlide[]>;
@@ -1235,6 +1228,55 @@ export class MemStorage implements IStorage {
   async getCustomerReferrals(customerId: string): Promise<Referral[]> {
     return shopStorage.getCustomerReferrals(customerId);
   }
+
+  // Discount operations - Delegated to discounts storage
+  async getDiscounts(): Promise<Discount[]> {
+    return discountsStorage.getDiscounts();
+  }
+
+  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
+    return discountsStorage.getActiveAutomaticDiscounts();
+  }
+
+  async getDiscount(id: number): Promise<Discount | undefined> {
+    return discountsStorage.getDiscount(id);
+  }
+
+  async getDiscountByCode(code: string): Promise<Discount | undefined> {
+    return discountsStorage.getDiscountByCode(code);
+  }
+
+  async createDiscount(discount: InsertDiscount): Promise<Discount> {
+    return discountsStorage.createDiscount(discount);
+  }
+
+  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
+    return discountsStorage.updateDiscount(id, discountData);
+  }
+
+  async deleteDiscount(id: number): Promise<boolean> {
+    return discountsStorage.deleteDiscount(id);
+  }
+
+  async getDiscountUsages(): Promise<DiscountUsage[]> {
+    return discountsStorage.getDiscountUsages();
+  }
+
+  async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
+    return discountsStorage.getDiscountUsage(id);
+  }
+
+  async createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage> {
+    return discountsStorage.createDiscountUsage(usage);
+  }
+
+  async updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined> {
+    return discountsStorage.updateDiscountUsage(id, usageData);
+  }
+
+  async deleteDiscountUsage(id: number): Promise<boolean> {
+    return discountsStorage.deleteDiscountUsage(id);
+  }
 }
 
 // Database Storage Implementation
@@ -1841,6 +1883,55 @@ export class DatabaseStorage implements IStorage {
     return shopStorage.getCustomerReferrals(customerId);
   }
 
+  // Discount operations - Delegated to discounts storage
+  async getDiscounts(): Promise<Discount[]> {
+    return discountsStorage.getDiscounts();
+  }
+
+  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
+    return discountsStorage.getActiveAutomaticDiscounts();
+  }
+
+  async getDiscount(id: number): Promise<Discount | undefined> {
+    return discountsStorage.getDiscount(id);
+  }
+
+  async getDiscountByCode(code: string): Promise<Discount | undefined> {
+    return discountsStorage.getDiscountByCode(code);
+  }
+
+  async createDiscount(discount: InsertDiscount): Promise<Discount> {
+    return discountsStorage.createDiscount(discount);
+  }
+
+  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
+    return discountsStorage.updateDiscount(id, discountData);
+  }
+
+  async deleteDiscount(id: number): Promise<boolean> {
+    return discountsStorage.deleteDiscount(id);
+  }
+
+  async getDiscountUsages(): Promise<DiscountUsage[]> {
+    return discountsStorage.getDiscountUsages();
+  }
+
+  async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
+    return discountsStorage.getDiscountUsage(id);
+  }
+
+  async createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage> {
+    return discountsStorage.createDiscountUsage(usage);
+  }
+
+  async updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined> {
+    return discountsStorage.updateDiscountUsage(id, usageData);
+  }
+
+  async deleteDiscountUsage(id: number): Promise<boolean> {
+    return discountsStorage.deleteDiscountUsage(id);
+  }
+
   // Shipping Zones
   async getShippingZones(): Promise<ShippingZone[]> {
     return await db.select().from(shippingZones).orderBy(shippingZones.name);
@@ -2192,142 +2283,6 @@ export class DatabaseStorage implements IStorage {
 
   async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
     return customersStorage.removeTagFromCustomer(customerId, tagId);
-  }
-
-  // Discounts
-  async getDiscounts(): Promise<Discount[]> {
-    return await db.select().from(discounts);
-  }
-
-  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
-    const now = new Date();
-    return await db.select().from(discounts).where(
-      and(
-        eq(discounts.code, null), // Automatic discounts have no code
-        eq(discounts.isActive, true), // Must be active
-        or(
-          isNull(discounts.startsAt), // No start date
-          lte(discounts.startsAt, now) // Already started
-        ),
-        or(
-          isNull(discounts.expiresAt), // No expiry date
-          gt(discounts.expiresAt, now) // Not yet expired
-        )
-      )
-    );
-  }
-
-  async getDiscount(id: number): Promise<Discount | undefined> {
-    const [discount] = await db.select().from(discounts).where(eq(discounts.id, id));
-    return discount || undefined;
-  }
-
-  async getDiscountByCode(code: string): Promise<Discount | undefined> {
-    const [discount] = await db.select().from(discounts).where(eq(discounts.code, code));
-    return discount || undefined;
-  }
-
-  async createDiscount(discountData: InsertDiscount): Promise<Discount> {
-    const [discount] = await db.insert(discounts).values({
-      ...discountData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
-    return discount;
-  }
-
-  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
-    const [discount] = await db.update(discounts)
-      .set({
-        ...discountData,
-        updatedAt: new Date(),
-      })
-      .where(eq(discounts.id, id))
-      .returning();
-    return discount || undefined;
-  }
-
-  async deleteDiscount(id: number): Promise<boolean> {
-    const result = await db.delete(discounts).where(eq(discounts.id, id));
-    return (result.rowCount || 0) > 0;
-  }
-
-  async validateDiscountCode(code: string, customerId?: number, orderAmount?: number, cartItems?: any[]): Promise<{ valid: boolean; discount?: Discount; error?: string }> {
-    const discount = await this.getDiscountByCode(code);
-    
-    if (!discount) {
-      return { valid: false, error: "Discount code not found" };
-    }
-
-    if (!discount.isActive) {
-      return { valid: false, error: "Discount code is not active" };
-    }
-
-    const now = new Date();
-    
-    if (discount.startsAt && now < discount.startsAt) {
-      return { valid: false, error: "Discount code is not yet active" };
-    }
-
-    if (discount.expiresAt && now > discount.expiresAt) {
-      return { valid: false, error: "Discount code has expired" };
-    }
-
-    if (discount.usageLimit && discount.usedCount && discount.usedCount >= discount.usageLimit) {
-      return { valid: false, error: "Discount code usage limit reached" };
-    }
-
-    if (discount.minimumOrderAmount && orderAmount !== undefined && orderAmount < discount.minimumOrderAmount) {
-      return { valid: false, error: `Minimum order amount of $${discount.minimumOrderAmount} required` };
-    }
-
-    // Check product eligibility if discount applies to specific products
-    if (discount.appliesTo === "specific_products" && discount.eligibleProductIds && cartItems) {
-      const eligibleProductIds = Array.isArray(discount.eligibleProductIds) 
-        ? discount.eligibleProductIds 
-        : JSON.parse(discount.eligibleProductIds as string);
-      
-      const hasEligibleProducts = cartItems.some(item => 
-        eligibleProductIds.includes(item.productId)
-      );
-      
-      if (!hasEligibleProducts) {
-        return { valid: false, error: "This discount code doesn't apply to any items in your cart" };
-      }
-    }
-
-    // Check collection eligibility if discount applies to specific collections
-    if (discount.appliesTo === "specific_collections" && discount.eligibleCollectionIds && cartItems) {
-      const eligibleCollectionIds = Array.isArray(discount.eligibleCollectionIds) 
-        ? discount.eligibleCollectionIds 
-        : JSON.parse(discount.eligibleCollectionIds as string);
-      
-      // Get products in cart and check if any belong to eligible collections
-      const cartProductIds = cartItems.map(item => item.productId);
-      const productsData = await db.select().from(products).where(inArray(products.id, cartProductIds));
-      
-      const hasEligibleProducts = productsData.some(product => 
-        product.collectionIds && eligibleCollectionIds.some(collectionId => 
-          Array.isArray(product.collectionIds) 
-            ? product.collectionIds.includes(collectionId)
-            : JSON.parse(product.collectionIds as string).includes(collectionId)
-        )
-      );
-      
-      if (!hasEligibleProducts) {
-        return { valid: false, error: "This discount code doesn't apply to any items in your cart" };
-      }
-    }
-
-    if (discount.isFirstTimeCustomerOnly && customerId) {
-      // Check if customer has any previous orders
-      const customerOrders = await db.select().from(orders).where(eq(orders.customerId, customerId));
-      if (customerOrders.length > 0) {
-        return { valid: false, error: "Discount code is only valid for first-time customers" };
-      }
-    }
-
-    return { valid: true, discount };
   }
 
   // Banner Slides
