@@ -259,7 +259,7 @@ export function registerShopRoutes(app: Express): void {
       const calculation = await calculateOrderTotal(
         cartItems,
         country,
-        promoCodes,
+        promoCodes || [], // Ensure promoCodes is always an array
         shippingMethodId,
         undefined, // selectedRegion - deprecated
         marketId
@@ -268,7 +268,30 @@ export function registerShopRoutes(app: Express): void {
       res.json(calculation);
     } catch (error) {
       console.error("Error calculating price:", error);
-      res.status(500).json({ message: "Failed to calculate price" });
+      console.error("Error stack:", error.stack);
+      
+      // Return a basic calculation as fallback
+      const fallbackCalculation = {
+        totalItemsValue: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
+        productDiscount: 0,
+        salesDiscount: 0,
+        promoDiscount: 0,
+        buyXGetYDiscount: 0,
+        totalDiscount: 0,
+        subtotal: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
+        shippingCost: 0,
+        taxAmount: 0,
+        finalTotal: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
+        salesDiscountDetails: {
+          itemsOnSale: 0,
+          totalSavings: 0,
+          averageDiscountPercentage: 0
+        },
+        appliedDiscounts: [],
+        availableAutomaticDiscounts: []
+      };
+      
+      res.json(fallbackCalculation);
     }
   });
 

@@ -506,7 +506,7 @@ function checkDiscountQualification(cartItems: CartItemWithProduct[], discount: 
   
   // Check product/collection requirements
   if (discount.appliesTo === 'specific_products' && discount.productIds) {
-    const productIds = Array.isArray(discount.productIds) ? discount.productIds : Object.values(discount.productIds);
+    const productIds = Array.isArray(discount.productIds) ? discount.productIds : Object.values(discount.productIds || {});
     const hasApplicableProducts = cartItems.some(item => productIds.includes(item.productId));
     if (!hasApplicableProducts) {
       qualifies = false;
@@ -515,7 +515,7 @@ function checkDiscountQualification(cartItems: CartItemWithProduct[], discount: 
   }
   
   if (discount.appliesTo === 'specific_collections' && discount.collectionIds) {
-    const collectionIds = Array.isArray(discount.collectionIds) ? discount.collectionIds : Object.values(discount.collectionIds);
+    const collectionIds = Array.isArray(discount.collectionIds) ? discount.collectionIds : Object.values(discount.collectionIds || {});
     // This would need product collection data to properly check
     requirements.push('Applies to specific collections only');
   }
@@ -541,7 +541,20 @@ export async function getAvailableAutomaticDiscounts(cartItems: CartItemWithProd
       const applicableItems = cartItems.filter(item => {
         if (discount.appliesTo === 'all_products') return true;
         if (discount.appliesTo === 'specific_products') {
-          const productIds = Array.isArray(discount.productIds) ? discount.productIds : Object.values(discount.productIds);
+          if (!discount.productIds) return false;
+          
+          let productIds: number[] = [];
+          try {
+            if (Array.isArray(discount.productIds)) {
+              productIds = discount.productIds;
+            } else if (discount.productIds && typeof discount.productIds === 'object') {
+              productIds = Object.values(discount.productIds);
+            }
+          } catch (e) {
+            console.error("Error processing productIds for discount", discount.id, ":", e);
+            return false;
+          }
+          
           return productIds.includes(item.productId);
         }
         return false;
@@ -709,7 +722,12 @@ export async function calculateOrderTotal(
   // Get available automatic discounts for user selection (only if no automatic discounts selected)
   let availableAutomaticDiscounts: AutomaticDiscountResult[] = [];
   if (selectedAutomaticDiscountIds.length === 0) {
-    availableAutomaticDiscounts = await getAvailableAutomaticDiscounts(enrichedCartItems);
+    try {
+      availableAutomaticDiscounts = await getAvailableAutomaticDiscounts(enrichedCartItems);
+    } catch (discountError) {
+      console.error("Error fetching available automatic discounts:", discountError);
+      availableAutomaticDiscounts = [];
+    }
   }
 
   return {
