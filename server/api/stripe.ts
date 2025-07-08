@@ -11,6 +11,33 @@ import { db } from '../db';
 import { orders } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 
+// Currency mapping function for Stripe compatibility
+function mapCurrencyForStripe(currency?: string): string {
+  if (!currency) return 'hkd';
+  
+  const currencyMap: { [key: string]: string } = {
+    'HK': 'hkd',
+    'HKD': 'hkd', 
+    'USD': 'usd',
+    'US': 'usd',
+    'GBP': 'gbp',
+    'GB': 'gbp',
+    'EUR': 'eur',
+    'EU': 'eur',
+    'AUD': 'aud',
+    'AU': 'aud',
+    'JPY': 'jpy',
+    'JP': 'jpy',
+    'CAD': 'cad',
+    'CA': 'cad',
+    'MO': 'hkd',  // Macau uses HKD
+    'MAC': 'hkd'
+  };
+  
+  const upperCurrency = currency.toUpperCase();
+  return currencyMap[upperCurrency] || currency.toLowerCase();
+}
+
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
   try {
@@ -214,13 +241,10 @@ export function registerStripeRoutes(app: Express) {
       // Get or create Stripe customer
       const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
-      // Create PaymentIntent with automatic confirmation method
+      // Create PaymentIntent with conditional confirmation
       const paymentIntentData: any = {
         amount: amountInCents,
-        currency: order.currency?.toLowerCase() || 'hkd',
-        confirm: true,
-        confirmation_method: 'automatic',
-        return_url: 'https://your-app.com/payment/return',
+        currency: mapCurrencyForStripe(order.currency),
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
@@ -233,8 +257,15 @@ export function registerStripeRoutes(app: Express) {
         paymentIntentData.customer = stripeCustomerId;
       }
 
+      // Only confirm immediately if payment method is provided
       if (paymentMethodId) {
         paymentIntentData.payment_method = paymentMethodId;
+        paymentIntentData.confirm = true;
+        paymentIntentData.confirmation_method = 'automatic';
+        paymentIntentData.return_url = 'https://your-app.com/payment/return';
+      } else {
+        // For mobile clients that will attach payment method later
+        paymentIntentData.confirmation_method = 'manual';
       }
 
       const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
@@ -280,7 +311,7 @@ export function registerStripeRoutes(app: Express) {
       // Build response object
       const response: any = {
         amount: amountInCents,
-        currency: order.currency?.toLowerCase() || 'hkd',
+        currency: mapCurrencyForStripe(order.currency),
         payment_intent_id: paymentIntent.id,
         status: paymentIntent.status
       };
