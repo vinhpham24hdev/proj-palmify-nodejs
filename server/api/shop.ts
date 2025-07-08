@@ -622,7 +622,7 @@ export function registerShopRoutes(app: Express): void {
       } = req.body;
       
       // Fetch cart items from database using user's cart
-      const userCartItems = await shopStorage.getCart(customerId);
+      const userCartItems = await shopStorage.getCartItems(customerId);
       
       // Validation
       if (!Array.isArray(userCartItems) || userCartItems.length === 0) {
