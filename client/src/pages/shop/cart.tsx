@@ -815,7 +815,7 @@ export default function ShopCart() {
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    HK${orderSummary.subtotal?.toFixed(2) || '0.00'} / HK${orderSummary.shipping.freeShippingThreshold?.toFixed(2) || '300.00'}
+                    HK${orderSummary.subtotal?.toFixed(2) || '0.00'} / HK${currentRegion.freeShippingThreshold?.toFixed(2) || '300.00'}
                   </span>
                 </div>
                 
@@ -823,12 +823,14 @@ export default function ShopCart() {
                 <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                   <div 
                     className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${orderSummary.shipping.freeShippingProgress}%` }}
+                    style={{ 
+                      width: `${Math.min(Math.round(((orderSummary.subtotal || 0) / (currentRegion.freeShippingThreshold || 300)) * 100), 100)}%` 
+                    }}
                   ></div>
                 </div>
                 
                 <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  {orderSummary.shipping.freeShippingProgress}% complete
+                  {Math.min(Math.round(((orderSummary.subtotal || 0) / (currentRegion.freeShippingThreshold || 300)) * 100), 100)}% complete
                 </div>
               </div>
             ) : null}
