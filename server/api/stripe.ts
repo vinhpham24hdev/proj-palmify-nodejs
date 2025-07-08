@@ -214,10 +214,6 @@ export function registerStripeRoutes(app: Express) {
         confirm: true,
         confirmation_method: 'automatic',
         return_url: 'https://your-app.com/payment/return',
-        automatic_payment_methods: {
-          enabled: true,
-          allow_redirects: 'never'
-        },
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
