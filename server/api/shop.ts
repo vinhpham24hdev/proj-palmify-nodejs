@@ -271,8 +271,9 @@ export function registerShopRoutes(app: Express): void {
       console.error("Error stack:", error.stack);
       
       // Return a basic calculation as fallback
+      const { cartItems: fallbackCartItems = [] } = req.body;
       const fallbackCalculation = {
-        totalItemsValue: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
+        totalItemsValue: fallbackCartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
         productDiscount: 0,
         salesDiscount: 0,
         promoDiscount: 0,

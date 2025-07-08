@@ -760,7 +760,6 @@ export async function calculateOrderTotal(
           amountForFreeShipping = freeShippingThreshold - subtotal;
         }
       }
-    }
     } catch (error) {
       console.error("Error calculating free shipping qualification:", error);
     }
