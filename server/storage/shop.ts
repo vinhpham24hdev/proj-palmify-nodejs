@@ -10,7 +10,10 @@ import {
   customerMemberships,
   referralCodes, 
   referrals,
-  profiles
+  profiles,
+  orders,
+  orderItems,
+  products
 } from '../../shared/schema';
 import type { 
   CartItem, 
@@ -24,7 +27,10 @@ import type {
   CustomerMembership,
   ReferralCode, 
   Referral,
-  Profile
+  Profile,
+  Order,
+  OrderItem,
+  Product
 } from '../../shared/schema';
 
 // Shop Storage Interface
@@ -66,9 +72,9 @@ export interface IShopStorage {
   getCustomerReferrals(customerId: string): Promise<Referral[]>;
 
   // Order management for shop API
-  getOrdersByCustomerId(customerId: string): Promise<any[]>;
-  getOrderItems(orderId: number): Promise<any[]>;
-  getProduct(productId: number): Promise<any>;
+  getOrdersByCustomerId(customerId: string): Promise<Order[]>;
+  getOrderItems(orderId: number): Promise<OrderItem[]>;
+  getProduct(productId: number): Promise<Product | null>;
 }
 
 // Database Shop Storage Implementation
@@ -343,25 +349,25 @@ export class DatabaseShopStorage implements IShopStorage {
       .orderBy(desc(referrals.createdAt));
   }
 
-  async getOrdersByCustomerId(customerId: string): Promise<any[]> {
+  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
     const orderResults = await db.select()
-      .from({ orders: sql`orders` })
-      .where(eq(sql`orders.customer_id`, customerId))
-      .orderBy(desc(sql`orders.created_at`));
+      .from(orders)
+      .where(eq(orders.customerId, customerId))
+      .orderBy(desc(orders.createdAt));
     return orderResults;
   }
 
-  async getOrderItems(orderId: number): Promise<any[]> {
+  async getOrderItems(orderId: number): Promise<OrderItem[]> {
     const items = await db.select()
-      .from({ orderItems: sql`order_items` })
-      .where(eq(sql`order_items.order_id`, orderId));
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId));
     return items;
   }
 
-  async getProduct(productId: number): Promise<any> {
+  async getProduct(productId: number): Promise<Product | null> {
     const [product] = await db.select()
-      .from({ products: sql`products` })
-      .where(eq(sql`products.id`, productId));
+      .from(products)
+      .where(eq(products.id, productId));
     return product || null;
   }
 }
@@ -604,19 +610,19 @@ export class MemoryShopStorage implements IShopStorage {
     return storage.getMembershipLevels();
   }
 
-  async getOrdersByCustomerId(customerId: string): Promise<any[]> {
+  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
     // Import storage to avoid circular dependency
     const { storage } = await import('../storage');
     return storage.getOrdersByCustomerId(customerId);
   }
 
-  async getOrderItems(orderId: number): Promise<any[]> {
+  async getOrderItems(orderId: number): Promise<OrderItem[]> {
     // Import storage to avoid circular dependency
     const { storage } = await import('../storage');
     return storage.getOrderItems(orderId);
   }
 
-  async getProduct(productId: number): Promise<any> {
+  async getProduct(productId: number): Promise<Product | null> {
     // Import storage to avoid circular dependency
     const { storage } = await import('../storage');
     return storage.getProduct(productId);

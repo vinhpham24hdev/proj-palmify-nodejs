@@ -1210,11 +1210,14 @@ export function registerShopRoutes(app: Express): void {
   app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
+      console.log("Getting orders for customer:", customerId);
       
       // Get all orders for the customer
       const orders = await shopStorage.getOrdersByCustomerId(customerId);
+      console.log("Found orders:", orders?.length || 0);
       
       if (!orders || orders.length === 0) {
+        console.log("No orders found, returning empty array");
         return res.json([]);
       }
       
