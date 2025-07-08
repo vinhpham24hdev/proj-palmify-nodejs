@@ -163,14 +163,21 @@ const CreditCardForm = ({
         throw new Error(data.error);
       }
 
-      // Confirm payment with Stripe
-      const { error: confirmError } = await stripe.confirmCardPayment(data.client_secret);
+      // Only confirm payment if status is not "succeeded"
+      if (data.status !== 'succeeded') {
+        if (!data.client_secret) {
+          throw new Error("Payment confirmation required but no client secret received");
+        }
 
-      if (confirmError) {
-        throw new Error(confirmError.message);
+        // Confirm payment with Stripe
+        const { error: confirmError } = await stripe.confirmCardPayment(data.client_secret);
+
+        if (confirmError) {
+          throw new Error(confirmError.message);
+        }
       }
 
-      // Payment successful
+      // Payment successful (either already succeeded or confirmed successfully)
       onPaymentSuccess(orderId);
       
     } catch (error: any) {
