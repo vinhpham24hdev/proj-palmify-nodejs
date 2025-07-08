@@ -696,9 +696,9 @@ export function registerShopRoutes(app: Express): void {
         
         // Methods
         paymentMethod: typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.id : paymentMethod,
-        paymentMethodId: typeof paymentMethod === 'object' ? paymentMethod.id : paymentMethod,
+        paymentMethodId: typeof paymentMethod === 'object' ? paymentMethod.id : parseInt(paymentMethod) || paymentMethod,
         shippingMethod: typeof shippingMethod === 'object' ? shippingMethod.name || shippingMethod.id : shippingMethod,
-        shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : shippingMethod,
+        shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : parseInt(shippingMethod) || shippingMethod,
         
         fulfillmentStatus: 'unfulfilled',
         paymentStatus: 'pending'
