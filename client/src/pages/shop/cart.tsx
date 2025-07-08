@@ -236,16 +236,16 @@ export default function ShopCart() {
     localStorage.setItem("guestCart", JSON.stringify(cart));
   };
 
-  // Fetch products for guest cart
-  const { data: allProducts = [] } = useQuery<Product[]>({
+  // Fetch products for guest cart - always fetch for proper loading
+  const { data: allProducts = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/shop/products"],
-    enabled: !customer, // Only fetch if not authenticated
+    enabled: true, // Always fetch products so guest cart can work
   });
 
   // Load guest cart items with product details
   useEffect(() => {
-    console.log("Cart effect: customer=", customer, "allProducts length=", allProducts.length);
-    if (!customer && allProducts.length > 0) {
+    console.log("Cart effect: customer=", customer, "allProducts length=", allProducts.length, "productsLoading=", productsLoading);
+    if (!customer && !productsLoading && allProducts.length > 0) {
       setIsLoadingGuest(true);
       const guestCart = getGuestCart();
       console.log("Guest cart raw data:", guestCart);
@@ -260,8 +260,12 @@ export default function ShopCart() {
       console.log("Cart with products:", cartWithProducts);
       setGuestCartItems(cartWithProducts);
       setIsLoadingGuest(false);
+    } else if (!customer && !productsLoading && allProducts.length === 0) {
+      // Products loaded but empty - set guest items to empty
+      setGuestCartItems([]);
+      setIsLoadingGuest(false);
     }
-  }, [customer, allProducts]);
+  }, [customer, allProducts, productsLoading]);
 
   // Authenticated user cart query
   const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
