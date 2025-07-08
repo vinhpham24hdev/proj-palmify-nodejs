@@ -192,7 +192,7 @@ export class DatabaseShopStorage implements IShopStorage {
     return await db.select()
       .from(paymentMethods)
       .where(eq(paymentMethods.isActive, true))
-      .orderBy(paymentMethods.sortOrder);
+      .orderBy(paymentMethods.name);
   }
 
   // Customer profile and membership

@@ -36,7 +36,7 @@ export class DatabaseDiscountsStorage implements IDiscountsStorage {
   }
 
   async getActiveAutomaticDiscounts(): Promise<Discount[]> {
-    const now = new Date().toISOString();
+    const now = new Date();
     return await db.select()
       .from(discounts)
       .where(

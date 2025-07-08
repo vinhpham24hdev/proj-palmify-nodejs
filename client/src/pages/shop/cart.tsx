@@ -247,20 +247,16 @@ export default function ShopCart() {
 
   // Load guest cart items with product details
   useEffect(() => {
-    console.log("Cart effect: customer=", customer, "allProducts length=", allProducts.length, "productsLoading=", productsLoading);
     if (!customer && !productsLoading && allProducts.length > 0) {
       setIsLoadingGuest(true);
       const guestCart = getGuestCart();
-      console.log("Guest cart raw data:", guestCart);
       const cartWithProducts = guestCart
         .map((item: any) => {
           const product = allProducts.find(p => p.id === item.productId);
-          console.log("Looking for product", item.productId, "found:", product?.name);
           return product ? { ...item, product } : null;
         })
         .filter(Boolean);
       
-      console.log("Cart with products:", cartWithProducts);
       setGuestCartItems(cartWithProducts);
       setIsLoadingGuest(false);
     } else if (!customer && !productsLoading && allProducts.length === 0) {
