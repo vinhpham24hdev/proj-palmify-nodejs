@@ -111,6 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCustomersRoutes(app);
   registerUploadRoutes(app);
   registerCollectionRoutes(app);
+  registerShopRoutes(app);
   registerDiscountsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
@@ -4069,9 +4070,6 @@ Full OpenAPI JSON specification available at: /api/spec
       res.status(500).json({ error: 'Failed to fetch storage images' });
     }
   });
-
-  // Register Shop API routes at the end to override any duplicate legacy routes
-  registerShopRoutes(app);
 
   const httpServer = createServer(app);
   return httpServer;
