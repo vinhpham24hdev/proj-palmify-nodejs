@@ -207,12 +207,17 @@ export function registerStripeRoutes(app: Express) {
       // Get or create Stripe customer
       const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
-      // Create PaymentIntent with automatic confirmation method and explicit payment types
+      // Create PaymentIntent with automatic confirmation method
       const paymentIntentData: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
+        confirm: true,
         confirmation_method: 'automatic',
-        payment_method_types: ['card'],
+        return_url: 'https://your-app.com/payment/return',
+        automatic_payment_methods: {
+          enabled: true,
+          allow_redirects: 'never'
+        },
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
