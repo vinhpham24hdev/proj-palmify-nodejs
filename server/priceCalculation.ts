@@ -753,6 +753,24 @@ export async function calculateOrderTotal(
     }
   }
 
+  // Format currency based on country
+  const currencySymbol = country === 'HK' ? 'HK$' : 
+                        country === 'US' ? '$' : 
+                        country === 'GB' ? '£' : 
+                        country === 'AU' ? 'A$' : 'HK$';
+
+  // Get the actual free shipping threshold for display
+  let freeShippingThreshold = 300; // default
+  if (marketId) {
+    try {
+      const markets = await storage.getMarkets();
+      const market = markets.find(m => m.id === Number(marketId));
+      freeShippingThreshold = (market as any)?.freeShippingThreshold || 300;
+    } catch (error) {
+      // Use default
+    }
+  }
+
   return {
     totalItemsValue,
     productDiscount,
@@ -767,9 +785,17 @@ export async function calculateOrderTotal(
     salesDiscountDetails,
     appliedDiscounts,
     availableAutomaticDiscounts,
+    currency: currencySymbol,
+    display: {
+      subtotal: `${currencySymbol}${subtotal.toFixed(2)}`,
+      finalTotal: `${currencySymbol}${finalTotal.toFixed(2)}`,
+      totalItemsValue: `${currencySymbol}${totalItemsValue.toFixed(2)}`,
+      shippingCost: shippingCost > 0 ? `${currencySymbol}${shippingCost.toFixed(2)}` : 'Free'
+    },
     shipping: {
       qualifiesForFreeShipping,
-      amountForFreeShipping: amountForFreeShipping > 0 ? amountForFreeShipping : null
+      amountForFreeShipping: amountForFreeShipping > 0 ? amountForFreeShipping : null,
+      freeShippingThreshold
     }
   };
 }

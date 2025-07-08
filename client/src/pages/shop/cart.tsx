@@ -811,11 +811,11 @@ export default function ShopCart() {
                   <div className="flex items-center space-x-2">
                     <Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <span className="text-sm font-medium text-gray-900 dark:text-white">
-                      Spend {orderSummary.shipping.amountForFreeShipping} more for FREE {currentRegion.name} Delivery
+                      Spend HK${orderSummary.shipping.amountForFreeShipping} more for FREE {currentRegion.name} Delivery
                     </span>
                   </div>
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {orderSummary.display.subtotal} / {orderSummary.currency}{orderSummary.shipping.freeShippingThreshold ? orderSummary.shipping.freeShippingThreshold.toFixed(2) : '0.00'}
+                    HK${orderSummary.subtotal?.toFixed(2) || '0.00'} / HK${orderSummary.shipping.freeShippingThreshold?.toFixed(2) || '300.00'}
                   </span>
                 </div>
                 
@@ -1130,46 +1130,46 @@ export default function ShopCart() {
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                       <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
                     </div>
-                  ) : orderSummary && !orderSummary.isEmpty && orderSummary.display ? (
+                  ) : orderSummary && !orderSummary.isEmpty ? (
                     <>
                       <div className="flex justify-between">
-                        <span>Subtotal ({orderSummary.itemCount} items)</span>
-                        <span>{orderSummary.display.subtotal}</span>
+                        <span>Subtotal ({orderSummary.itemCount || calculateTotalItems()} items)</span>
+                        <span>HK${orderSummary.subtotal?.toFixed(2) || '0.00'}</span>
                       </div>
                       
                       {/* Total Items Value */}
                       <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
                         <span>Total Items Value</span>
-                        <span>{orderSummary.display.totalItemsValue}</span>
+                        <span>HK${orderSummary.totalItemsValue?.toFixed(2) || '0.00'}</span>
                       </div>
                       
                       {/* Total Discount Section */}
-                      {orderSummary.breakdown.totalDiscount > 0 && (
+                      {orderSummary.totalDiscount > 0 && (
                         <div className="flex justify-between text-green-600">
                           <span>Total Discount</span>
-                          <span>{orderSummary.display.totalDiscount}</span>
+                          <span>-HK${orderSummary.totalDiscount?.toFixed(2) || '0.00'}</span>
                         </div>
                       )}
                       
                       {/* Individual Discount Lines */}
-                      {orderSummary.display.productDiscount && (
+                      {orderSummary.productDiscount > 0 && (
                         <div className="flex justify-between text-green-600 text-sm ml-4">
                           <span>• Sale</span>
-                          <span>{orderSummary.display.productDiscount}</span>
+                          <span>-HK${orderSummary.productDiscount?.toFixed(2) || '0.00'}</span>
                         </div>
                       )}
                       
-                      {orderSummary.display.buyXGetYDiscount && (
+                      {orderSummary.buyXGetYDiscount > 0 && (
                         <div className="flex justify-between text-blue-600 text-sm ml-4">
                           <span>• Buy X Get Y</span>
-                          <span>{orderSummary.display.buyXGetYDiscount}</span>
+                          <span>-HK${orderSummary.buyXGetYDiscount?.toFixed(2) || '0.00'}</span>
                         </div>
                       )}
                       
-                      {orderSummary.display.promoDiscount && (
+                      {orderSummary.promoDiscount > 0 && (
                         <div className="flex justify-between text-green-600 text-sm ml-4">
                           <span>• Coupon</span>
-                          <span>{orderSummary.display.promoDiscount}</span>
+                          <span>-HK${orderSummary.promoDiscount?.toFixed(2) || '0.00'}</span>
                         </div>
                       )}
                       
@@ -1184,7 +1184,7 @@ export default function ShopCart() {
                       
                       <div className="flex justify-between text-lg font-semibold">
                         <span>Total</span>
-                        <span>{orderSummary.display.subtotal}</span>
+                        <span>HK${orderSummary.finalTotal?.toFixed(2) || orderSummary.subtotal?.toFixed(2) || '0.00'}</span>
                       </div>
                     </>
                   ) : (
