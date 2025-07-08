@@ -176,6 +176,11 @@ export default function Shop() {
         }
         
         setGuestCart(guestCart);
+        
+        // Manually update cart count for guest users
+        const totalCount = guestCart.reduce((total: number, item: any) => total + item.quantity, 0);
+        setCartCount(totalCount);
+        
         return { success: true };
       }
     },
@@ -187,7 +192,6 @@ export default function Shop() {
       if (customer) {
         queryClient.invalidateQueries({ queryKey: ["/api/shop/cart"] });
       }
-      // Cart count will be updated automatically through useEffect for both guest and authenticated users
     },
     onError: (error: Error) => {
       toast({
