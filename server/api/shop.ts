@@ -88,15 +88,17 @@ export function registerShopRoutes(app: Express): void {
 
   app.post("/api/shop/refresh-token", async (req: Request, res: Response) => {
     try {
-      const { refreshToken } = req.body;
+      // Accept both refreshToken and refresh_token for backward compatibility
+      const { refreshToken, refresh_token } = req.body;
+      const tokenToRefresh = refreshToken || refresh_token;
       
-      if (!refreshToken) {
+      if (!tokenToRefresh) {
         return res.status(400).json({ error: "Refresh token is required" });
       }
 
       // Use Supabase to refresh the token
       const { data, error } = await supabase.auth.refreshSession({
-        refresh_token: refreshToken
+        refresh_token: tokenToRefresh
       });
 
       if (error) {

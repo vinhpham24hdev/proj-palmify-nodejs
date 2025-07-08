@@ -1100,38 +1100,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
 
 
-  // Token refresh endpoint (for mobile app)
-  app.post("/api/shop/refresh-token", async (req: Request, res: Response) => {
-    try {
-      const { refresh_token } = req.body;
-      
-      if (!refresh_token) {
-        return res.status(400).json({ message: "Refresh token is required" });
-      }
 
-      const { data: authData, error: authError } = await supabaseAdmin.auth.refreshSession({
-        refresh_token
-      });
-
-      if (authError || !authData.session) {
-        return res.status(401).json({ message: "Invalid or expired refresh token" });
-      }
-
-      res.json({
-        message: "Token refreshed successfully",
-        auth: {
-          access_token: authData.session.access_token,
-          refresh_token: authData.session.refresh_token,
-          expires_at: authData.session.expires_at,
-          expires_in: authData.session.expires_in,
-          token_type: authData.session.token_type
-        }
-      });
-    } catch (error) {
-      console.error("Token refresh error:", error);
-      res.status(500).json({ message: "Token refresh failed" });
-    }
-  });
 
   // Middleware to verify Supabase JWT token
   const verifySupabaseToken = async (req: any, res: Response, next: any) => {
