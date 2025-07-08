@@ -534,7 +534,7 @@ export function registerShopRoutes(app: Express): void {
         finalCustomerId = existingCustomer.id;
         console.log("Using existing customer ID:", existingCustomer.id);
       } else {
-        // Create new guest customer with unique email to avoid conflicts
+        // Generate unique guest email for new customer
         const timestamp = Date.now();
         const randomId = Math.random().toString(36).substr(2, 9);
         const uniqueGuestEmail = `guest-${timestamp}-${randomId}@guest.local`;
