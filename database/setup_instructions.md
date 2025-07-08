@@ -1,4 +1,6 @@
-# Supabase Payment Timeout Setup Instructions
+# Universal Payment Timeout Setup Instructions
+
+## Works with Both Supabase AND Self-Hosted PostgreSQL 🎉
 
 ## Database Functions Setup
 
@@ -50,11 +52,16 @@ SELECT * FROM get_pending_payment_timeouts();
 - `GET /api/admin/payment-timeouts` - Monitor pending payments
 - `POST /api/admin/payment-timeouts/cleanup` - Force cleanup
 
-### Benefits of Supabase Approach
+### Benefits of Database-Level Approach
 
-1. **Reliability** - Database-level scheduling more reliable than Node.js timers
-2. **Scalability** - Works across multiple server instances
-3. **Persistence** - Survives server restarts and deployments
-4. **Performance** - Direct database operations without API overhead
-5. **Monitoring** - Built-in PostgreSQL logging and monitoring
-6. **Flexibility** - Easy to adjust timing, add conditions, or enhance logic
+1. **Universal** - Works with Supabase AND self-hosted PostgreSQL 12+
+2. **Reliability** - Database-level scheduling more reliable than Node.js timers  
+3. **Scalability** - Works across multiple server instances
+4. **Persistence** - Survives server restarts and deployments
+5. **Performance** - Direct database operations without API overhead
+6. **Monitoring** - Built-in PostgreSQL logging and monitoring
+7. **Flexibility** - Easy to adjust timing, add conditions, or enhance logic
+
+### For Self-Hosted PostgreSQL
+
+See `database/self_hosted_instructions.md` for complete setup guide.

@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { initializeTimeoutService } from "./lib/database";
 
 const app = express();
 app.use(express.json({ limit: '50mb' }));
@@ -38,6 +39,9 @@ app.use((req, res, next) => {
 
 (async () => {
   // Database initialization handled by Supabase migrations
+  
+  // Initialize timeout service (works with both Supabase and self-hosted PostgreSQL)
+  initializeTimeoutService();
   
   const server = await registerRoutes(app);
 

@@ -5,7 +5,7 @@ import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
-import { supabaseAdmin } from '../lib/supabase';
+import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
 
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
@@ -435,14 +435,10 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Admin endpoint to monitor pending payment timeouts using Supabase function
+  // Admin endpoint to monitor pending payment timeouts (works with both Supabase and self-hosted)
   app.get('/api/admin/payment-timeouts', adminAuth, async (req, res) => {
     try {
-      const { data, error } = await supabaseAdmin.rpc('get_pending_payment_timeouts');
-      
-      if (error) {
-        throw new Error(error.message);
-      }
+      const data = await getPendingTimeouts();
 
       res.json({
         success: true,
@@ -458,14 +454,10 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Admin endpoint to force timeout cleanup using Supabase function
+  // Admin endpoint to force timeout cleanup (works with both Supabase and self-hosted)
   app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req, res) => {
     try {
-      const { error } = await supabaseAdmin.rpc('handle_payment_timeout_cleanup');
-      
-      if (error) {
-        throw new Error(error.message);
-      }
+      await executeTimeoutCleanup();
 
       res.json({
         success: true,
