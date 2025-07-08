@@ -608,6 +608,139 @@ export function registerShopRoutes(app: Express): void {
     res.json({ message: "Shop API is working", timestamp: new Date().toISOString() });
   });
 
+  // Authenticated Order Creation
+  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user.id;
+      const { 
+        cartItems = [], 
+        shippingAddress, 
+        billingAddress, 
+        paymentMethod, 
+        promoCodes = [], 
+        shippingMethod,
+        marketId
+      } = req.body;
+      
+      // Validation
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart items are required" 
+        });
+      }
+
+      if (!shippingAddress || !paymentMethod || !shippingMethod) {
+        return res.status(400).json({ 
+          message: "Shipping address, payment method, and shipping method are required" 
+        });
+      }
+
+      // Get or create customer
+      const customersStorage = shopStorage.getCustomersStorage();
+      let customer = await customersStorage.getCustomerById(customerId);
+      
+      if (!customer) {
+        // Create customer from auth user data
+        const { email, user_metadata } = req.user;
+        customer = await customersStorage.createCustomer({
+          id: customerId,
+          email: email || '',
+          firstName: shippingAddress.firstName || user_metadata?.first_name || '',
+          lastName: shippingAddress.lastName || user_metadata?.last_name || '',
+          phone: shippingAddress.phone || '',
+          isGuest: false
+        });
+      }
+
+      // Calculate order totals
+      const { calculateOrderTotal } = await import('../priceCalculation');
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        promoCodes,
+        shippingMethod?.id || shippingMethod,
+        marketId
+      );
+
+      // Create order
+      const ordersStorage = shopStorage.getOrdersStorage();
+      const order = await ordersStorage.createOrder({
+        customerId: customer.id,
+        orderNumber: `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
+        status: 'pending',
+        currency: calculation.currency.replace('$', '') || 'HK$',
+        
+        // Pricing from calculation
+        subtotal: calculation.subtotal || 0,
+        discountAmount: calculation.totalDiscount || 0,
+        shippingCost: calculation.shippingCost || 0,
+        taxAmount: calculation.taxAmount || 0,
+        total: calculation.finalTotal || 0,
+        finalTotal: calculation.finalTotal || 0,
+        
+        // Contact information
+        email: customer.email,
+        phone: shippingAddress.phone || customer.phone,
+        
+        // Addresses
+        shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
+        billingAddress: typeof billingAddress === 'string' ? billingAddress : JSON.stringify(billingAddress || shippingAddress),
+        
+        // Methods
+        paymentMethod: typeof paymentMethod === 'object' ? paymentMethod.name || paymentMethod.id : paymentMethod,
+        paymentMethodId: typeof paymentMethod === 'object' ? paymentMethod.id : null,
+        shippingMethod: typeof shippingMethod === 'object' ? shippingMethod.name || shippingMethod.id : shippingMethod,
+        shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : null,
+        
+        fulfillmentStatus: 'unfulfilled',
+        paymentStatus: 'pending'
+      });
+
+      // Create order items
+      for (const item of cartItems) {
+        const product = item.product || await shopStorage.getProductById(item.productId);
+        if (product) {
+          await ordersStorage.createOrderItem({
+            orderId: order.id,
+            productId: item.productId,
+            variantId: item.variantId || null,
+            quantity: item.quantity,
+            unitPrice: product.price,
+            totalPrice: product.price * item.quantity,
+            totalComparePrice: (product.comparePrice || product.price) * item.quantity,
+            productName: product.name,
+            productSku: product.sku,
+            productImage: product.imageUrl
+          });
+        }
+      }
+
+      // Clear user's cart after successful order creation
+      await shopStorage.clearCart(customerId);
+
+      // Return order with comprehensive details
+      res.status(201).json({
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          total: order.total,
+          finalTotal: order.finalTotal,
+          currency: order.currency,
+          createdAt: order.createdAt
+        },
+        calculation
+      });
+
+    } catch (error) {
+      console.error("Order creation error:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+      });
+    }
+  });
+
   // Guest Order Creation
   app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
     try {
