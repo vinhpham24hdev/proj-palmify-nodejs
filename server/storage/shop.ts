@@ -64,6 +64,11 @@ export interface IShopStorage {
   // Referral system
   getCustomerReferralCode(customerId: string): Promise<ReferralCode | null>;
   getCustomerReferrals(customerId: string): Promise<Referral[]>;
+
+  // Order management for shop API
+  getOrdersByCustomerId(customerId: string): Promise<any[]>;
+  getOrderItems(orderId: number): Promise<any[]>;
+  getProduct(productId: number): Promise<any>;
 }
 
 // Database Shop Storage Implementation
@@ -337,6 +342,28 @@ export class DatabaseShopStorage implements IShopStorage {
       .where(eq(referrals.referrerId, customerId))
       .orderBy(desc(referrals.createdAt));
   }
+
+  async getOrdersByCustomerId(customerId: string): Promise<any[]> {
+    const orderResults = await db.select()
+      .from({ orders: sql`orders` })
+      .where(eq(sql`orders.customer_id`, customerId))
+      .orderBy(desc(sql`orders.created_at`));
+    return orderResults;
+  }
+
+  async getOrderItems(orderId: number): Promise<any[]> {
+    const items = await db.select()
+      .from({ orderItems: sql`order_items` })
+      .where(eq(sql`order_items.order_id`, orderId));
+    return items;
+  }
+
+  async getProduct(productId: number): Promise<any> {
+    const [product] = await db.select()
+      .from({ products: sql`products` })
+      .where(eq(sql`products.id`, productId));
+    return product || null;
+  }
 }
 
 // Memory Shop Storage Implementation
@@ -575,6 +602,24 @@ export class MemoryShopStorage implements IShopStorage {
     // Import storage to avoid circular dependency
     const { storage } = await import('../storage');
     return storage.getMembershipLevels();
+  }
+
+  async getOrdersByCustomerId(customerId: string): Promise<any[]> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getOrdersByCustomerId(customerId);
+  }
+
+  async getOrderItems(orderId: number): Promise<any[]> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getOrderItems(orderId);
+  }
+
+  async getProduct(productId: number): Promise<any> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getProduct(productId);
   }
 }
 
