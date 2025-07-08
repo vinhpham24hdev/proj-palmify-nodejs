@@ -359,38 +359,123 @@ export function registerShopRoutes(app: Express): void {
       const cartItems = await shopStorage.getCartItems(customerId);
       
       if (cartItems.length === 0) {
-        return res.status(400).json({ message: "Cart is empty" });
+        return res.status(400).json({ 
+          message: "Cart is empty",
+          isEmpty: true,
+          currency: country === 'HK' ? 'HK$' : '$',
+          itemCount: 0
+        });
       }
       
-      // Add cartId field for frontend identification
-      const cartItemsWithCartId = cartItems.map(item => ({
-        id: item.productId,
-        cartId: item.id, // Add explicit cartId field
-        productId: item.productId,
-        quantity: item.quantity,
-        price: 0, // Will be populated by price calculation
-        name: '', // Will be populated by price calculation
-      }));
+      // Enrich cart items with product details for accurate calculations
+      const enrichedCartItems = [];
+      for (const cartItem of cartItems) {
+        const product = await storage.getProduct(cartItem.productId);
+        if (product) {
+          enrichedCartItems.push({
+            id: cartItem.productId,
+            cartId: cartItem.id, // Add explicit cartId field for frontend identification
+            productId: cartItem.productId,
+            quantity: cartItem.quantity,
+            name: product.name,
+            price: product.price,
+            comparePrice: product.comparePrice || product.price,
+            imageUrl: product.imageUrl,
+            description: product.description,
+            totalPrice: product.price * cartItem.quantity,
+            totalComparePrice: (product.comparePrice || product.price) * cartItem.quantity,
+            savings: product.comparePrice ? (product.comparePrice - product.price) * cartItem.quantity : 0
+          });
+        }
+      }
       
       // Import price calculation functions
       const { calculateOrderTotal } = await import('../priceCalculation');
       
-      // Calculate total
+      // Calculate total using enriched cart items with product details
       const calculation = await calculateOrderTotal(
-        cartItemsWithCartId,
+        enrichedCartItems,
         promoCodes,
         shippingMethodId,
         marketId
       );
       
-      // Ensure response includes shipping field for frontend compatibility
+      // Format currency based on country
+      const currencySymbol = country === 'HK' ? 'HK$' : 
+                           country === 'MO' ? 'HK$' : 
+                           country === 'US' ? '$' : 
+                           country === 'GB' ? '£' : 
+                           country === 'AU' ? 'A$' : '$';
+      
+      // Calculate item count
+      const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
+      
+      // Build comprehensive response matching guest API format
       const response = {
-        ...calculation,
-        // Ensure shipping field exists (it should be included in calculation)
+        isEmpty: false,
+        currency: currencySymbol,
+        itemCount: totalItems,
+        
+        // Individual cart items with calculations (including cartId for frontend)
+        items: enrichedCartItems,
+        
+        // Price breakdown for order summary display
+        breakdown: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          promoDiscount: calculation.promoDiscount,
+          buyXGetYDiscount: calculation.buyXGetYDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        
+        // Formatted display values
+        display: {
+          totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
+          productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
+          promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
+          buyXGetYDiscount: calculation.buyXGetYDiscount > 0 ? `-${currencySymbol}${calculation.buyXGetYDiscount.toFixed(2)}` : null,
+          totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
+          subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
+          shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
+          taxAmount: calculation.taxAmount > 0 ? `${currencySymbol}${calculation.taxAmount.toFixed(2)}` : null,
+          finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
+        },
+        
+        // Applied product discounts for individual items
+        appliedDiscounts: calculation.appliedDiscounts || [],
+        
+        // Shipping information (enhanced with market-based data)
         shipping: calculation.shipping || {
-          qualifiesForFreeShipping: false,
+          selectedMethod: null,
+          availableMethods: [],
+          freeShippingThreshold: 0,
+          freeShippingProgress: 0,
           amountForFreeShipping: null,
+          qualifiesForFreeShipping: false,
           freeShippingSupported: false
+        },
+        
+        // Applied promotions
+        promotions: promoCodes.map((promo: any) => ({
+          code: promo.code,
+          discount: promo.type === 'percentage' ? `${promo.discount}%` : `${currencySymbol}${promo.discount}`,
+          description: promo.description || `Save ${promo.type === 'percentage' ? promo.discount + '%' : currencySymbol + promo.discount}`
+        })),
+        
+        // Available automatic discounts for user selection
+        availableAutomaticDiscounts: calculation.availableAutomaticDiscounts || [],
+        
+        // Summary for checkout
+        checkout: {
+          canProceed: totalItems > 0,
+          requiresShipping: true,
+          requiresPayment: true,
+          orderTotal: calculation.finalTotal,
+          itemCount: totalItems
         }
       };
       
