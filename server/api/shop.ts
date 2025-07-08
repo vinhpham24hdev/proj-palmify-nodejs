@@ -641,16 +641,16 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get customer data with total spent
-      const customer = await shopStorage.getCustomer(customerId);
+      const customer = await storage.getCustomer(customerId);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
 
       // Get current membership
-      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
+      const membership = await storage.getCustomerMembershipWithLevel(customerId);
       
       // Get all membership levels
-      const membershipLevels = await shopStorage.getMembershipLevels();
+      const membershipLevels = await storage.getMembershipLevels();
       
       const currentSpent = customer.totalSpent || 0;
       
@@ -687,7 +687,7 @@ export function registerShopRoutes(app: Express): void {
       }
       
       // Return complete membership summary with tier calculations
-      res.json({
+      const response = {
         customer: {
           id: customer.id,
           name: customer.name,
@@ -711,7 +711,10 @@ export function registerShopRoutes(app: Express): void {
           remainingToSpend,
           hasNextTier: remainingToSpend > 0
         }
-      });
+      };
+      
+      console.log('Membership summary response keys:', Object.keys(response));
+      res.json(response);
     } catch (error) {
       console.error("Error fetching membership summary:", error);
       res.status(500).json({ message: "Failed to fetch membership summary" });
