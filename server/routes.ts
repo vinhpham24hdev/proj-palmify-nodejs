@@ -1404,358 +1404,37 @@ Full OpenAPI JSON specification available at: /api/spec
   // Guest mode price calculation API - accepts cart items directly
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems: frontendCartItems = [], country = "HK", promoCodes = [], shippingMethod, shippingMethodId, region, regionCode, regionId, marketId } = req.body;
+      const { 
+        cartItems, 
+        promoCodes = [], 
+        shippingMethodId, 
+        marketId, 
+        country = 'HK' 
+      } = req.body;
       
-      // Check if region/regionCode is provided - if not, exclude shipping from calculation
-      const hasRegionData = !!(region || regionCode);
-      const selectedRegion = region || regionCode || (hasRegionData ? '' : ''); // Don't auto-fallback to avoid unexpected shipping charges
-      
-      if (!Array.isArray(frontendCartItems)) {
-        return res.status(400).json({ 
-          message: "Cart items array is required" 
-        });
+      // Validate required parameters
+      if (!cartItems || cartItems.length === 0) {
+        return res.status(400).json({ message: "Cart items are required" });
       }
       
-      // Import price calculation functions
+      // Calculate order total using price calculation service
       const { calculateOrderTotal } = await import('./priceCalculation');
-      
-      if (frontendCartItems.length === 0) {
-        return res.json({
-          isEmpty: true,
-          message: "Cart is empty",
-          itemCount: 0,
-          currency: country === 'HK' ? 'HK$' : '$',
-          breakdown: {
-            items: [],
-            totalItemsValue: 0,
-            productDiscount: 0,
-            salesDiscount: 0,
-            promoDiscount: 0,
-            totalDiscount: 0,
-            subtotal: 0,
-            shippingCost: 0,
-            taxAmount: 0,
-            finalTotal: 0,
-            salesDiscountDetails: {
-              itemsOnSale: 0,
-              totalSavings: 0,
-              averageDiscountPercentage: 0
-            }
-          }
-        });
-      }
-      
-      // Enrich cart items with full product data
-      const enrichedCartItems = await Promise.all(
-        frontendCartItems.map(async (item: any) => {
-          const product = await storage.getProduct(item.productId);
-          return {
-            ...item,
-            product,
-            originalPrice: product?.comparePrice || product?.price || 0,
-            currentPrice: product?.price || 0,
-            discount: product?.comparePrice && product.comparePrice > product.price 
-              ? product.comparePrice - product.price 
-              : 0,
-            subtotal: (product?.price || 0) * item.quantity,
-            originalSubtotal: ((product?.comparePrice || product?.price) || 0) * item.quantity
-          };
-        })
-      );
-      
-      // Get Buy X Get Y discounts for calculation
-      const buyXGetYDiscounts = [];
-      try {
-        const allDiscounts = await storage.getDiscounts();
-        const activeBuyXGetYDiscounts = allDiscounts.filter((discount: any) => 
-          discount.isActive && discount.category === 'buy_x_get_y'
-        );
-        
-        // Convert to expected format for calculation
-        activeBuyXGetYDiscounts.forEach((discount: any) => {
-          buyXGetYDiscounts.push({
-            id: discount.id,
-            code: discount.code,
-            category: discount.category,
-            customerBuys: discount.customerBuys,
-            customerBuysValue: discount.customerBuysValue,
-            customerGets: discount.customerGets,
-            customerGetsValue: discount.customerGetsValue,
-            customerGetsProductIds: discount.customerGetsProductIds,
-            maxUsesPerOrder: discount.maxUsesPerOrder,
-            isActive: discount.isActive
-          });
-        });
-      } catch (error) {
-        console.warn("Could not fetch Buy X Get Y discounts:", error);
-      }
-
-      // Calculate comprehensive pricing - automatic discounts handled inside calculateOrderTotal
       const calculation = await calculateOrderTotal(
-        enrichedCartItems,
+        cartItems,
         country,
         promoCodes,
-        shippingMethodId || shippingMethod, // Use shippingMethodId when available
-        selectedRegion,
-        marketId || regionId
+        shippingMethodId,
+        undefined, // selectedRegion - deprecated
+        marketId
       );
       
-      // Format currency based on region
-      const currencySymbol = country === 'HK' ? 'HK$' : 
-                           country === 'US' ? '$' : 
-                           country === 'GB' ? '£' : 
-                           country === 'AU' ? 'A$' : '$';
-      
-      // Get available shipping methods for the country using market-based system
-      const availableShippingMethods = [];
-      
-      try {
-        const markets = await storage.getMarkets();
-        const marketMethods = await storage.getMarketShippingMethods();
-        
-        // Find the market using priority-based search strategy:
-        // 1. First try regionId if provided
-        // 2. Then try region name matching
-        // 3. Finally fall back to country code matching
-        let currentMarket = null;
-        
-        // Priority 1: Search by regionId if provided
-        if (regionId) {
-          console.log("DEBUG SHIPPING - searching by regionId:", regionId);
-          try {
-            // Get the shipping region by ID to find the region name/countries
-            const shippingRegion = await storage.getShippingRegion(parseInt(regionId));
-            if (shippingRegion) {
-              console.log("DEBUG SHIPPING - found shipping region:", shippingRegion.name);
-              
-              // Try to find market by region name first
-              currentMarket = markets.find((market: any) => {
-                return market.name.toLowerCase() === shippingRegion.name.toLowerCase();
-              });
-              
-              // If no market found by name, try by countries in the shipping region
-              if (!currentMarket && shippingRegion.countries && shippingRegion.countries.length > 0) {
-                currentMarket = markets.find((market: any) => {
-                  return shippingRegion.countries.some(country => 
-                    market.countries.includes(country)
-                  );
-                });
-              }
-              
-              if (currentMarket) {
-                console.log("DEBUG SHIPPING - found market by regionId:", currentMarket.name);
-              }
-            }
-          } catch (error) {
-            console.log("DEBUG SHIPPING - regionId search failed:", error);
-            // Continue to next search strategy
-          }
-        }
-        
-        // Priority 2: Search by region name (current logic)
-        if (!currentMarket && selectedRegion) {
-          currentMarket = markets.find((market: any) => {
-            return market.name.toLowerCase() === selectedRegion.toLowerCase() ||
-                   market.countries.includes(selectedRegion.toUpperCase());
-          });
-          if (currentMarket) {
-            console.log("DEBUG SHIPPING - found market by region name:", currentMarket.name);
-          }
-        }
-        
-        // Priority 3: Fallback to country code matching
-        if (!currentMarket) {
-          currentMarket = markets.find((market: any) => {
-            return market.countries.includes(country);
-          });
-          if (currentMarket) {
-            console.log("DEBUG SHIPPING - found market by country code:", currentMarket.name);
-          }
-        }
-        
-        console.log("DEBUG SHIPPING - selectedRegion:", selectedRegion);
-        console.log("DEBUG SHIPPING - country:", country);
-        console.log("DEBUG SHIPPING - found market:", currentMarket?.name);
-        
-        if (currentMarket) {
-          // Get all active shipping methods for this market
-          const marketShippingMethods = marketMethods.filter(method => 
-            method.marketId === currentMarket.id && method.isActive
-          );
-          
-          console.log("DEBUG SHIPPING - market methods:", marketShippingMethods.length);
-          
-          marketShippingMethods.forEach((method: any) => {
-            // Use actual delivery days if stored, otherwise use clean description based on type
-            const estimatedDays = method.estimatedDeliveryDays 
-              ? `${method.estimatedDeliveryDays} business days`
-              : (method.type === 'free_shipping' ? 'Free shipping' : 'Standard delivery');
-              
-            availableShippingMethods.push({
-              id: method.id.toString(),
-              name: method.name,
-              price: parseFloat(method.price?.toString() || '0'),
-              estimatedDays: estimatedDays,
-              type: method.type
-            });
-          });
-        }
-        
-        // Only use fallback if no market methods found and no configured markets
-        if (availableShippingMethods.length === 0 && markets.length === 0) {
-          console.log("DEBUG SHIPPING - No markets configured, using basic fallback");
-          availableShippingMethods.push({
-            id: 'standard',
-            name: 'Standard Shipping',
-            price: 10,
-            estimatedDays: '3-5 business days',
-            type: 'flat_rate'
-          });
-        }
-      } catch (error) {
-        console.error("Error fetching market shipping methods:", error);
-        // Only provide fallback if there's a system error
-        availableShippingMethods.push({
-          id: 'standard',
-          name: 'Standard Shipping',
-          price: 10,
-          estimatedDays: '3-5 business days',
-          type: 'flat_rate'
-        });
-      }
-      
-      // Calculate item count and free shipping progress
-      const totalItems = enrichedCartItems.reduce((sum, item) => sum + item.quantity, 0);
-      // Get actual free shipping threshold from market shipping methods based on marketId or region
-      let freeShippingThreshold = 0;
-      try {
-        const markets = await storage.getMarkets();
-        const marketMethods = await storage.getMarketShippingMethods();
-        
-        let currentMarket = null;
-        
-        // Priority 1: Find market by marketId if provided
-        if (marketId) {
-          currentMarket = markets.find((market: any) => 
-            market.id.toString() === marketId.toString()
-          );
-          if (currentMarket) {
-          }
-        }
-        
-        // Priority 2: Find market by region name if no marketId or market not found
-        if (!currentMarket && selectedRegion) {
-          currentMarket = markets.find((market: any) => 
-            market.name.toLowerCase() === selectedRegion.toLowerCase()
-          );
-          if (currentMarket) {
-            console.log(`DEBUG FREE SHIPPING - Found market by region: ${currentMarket.name}`);
-          }
-        }
-        
-        // Priority 3: Find market by country code as fallback
-        if (!currentMarket && country) {
-          currentMarket = markets.find((market: any) => 
-            market.countries && market.countries.includes(country)
-          );
-          if (currentMarket) {
-            console.log(`DEBUG FREE SHIPPING - Found market by country code: ${currentMarket.name}`);
-          }
-        }
-        
-        if (currentMarket) {
-          // Get free shipping methods for this specific market only
-          const marketFreeShippingMethods = marketMethods.filter(method => 
-            method.marketId === currentMarket.id &&
-            method.type === "free_shipping" && 
-            method.isActive && 
-            method.minAmount && 
-            method.minAmount > 0
-          );
-          
-          if (marketFreeShippingMethods.length > 0) {
-            freeShippingThreshold = Math.min(...marketFreeShippingMethods.map(method => method.minAmount || 0));
-          } else {
-            console.log(`DEBUG FREE SHIPPING - No active free shipping methods found for market: ${currentMarket.name}`);
-          }
-        } else {
-          console.log(`DEBUG FREE SHIPPING - No market found for marketId: ${marketId}, region: ${selectedRegion}, country: ${country}`);
-        }
-      } catch (error) {
-        console.error("Error getting free shipping threshold:", error);
-      }
-      const freeShippingProgress = freeShippingThreshold > 0 ? Math.min((calculation.subtotal / freeShippingThreshold) * 100, 100) : 0;
-      const amountForFreeShipping = freeShippingThreshold > 0 ? Math.max(freeShippingThreshold - calculation.subtotal, 0) : 0;
-      
-      // Build detailed response
-      const response = {
-        isEmpty: false,
-        currency: currencySymbol,
-        itemCount: totalItems,
-        
-        // Individual cart items with calculations
-        items: enrichedCartItems,
-        
-        // Price breakdown for order summary display
-        breakdown: {
-          totalItemsValue: calculation.totalItemsValue,
-          productDiscount: calculation.productDiscount,
-          buyXGetYDiscount: calculation.buyXGetYDiscount,
-          promoDiscount: calculation.promoDiscount,
-          totalDiscount: calculation.totalDiscount,
-          subtotal: calculation.subtotal,
-          shippingCost: calculation.shippingCost,
-          taxAmount: calculation.taxAmount,
-          finalTotal: calculation.finalTotal
-        },
-        
-        // Formatted display values
-        display: {
-          totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
-          productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
-          buyXGetYDiscount: calculation.buyXGetYDiscount > 0 ? `-${currencySymbol}${calculation.buyXGetYDiscount.toFixed(2)}` : null,
-          promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
-          totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
-          subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
-          shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
-          taxAmount: calculation.taxAmount > 0 ? `${currencySymbol}${calculation.taxAmount.toFixed(2)}` : null,
-          finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
-        },
-        
-        // Shipping information
-        shipping: {
-          selectedMethod: shippingMethod,
-          availableMethods: availableShippingMethods,
-          freeShippingThreshold,
-          freeShippingProgress: Math.round(freeShippingProgress),
-          amountForFreeShipping: amountForFreeShipping > 0 ? `${currencySymbol}${amountForFreeShipping.toFixed(2)}` : null,
-          qualifiesForFreeShipping: amountForFreeShipping === 0
-        },
-        
-        // Applied promotions
-        promotions: promoCodes.map((promo: any) => ({
-          code: promo.code,
-          type: promo.type,
-          discount: promo.discount
-        })),
-        
-        // Applied discounts for individual products
-        appliedDiscounts: calculation.appliedDiscounts || [],
-        
-        // Checkout readiness
-        checkout: {
-          canProceed: true,
-          requiresShipping: true,
-          requiresPayment: true,
-          orderTotal: calculation.finalTotal,
-          itemCount: totalItems
-        }
-      };
-      
-      res.json(response);
+      res.json(calculation);
     } catch (error) {
-      console.error("Error calculating price for guest:", error);
-      res.status(500).json({ message: "Failed to calculate price" });
+      console.error("Price calculation error:", error);
+      res.status(500).json({ 
+        message: "Failed to calculate price",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+      });
     }
   });
 
