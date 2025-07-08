@@ -310,7 +310,18 @@ export function registerShopRoutes(app: Express): void {
         marketId
       );
       
-      res.json(calculation);
+      // Ensure response includes shipping field for frontend compatibility
+      const response = {
+        ...calculation,
+        // Ensure shipping field exists (it should be included in calculation)
+        shipping: calculation.shipping || {
+          qualifiesForFreeShipping: false,
+          amountForFreeShipping: null,
+          freeShippingSupported: false
+        }
+      };
+      
+      res.json(response);
     } catch (error) {
       console.error("Error calculating order summary:", error);
       res.status(500).json({ message: "Failed to calculate order summary" });
