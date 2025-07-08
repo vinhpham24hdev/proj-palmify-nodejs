@@ -647,13 +647,12 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get or create customer
-      const customersStorage = shopStorage.getCustomersStorage();
-      let customer = await customersStorage.getCustomerById(customerId);
+      let customer = await shopStorage.getCustomerById(customerId);
       
       if (!customer) {
         // Create customer from auth user data
         const { email, user_metadata } = req.user;
-        customer = await customersStorage.createCustomer({
+        customer = await shopStorage.createCustomer({
           id: customerId,
           email: email || '',
           firstName: shippingAddress.firstName || user_metadata?.first_name || '',
@@ -673,8 +672,7 @@ export function registerShopRoutes(app: Express): void {
       );
 
       // Create order
-      const ordersStorage = shopStorage.getOrdersStorage();
-      const order = await ordersStorage.createOrder({
+      const order = await shopStorage.createOrder({
         customerId: customer.id,
         orderNumber: `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
         status: 'pending',
@@ -710,7 +708,7 @@ export function registerShopRoutes(app: Express): void {
       for (const item of cartItems) {
         const product = item.product || await shopStorage.getProductById(item.productId);
         if (product) {
-          await ordersStorage.createOrderItem({
+          await shopStorage.createOrderItem({
             orderId: order.id,
             productId: item.productId,
             variantId: item.variantId || null,
