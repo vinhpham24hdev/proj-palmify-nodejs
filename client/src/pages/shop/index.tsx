@@ -66,9 +66,11 @@ export default function Shop() {
     return `${symbol}${convertedPrice.toFixed(2)}`;
   };
 
-  const { data: products = [], isLoading: productsLoading } = useQuery<Product[]>({
+  const { data: productsResponse, isLoading: productsLoading } = useQuery<{products: Product[], total: number}>({
     queryKey: ["/api/shop/products"],
   });
+
+  const products = productsResponse?.products || [];
 
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ["/api/shop/categories"],

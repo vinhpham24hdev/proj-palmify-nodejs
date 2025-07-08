@@ -1,24 +1,26 @@
 import { Express } from 'express';
-import { IStorage } from '../storage';
 import { adminAuth } from '../middleware/auth';
 import Stripe from 'stripe';
+import { ordersStorage } from '../storage/orders';
+import { productsStorage } from '../storage/products';
+import { stripeStorage } from '../storage/stripe';
 
 // Inventory management functions
-async function reserveInventoryForOrder(storage: IStorage, orderId: number) {
+async function reserveInventoryForOrder(orderId: number) {
   try {
     // Get order items
-    const orderItems = await storage.getOrderItems(orderId);
+    const orderItems = await ordersStorage.getOrderItems(orderId);
     
     for (const item of orderItems) {
       // Get current product inventory
-      const product = await storage.getProduct(item.productId);
+      const product = await productsStorage.getProduct(item.productId);
       if (!product) continue;
 
       // Calculate new inventory (subtract ordered quantity)
       const newInventory = (product.stockQuantity || 0) - item.quantity;
       
       // Update product inventory (using stock_quantity field)
-      await storage.updateProduct(item.productId, {
+      await productsStorage.updateProduct(item.productId, {
         stockQuantity: Math.max(0, newInventory) // Prevent negative inventory
       });
 
@@ -30,21 +32,21 @@ async function reserveInventoryForOrder(storage: IStorage, orderId: number) {
   }
 }
 
-async function restoreInventoryForOrder(storage: IStorage, orderId: number) {
+async function restoreInventoryForOrder(orderId: number) {
   try {
     // Get order items
-    const orderItems = await storage.getOrderItems(orderId);
+    const orderItems = await ordersStorage.getOrderItems(orderId);
     
     for (const item of orderItems) {
       // Get current product inventory
-      const product = await storage.getProduct(item.productId);
+      const product = await productsStorage.getProduct(item.productId);
       if (!product) continue;
 
       // Calculate restored inventory (add back ordered quantity)
       const restoredInventory = (product.stockQuantity || 0) + item.quantity;
       
       // Update product inventory (using stock_quantity field)
-      await storage.updateProduct(item.productId, {
+      await productsStorage.updateProduct(item.productId, {
         stockQuantity: restoredInventory
       });
 
@@ -56,11 +58,11 @@ async function restoreInventoryForOrder(storage: IStorage, orderId: number) {
   }
 }
 
-export function registerStripeRoutes(app: Express, storage: IStorage) {
+export function registerStripeRoutes(app: Express) {
   // Admin - Get Stripe settings
   app.get('/api/stripe-settings', adminAuth, async (req, res) => {
     try {
-      const settings = await storage.getStripeSettings();
+      const settings = await stripeStorage.getStripeSettings();
       if (!settings) {
         return res.status(404).json({ error: 'Stripe settings not found' });
       }
@@ -81,7 +83,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
         return res.status(400).json({ error: 'Publishable key and secret key are required' });
       }
 
-      const updatedSettings = await storage.updateStripeSettings({
+      const updatedSettings = await stripeStorage.updateStripeSettings({
         publishableKey,
         secretKey,
         testMode: testMode || false
@@ -97,7 +99,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
   // Public - Get Stripe publishable key (no auth required for frontend payment processing)
   app.get('/api/stripe/publishable-key', async (req, res) => {
     try {
-      const settings = await storage.getStripeSettings();
+      const settings = await stripeStorage.getStripeSettings();
       
       if (!settings || !settings.publishableKey) {
         return res.status(404).json({ error: 'Stripe configuration not found' });
@@ -124,7 +126,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       }
 
       // Get Stripe settings from database
-      const stripeSettings = await storage.getStripeSettings();
+      const stripeSettings = await stripeStorage.getStripeSettings();
       if (!stripeSettings || !stripeSettings.secretKey) {
         return res.status(500).json({ error: 'Stripe configuration not found' });
       }
@@ -135,7 +137,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       });
 
       // Get order details to calculate amount
-      const order = await storage.getOrder(orderId);
+      const order = await ordersStorage.getOrder(orderId);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
@@ -193,7 +195,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
 
   // Order status management for payment processing
   // Update order status after payment success
-  app.post('/api/payments/confirm', async (req: Request, res: Response) => {
+  app.post('/api/payments/confirm', async (req, res) => {
     try {
       const { orderId, paymentIntentId, status } = req.body;
 
@@ -204,7 +206,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       }
 
       // Get order details
-      const order = await storage.getOrder(orderId);
+      const order = await ordersStorage.getOrder(orderId);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
@@ -212,14 +214,14 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       // Update order status based on payment result
       if (status === 'succeeded') {
         // Payment successful - update order status and reserve inventory
-        await storage.updateOrder(orderId, {
+        await ordersStorage.updateOrder(orderId, {
           status: 'paid',
           paymentIntentId: paymentIntentId,
           paidAt: new Date(),
         });
 
         // Reserve inventory for paid orders
-        await reserveInventoryForOrder(storage, orderId);
+        await reserveInventoryForOrder(orderId);
 
         res.json({ 
           success: true, 
@@ -230,7 +232,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
 
       } else if (status === 'requires_payment_method' || status === 'canceled') {
         // Payment failed - update order status but don't touch inventory
-        await storage.updateOrder(orderId, {
+        await ordersStorage.updateOrder(orderId, {
           status: 'payment_failed',
           paymentIntentId: paymentIntentId,
           paymentFailedAt: new Date(),
@@ -245,7 +247,7 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
 
       } else {
         // Other payment statuses (processing, requires_action, etc.)
-        await storage.updateOrder(orderId, {
+        await ordersStorage.updateOrder(orderId, {
           status: 'processing',
           paymentIntentId: paymentIntentId,
         });
@@ -267,13 +269,13 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
     }
   });
 
-  // Cancel order and restore inventory
-  app.post('/api/orders/:orderId/cancel', async (req: Request, res: Response) => {
+  // Enhanced order cancellation with inventory management
+  app.post('/api/orders/:orderId/cancel', async (req, res) => {
     try {
       const orderId = parseInt(req.params.orderId);
       
       // Get order details
-      const order = await storage.getOrder(orderId);
+      const order = await ordersStorage.getOrder(orderId);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
@@ -287,14 +289,14 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       }
 
       // Cancel order and restore inventory if it was reserved
-      await storage.updateOrder(orderId, {
+      await ordersStorage.updateOrder(orderId, {
         status: 'cancelled',
         cancelledAt: new Date(),
       });
 
       // Restore inventory if order was paid (inventory was reserved)
       if (order.status === 'paid') {
-        await restoreInventoryForOrder(storage, orderId);
+        await restoreInventoryForOrder(orderId);
       }
 
       res.json({ 
@@ -308,37 +310,6 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       console.error('Error cancelling order:', error);
       res.status(500).json({ 
         error: 'Failed to cancel order',
-        message: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
-
-  // Create order endpoint with proper initial status
-  app.post('/api/orders/create', async (req: Request, res: Response) => {
-    try {
-      const orderData = req.body;
-
-      // Set initial order status for new orders
-      const newOrder = {
-        ...orderData,
-        status: 'pending', // Initial status before payment
-        fulfillmentStatus: 'unfulfilled',
-        createdAt: new Date(),
-      };
-
-      // Create order in storage
-      const createdOrder = await storage.createOrder(newOrder);
-
-      res.json({
-        success: true,
-        order: createdOrder,
-        message: 'Order created successfully with pending status'
-      });
-
-    } catch (error) {
-      console.error('Error creating order:', error);
-      res.status(500).json({
-        error: 'Failed to create order',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
     }

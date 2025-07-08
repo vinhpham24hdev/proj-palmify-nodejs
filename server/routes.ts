@@ -81,7 +81,7 @@ import {
 
 // Import API modules
 import { registerStripeRoutes } from './api/stripe';
-import { registerOrderRoutes } from './api/orders';
+import { registerOrdersRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
 import { registerCustomersRoutes } from './api/customers';
 import { registerUploadRoutes } from './api/uploads';
@@ -105,8 +105,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   }
 
   // Register API modules
-  registerStripeRoutes(app, storage);
-  registerOrderRoutes(app, storage);
+  registerStripeRoutes(app);
+  registerOrdersRoutes(app);
   registerProductsRoutes(app, storage);
   registerCustomersRoutes(app);
   registerUploadRoutes(app);
