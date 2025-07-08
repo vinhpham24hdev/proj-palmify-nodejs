@@ -518,7 +518,7 @@ export function registerShopRoutes(app: Express): void {
       
       // Check if customer with this email already exists
       let existingCustomer = null;
-      const userEmail = shippingAddress.email || customerInfo.email;
+      const userEmail = customerInfo.email || shippingAddress.email;
       
       if (userEmail) {
         try {
@@ -537,9 +537,10 @@ export function registerShopRoutes(app: Express): void {
         // Create new guest customer using provided email
         const firstName = shippingAddress.firstName || customerInfo.firstName || 'Guest';
         const lastName = shippingAddress.lastName || customerInfo.lastName || 'Customer';
+        const customerEmail = customerInfo.email || shippingAddress.email;
         
         const guestCustomerData = {
-          email: shippingAddress.email,
+          email: customerEmail,
           firstName,
           lastName,
           name: `${firstName} ${lastName}`,
