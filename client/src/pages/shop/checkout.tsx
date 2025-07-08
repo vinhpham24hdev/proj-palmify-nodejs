@@ -195,9 +195,19 @@ const CreditCardForm = ({
 
   return (
     <div className="space-y-4">
+      {/* Name on Card */}
+      <div className="space-y-2">
+        <Label htmlFor="cardholder-name">Name on card</Label>
+        <Input
+          id="cardholder-name"
+          placeholder="Enter cardholder name"
+          className="w-full"
+        />
+      </div>
+
       {/* Credit Card Input */}
-      <div className="space-y-3">
-        <Label htmlFor="card-element">Credit or debit card</Label>
+      <div className="space-y-2">
+        <Label htmlFor="card-element">Card number, expiry date and CVC</Label>
         <div className="p-4 border rounded-lg bg-white">
           <CardElement 
             id="card-element"
@@ -216,7 +226,7 @@ const CreditCardForm = ({
                   color: '#9e2146',
                 },
               },
-              hidePostalCode: false,
+              hidePostalCode: true,
             }}
             onChange={(event) => {
               setCardComplete(event.complete);
@@ -228,10 +238,11 @@ const CreditCardForm = ({
             }}
           />
         </div>
-        <p className="text-xs text-gray-500">
-          Your payment information is encrypted and secure.
-        </p>
       </div>
+      
+      <p className="text-xs text-gray-500">
+        Your payment information is encrypted and secure.
+      </p>
       
       {errorMessage && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
