@@ -75,7 +75,7 @@ Creates a new order with `pending` status before payment processing.
 ### 2. Initiate Payment
 **POST** `/api/payments/initiate`
 
-Creates Stripe PaymentIntent for the order using database-driven configuration.
+Creates Stripe PaymentIntent for the order using database-driven configuration and reserves inventory during payment processing.
 
 **Request Body:**
 ```json

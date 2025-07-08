@@ -229,6 +229,11 @@ export function registerStripeRoutes(app: Express) {
 
       const paymentIntent = await stripe.paymentIntents.create(paymentIntentOptions);
 
+      // Reserve inventory for this order during payment processing
+      // This prevents other customers from purchasing the same items while user is entering OTP
+      await reserveInventoryForOrder(orderId);
+      console.log(`Inventory reserved for order ${orderId} during payment initiation`);
+
       // Return client_secret for frontend payment processing
       res.json({
         client_secret: paymentIntent.client_secret,
@@ -315,8 +320,8 @@ export function registerStripeRoutes(app: Express) {
         paidAt: new Date(),
       });
 
-      // Reserve inventory for paid orders
-      await reserveInventoryForOrder(parseInt(orderId));
+      // Note: Inventory already reserved during payment initiation
+      // No need to reserve again here to prevent double reduction
 
       console.log(`Payment successful for order ${orderId}, inventory reserved`);
     } catch (error) {
@@ -340,7 +345,10 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      console.log(`Payment failed for order ${orderId}`);
+      // Restore inventory since payment failed (was reserved during initiation)
+      await restoreInventoryForOrder(parseInt(orderId));
+
+      console.log(`Payment failed for order ${orderId}, inventory restored`);
     } catch (error) {
       console.error('Error handling payment failure:', error);
     }
@@ -362,7 +370,10 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      console.log(`Payment canceled for order ${orderId}`);
+      // Restore inventory since payment was canceled (was reserved during initiation)
+      await restoreInventoryForOrder(parseInt(orderId));
+
+      console.log(`Payment canceled for order ${orderId}, inventory restored`);
     } catch (error) {
       console.error('Error handling payment cancellation:', error);
     }
