@@ -47,7 +47,10 @@ export interface IShopStorage {
 
   // Customer profile and membership
   getCustomerProfile(customerId: string): Promise<Profile | null>;
+  getCustomer(customerId: string): Promise<Customer | null>;
   getCustomerMembership(customerId: string): Promise<MembershipLevel | null>;
+  getCustomerMembershipWithLevel(customerId: string): Promise<any>;
+  getMembershipLevels(): Promise<MembershipLevel[]>;
   getMembershipSummary(customerId: string): Promise<{
     currentTier: MembershipLevel | null;
     nextTier: MembershipLevel | null;
@@ -285,6 +288,39 @@ export class DatabaseShopStorage implements IShopStorage {
     };
   }
 
+  // Customer management
+  async getCustomer(customerId: string): Promise<Customer | null> {
+    const [customer] = await db.select()
+      .from(customers)
+      .where(eq(customers.id, customerId));
+    return customer || null;
+  }
+
+  async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
+    const [customer] = await db.select()
+      .from(customers)
+      .where(eq(customers.id, customerId));
+    
+    if (!customer || !customer.membershipLevelId) {
+      return null;
+    }
+
+    const [membershipLevel] = await db.select()
+      .from(membershipLevels)
+      .where(eq(membershipLevels.id, customer.membershipLevelId));
+    
+    return {
+      ...customer,
+      membershipLevel: membershipLevel || null
+    };
+  }
+
+  async getMembershipLevels(): Promise<MembershipLevel[]> {
+    return await db.select()
+      .from(membershipLevels)
+      .orderBy(membershipLevels.minSpendAmount);
+  }
+
   // Referral system
   async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
     const [referralCode] = await db.select()
@@ -518,6 +554,25 @@ export class MemoryShopStorage implements IShopStorage {
     // Import storage to avoid circular dependency
     const { storage } = await import('../storage');
     return storage.getReferralsByReferrer(customerId);
+  }
+
+  // Customer management - delegate to main storage
+  async getCustomer(customerId: string): Promise<Customer | null> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getCustomer(customerId);
+  }
+
+  async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getCustomerMembershipWithLevel(customerId);
+  }
+
+  async getMembershipLevels(): Promise<MembershipLevel[]> {
+    // Import storage to avoid circular dependency
+    const { storage } = await import('../storage');
+    return storage.getMembershipLevels();
   }
 }
 

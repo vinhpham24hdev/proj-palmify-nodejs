@@ -619,7 +619,7 @@ export function registerShopRoutes(app: Express): void {
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
       
       if (!membership) {
         return res.status(404).json({ message: "Customer membership not found" });
@@ -641,16 +641,16 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get customer data with total spent
-      const customer = await storage.getCustomer(customerId);
+      const customer = await shopStorage.getCustomer(customerId);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
 
       // Get current membership
-      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
       
       // Get all membership levels
-      const membershipLevels = await storage.getMembershipLevels();
+      const membershipLevels = await shopStorage.getMembershipLevels();
       
       const currentSpent = customer.totalSpent || 0;
       
