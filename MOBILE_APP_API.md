@@ -75,7 +75,7 @@ Creates a new order with `pending` status before payment processing.
 ### 2. Initiate Payment
 **POST** `/api/payments/initiate`
 
-Creates Stripe PaymentIntent for the order using database-driven configuration, reserves inventory during payment processing, and starts 15-minute timeout for automatic inventory restoration.
+Creates Stripe PaymentIntent for the order using database-driven configuration and reserves inventory during payment processing. Supabase database functions automatically handle 15-minute timeout cleanup via scheduled jobs.
 
 **Request Body:**
 ```json

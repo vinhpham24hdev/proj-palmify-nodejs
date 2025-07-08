@@ -5,7 +5,7 @@ import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
-import { paymentTimeoutService } from '../services/paymentTimeout';
+import { supabaseAdmin } from '../lib/supabase';
 
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
@@ -235,8 +235,8 @@ export function registerStripeRoutes(app: Express) {
       await reserveInventoryForOrder(orderId);
       console.log(`Inventory reserved for order ${orderId} during payment initiation`);
 
-      // Start 15-minute timeout to auto-restore inventory if payment not completed
-      paymentTimeoutService.startPaymentTimeout(orderId);
+      // Note: Supabase timeout cleanup function runs automatically via scheduled job
+      // No need to start individual timeouts - pg_cron handles this efficiently
 
       // Return client_secret for frontend payment processing
       res.json({
@@ -324,8 +324,7 @@ export function registerStripeRoutes(app: Express) {
         paidAt: new Date(),
       });
 
-      // Clear payment timeout since payment succeeded
-      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
+      // Note: Payment succeeded - Supabase cleanup will skip this order automatically
 
       // Note: Inventory already reserved during payment initiation
       // No need to reserve again here to prevent double reduction
@@ -352,8 +351,7 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      // Clear payment timeout since payment failed (handled by webhook)
-      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
+      // Note: Payment failed - Supabase cleanup will skip this order automatically
 
       // Restore inventory since payment failed (was reserved during initiation)
       await restoreInventoryForOrder(parseInt(orderId));
@@ -380,8 +378,7 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      // Clear payment timeout since payment was canceled (handled by webhook)
-      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
+      // Note: Payment canceled - Supabase cleanup will skip this order automatically
 
       // Restore inventory since payment was canceled (was reserved during initiation)
       await restoreInventoryForOrder(parseInt(orderId));
@@ -438,14 +435,19 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Admin endpoint to monitor pending payment timeouts
+  // Admin endpoint to monitor pending payment timeouts using Supabase function
   app.get('/api/admin/payment-timeouts', adminAuth, async (req, res) => {
     try {
-      const pendingPayments = paymentTimeoutService.getPendingPayments();
+      const { data, error } = await supabaseAdmin.rpc('get_pending_payment_timeouts');
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+
       res.json({
         success: true,
-        pendingPayments,
-        count: pendingPayments.length
+        pendingPayments: data || [],
+        count: data?.length || 0
       });
     } catch (error) {
       console.error('Error fetching pending payment timeouts:', error);
@@ -456,23 +458,23 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Admin endpoint to force timeout check for testing
-  app.post('/api/admin/payment-timeouts/:orderId/force-check', adminAuth, async (req, res) => {
+  // Admin endpoint to force timeout cleanup using Supabase function
+  app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req, res) => {
     try {
-      const orderId = parseInt(req.params.orderId);
-      if (isNaN(orderId)) {
-        return res.status(400).json({ error: 'Invalid order ID' });
+      const { error } = await supabaseAdmin.rpc('handle_payment_timeout_cleanup');
+      
+      if (error) {
+        throw new Error(error.message);
       }
 
-      await paymentTimeoutService.forceTimeoutCheck(orderId);
       res.json({
         success: true,
-        message: `Forced timeout check completed for order ${orderId}`
+        message: 'Payment timeout cleanup completed successfully'
       });
     } catch (error) {
-      console.error('Error forcing timeout check:', error);
+      console.error('Error running timeout cleanup:', error);
       res.status(500).json({
-        error: 'Failed to force timeout check',
+        error: 'Failed to run timeout cleanup',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
     }
