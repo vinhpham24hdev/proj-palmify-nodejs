@@ -1125,55 +1125,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   };
 
-  // Get customer profile endpoint (for mobile app) - Protected
-  app.get("/api/shop/profile", verifySupabaseToken, async (req: any, res: Response) => {
-    try {
-      // Use authenticated user ID from JWT token
-      const userId = req.user.id;
 
-      // Get customer data directly from database using authenticated user's ID
-      const customer = await storage.getCustomerById(userId);
-      
-      if (!customer) {
-        return res.status(404).json({ message: "Customer profile not found" });
-      }
-
-      res.json({
-        customer: {
-          id: customer.id,
-          firstName: customer.firstName,
-          lastName: customer.lastName,
-          name: customer.name,
-          email: customer.email,
-          phone: customer.phone,
-          address: customer.address,
-          city: customer.city,
-          state: customer.state,
-          country: customer.country,
-          zipCode: customer.zipCode,
-          birthMonth: customer.birthMonth,
-          birthDay: customer.birthDay,
-          birthYear: customer.birthYear,
-          ageGroup: customer.ageGroup,
-          gender: customer.gender,
-          languagePreference: customer.languagePreference,
-          referrer: customer.referrer,
-          marketingConsent: customer.marketingConsent,
-          termsAccepted: customer.termsAccepted,
-          privacyPolicyAccepted: customer.privacyPolicyAccepted,
-          dataCollectionConsent: customer.dataCollectionConsent,
-          emailNotifications: customer.emailNotifications,
-          mobileAppPush: customer.mobileAppPush,
-          totalSpent: customer.totalSpent,
-          isActive: customer.isActive,
-          createdAt: customer.createdAt
-        }
-      });
-    } catch (error) {
-      console.error("Profile fetch error:", error);
-      res.status(500).json({ message: "Failed to fetch profile" });
-    }
-  });
 
 
 

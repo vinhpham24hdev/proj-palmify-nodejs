@@ -130,20 +130,47 @@ export function registerShopRoutes(app: Express): void {
         return res.status(401).json({ error: "User not authenticated" });
       }
 
-      // Get user profile from storage
-      const profile = await shopStorage.getCustomerProfile(userId);
+      // Get customer data from shop storage
+      const customer = await shopStorage.getCustomer(userId);
       
-      if (!profile) {
-        return res.status(404).json({ error: "Profile not found" });
+      if (!customer) {
+        return res.status(404).json({ message: "Customer profile not found" });
       }
 
-      // Remove sensitive information before sending
-      const { ...safeProfile } = profile;
-      
-      res.json(safeProfile);
+      res.json({
+        customer: {
+          id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          country: customer.country,
+          zipCode: customer.zipCode,
+          birthMonth: customer.birthMonth,
+          birthDay: customer.birthDay,
+          birthYear: customer.birthYear,
+          ageGroup: customer.ageGroup,
+          gender: customer.gender,
+          languagePreference: customer.languagePreference,
+          referrer: customer.referrer,
+          marketingConsent: customer.marketingConsent,
+          termsAccepted: customer.termsAccepted,
+          privacyPolicyAccepted: customer.privacyPolicyAccepted,
+          dataCollectionConsent: customer.dataCollectionConsent,
+          emailNotifications: customer.emailNotifications,
+          mobileAppPush: customer.mobileAppPush,
+          totalSpent: customer.totalSpent,
+          isActive: customer.isActive,
+          createdAt: customer.createdAt
+        }
+      });
     } catch (error) {
-      console.error("Error fetching profile:", error);
-      res.status(500).json({ error: "Failed to fetch profile" });
+      console.error("Profile fetch error:", error);
+      res.status(500).json({ message: "Failed to fetch profile" });
     }
   });
 
