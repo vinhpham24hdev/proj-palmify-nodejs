@@ -248,18 +248,17 @@ export function registerShopRoutes(app: Express): void {
         country = 'HK' 
       } = req.body;
       
+      // Validate required parameters
       if (!cartItems || cartItems.length === 0) {
         return res.status(400).json({ message: "Cart items are required" });
       }
       
-      // Import price calculation functions
+      // Calculate order total using price calculation service
       const { calculateOrderTotal } = await import('../priceCalculation');
-      
-      // Calculate total with all factors
       const calculation = await calculateOrderTotal(
         cartItems,
         country,
-        promoCodes || [], // Ensure promoCodes is always an array
+        promoCodes,
         shippingMethodId,
         undefined, // selectedRegion - deprecated
         marketId
@@ -267,32 +266,11 @@ export function registerShopRoutes(app: Express): void {
       
       res.json(calculation);
     } catch (error) {
-      console.error("Error calculating price:", error);
-      console.error("Error stack:", error.stack);
-      
-      // Return a basic calculation as fallback
-      const { cartItems: fallbackCartItems = [] } = req.body;
-      const fallbackCalculation = {
-        totalItemsValue: fallbackCartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
-        productDiscount: 0,
-        salesDiscount: 0,
-        promoDiscount: 0,
-        buyXGetYDiscount: 0,
-        totalDiscount: 0,
-        subtotal: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
-        shippingCost: 0,
-        taxAmount: 0,
-        finalTotal: cartItems.reduce((sum, item) => sum + (item.product?.price || 0) * item.quantity, 0),
-        salesDiscountDetails: {
-          itemsOnSale: 0,
-          totalSavings: 0,
-          averageDiscountPercentage: 0
-        },
-        appliedDiscounts: [],
-        availableAutomaticDiscounts: []
-      };
-      
-      res.json(fallbackCalculation);
+      console.error("Price calculation error:", error);
+      res.status(500).json({ 
+        message: "Failed to calculate price",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+      });
     }
   });
 
