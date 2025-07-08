@@ -1,67 +1,104 @@
-# Universal Payment Timeout Setup Instructions
+# PostgreSQL Payment Timeout System
 
-## Works with Both Supabase AND Self-Hosted PostgreSQL 🎉
+## Direct PostgreSQL Implementation (No Supabase Required)
 
-## Database Functions Setup
+This system provides enterprise-grade payment timeout management using standard PostgreSQL features that work with any PostgreSQL 12+ database.
 
-The payment timeout system uses Supabase database functions and scheduled jobs. All functions have been created via SQL commands.
+## Quick Setup
 
-### Functions Created:
+### 1. Install Functions
+Run this command to install all required functions:
+```bash
+psql $DATABASE_URL < database/postgresql_setup.sql
+```
+
+### 2. Set Environment Variable
+```bash
+# Point to your PostgreSQL database
+DATABASE_URL=postgresql://username:password@host:port/database
+```
+
+### 3. Restart Your Application
+The timeout service will automatically initialize and connect to your database.
+
+## Database Functions
+
+### Main Functions Created:
 
 1. **`handle_payment_timeout_cleanup()`** - Main cleanup function
-   - Finds orders pending for >15 minutes with payment_intent_id
+   - Finds orders pending >15 minutes with payment_intent_id
    - Restores inventory for all order items
    - Marks orders as payment_failed
-   - Logs all actions
+   - Comprehensive logging with statistics
 
 2. **`get_pending_payment_timeouts()`** - Monitoring function
-   - Returns orders still within 15-minute timeout window
+   - Returns orders still within 15-minute window
    - Shows time remaining, order details, totals
    - Used by admin API endpoints
 
-### Scheduled Job Setup (Optional)
+3. **`get_timeout_statistics()`** - Statistics function
+   - Pending order counts and values
+   - Average time remaining
+   - Orders due soon (< 5 minutes)
 
-To enable automatic cleanup every 5 minutes, run this in Supabase SQL Editor:
+### Automatic Scheduling (Optional)
 
+The setup automatically enables pg_cron for 5-minute cleanup intervals:
 ```sql
--- Enable pg_cron extension (requires superuser)
-CREATE EXTENSION IF NOT EXISTS pg_cron;
-
--- Schedule cleanup every 5 minutes
-SELECT cron.schedule(
-    'payment-timeout-cleanup',
-    '*/5 * * * *',
-    'SELECT handle_payment_timeout_cleanup();'
-);
+-- Runs every 5 minutes automatically
+SELECT cron.schedule('payment-timeout-cleanup', '*/5 * * * *', 'SELECT handle_payment_timeout_cleanup();');
 ```
 
-### Manual Testing
+## API Endpoints
 
-Force cleanup immediately:
+All endpoints require admin authentication:
+
+- **GET** `/api/admin/payment-timeouts` - Monitor pending payments
+- **POST** `/api/admin/payment-timeouts/cleanup` - Force cleanup
+- **GET** `/api/admin/payment-timeouts/stats` - Get statistics
+
+## Manual Testing
+
 ```sql
+-- Force cleanup
 SELECT handle_payment_timeout_cleanup();
-```
 
-Check pending timeouts:
-```sql
+-- Check pending orders
 SELECT * FROM get_pending_payment_timeouts();
+
+-- View statistics
+SELECT * FROM get_timeout_statistics();
+
+-- Check scheduled jobs
+SELECT * FROM cron.job;
 ```
 
-### API Endpoints
+## Benefits
 
-- `GET /api/admin/payment-timeouts` - Monitor pending payments
-- `POST /api/admin/payment-timeouts/cleanup` - Force cleanup
+✅ **No External Dependencies** - Pure PostgreSQL, no Supabase required  
+✅ **Enterprise Reliability** - Database-level scheduling survives restarts  
+✅ **High Performance** - Direct database operations, no API overhead  
+✅ **Universal Compatibility** - Works with any PostgreSQL 12+ instance  
+✅ **Automatic Scaling** - Handles multiple server instances seamlessly  
+✅ **Built-in Monitoring** - PostgreSQL logging and statistics  
+✅ **Easy Configuration** - Single DATABASE_URL environment variable  
 
-### Benefits of Database-Level Approach
+## Troubleshooting
 
-1. **Universal** - Works with Supabase AND self-hosted PostgreSQL 12+
-2. **Reliability** - Database-level scheduling more reliable than Node.js timers  
-3. **Scalability** - Works across multiple server instances
-4. **Persistence** - Survives server restarts and deployments
-5. **Performance** - Direct database operations without API overhead
-6. **Monitoring** - Built-in PostgreSQL logging and monitoring
-7. **Flexibility** - Easy to adjust timing, add conditions, or enhance logic
+### Functions Not Found
+```bash
+# Re-run the setup
+psql $DATABASE_URL < database/postgresql_setup.sql
+```
 
-### For Self-Hosted PostgreSQL
+### pg_cron Not Available
+If automatic scheduling fails (requires superuser), use manual API calls:
+```bash
+# Set up external cron job to call cleanup API every 5 minutes
+*/5 * * * * curl -X POST https://your-app.com/api/admin/payment-timeouts/cleanup -H "Authorization: Bearer YOUR_TOKEN"
+```
 
-See `database/self_hosted_instructions.md` for complete setup guide.
+### Connection Issues
+- Verify DATABASE_URL format: `postgresql://user:pass@host:port/db`
+- Check network connectivity to PostgreSQL
+- Ensure application user has EXECUTE permissions on functions

@@ -40,8 +40,8 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
-  // Initialize timeout service (works with both Supabase and self-hosted PostgreSQL)
-  initializeTimeoutService();
+  // Initialize PostgreSQL timeout service
+  await initializeTimeoutService();
   
   const server = await registerRoutes(app);
 

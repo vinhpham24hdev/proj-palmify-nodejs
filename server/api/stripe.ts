@@ -435,7 +435,7 @@ export function registerStripeRoutes(app: Express) {
     }
   });
 
-  // Admin endpoint to monitor pending payment timeouts (works with both Supabase and self-hosted)
+  // Admin endpoint to monitor pending payment timeouts
   app.get('/api/admin/payment-timeouts', adminAuth, async (req, res) => {
     try {
       const data = await getPendingTimeouts();
@@ -443,18 +443,19 @@ export function registerStripeRoutes(app: Express) {
       res.json({
         success: true,
         pendingPayments: data || [],
-        count: data?.length || 0
+        count: data?.length || 0,
+        message: data?.length > 0 ? `${data.length} orders pending payment` : 'No pending payments'
       });
     } catch (error) {
       console.error('Error fetching pending payment timeouts:', error);
       res.status(500).json({
         error: 'Failed to fetch pending payment timeouts',
-        message: error instanceof Error ? error.message : 'Unknown error'
+        message: error instanceof Error ? error.message : 'Timeout service not available - check DATABASE_URL'
       });
     }
   });
 
-  // Admin endpoint to force timeout cleanup (works with both Supabase and self-hosted)
+  // Admin endpoint to force timeout cleanup
   app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req, res) => {
     try {
       await executeTimeoutCleanup();
@@ -467,6 +468,31 @@ export function registerStripeRoutes(app: Express) {
       console.error('Error running timeout cleanup:', error);
       res.status(500).json({
         error: 'Failed to run timeout cleanup',
+        message: error instanceof Error ? error.message : 'Timeout service not available - check DATABASE_URL'
+      });
+    }
+  });
+
+  // Admin endpoint to get timeout statistics
+  app.get('/api/admin/payment-timeouts/stats', adminAuth, async (req, res) => {
+    try {
+      const service = getTimeoutService();
+      if (!service) {
+        return res.status(503).json({
+          error: 'Timeout service not available',
+          message: 'Check DATABASE_URL configuration'
+        });
+      }
+
+      const stats = await service.getTimeoutStatistics();
+      res.json({
+        success: true,
+        statistics: stats
+      });
+    } catch (error) {
+      console.error('Error fetching timeout statistics:', error);
+      res.status(500).json({
+        error: 'Failed to fetch timeout statistics',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
     }

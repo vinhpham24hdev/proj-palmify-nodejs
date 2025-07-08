@@ -1,5 +1,5 @@
--- Self-hosted PostgreSQL setup for payment timeout system
--- This works with any PostgreSQL 12+ instance
+-- Direct PostgreSQL Payment Timeout System Setup
+-- Works with any PostgreSQL 12+ instance (no Supabase required)
 
 -- 1. Create the main cleanup function
 CREATE OR REPLACE FUNCTION handle_payment_timeout_cleanup()
@@ -10,7 +10,8 @@ AS $$
 DECLARE
     timeout_order RECORD;
     order_item RECORD;
-    current_product RECORD;
+    orders_processed INTEGER := 0;
+    total_inventory_restored INTEGER := 0;
 BEGIN
     -- Find orders that are still pending and have been initiated more than 15 minutes ago
     FOR timeout_order IN
@@ -21,8 +22,8 @@ BEGIN
         AND o.created_at < NOW() - INTERVAL '15 minutes'
     LOOP
         -- Log the timeout action
-        RAISE NOTICE 'Processing payment timeout for order %, created at %', 
-            timeout_order.id, timeout_order.created_at;
+        RAISE NOTICE 'Processing payment timeout for order % (%), created at %', 
+            timeout_order.id, timeout_order.order_number, timeout_order.created_at;
 
         -- Restore inventory for all items in this order
         FOR order_item IN
@@ -32,19 +33,15 @@ BEGIN
             AND oi.product_id IS NOT NULL
             AND oi.quantity > 0
         LOOP
-            -- Get current product info
-            SELECT stock_quantity INTO current_product
-            FROM products
+            -- Restore inventory
+            UPDATE products
+            SET stock_quantity = COALESCE(stock_quantity, 0) + order_item.quantity
             WHERE id = order_item.product_id;
 
             IF FOUND THEN
-                -- Restore inventory
-                UPDATE products
-                SET stock_quantity = COALESCE(stock_quantity, 0) + order_item.quantity
-                WHERE id = order_item.product_id;
-
                 RAISE NOTICE 'Restored % units for product % (order %)', 
                     order_item.quantity, order_item.product_id, timeout_order.id;
+                total_inventory_restored := total_inventory_restored + order_item.quantity;
             END IF;
         END LOOP;
 
@@ -54,11 +51,13 @@ BEGIN
             payment_failed_at = NOW()
         WHERE id = timeout_order.id;
 
+        orders_processed := orders_processed + 1;
         RAISE NOTICE 'Order % marked as payment_failed due to timeout', timeout_order.id;
     END LOOP;
 
-    -- Log completion
-    RAISE NOTICE 'Payment timeout cleanup completed at %', NOW();
+    -- Log completion summary
+    RAISE NOTICE 'Payment timeout cleanup completed: % orders processed, % inventory units restored', 
+        orders_processed, total_inventory_restored;
 END;
 $$;
 
@@ -71,7 +70,8 @@ RETURNS TABLE (
     initiated_at text,
     minutes_remaining integer,
     total_amount text,
-    currency text
+    currency text,
+    item_count integer
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -84,8 +84,9 @@ BEGIN
         o.customer_id,
         o.created_at::text as initiated_at,
         GREATEST(0, 15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60)::integer as minutes_remaining,
-        o.total_amount::text,
-        COALESCE(o.currency, 'HKD') as currency
+        COALESCE(o.final_total, o.total_amount, '0')::text as total_amount,
+        COALESCE(o.currency, 'HKD') as currency,
+        (SELECT COUNT(*) FROM order_items WHERE order_id = o.id)::integer as item_count
     FROM orders o
     WHERE o.status = 'pending'
     AND o.payment_intent_id IS NOT NULL  -- Payment was initiated
@@ -94,25 +95,56 @@ BEGIN
 END;
 $$;
 
--- 3. Enable pg_cron extension for automatic scheduling
+-- 3. Create a function to get timeout statistics
+CREATE OR REPLACE FUNCTION get_timeout_statistics()
+RETURNS TABLE (
+    pending_orders integer,
+    total_pending_value text,
+    avg_minutes_remaining numeric,
+    orders_due_soon integer
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        COUNT(*)::integer as pending_orders,
+        COALESCE(SUM(COALESCE(o.final_total, o.total_amount, 0)), 0)::text as total_pending_value,
+        COALESCE(AVG(15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60), 0)::numeric as avg_minutes_remaining,
+        COUNT(CASE WHEN (15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60) < 5 THEN 1 END)::integer as orders_due_soon
+    FROM orders o
+    WHERE o.status = 'pending'
+    AND o.payment_intent_id IS NOT NULL
+    AND o.created_at > NOW() - INTERVAL '15 minutes';
+END;
+$$;
+
+-- 4. Enable pg_cron extension for automatic scheduling (optional)
 -- Note: This requires superuser privileges
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 
--- 4. Schedule the cleanup job to run every 5 minutes
+-- 5. Schedule the cleanup job to run every 5 minutes
+-- Remove existing job first
+SELECT cron.unschedule('payment-timeout-cleanup') WHERE EXISTS (
+    SELECT 1 FROM cron.job WHERE jobname = 'payment-timeout-cleanup'
+);
+
+-- Create new scheduled job
 SELECT cron.schedule(
     'payment-timeout-cleanup',           -- Job name
     '*/5 * * * *',                      -- Every 5 minutes
     'SELECT handle_payment_timeout_cleanup();'  -- Function to execute
 );
 
--- 5. Alternative: Manual trigger approach if pg_cron is not available
--- You can call this from your application periodically:
--- SELECT handle_payment_timeout_cleanup();
-
--- 6. Grant permissions for application user
--- Replace 'your_app_user' with your actual database user
+-- 6. Grant permissions for application user (replace 'your_app_user' with actual username)
 -- GRANT EXECUTE ON FUNCTION handle_payment_timeout_cleanup() TO your_app_user;
 -- GRANT EXECUTE ON FUNCTION get_pending_payment_timeouts() TO your_app_user;
+-- GRANT EXECUTE ON FUNCTION get_timeout_statistics() TO your_app_user;
+
+-- 7. Test the functions
+SELECT handle_payment_timeout_cleanup();
+SELECT 'Functions created successfully' as status;
 
 -- To check scheduled jobs:
 -- SELECT * FROM cron.job;
@@ -120,6 +152,7 @@ SELECT cron.schedule(
 -- To remove the job if needed:
 -- SELECT cron.unschedule('payment-timeout-cleanup');
 
--- Manual test:
+-- Manual testing commands:
 -- SELECT handle_payment_timeout_cleanup();
 -- SELECT * FROM get_pending_payment_timeouts();
+-- SELECT * FROM get_timeout_statistics();

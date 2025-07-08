@@ -1,33 +1,31 @@
 import { createPostgresTimeoutService, PostgresTimeoutService } from '../services/postgresTimeoutService';
 
 /**
- * Database configuration and timeout service initialization
- * Handles both Supabase and self-hosted PostgreSQL setups
+ * Direct PostgreSQL timeout service initialization
+ * Works with any PostgreSQL 12+ database instance
  */
 
 let timeoutService: PostgresTimeoutService | null = null;
 
-export function initializeTimeoutService(): PostgresTimeoutService | null {
-  // Check if we're using Supabase (has SUPABASE_URL)
-  if (process.env.SUPABASE_URL) {
-    console.log('Using Supabase - timeout functions available via RPC');
-    return null; // Use Supabase RPC calls directly
-  }
-
-  // Self-hosted PostgreSQL setup
+export async function initializeTimeoutService(): Promise<PostgresTimeoutService | null> {
+  // Get database URL from environment variables
   const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL;
   
   if (!databaseUrl) {
-    console.warn('No database URL found - timeout service not available');
+    console.warn('⚠️  No DATABASE_URL found - payment timeout service disabled');
+    console.log('💡 Set DATABASE_URL=postgresql://user:password@host:port/database');
     return null;
   }
 
   try {
+    console.log('🚀 Initializing PostgreSQL payment timeout service...');
     timeoutService = createPostgresTimeoutService(databaseUrl);
-    console.log('PostgreSQL timeout service initialized for self-hosted database');
+    await timeoutService.initialize();
+    console.log('✅ PostgreSQL payment timeout service ready');
     return timeoutService;
   } catch (error) {
-    console.error('Error initializing PostgreSQL timeout service:', error);
+    console.error('❌ Failed to initialize PostgreSQL timeout service:', error);
+    console.log('💡 Check your DATABASE_URL and ensure PostgreSQL is accessible');
     return null;
   }
 }
@@ -37,44 +35,25 @@ export function getTimeoutService(): PostgresTimeoutService | null {
 }
 
 /**
- * Execute timeout cleanup - works with both Supabase and self-hosted
+ * Execute timeout cleanup using direct PostgreSQL connection
  */
 export async function executeTimeoutCleanup(): Promise<void> {
-  if (process.env.SUPABASE_URL) {
-    // Use Supabase RPC
-    const { supabaseAdmin } = await import('./supabase');
-    const { error } = await supabaseAdmin.rpc('handle_payment_timeout_cleanup');
-    if (error) {
-      throw new Error(error.message);
-    }
-  } else {
-    // Use direct PostgreSQL connection
-    const service = getTimeoutService();
-    if (!service) {
-      throw new Error('Timeout service not initialized');
-    }
-    await service.executeTimeoutCleanup();
+  const service = getTimeoutService();
+  if (!service) {
+    throw new Error('Timeout service not initialized - check DATABASE_URL');
   }
+  
+  await service.executeTimeoutCleanup();
 }
 
 /**
- * Get pending timeouts - works with both Supabase and self-hosted
+ * Get pending timeouts using direct PostgreSQL connection
  */
 export async function getPendingTimeouts(): Promise<any[]> {
-  if (process.env.SUPABASE_URL) {
-    // Use Supabase RPC
-    const { supabaseAdmin } = await import('./supabase');
-    const { data, error } = await supabaseAdmin.rpc('get_pending_payment_timeouts');
-    if (error) {
-      throw new Error(error.message);
-    }
-    return data || [];
-  } else {
-    // Use direct PostgreSQL connection
-    const service = getTimeoutService();
-    if (!service) {
-      throw new Error('Timeout service not initialized');
-    }
-    return await service.getPendingTimeouts();
+  const service = getTimeoutService();
+  if (!service) {
+    throw new Error('Timeout service not initialized - check DATABASE_URL');
   }
+  
+  return await service.getPendingTimeouts();
 }
