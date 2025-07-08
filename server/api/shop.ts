@@ -548,7 +548,6 @@ export function registerShopRoutes(app: Express): void {
           lastName,
           name: `${firstName} ${lastName}`,
           phone: shippingAddress.phone || customerInfo.phone || null,
-          password: 'guest-password', // Required field for guest customers
           isGuest: true
         };
         

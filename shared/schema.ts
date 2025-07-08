@@ -38,13 +38,13 @@ export type InsertProfile = z.infer<typeof insertProfileSchema>;
 
 // Customer Schema (for shop customers who register and purchase)
 export const customers = pgTable("customers", {
-  id: text("id").primaryKey(), // Use text for Supabase Auth UUID
+  id: text("id").primaryKey(), // Use text for Supabase Auth UUID or generated UUID for guest
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  password: text("password").notNull(),
   phone: text("phone"),
+  isGuest: boolean("is_guest").notNull().default(false),
   address: text("address"),
   city: text("city"),
   state: text("state"),
