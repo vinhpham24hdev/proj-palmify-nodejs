@@ -154,12 +154,10 @@ const CreditCardForm = ({
       }
 
       // Initiate payment with our backend
-      const response = await apiRequest(`/api/payments/initiate`, 'POST', {
+      const data = await apiRequest(`/api/payments/initiate`, 'POST', {
         orderId: orderId,
         paymentMethodId: paymentMethod.id
       });
-
-      const data = await response.json();
 
       if (data.error) {
         throw new Error(data.error);
