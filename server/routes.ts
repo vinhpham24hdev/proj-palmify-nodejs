@@ -86,6 +86,7 @@ import { registerProductsRoutes } from './api/products';
 import { registerCustomersRoutes } from './api/customers';
 import { registerUploadRoutes } from './api/uploads';
 import { registerCollectionRoutes } from './api/collections';
+import { registerShopRoutes } from './api/shop';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -109,6 +110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCustomersRoutes(app);
   registerUploadRoutes(app);
   registerCollectionRoutes(app);
+  registerShopRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 

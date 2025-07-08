@@ -43,13 +43,14 @@ import { ordersStorage, IOrdersStorage, OrderWithCustomer } from "./storage/orde
 import { productsStorage, IProductsStorage } from "./storage/products";
 import { customersStorage, ICustomersStorage } from "./storage/customers";
 import { collectionsStorage, ICollectionsStorage } from "./storage/collections";
+import { shopStorage, IShopStorage } from "./storage/shop";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -82,12 +83,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   deleteFcmTokenByToken(token: string): Promise<boolean>;
   updateFcmTokenLastUsed(token: string): Promise<boolean>;
 
-  // Shopping Cart
-  getCartItems(customerId: string): Promise<CartItem[]>;
-  addToCart(cartItem: InsertCartItem): Promise<CartItem>;
-  updateCartItem(id: number, quantity: number): Promise<CartItem | undefined>;
-  removeFromCart(id: number): Promise<boolean>;
-  clearCart(customerId: string): Promise<boolean>;
+
 
   // Wishlist
   getWishlistItems(customerId: string): Promise<WishlistItem[]>;
@@ -1164,6 +1160,81 @@ export class MemStorage implements IStorage {
   async removeCollectionFromProducts(collectionName: string): Promise<void> {
     return collectionsStorage.removeCollectionFromProducts(collectionName);
   }
+
+  // Shop operations - Delegated to shop storage
+  async getCartItems(customerId: string): Promise<CartItem[]> {
+    return shopStorage.getCartItems(customerId);
+  }
+
+  async addToCart(cartData: InsertCartItem): Promise<CartItem> {
+    return shopStorage.addToCart(cartData);
+  }
+
+  async updateCartItem(id: number, quantity: number): Promise<CartItem | null> {
+    return shopStorage.updateCartItem(id, quantity);
+  }
+
+  async removeFromCart(id: number): Promise<boolean> {
+    return shopStorage.removeFromCart(id);
+  }
+
+  async clearCart(customerId: string): Promise<boolean> {
+    return shopStorage.clearCart(customerId);
+  }
+
+  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
+    return shopStorage.getWishlistItems(customerId);
+  }
+
+  async addToWishlist(wishlistData: InsertWishlistItem): Promise<WishlistItem> {
+    return shopStorage.addToWishlist(wishlistData);
+  }
+
+  async removeFromWishlist(id: number): Promise<boolean> {
+    return shopStorage.removeFromWishlist(id);
+  }
+
+  async clearWishlist(customerId: string): Promise<boolean> {
+    return shopStorage.clearWishlist(customerId);
+  }
+
+  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
+    return shopStorage.isInWishlist(customerId, productId);
+  }
+
+  async getShopCategories(): Promise<Category[]> {
+    return shopStorage.getShopCategories();
+  }
+
+  async getActivePaymentMethods(): Promise<PaymentMethod[]> {
+    return shopStorage.getActivePaymentMethods();
+  }
+
+  async getCustomerProfile(customerId: string): Promise<Profile | null> {
+    return shopStorage.getCustomerProfile(customerId);
+  }
+
+  async getCustomerMembership(customerId: string): Promise<MembershipLevel | null> {
+    return shopStorage.getCustomerMembership(customerId);
+  }
+
+  async getMembershipSummary(customerId: string): Promise<{
+    currentTier: MembershipLevel | null;
+    nextTier: MembershipLevel | null;
+    totalSpent: number;
+    remainingSpend: number;
+    progress: number;
+  }> {
+    return shopStorage.getMembershipSummary(customerId);
+  }
+
+  async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
+    return shopStorage.getCustomerReferralCode(customerId);
+  }
+
+  async getCustomerReferrals(customerId: string): Promise<Referral[]> {
+    return shopStorage.getCustomerReferrals(customerId);
+  }
 }
 
 // Database Storage Implementation
@@ -1693,6 +1764,81 @@ export class DatabaseStorage implements IStorage {
 
   async removeCollectionFromProducts(collectionName: string): Promise<void> {
     return collectionsStorage.removeCollectionFromProducts(collectionName);
+  }
+
+  // Shop operations - Delegated to shop storage
+  async getCartItems(customerId: string): Promise<CartItem[]> {
+    return shopStorage.getCartItems(customerId);
+  }
+
+  async addToCart(cartData: InsertCartItem): Promise<CartItem> {
+    return shopStorage.addToCart(cartData);
+  }
+
+  async updateCartItem(id: number, quantity: number): Promise<CartItem | null> {
+    return shopStorage.updateCartItem(id, quantity);
+  }
+
+  async removeFromCart(id: number): Promise<boolean> {
+    return shopStorage.removeFromCart(id);
+  }
+
+  async clearCart(customerId: string): Promise<boolean> {
+    return shopStorage.clearCart(customerId);
+  }
+
+  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
+    return shopStorage.getWishlistItems(customerId);
+  }
+
+  async addToWishlist(wishlistData: InsertWishlistItem): Promise<WishlistItem> {
+    return shopStorage.addToWishlist(wishlistData);
+  }
+
+  async removeFromWishlist(id: number): Promise<boolean> {
+    return shopStorage.removeFromWishlist(id);
+  }
+
+  async clearWishlist(customerId: string): Promise<boolean> {
+    return shopStorage.clearWishlist(customerId);
+  }
+
+  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
+    return shopStorage.isInWishlist(customerId, productId);
+  }
+
+  async getShopCategories(): Promise<Category[]> {
+    return shopStorage.getShopCategories();
+  }
+
+  async getActivePaymentMethods(): Promise<PaymentMethod[]> {
+    return shopStorage.getActivePaymentMethods();
+  }
+
+  async getCustomerProfile(customerId: string): Promise<Profile | null> {
+    return shopStorage.getCustomerProfile(customerId);
+  }
+
+  async getCustomerMembership(customerId: string): Promise<MembershipLevel | null> {
+    return shopStorage.getCustomerMembership(customerId);
+  }
+
+  async getMembershipSummary(customerId: string): Promise<{
+    currentTier: MembershipLevel | null;
+    nextTier: MembershipLevel | null;
+    totalSpent: number;
+    remainingSpend: number;
+    progress: number;
+  }> {
+    return shopStorage.getMembershipSummary(customerId);
+  }
+
+  async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
+    return shopStorage.getCustomerReferralCode(customerId);
+  }
+
+  async getCustomerReferrals(customerId: string): Promise<Referral[]> {
+    return shopStorage.getCustomerReferrals(customerId);
   }
 
   // Shipping Zones
