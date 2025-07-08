@@ -3,6 +3,59 @@ import { IStorage } from '../storage';
 import { adminAuth } from '../middleware/auth';
 import Stripe from 'stripe';
 
+// Inventory management functions
+async function reserveInventoryForOrder(storage: IStorage, orderId: number) {
+  try {
+    // Get order items
+    const orderItems = await storage.getOrderItems(orderId);
+    
+    for (const item of orderItems) {
+      // Get current product inventory
+      const product = await storage.getProduct(item.productId);
+      if (!product) continue;
+
+      // Calculate new inventory (subtract ordered quantity)
+      const newInventory = (product.stockQuantity || 0) - item.quantity;
+      
+      // Update product inventory (using stock_quantity field)
+      await storage.updateProduct(item.productId, {
+        stockQuantity: Math.max(0, newInventory) // Prevent negative inventory
+      });
+
+      console.log(`Reserved inventory for product ${item.productId}: ${item.quantity} units, new total: ${newInventory}`);
+    }
+  } catch (error) {
+    console.error('Error reserving inventory for order:', orderId, error);
+    throw error;
+  }
+}
+
+async function restoreInventoryForOrder(storage: IStorage, orderId: number) {
+  try {
+    // Get order items
+    const orderItems = await storage.getOrderItems(orderId);
+    
+    for (const item of orderItems) {
+      // Get current product inventory
+      const product = await storage.getProduct(item.productId);
+      if (!product) continue;
+
+      // Calculate restored inventory (add back ordered quantity)
+      const restoredInventory = (product.stockQuantity || 0) + item.quantity;
+      
+      // Update product inventory (using stock_quantity field)
+      await storage.updateProduct(item.productId, {
+        stockQuantity: restoredInventory
+      });
+
+      console.log(`Restored inventory for product ${item.productId}: ${item.quantity} units, new total: ${restoredInventory}`);
+    }
+  } catch (error) {
+    console.error('Error restoring inventory for order:', orderId, error);
+    throw error;
+  }
+}
+
 export function registerStripeRoutes(app: Express, storage: IStorage) {
   // Admin - Get Stripe settings
   app.get('/api/stripe-settings', adminAuth, async (req, res) => {
@@ -133,6 +186,159 @@ export function registerStripeRoutes(app: Express, storage: IStorage) {
       console.error('Error creating payment intent:', error);
       res.status(500).json({ 
         error: 'Failed to initiate payment',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Order status management for payment processing
+  // Update order status after payment success
+  app.post('/api/payments/confirm', async (req: Request, res: Response) => {
+    try {
+      const { orderId, paymentIntentId, status } = req.body;
+
+      if (!orderId || !paymentIntentId || !status) {
+        return res.status(400).json({ 
+          error: 'Missing required fields: orderId, paymentIntentId, status' 
+        });
+      }
+
+      // Get order details
+      const order = await storage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      // Update order status based on payment result
+      if (status === 'succeeded') {
+        // Payment successful - update order status and reserve inventory
+        await storage.updateOrder(orderId, {
+          status: 'paid',
+          paymentIntentId: paymentIntentId,
+          paidAt: new Date(),
+        });
+
+        // Reserve inventory for paid orders
+        await reserveInventoryForOrder(storage, orderId);
+
+        res.json({ 
+          success: true, 
+          message: 'Order payment confirmed and inventory reserved',
+          orderId,
+          status: 'paid'
+        });
+
+      } else if (status === 'requires_payment_method' || status === 'canceled') {
+        // Payment failed - update order status but don't touch inventory
+        await storage.updateOrder(orderId, {
+          status: 'payment_failed',
+          paymentIntentId: paymentIntentId,
+          paymentFailedAt: new Date(),
+        });
+
+        res.json({ 
+          success: true, 
+          message: 'Order marked as payment failed',
+          orderId,
+          status: 'payment_failed'
+        });
+
+      } else {
+        // Other payment statuses (processing, requires_action, etc.)
+        await storage.updateOrder(orderId, {
+          status: 'processing',
+          paymentIntentId: paymentIntentId,
+        });
+
+        res.json({ 
+          success: true, 
+          message: 'Order status updated to processing',
+          orderId,
+          status: 'processing'
+        });
+      }
+
+    } catch (error) {
+      console.error('Error confirming payment:', error);
+      res.status(500).json({ 
+        error: 'Failed to confirm payment status',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Cancel order and restore inventory
+  app.post('/api/orders/:orderId/cancel', async (req: Request, res: Response) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      
+      // Get order details
+      const order = await storage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      // Only allow cancellation for unpaid or processing orders
+      if (!['pending', 'processing', 'payment_failed'].includes(order.status)) {
+        return res.status(400).json({ 
+          error: 'Cannot cancel order',
+          message: `Orders with status '${order.status}' cannot be cancelled`
+        });
+      }
+
+      // Cancel order and restore inventory if it was reserved
+      await storage.updateOrder(orderId, {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+      });
+
+      // Restore inventory if order was paid (inventory was reserved)
+      if (order.status === 'paid') {
+        await restoreInventoryForOrder(storage, orderId);
+      }
+
+      res.json({ 
+        success: true, 
+        message: 'Order cancelled successfully',
+        orderId,
+        status: 'cancelled'
+      });
+
+    } catch (error) {
+      console.error('Error cancelling order:', error);
+      res.status(500).json({ 
+        error: 'Failed to cancel order',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Create order endpoint with proper initial status
+  app.post('/api/orders/create', async (req: Request, res: Response) => {
+    try {
+      const orderData = req.body;
+
+      // Set initial order status for new orders
+      const newOrder = {
+        ...orderData,
+        status: 'pending', // Initial status before payment
+        fulfillmentStatus: 'unfulfilled',
+        createdAt: new Date(),
+      };
+
+      // Create order in storage
+      const createdOrder = await storage.createOrder(newOrder);
+
+      res.json({
+        success: true,
+        order: createdOrder,
+        message: 'Order created successfully with pending status'
+      });
+
+    } catch (error) {
+      console.error('Error creating order:', error);
+      res.status(500).json({
+        error: 'Failed to create order',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
     }

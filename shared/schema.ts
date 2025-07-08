@@ -237,7 +237,7 @@ export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
   customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   orderNumber: text("order_number").notNull().unique(),
-  status: text("status").notNull().default("pending"),
+  status: text("status").notNull().default("pending"), // pending, paid, processing, shipped, completed, cancelled, payment_failed
   fulfillmentStatus: text("fulfillment_status").notNull().default("unfulfilled"),
   subtotalAmount: doublePrecision("subtotal_amount"),
   discountAmount: doublePrecision("discount_amount").default(0),
@@ -249,6 +249,13 @@ export const orders = pgTable("orders", {
   paymentMethodId: integer("payment_method_id").notNull(),
   shippingAddress: jsonb("shipping_address").notNull(),
   billingAddress: jsonb("billing_address").notNull(),
+  // Payment tracking fields
+  paymentIntentId: text("payment_intent_id"), // Stripe PaymentIntent ID
+  paidAt: timestamp("paid_at"), // When payment was completed
+  paymentFailedAt: timestamp("payment_failed_at"), // When payment failed
+  cancelledAt: timestamp("cancelled_at"), // When order was cancelled
+  currency: text("currency").default("HKD"),
+  finalTotal: doublePrecision("final_total"), // Final calculated total
   createdAt: timestamp("created_at").defaultNow(),
 });
 
