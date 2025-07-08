@@ -207,14 +207,12 @@ export function registerStripeRoutes(app: Express) {
       // Get or create Stripe customer
       const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
-      // Create PaymentIntent for client-side confirmation
+      // Create PaymentIntent with automatic confirmation method and explicit payment types
       const paymentIntentData: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
-        automatic_payment_methods: {
-          enabled: true,
-          allow_redirects: 'never'
-        },
+        confirmation_method: 'automatic',
+        payment_method_types: ['card'],
         metadata: {
           orderId: orderId.toString(),
           orderNumber: order.orderNumber || `ORDER-${orderId}`,
@@ -247,13 +245,20 @@ export function registerStripeRoutes(app: Express) {
       // PostgreSQL timeout cleanup automatically handles abandoned payments after 15 minutes
       await reserveInventoryForOrder(orderId);
 
-      res.json({
-        client_secret: paymentIntent.client_secret,
+      // Build response object
+      const response: any = {
         amount: amountInCents,
         currency: order.currency?.toLowerCase() || 'hkd',
         payment_intent_id: paymentIntent.id,
         status: paymentIntent.status
-      });
+      };
+
+      // Only return client_secret if payment is not successful
+      if (paymentIntent.status !== 'succeeded') {
+        response.client_secret = paymentIntent.client_secret;
+      }
+
+      res.json(response);
 
     } catch (error) {
       console.error('Payment initiation failed:', error);
