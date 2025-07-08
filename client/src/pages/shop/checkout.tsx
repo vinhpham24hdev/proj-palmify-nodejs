@@ -924,9 +924,10 @@ export default function Checkout() {
     );
 
     const orderData = {
-      cartItems: isAuthenticated ? undefined : cartItems.map(item => ({
+      cartItems: cartItems.map(item => ({
         productId: item.productId,
-        quantity: item.quantity
+        quantity: item.quantity,
+        price: item.product?.price
       })),
       shippingAddress,
       billingAddress: shippingAddress, // Use same as shipping for now
