@@ -124,19 +124,22 @@ export function registerStripeRoutes(app: Express) {
 
   // Helper function to calculate order amount in cents
   const calculateOrderAmount = (order: any): number => {
-    // Try different field names that might contain the order total
-    const orderTotal = order.totalAmount || order.finalTotal || order.total || order.subtotal || 25.99;
-    const amount = parseFloat(orderTotal.toString());
+    if (!order.finalTotal) {
+      throw new Error(`Order ${order.id} missing required finalTotal field`);
+    }
+    
+    const amount = parseFloat(order.finalTotal.toString());
+    
+    if (isNaN(amount) || amount <= 0) {
+      throw new Error(`Order ${order.id} has invalid finalTotal: ${order.finalTotal}`);
+    }
     
     console.log(`Order ${order.id} total calculation:`, {
-      totalAmount: order.totalAmount,
       finalTotal: order.finalTotal,
-      total: order.total,
-      subtotal: order.subtotal,
-      selectedAmount: orderTotal,
       amountInCents: Math.round(amount * 100)
     });
     
+    // Convert to cents for Stripe (multiply by 100)
     return Math.round(amount * 100);
   };
 
