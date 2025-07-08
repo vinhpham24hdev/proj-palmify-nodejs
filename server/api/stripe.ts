@@ -5,6 +5,7 @@ import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
+import { paymentTimeoutService } from '../services/paymentTimeout';
 
 // Inventory management functions
 async function reserveInventoryForOrder(orderId: number) {
@@ -234,6 +235,9 @@ export function registerStripeRoutes(app: Express) {
       await reserveInventoryForOrder(orderId);
       console.log(`Inventory reserved for order ${orderId} during payment initiation`);
 
+      // Start 15-minute timeout to auto-restore inventory if payment not completed
+      paymentTimeoutService.startPaymentTimeout(orderId);
+
       // Return client_secret for frontend payment processing
       res.json({
         client_secret: paymentIntent.client_secret,
@@ -320,6 +324,9 @@ export function registerStripeRoutes(app: Express) {
         paidAt: new Date(),
       });
 
+      // Clear payment timeout since payment succeeded
+      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
+
       // Note: Inventory already reserved during payment initiation
       // No need to reserve again here to prevent double reduction
 
@@ -345,6 +352,9 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
+      // Clear payment timeout since payment failed (handled by webhook)
+      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
+
       // Restore inventory since payment failed (was reserved during initiation)
       await restoreInventoryForOrder(parseInt(orderId));
 
@@ -369,6 +379,9 @@ export function registerStripeRoutes(app: Express) {
         paymentIntentId: paymentIntent.id,
         paymentFailedAt: new Date(),
       });
+
+      // Clear payment timeout since payment was canceled (handled by webhook)
+      paymentTimeoutService.clearPaymentTimeout(parseInt(orderId));
 
       // Restore inventory since payment was canceled (was reserved during initiation)
       await restoreInventoryForOrder(parseInt(orderId));
@@ -420,6 +433,46 @@ export function registerStripeRoutes(app: Express) {
       console.error('Error cancelling order:', error);
       res.status(500).json({ 
         error: 'Failed to cancel order',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Admin endpoint to monitor pending payment timeouts
+  app.get('/api/admin/payment-timeouts', adminAuth, async (req, res) => {
+    try {
+      const pendingPayments = paymentTimeoutService.getPendingPayments();
+      res.json({
+        success: true,
+        pendingPayments,
+        count: pendingPayments.length
+      });
+    } catch (error) {
+      console.error('Error fetching pending payment timeouts:', error);
+      res.status(500).json({
+        error: 'Failed to fetch pending payment timeouts',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Admin endpoint to force timeout check for testing
+  app.post('/api/admin/payment-timeouts/:orderId/force-check', adminAuth, async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.orderId);
+      if (isNaN(orderId)) {
+        return res.status(400).json({ error: 'Invalid order ID' });
+      }
+
+      await paymentTimeoutService.forceTimeoutCheck(orderId);
+      res.json({
+        success: true,
+        message: `Forced timeout check completed for order ${orderId}`
+      });
+    } catch (error) {
+      console.error('Error forcing timeout check:', error);
+      res.status(500).json({
+        error: 'Failed to force timeout check',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
     }
