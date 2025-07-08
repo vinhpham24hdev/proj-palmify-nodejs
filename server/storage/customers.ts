@@ -13,6 +13,7 @@ import {
   type CustomerMembershipWithLevel
 } from '@shared/schema';
 import { eq, desc, sql, asc, and } from 'drizzle-orm';
+import { randomUUID } from 'crypto';
 // Import the actual database connection
 import { db } from '../db';
 import type { DrizzleDB } from '../storage';
@@ -66,9 +67,15 @@ export class DatabaseCustomersStorage implements ICustomersStorage {
   }
 
   async createCustomer(data: InsertCustomer): Promise<Customer> {
+    // Generate UUID for customer ID since it's a text primary key
+    const customerData = {
+      ...data,
+      id: randomUUID()
+    };
+    
     const result = await this.db
       .insert(customers)
-      .values(data)
+      .values(customerData)
       .returning();
     
     return result[0];

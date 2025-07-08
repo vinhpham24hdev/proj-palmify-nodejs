@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { shopStorage } from '../storage/shop';
 import { storage } from '../storage';
+import { customersStorage } from '../storage/customers';
 import { supabase } from '../supabase';
 import { 
   customerAuth,
@@ -8,6 +9,7 @@ import {
 } from '../middleware/auth';
 import { insertCartItemSchema } from '../../shared/schema';
 import { z } from 'zod';
+import { calculateOrderTotal } from '../priceCalculation';
 
 // Shop API Registration Function
 export function registerShopRoutes(app: Express): void {
@@ -442,6 +444,276 @@ export function registerShopRoutes(app: Express): void {
     } catch (error) {
       console.error('Error fetching referrals:', error);
       res.status(500).json({ error: 'Failed to fetch referrals' });
+    }
+  });
+
+  // Test endpoint
+  app.get("/api/shop/test", (req: Request, res: Response) => {
+    res.json({ message: "Shop API is working", timestamp: new Date().toISOString() });
+  });
+
+  // Guest Order Creation
+  app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
+    try {
+      const { 
+        cartItems = [], 
+        shippingAddress, 
+        billingAddress, 
+        paymentMethod, 
+        promoCodes = [], 
+        shippingMethod,
+        customerInfo = {},
+        marketId
+      } = req.body;
+      
+      // Validation
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart items array is required and cannot be empty" 
+        });
+      }
+      
+      if (!shippingAddress) {
+        return res.status(400).json({ 
+          message: "Shipping address is required" 
+        });
+      }
+      
+      if (!paymentMethod) {
+        return res.status(400).json({ 
+          message: "Payment method is required" 
+        });
+      }
+      
+      // Generate unique guest customer ID
+      const guestCustomerId = `guest-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Enrich cart items with full product data for calculation
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await storage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            id: item.id || Math.floor(Math.random() * 1000000),
+            customerId: guestCustomerId,
+            productId: item.productId,
+            quantity: item.quantity,
+            product,
+          };
+        })
+      );
+      
+      // Calculate comprehensive pricing using modern 4-parameter signature
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        promoCodes,
+        shippingMethod, // shippingMethodId
+        marketId
+      );
+      
+      // Generate unique order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
+      
+      // Check if customer with this email already exists
+      let existingCustomer = null;
+      const userEmail = shippingAddress.email || customerInfo.email;
+      
+      if (userEmail) {
+        try {
+          existingCustomer = await storage.getCustomerByEmail(userEmail);
+        } catch (error) {
+          console.log("No existing customer found for email:", userEmail);
+        }
+      }
+
+      let finalCustomerId = guestCustomerId;
+      
+      if (existingCustomer) {
+        finalCustomerId = existingCustomer.id;
+        console.log("Using existing customer ID:", existingCustomer.id);
+      } else {
+        // Create new guest customer with unique email to avoid conflicts
+        const timestamp = Date.now();
+        const randomId = Math.random().toString(36).substr(2, 9);
+        const uniqueGuestEmail = `guest-${timestamp}-${randomId}@guest.local`;
+        
+        const firstName = shippingAddress.firstName || customerInfo.firstName || 'Guest';
+        const lastName = shippingAddress.lastName || customerInfo.lastName || 'Customer';
+        
+        const guestCustomerData = {
+          email: uniqueGuestEmail,
+          firstName,
+          lastName,
+          name: `${firstName} ${lastName}`,
+          phone: shippingAddress.phone || customerInfo.phone || null,
+          password: 'guest-password', // Required field for guest customers
+          isGuest: true
+        };
+        
+
+        
+        try {
+          const newCustomer = await customersStorage.createCustomer(guestCustomerData);
+          finalCustomerId = newCustomer.id;
+          console.log("Created new guest customer:", newCustomer.id);
+        } catch (error) {
+          console.error("Error creating guest customer:", error);
+          // If customer creation fails, return error instead of continuing with invalid ID
+          return res.status(500).json({ 
+            message: "Failed to create guest customer",
+            error: error instanceof Error ? error.message : "Unknown error"
+          });
+        }
+      }
+
+      // Resolve payment method ID
+      let paymentMethodId;
+      try {
+        const paymentMethods = await storage.getPaymentMethods();
+        let foundMethod;
+        
+        if (typeof paymentMethod === 'string' && !isNaN(Number(paymentMethod))) {
+          foundMethod = paymentMethods.find((pm: any) => pm.id.toString() === paymentMethod);
+        } else if (typeof paymentMethod === 'string') {
+          foundMethod = paymentMethods.find((pm: any) => pm.name.toLowerCase() === paymentMethod.toLowerCase());
+        } else if (typeof paymentMethod === 'number') {
+          foundMethod = paymentMethods.find((pm: any) => pm.id === paymentMethod);
+        }
+        
+        if (foundMethod) {
+          paymentMethodId = foundMethod.id;
+        } else {
+          return res.status(400).json({ 
+            message: "Invalid payment method selected" 
+          });
+        }
+      } catch (error) {
+        console.error("Error resolving payment method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process payment method" 
+        });
+      }
+
+      // Resolve shipping method ID
+      let shippingMethodId;
+      try {
+        if (shippingMethod) {
+          const marketMethods = await storage.getMarketShippingMethods();
+          const foundMethod = marketMethods.find((m: any) => 
+            m.id.toString() === shippingMethod || 
+            m.name.toLowerCase() === shippingMethod.toLowerCase()
+          );
+          if (foundMethod) {
+            shippingMethodId = foundMethod.id;
+          } else {
+            return res.status(400).json({ 
+              message: "Invalid shipping method selected" 
+            });
+          }
+        } else {
+          return res.status(400).json({ 
+            message: "Shipping method is required" 
+          });
+        }
+      } catch (error) {
+        console.error("Error resolving shipping method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process shipping method" 
+        });
+      }
+
+      // Prepare order data
+      const orderData = {
+        orderNumber,
+        customerId: finalCustomerId,
+        status: "pending",
+        totalAmount: calculation.finalTotal,
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        discountAmount: calculation.totalDiscount,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId,
+        paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      console.log("Creating guest order with data:", orderData);
+      
+      // Create the order
+      const order = await storage.createOrder(orderData);
+      console.log("Guest order created successfully:", order.id);
+      
+      // Create order items from enriched cart items
+      for (const cartItem of enrichedCartItems) {
+        await storage.createOrderItem({
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.product.price,
+          totalPrice: cartItem.product.price * cartItem.quantity,
+          totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
+        });
+      }
+      
+      // Log activity
+      await storage.createActivity({
+        type: "order_created",
+        description: `Guest order ${order.orderNumber} created with ${enrichedCartItems.length} items`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          totalAmount: order.totalAmount,
+          customerId: guestCustomerId,
+          itemCount: enrichedCartItems.length,
+          isGuestOrder: true
+        }
+      });
+      
+      // Return comprehensive order response
+      const response = {
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          totalAmount: order.totalAmount,
+          customerId: guestCustomerId,
+          createdAt: order.createdAt
+        },
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        items: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          productName: item.product?.name,
+          quantity: item.quantity,
+          unitPrice: item.product.price,
+          totalPrice: item.product.price * item.quantity,
+          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity
+        })),
+        currency: calculation.currency || "HK$"
+      };
+      
+      res.json(response);
+      
+    } catch (error) {
+      console.error("Error creating guest order:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 }
