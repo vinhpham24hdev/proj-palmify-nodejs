@@ -15,6 +15,8 @@ import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
 import { useRegionMapping } from "@/hooks/useRegionMapping";
 import { supabase } from "@/lib/supabase";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 // Currency conversion functionality
 const currencies = [
@@ -82,6 +84,141 @@ const useCurrencyConversion = () => {
     formatPrice,
     fetchConversionRate
   };
+};
+
+// Stripe setup
+let stripePromise: Promise<any> | null = null;
+
+const getStripePromise = () => {
+  if (!stripePromise) {
+    // We'll load the publishable key from our API
+    stripePromise = fetch("/api/stripe/publishable-key")
+      .then(res => res.json())
+      .then(data => {
+        if (data.publishableKey) {
+          return loadStripe(data.publishableKey);
+        }
+        throw new Error("No Stripe publishable key found");
+      });
+  }
+  return stripePromise;
+};
+
+// Stripe Card Form Component
+const StripeCardForm = ({ 
+  onPaymentSuccess, 
+  orderId, 
+  isProcessing, 
+  setIsProcessing 
+}: { 
+  onPaymentSuccess: (orderId: number) => void;
+  orderId: number;
+  isProcessing: boolean;
+  setIsProcessing: (processing: boolean) => void;
+}) => {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const handlePayment = async () => {
+    if (!stripe || !elements || !orderId) {
+      setErrorMessage("Payment system not ready");
+      return;
+    }
+
+    setIsProcessing(true);
+    setErrorMessage("");
+
+    try {
+      // Get card element
+      const cardElement = elements.getElement(CardElement);
+      if (!cardElement) {
+        throw new Error("Card element not found");
+      }
+
+      // Create payment method
+      const { error: pmError, paymentMethod } = await stripe.createPaymentMethod({
+        type: 'card',
+        card: cardElement,
+      });
+
+      if (pmError) {
+        throw new Error(pmError.message);
+      }
+
+      // Initiate payment with our backend
+      const response = await apiRequest(`/api/payments/initiate`, 'POST', {
+        orderId: orderId,
+        paymentMethodId: paymentMethod.id
+      });
+
+      const data = await response.json();
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      // Confirm payment with Stripe
+      const { error: confirmError } = await stripe.confirmCardPayment(data.client_secret);
+
+      if (confirmError) {
+        throw new Error(confirmError.message);
+      }
+
+      // Payment successful
+      onPaymentSuccess(orderId);
+      
+    } catch (error: any) {
+      console.error("Payment error:", error);
+      setErrorMessage(error.message || "Payment failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="p-4 border rounded-lg">
+        <CardElement 
+          options={{
+            style: {
+              base: {
+                fontSize: '16px',
+                color: '#424770',
+                '::placeholder': {
+                  color: '#aab7c4',
+                },
+              },
+            },
+          }}
+        />
+      </div>
+      
+      {errorMessage && (
+        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          {errorMessage}
+        </div>
+      )}
+
+      <Button 
+        onClick={handlePayment}
+        disabled={!stripe || isProcessing}
+        className="w-full"
+      >
+        {isProcessing ? (
+          <>
+            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+            Processing Payment...
+          </>
+        ) : (
+          <>
+            <CreditCard className="w-4 h-4 mr-2" />
+            Pay Now
+          </>
+        )}
+      </Button>
+    </div>
+  );
 };
 
 interface CheckoutFormData {
@@ -353,6 +490,9 @@ export default function Checkout() {
   const { customer, isAuthenticated, logout } = useShopAuth();
   const [guestCartItems, setGuestCartItems] = useState<any[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
+  const [createdOrderId, setCreatedOrderId] = useState<number | null>(null);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [stripeError, setStripeError] = useState("");
 
   // Currency state and conversion functionality
   const [selectedCurrency, setSelectedCurrency] = useState(() => {
@@ -643,6 +783,12 @@ export default function Checkout() {
     setFormData(prev => ({ ...prev, [field]: value }));
   }, []);
 
+  // Handle payment success
+  const handlePaymentSuccess = useCallback((orderId: number) => {
+    console.log("Payment successful for order:", orderId);
+    setLocation(`/shop/order-confirmation/${orderId}`);
+  }, [setLocation]);
+
   // Create order mutation
   const createOrderMutation = useMutation({
     mutationFn: async (orderData: any) => {
@@ -666,8 +812,9 @@ export default function Checkout() {
       console.log("Order creation successful:", data);
       // Handle different response formats for authenticated vs guest orders
       const orderId = data.orderId || data.order?.id;
-      console.log("Redirecting to order confirmation with ID:", orderId);
-      setLocation(`/shop/order-confirmation/${orderId}`);
+      console.log("Order created with ID:", orderId, "- showing payment form");
+      setCreatedOrderId(orderId);
+      // Don't redirect immediately - show Stripe payment form instead
     },
     onError: (error) => {
       console.error("Order creation mutation error:", error);
@@ -717,7 +864,7 @@ export default function Checkout() {
       })),
       shippingAddress,
       billingAddress: shippingAddress, // Use same as shipping for now
-      paymentMethod: formData.paymentMethod, // This will be resolved by backend by ID, name, or type
+      paymentMethod: "stripe", // Stripe payment method will be handled separately
       shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
       country: getCountryCode(), // Add country for shipping calculation
       promoCodes: [], // Add support for promo codes if needed
@@ -972,7 +1119,8 @@ export default function Checkout() {
             </div>
           )}
 
-          {/* Payment Section */}
+          {/* Payment Section - COMMENTED OUT FOR STRIPE INTEGRATION */}
+          {/* 
           <div>
             <h2 className="text-lg font-semibold mb-4">PAYMENT</h2>
             <div className="space-y-4">
@@ -1009,6 +1157,34 @@ export default function Checkout() {
                 </RadioGroup>
               ) : (
                 <p className="text-gray-500">No payment methods available</p>
+              )}
+            </div>
+          </div>
+          */}
+
+          {/* Stripe Payment Section */}
+          <div>
+            <h2 className="text-lg font-semibold mb-4">PAYMENT</h2>
+            <div className="space-y-4">
+              <div className="flex items-center space-x-2 text-sm text-gray-600 mb-4">
+                <Shield className="w-4 h-4" />
+                <Lock className="w-4 h-4" />
+                <span>Secure payment with Stripe</span>
+              </div>
+              
+              {createdOrderId ? (
+                <Elements stripe={getStripePromise()}>
+                  <StripeCardForm 
+                    onPaymentSuccess={handlePaymentSuccess}
+                    orderId={createdOrderId}
+                    isProcessing={isProcessingPayment}
+                    setIsProcessing={setIsProcessingPayment}
+                  />
+                </Elements>
+              ) : (
+                <div className="p-4 border rounded-lg text-center text-gray-500">
+                  Please complete your order details to proceed with payment
+                </div>
               )}
             </div>
           </div>
@@ -1164,12 +1340,14 @@ export default function Checkout() {
 
               <Button
                 onClick={handleSubmit}
-                disabled={!canPlaceOrder}
+                disabled={!canPlaceOrder || createdOrderId}
                 className="w-full"
                 size="lg"
               >
                 {createOrderMutation.isPending ? (
-                  "Placing Order..."
+                  "Creating Order..."
+                ) : createdOrderId ? (
+                  "Order Created - Complete Payment Below"
                 ) : !formValid ? (
                   "Complete Required Fields"
                 ) : !isShippingCalculated || !formData.shippingMethod ? (
@@ -1177,7 +1355,7 @@ export default function Checkout() {
                 ) : !orderSummary ? (
                   "Calculating Order..."
                 ) : (
-                  `Place Order • ${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
+                  `Create Order • ${orderSummary.currency}${(orderSummary.breakdown.subtotal + shippingCost).toFixed(2)}`
                 )}
               </Button>
             </CardContent>
