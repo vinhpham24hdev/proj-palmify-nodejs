@@ -217,7 +217,7 @@ export function registerWalletRoutes(app: Express): void {
 
       // Get customer reward points
       const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
-      const totalPoints = rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
 
       // Generate unique serial number
       const serialNumber = `membership-${customerId}-${Date.now()}`;
@@ -293,7 +293,8 @@ export function registerWalletRoutes(app: Express): void {
         return res.status(404).json({ message: "Customer membership not found" });
       }
 
-      const totalPoints = await storage.getCustomerRewardPoints(walletPass.customerId);
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(walletPass.customerId);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
 
       // Update last viewed timestamp
       await db.update(walletPasses)
@@ -410,7 +411,7 @@ export function registerWalletRoutes(app: Express): void {
         return res.status(404).json({ message: "Customer not found" });
       }
 
-      const totalPoints = rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
 
       res.json({
         customer: {
@@ -430,7 +431,7 @@ export function registerWalletRoutes(app: Express): void {
         } : null,
         rewardPoints: {
           total: totalPoints,
-          breakdown: rewardPoints.filter(point => point.isActive)
+          breakdown: rewardPoints ? rewardPoints.filter(point => point.isActive) : []
         },
         walletEligible: !!customerMembership,
         lastUpdated: new Date().toISOString()
