@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertMenuSchema, Menu } from "@shared/schema";
@@ -19,7 +21,16 @@ import {
   Trash2, 
   GripVertical, 
   Check,
-  Menu as MenuIcon 
+  Menu as MenuIcon,
+  Home,
+  Search,
+  Tag,
+  Package,
+  FileText,
+  Edit,
+  ShoppingCart,
+  User,
+  ChevronRight
 } from "lucide-react";
 import {
   Form,
@@ -52,10 +63,35 @@ interface MenuFormProps {
   menuId?: string;
 }
 
+// Link options for the selector
+const linkOptions = [
+  {
+    category: "Online store",
+    items: [
+      { label: "Home page", value: "/", icon: Home },
+      { label: "Search", value: "/search", icon: Search },
+      { label: "Collections", value: "/collections", icon: Tag, hasSubmenu: true },
+      { label: "Products", value: "/products", icon: Package, hasSubmenu: true },
+      { label: "Pages", value: "/pages", icon: FileText, hasSubmenu: true },
+      { label: "Blogs", value: "/blogs", icon: Edit, hasSubmenu: true },
+      { label: "Blog posts", value: "/blog", icon: Edit, hasSubmenu: true },
+      { label: "Policies", value: "/policies", icon: FileText, hasSubmenu: true },
+    ]
+  },
+  {
+    category: "Customer accounts",
+    items: [
+      { label: "Orders", value: "/account/orders", icon: ShoppingCart },
+      { label: "Profile", value: "/account/profile", icon: User },
+    ]
+  }
+];
+
 export default function MenuForm({ menuId }: MenuFormProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [openLinkSelector, setOpenLinkSelector] = useState<string | null>(null);
   const isEditing = !!menuId;
 
   // Generate URL-friendly handle from name
@@ -286,12 +322,57 @@ export default function MenuForm({ menuId }: MenuFormProps) {
                       </div>
                       <div>
                         <Label className="text-sm font-medium">Link</Label>
-                        <Input
-                          placeholder="Search or paste link"
-                          value={item.link}
-                          onChange={(e) => updateMenuItem(item.id, "link", e.target.value)}
-                          className="mt-1"
-                        />
+                        <Popover 
+                          open={openLinkSelector === item.id} 
+                          onOpenChange={(open) => setOpenLinkSelector(open ? item.id : null)}
+                        >
+                          <PopoverTrigger asChild>
+                            <Input
+                              placeholder="Search or paste link"
+                              value={item.link}
+                              onChange={(e) => updateMenuItem(item.id, "link", e.target.value)}
+                              className="mt-1 cursor-pointer"
+                              onFocus={() => setOpenLinkSelector(item.id)}
+                            />
+                          </PopoverTrigger>
+                          <PopoverContent className="w-64 p-0" align="start">
+                            <Command>
+                              <CommandInput placeholder="Search links..." />
+                              <CommandList>
+                                <CommandEmpty>No links found.</CommandEmpty>
+                                {linkOptions.map((category) => (
+                                  <CommandGroup key={category.category} heading={category.category}>
+                                    {category.items.map((link) => {
+                                      const IconComponent = link.icon;
+                                      return (
+                                        <CommandItem
+                                          key={link.value}
+                                          value={link.label}
+                                          onSelect={() => {
+                                            updateMenuItem(item.id, "link", link.value);
+                                            if (!item.label) {
+                                              updateMenuItem(item.id, "label", link.label);
+                                            }
+                                            setOpenLinkSelector(null);
+                                          }}
+                                          className="flex items-center justify-between"
+                                        >
+                                          <div className="flex items-center gap-2">
+                                            <IconComponent className="h-4 w-4" />
+                                            <span>{link.label}</span>
+                                          </div>
+                                          {link.hasSubmenu && (
+                                            <ChevronRight className="h-3 w-3 text-gray-400" />
+                                          )}
+                                        </CommandItem>
+                                      );
+                                    })}
+                                  </CommandGroup>
+                                ))}
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                     </div>
 
