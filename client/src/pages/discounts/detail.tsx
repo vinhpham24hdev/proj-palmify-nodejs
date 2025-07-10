@@ -140,9 +140,11 @@ export default function DiscountDetailPage() {
     queryKey: ["/api/collections"],
   });
 
-  const { data: products = [] } = useQuery({
+  const { data: productsResponse } = useQuery({
     queryKey: ["/api/products"],
   });
+  
+  const products = productsResponse?.products || [];
 
   const { data: customers = [] } = useQuery({
     queryKey: ["/api/customers"],
