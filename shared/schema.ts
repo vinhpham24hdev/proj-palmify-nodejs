@@ -955,3 +955,36 @@ export const insertStripeSettingsSchema = createInsertSchema(stripeSettings).omi
 
 export type StripeSettings = typeof stripeSettings.$inferSelect;
 export type InsertStripeSettings = z.infer<typeof insertStripeSettingsSchema>;
+
+// Apple Wallet Pass Tracking Schema
+export const walletPasses = pgTable("wallet_passes", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
+  passTypeIdentifier: text("pass_type_identifier").notNull(), // e.g., "pass.com.yourcompany.membership"
+  serialNumber: text("serial_number").notNull().unique(), // Unique identifier for the pass
+  passType: text("pass_type").notNull().default("membership"), // "membership", "loyalty", "coupon", etc.
+  isActive: boolean("is_active").default(true),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  downloadedAt: timestamp("downloaded_at"),
+  installedAt: timestamp("installed_at"), // When user added to wallet
+  lastViewedAt: timestamp("last_viewed_at"), // When user last opened the pass
+  deviceIdentifier: text("device_identifier"), // Device that installed the pass
+  pushToken: text("push_token"), // For push notifications to update pass
+  metadata: json("metadata").$type<{
+    membershipLevel?: string;
+    discountPercentage?: number;
+    rewardPoints?: number;
+    expirationDate?: string;
+    backgroundColor?: string;
+  }>(), // Additional pass-specific data
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWalletPassSchema = createInsertSchema(walletPasses).omit({
+  id: true,
+  createdAt: true,
+  lastUpdated: true,
+});
+
+export type WalletPass = typeof walletPasses.$inferSelect;
+export type InsertWalletPass = z.infer<typeof insertWalletPassSchema>;
