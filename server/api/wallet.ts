@@ -67,9 +67,12 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       return null;
     }
 
+    console.log("🔍 Debug: Starting Apple Wallet pass generation");
+    console.log("🔍 Debug: Customer:", { id: customer.id, name: customer.name });
+    console.log("🔍 Debug: Membership level:", customerMembership.membershipLevel.name);
+    console.log("🔍 Debug: Serial number:", serialNumber);
 
-
-    // Generate the pass using PKPass with proper passkit-generator syntax
+    // Create pass with proper passkit-generator syntax
     const pass = new PKPass(
       {},
       {
@@ -77,109 +80,126 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
         signerCert: CERTIFICATE_PATHS.signerCert,
         signerKey: CERTIFICATE_PATHS.signerKey,
         signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
-      },
-      {
-        passTypeIdentifier: PASS_CONFIG.passTypeIdentifier,
-        teamIdentifier: PASS_CONFIG.teamIdentifier,
-        organizationName: PASS_CONFIG.organizationName,
-        serialNumber: serialNumber,
-        description: `${customerMembership.membershipLevel.name} Membership Card`,
-        
-        // Pass style - this is the missing "type"
-        generic: {
-          headerFields: [
-            {
-              key: "membership-level",
-              label: "MEMBERSHIP LEVEL",
-              value: customerMembership.membershipLevel.name.toUpperCase()
-            }
-          ],
-          primaryFields: [
-            {
-              key: "member-name",
-              label: "MEMBER",
-              value: customer.name
-            }
-          ],
-          secondaryFields: [
-            {
-              key: "member-since",
-              label: "MEMBER SINCE",
-              value: new Date(customerMembership.createdAt).getFullYear().toString()
-            },
-            {
-              key: "discount",
-              label: "DISCOUNT",
-              value: `${customerMembership.membershipLevel.discountPercentage}%`
-            }
-          ],
-          auxiliaryFields: [
-            {
-              key: "reward-points",
-              label: "REWARD POINTS",
-              value: totalPoints.toString()
-            },
-            {
-              key: "total-spent",
-              label: "TOTAL SPENT",
-              value: `$${customerMembership.totalSpent.toFixed(2)}`
-            }
-          ],
-          backFields: [
-            {
-              key: "benefits",
-              label: "MEMBERSHIP BENEFITS",
-              value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits"
-            },
-            {
-              key: "customer-id",
-              label: "CUSTOMER ID",
-              value: customer.id
-            },
-            {
-              key: "terms",
-              label: "TERMS & CONDITIONS",
-              value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits."
-            }
-          ]
-        },
-
-        // QR Code for scanning at checkout
-        barcodes: [
-          {
-            message: customer.id,
-            format: "PKBarcodeFormatQR",
-            messageEncoding: "iso-8859-1",
-            altText: `Member ID: ${customer.id}`
-          }
-        ],
-
-        // Visual styling
-        backgroundColor: customerMembership.membershipLevel.color || "rgb(107, 114, 128)",
-        foregroundColor: "rgb(255, 255, 255)",
-        labelColor: "rgb(229, 231, 235)",
-
-        // Web service for updates
-        webServiceURL: PASS_CONFIG.webServiceURL,
-        authenticationToken: PASS_CONFIG.authenticationToken,
-
-        // Location relevance (show when near store)
-        locations: [
-          {
-            latitude: 22.3193,
-            longitude: 114.1694,
-            relevantText: "Show your membership card to get discounts!"
-          }
-        ],
-
-        // Pass metadata
-        expirationDate: customerMembership.expirationDate ? new Date(customerMembership.expirationDate).toISOString() : undefined,
-        relevantDate: new Date().toISOString()
       }
     );
 
+    console.log("🔍 Debug: PKPass instance created");
+
+    // Set basic pass properties
+    pass.passTypeIdentifier = PASS_CONFIG.passTypeIdentifier;
+    pass.teamIdentifier = PASS_CONFIG.teamIdentifier;
+    pass.organizationName = PASS_CONFIG.organizationName;
+    pass.serialNumber = serialNumber;
+    pass.description = `${customerMembership.membershipLevel.name} Membership Card`;
+
+    console.log("🔍 Debug: Basic properties set");
+
+    // Set pass type explicitly - this should fix the "type is missing" error
+    pass.type = "storeCard";
+
+    console.log("🔍 Debug: Pass type set to storeCard");
+
+    // Add header fields
+    pass.headerFields.push({
+      key: "membership-level",
+      label: "MEMBERSHIP LEVEL",
+      value: customerMembership.membershipLevel.name.toUpperCase()
+    });
+
+    // Add primary fields
+    pass.primaryFields.push({
+      key: "member-name",
+      label: "MEMBER",
+      value: customer.name
+    });
+
+    // Add secondary fields
+    pass.secondaryFields.push(
+      {
+        key: "member-since",
+        label: "MEMBER SINCE",
+        value: new Date(customerMembership.createdAt).getFullYear().toString()
+      },
+      {
+        key: "discount",
+        label: "DISCOUNT",
+        value: `${customerMembership.membershipLevel.discountPercentage}%`
+      }
+    );
+
+    // Add auxiliary fields
+    pass.auxiliaryFields.push(
+      {
+        key: "reward-points",
+        label: "REWARD POINTS",
+        value: totalPoints.toString()
+      },
+      {
+        key: "total-spent",
+        label: "TOTAL SPENT",
+        value: `$${customerMembership.totalSpent.toFixed(2)}`
+      }
+    );
+
+    // Add back fields
+    pass.backFields.push(
+      {
+        key: "benefits",
+        label: "MEMBERSHIP BENEFITS",
+        value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits"
+      },
+      {
+        key: "customer-id",
+        label: "CUSTOMER ID",
+        value: customer.id
+      },
+      {
+        key: "terms",
+        label: "TERMS & CONDITIONS",
+        value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits."
+      }
+    );
+
+    console.log("🔍 Debug: All fields added");
+
+    // Add QR Code
+    pass.barcodes.push({
+      message: customer.id,
+      format: "PKBarcodeFormatQR",
+      messageEncoding: "iso-8859-1",
+      altText: `Member ID: ${customer.id}`
+    });
+
+    // Set visual styling
+    pass.backgroundColor = customerMembership.membershipLevel.color || "rgb(107, 114, 128)";
+    pass.foregroundColor = "rgb(255, 255, 255)";
+    pass.labelColor = "rgb(229, 231, 235)";
+
+    // Web service for updates
+    pass.webServiceURL = PASS_CONFIG.webServiceURL;
+    pass.authenticationToken = PASS_CONFIG.authenticationToken;
+
+    // Location relevance
+    pass.locations = [
+      {
+        latitude: 22.3193,
+        longitude: 114.1694,
+        relevantText: "Show your membership card to get discounts!"
+      }
+    ];
+
+    // Pass metadata
+    if (customerMembership.expirationDate) {
+      pass.expirationDate = new Date(customerMembership.expirationDate).toISOString();
+    }
+    pass.relevantDate = new Date().toISOString();
+
+    console.log("🔍 Debug: All properties configured, generating buffer...");
+
     // Generate and return the pass buffer
     const passBuffer = await pass.getAsBuffer();
+    
+    console.log("🔍 Debug: Pass buffer generated successfully, size:", passBuffer.length, "bytes");
     return passBuffer;
 
   } catch (error) {
