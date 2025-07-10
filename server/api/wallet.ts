@@ -100,6 +100,10 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     console.log("🔍 Debug: Pass type set to storeCard");
 
     // Initialize field arrays if they don't exist
+    console.log("🔍 Debug: Checking field arrays...");
+    console.log("🔍 Debug: headerFields exists:", !!pass.headerFields);
+    console.log("🔍 Debug: barcodes exists:", !!pass.barcodes);
+    
     if (!pass.headerFields) pass.headerFields = [];
     if (!pass.primaryFields) pass.primaryFields = [];
     if (!pass.secondaryFields) pass.secondaryFields = [];
@@ -109,6 +113,8 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     if (!pass.locations) pass.locations = [];
 
     console.log("🔍 Debug: Field arrays initialized");
+    console.log("🔍 Debug: headerFields now exists:", !!pass.headerFields);
+    console.log("🔍 Debug: barcodes now exists:", !!pass.barcodes);
 
     // Add header fields
     pass.headerFields.push({
