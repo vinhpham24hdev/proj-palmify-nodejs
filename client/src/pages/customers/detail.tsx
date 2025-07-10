@@ -485,7 +485,12 @@ export default function CustomerDetail() {
         <div className="col-span-1">
           <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Customer</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                Customer
+                <Badge variant={customer?.isGuest ? "secondary" : "default"}>
+                  {customer?.isGuest ? "Guest" : "Registered"}
+                </Badge>
+              </CardTitle>
               <Button 
                 variant="ghost" 
                 size="icon"
@@ -631,88 +636,90 @@ export default function CustomerDetail() {
             </CardContent>
           </Card>
 
-          <Card className="mb-6">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Crown className="h-4 w-4" />
-                Membership Level
-              </CardTitle>
-              <Button variant="ghost" size="icon">
-                <Edit2 className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              {customerMembership && customerMembership.membershipLevel ? (
-                <div className="space-y-4">
+          {!customer?.isGuest && (
+            <Card className="mb-6">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Crown className="h-4 w-4" />
+                  Membership Level
+                </CardTitle>
+                <Button variant="ghost" size="icon">
+                  <Edit2 className="h-4 w-4" />
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {customerMembership && customerMembership.membershipLevel ? (
+                  <div className="space-y-4">
+                    <div className="flex items-center space-x-3">
+                      <div 
+                        className="p-2 rounded-lg"
+                        style={{ backgroundColor: customerMembership.membershipLevel.color + '20' }}
+                      >
+                        <Crown 
+                          className="h-5 w-5" 
+                          style={{ color: customerMembership.membershipLevel.color }}
+                        />
+                      </div>
+                      <div>
+                        <div className="font-medium">{customerMembership.membershipLevel.name}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {customerMembership.membershipLevel.discountPercentage}% discount on purchases
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {customerMembership.membershipLevel.description && (
+                      <div>
+                        <div className="text-sm text-muted-foreground">
+                          {customerMembership.membershipLevel.description}
+                        </div>
+                      </div>
+                    )}
+
+                    {customerMembership.membershipLevel.benefits && customerMembership.membershipLevel.benefits.length > 0 && (
+                      <div>
+                        <div className="text-xs font-medium text-muted-foreground mb-2">Benefits:</div>
+                        <ul className="text-sm space-y-1">
+                          {customerMembership.membershipLevel.benefits.map((benefit, index) => (
+                            <li key={index} className="flex items-center text-muted-foreground">
+                              <div className="w-1 h-1 rounded-full bg-current mr-2"></div>
+                              {benefit}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {customerMembership.cardImageUrl && (
+                      <div>
+                        <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
+                        <img 
+                          src={customerMembership.cardImageUrl} 
+                          alt="Membership card" 
+                          className="w-32 h-20 object-cover rounded border"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : (
                   <div className="flex items-center space-x-3">
-                    <div 
-                      className="p-2 rounded-lg"
-                      style={{ backgroundColor: customerMembership.membershipLevel.color + '20' }}
-                    >
-                      <Crown 
-                        className="h-5 w-5" 
-                        style={{ color: customerMembership.membershipLevel.color }}
-                      />
+                    <div className="p-2 rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+                      <Crown className="h-5 w-5" />
                     </div>
                     <div>
-                      <div className="font-medium">{customerMembership.membershipLevel.name}</div>
+                      <div className="font-medium text-gray-500 dark:text-gray-400">No membership level</div>
                       <div className="text-sm text-muted-foreground">
-                        {customerMembership.membershipLevel.discountPercentage}% discount on purchases
+                        Customer hasn't reached minimum spending threshold
                       </div>
                     </div>
                   </div>
-                  
-                  {customerMembership.membershipLevel.description && (
-                    <div>
-                      <div className="text-sm text-muted-foreground">
-                        {customerMembership.membershipLevel.description}
-                      </div>
-                    </div>
-                  )}
-
-                  {customerMembership.membershipLevel.benefits && customerMembership.membershipLevel.benefits.length > 0 && (
-                    <div>
-                      <div className="text-xs font-medium text-muted-foreground mb-2">Benefits:</div>
-                      <ul className="text-sm space-y-1">
-                        {customerMembership.membershipLevel.benefits.map((benefit, index) => (
-                          <li key={index} className="flex items-center text-muted-foreground">
-                            <div className="w-1 h-1 rounded-full bg-current mr-2"></div>
-                            {benefit}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {customerMembership.cardImageUrl && (
-                    <div>
-                      <div className="text-xs text-muted-foreground mb-1">Membership Card:</div>
-                      <img 
-                        src={customerMembership.cardImageUrl} 
-                        alt="Membership card" 
-                        className="w-32 h-20 object-cover rounded border"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="flex items-center space-x-3">
-                  <div className="p-2 rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500">
-                    <Crown className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="font-medium text-gray-500 dark:text-gray-400">No membership level</div>
-                    <div className="text-sm text-muted-foreground">
-                      Customer hasn't reached minimum spending threshold
-                    </div>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card className="mb-6">
             <CardHeader className="flex flex-row items-center justify-between">
