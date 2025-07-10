@@ -137,7 +137,8 @@ try {
     {
       wwdr: wwdrContent,
       signerCert: signerCertContent,
-      signerKey: signerKeyContent
+      signerKey: signerKeyContent,
+      signerKeyPassphrase: process.env.PASS_CERT_PASSPHRASE
     }
   );
 

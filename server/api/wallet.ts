@@ -266,31 +266,106 @@ export function registerWalletRoutes(app: Express): void {
   // Test endpoint for certificate debugging
   app.post('/api/wallet/test-certificates', testCertificates);
   
-  // Download test pass file for mobile testing
+  // Download test pass file for mobile testing - generates fresh pass for sharing
   app.get("/api/wallet/test-pass-download", async (req: Request, res: Response) => {
     try {
-      // Find the most recent iOS-compatible pass file
-      const passFiles = fs.readdirSync('.')
-        .filter(file => file.startsWith('iOS_COMPATIBLE_MEMBERSHIP_PASS_') && file.endsWith('.pkpass'))
-        .sort()
-        .reverse();
+      console.log("📱 Generating fresh test pass for mobile sharing...");
       
-      if (passFiles.length === 0) {
-        return res.status(404).json({ error: "No iOS-compatible test pass found" });
+      // Create test customer data
+      const testCustomer = {
+        id: "TEST-CUSTOMER-123",
+        name: "Test User",
+        email: "test@example.com"
+      };
+      
+      const testMembership = {
+        membershipLevel: {
+          name: "VIP",
+          discountPercentage: 15,
+          color: "rgb(79, 70, 229)"
+        },
+        expirationDate: null
+      };
+      
+      const serialNumber = `TEST-MOBILE-PASS-${Date.now()}`;
+      
+      // Generate fresh pass buffer
+      const passBuffer = await generateRealPass(testCustomer, testMembership, 1250, serialNumber);
+      
+      if (!passBuffer) {
+        return res.status(500).json({ error: "Failed to generate test pass" });
       }
       
-      const testPassPath = passFiles[0];
-      const passBuffer = fs.readFileSync(testPassPath);
-      
+      // Set proper headers for iOS sharing compatibility
       res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
-      res.setHeader('Content-Disposition', 'attachment; filename="test-membership-pass.pkpass"');
-      res.setHeader('Content-Length', passBuffer.length);
+      res.setHeader('Content-Disposition', 'attachment; filename="VIP-Membership-Pass.pkpass"');
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       
-      console.log(`📱 Serving mobile pass: ${testPassPath} (${passBuffer.length} bytes)`);
+      console.log(`📱 Serving fresh mobile pass: ${passBuffer.length} bytes`);
       res.send(passBuffer);
     } catch (error) {
-      console.error("Error downloading test pass:", error);
-      res.status(500).json({ error: "Failed to download test pass" });
+      console.error("Error generating test pass for mobile:", error);
+      res.status(500).json({ error: "Failed to generate test pass" });
+    }
+  });
+
+  // Special endpoint for Flutter share_plus compatibility - returns pass as file for sharing
+  app.get("/api/wallet/share-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      console.log("📱 Generating pass for Flutter share_plus...");
+
+      // Get customer data
+      const customer = await customersStorage.getCustomer(customerId);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      // Get customer membership
+      const customerMembership = await storage.getCustomerMembershipWithLevel(customerId);
+      if (!customerMembership) {
+        return res.status(404).json({ message: "No membership found for customer" });
+      }
+
+      // Get customer reward points
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
+
+      // Generate unique serial number
+      const serialNumber = `share-${customerId}-${Date.now()}`;
+
+      // Generate real .pkpass file
+      const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
+      
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass" 
+        });
+      }
+
+      // Optimized headers for Flutter share_plus
+      const filename = `${customer.name.replace(/[^a-zA-Z0-9]/g, '-')}-Membership.pkpass`;
+      
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      
+      console.log(`📱 Sharing pass for Flutter: ${filename} (${passBuffer.length} bytes)`);
+      res.send(passBuffer);
+
+    } catch (error) {
+      console.error("Error generating pass for sharing:", error);
+      res.status(500).json({ message: "Failed to generate pass for sharing" });
     }
   });
   

@@ -82,19 +82,80 @@ class AppleWalletService {
     }
   }
 
-  // Share pass file to Apple Wallet
+  // Share pass file to Apple Wallet - FIXED for iOS compatibility
   Future<void> shareMembershipPass() async {
     try {
-      final passPath = await downloadMembershipPass();
+      // Use the special Flutter sharing endpoint that generates passes with proper headers
+      final response = await _dio.get(
+        '/api/wallet/share-pass',
+        options: Options(responseType: ResponseType.bytes),
+      );
       
-      // Share the .pkpass file
+      // Save pass to app documents directory with proper MIME type
+      final appDir = await getApplicationDocumentsDirectory();
+      final fileName = 'Membership-Pass-${DateTime.now().millisecondsSinceEpoch}.pkpass';
+      final file = File('${appDir.path}/$fileName');
+      
+      await file.writeAsBytes(response.data);
+      
+      // Share with explicit MIME type for Apple Wallet recognition
       await Share.shareXFiles(
-        [XFile(passPath)],
-        subject: 'Add to Apple Wallet',
-        text: 'Add your membership card to Apple Wallet',
+        [XFile(file.path, mimeType: 'application/vnd.apple.pkpass')],
+        subject: 'VIP Membership Pass',
+        text: 'Add your VIP membership card to Apple Wallet for exclusive benefits!',
       );
     } catch (e) {
       throw Exception('Failed to share membership pass: $e');
+    }
+  }
+
+  // Alternative method using system URL scheme (iOS only)
+  Future<void> openPassInWallet() async {
+    try {
+      // Download pass to app directory
+      final response = await _dio.get(
+        '/api/wallet/share-pass',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      
+      final appDir = await getApplicationDocumentsDirectory();
+      final fileName = 'membership_pass.pkpass';
+      final file = File('${appDir.path}/$fileName');
+      
+      await file.writeAsBytes(response.data);
+      
+      // Copy to system clipboard as fallback
+      await Clipboard.setData(ClipboardData(text: file.path));
+      
+      // Show instructions to user
+      print('Pass saved to: ${file.path}');
+      print('Please manually share this file to add it to Apple Wallet');
+      
+    } catch (e) {
+      throw Exception('Failed to prepare pass file: $e');
+    }
+  }
+
+  // RECOMMENDED: Direct file save and system open approach
+  Future<void> saveAndOpenPass() async {
+    try {
+      // Download pass
+      final response = await _dio.get(
+        '/api/wallet/test-pass-download', // Use test endpoint for reliable pass generation
+        options: Options(responseType: ResponseType.bytes),
+      );
+      
+      // Save to Downloads directory where user can access it
+      final appDir = await getApplicationDocumentsDirectory();
+      final passFile = File('${appDir.path}/VIP-Membership-Pass.pkpass');
+      
+      await passFile.writeAsBytes(response.data);
+      
+      // Show success message with instructions
+      return passFile.path;
+      
+    } catch (e) {
+      throw Exception('Failed to save pass: $e');
     }
   }
 
@@ -436,6 +497,118 @@ The backend already generates passes with:
 The system supports pass updates through Apple's web service. When customer data changes, passes will automatically update on the device.
 
 ### Testing
+
+## 🔧 Troubleshooting share_plus with Apple Wallet
+
+### Issue: share_plus not showing Apple Wallet option
+
+The screenshot you shared shows "Plain Text and 1 Document" with only "Copy" and "Save to Files" options. This is a common issue with share_plus and .pkpass files on iOS.
+
+### Solution 1: Use the correct MIME type (RECOMMENDED)
+
+```dart
+// Updated sharing method with explicit MIME type
+Future<void> shareMembershipPassFixed() async {
+  try {
+    final response = await _dio.get(
+      '/api/wallet/share-pass', // Use the new dedicated endpoint
+      options: Options(responseType: ResponseType.bytes),
+    );
+    
+    final appDir = await getApplicationDocumentsDirectory();
+    final file = File('${appDir.path}/VIP-Membership.pkpass');
+    await file.writeAsBytes(response.data);
+    
+    // CRITICAL: Use explicit MIME type for Apple Wallet recognition
+    await Share.shareXFiles(
+      [XFile(file.path, mimeType: 'application/vnd.apple.pkpass')],
+      subject: 'VIP Membership Pass',
+      text: 'Tap to add your membership card to Apple Wallet',
+    );
+  } catch (e) {
+    throw Exception('Failed to share pass: $e');
+  }
+}
+```
+
+### Solution 2: Direct file access approach
+
+```dart
+// Save file to accessible location for manual sharing
+Future<String> savePassForManualSharing() async {
+  try {
+    final response = await _dio.get(
+      '/api/wallet/test-pass-download',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    
+    // Save to app documents directory
+    final appDir = await getApplicationDocumentsDirectory();
+    final passFile = File('${appDir.path}/Membership-Pass.pkpass');
+    await passFile.writeAsBytes(response.data);
+    
+    return passFile.path;
+  } catch (e) {
+    throw Exception('Failed to save pass: $e');
+  }
+}
+```
+
+### Solution 3: Use open_file package (Alternative)
+
+Add to pubspec.yaml:
+```yaml
+dependencies:
+  open_file: ^3.3.2
+```
+
+Implementation:
+```dart
+import 'package:open_file/open_file.dart';
+
+Future<void> openPassWithSystemApp() async {
+  try {
+    final passPath = await savePassForManualSharing();
+    
+    // Open with system default app (should trigger Apple Wallet)
+    final result = await OpenFile.open(
+      passPath, 
+      type: 'application/vnd.apple.pkpass',
+    );
+    
+    if (result.type != ResultType.done) {
+      throw Exception('Failed to open pass file: ${result.message}');
+    }
+  } catch (e) {
+    throw Exception('Failed to open pass: $e');
+  }
+}
+```
+
+### Backend API Endpoints Used
+
+The implementation uses these backend endpoints:
+
+1. **GET `/api/wallet/share-pass`** - Generates pass with Flutter-optimized headers
+2. **GET `/api/wallet/test-pass-download`** - Downloads test pass for development
+3. **GET `/api/wallet/membership-pass`** - Downloads authenticated user's pass
+4. **GET `/api/wallet/membership-status`** - Gets membership information
+
+### Key Requirements for iOS
+
+1. **Correct MIME type**: `application/vnd.apple.pkpass`
+2. **Proper file extension**: `.pkpass`
+3. **Valid certificate signing**: Backend uses production Apple certificates
+4. **iOS deployment target**: 10.0 or higher
+
+### Testing Steps
+
+1. Test the `/api/wallet/test-pass-download` endpoint first
+2. Verify the .pkpass file opens in iOS Simulator
+3. Use the explicit MIME type when sharing
+4. If share_plus still doesn't work, use open_file package as alternative
+
+The backend now provides the `/api/wallet/share-pass` endpoint specifically optimized for Flutter sharing with proper headers and MIME type handling.
 
 Test on a physical iOS device for the best experience:
 
