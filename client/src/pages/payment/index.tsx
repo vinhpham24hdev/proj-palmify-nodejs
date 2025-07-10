@@ -230,7 +230,7 @@ export default function PaymentMethods() {
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Name</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Description</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Status</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Actions</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Enable/Disable & Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
@@ -278,14 +278,17 @@ export default function PaymentMethods() {
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex space-x-2">
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={() => toggleStatusMutation.mutate({ id: method.id, isActive: !method.isActive })}
-                            >
-                              <i className={`ri-${method.isActive ? 'eye-off-line' : 'eye-line'} text-gray-500 dark:text-gray-400`}></i>
-                            </Button>
+                          <div className="flex items-center space-x-2">
+                            <div className="flex items-center space-x-2">
+                              <Switch
+                                checked={method.isActive}
+                                onCheckedChange={(checked) => toggleStatusMutation.mutate({ id: method.id, isActive: checked })}
+                                disabled={toggleStatusMutation.isPending}
+                              />
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                {method.isActive ? 'Enabled' : 'Disabled'}
+                              </span>
+                            </div>
                             <Button variant="ghost" size="icon">
                               <i className="ri-edit-line text-gray-500 dark:text-gray-400"></i>
                             </Button>
