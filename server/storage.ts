@@ -2027,7 +2027,7 @@ export class DatabaseStorage implements IStorage {
 
   // Payment Methods
   async getPaymentMethods(): Promise<PaymentMethod[]> {
-    return await db.select().from(paymentMethods);
+    return await db.select().from(paymentMethods).orderBy(paymentMethods.id);
   }
 
   async getPaymentMethod(id: number): Promise<PaymentMethod | undefined> {
