@@ -54,41 +54,10 @@ function checkCertificates(): boolean {
   }
 }
 
-// Helper function to create demo certificates for development
-function createDemoCertificates() {
-  const certDir = path.dirname(CERTIFICATE_PATHS.wwdr);
-  
-  if (!fs.existsSync(certDir)) {
-    fs.mkdirSync(certDir, { recursive: true });
-  }
-
-  // Create demo certificate files with instructions
-  const demoContent = `# DEMO CERTIFICATE FILE
-# This is a placeholder file for Apple Wallet certificates.
-# 
-# To generate real Apple Wallet passes, replace this file with your actual certificate from Apple Developer Portal.
-# 
-# Required files:
-# - apple_ca_certificate.pem: Apple WWDR Certificate
-# - pass_certificate.pem: Your Pass Type Certificate  
-# - pass_private_key.pem: Your Private Key
-#
-# Download these from: https://developer.apple.com/account/resources/certificates/list
-`;
-
-  if (!fs.existsSync(CERTIFICATE_PATHS.wwdr)) {
-    fs.writeFileSync(CERTIFICATE_PATHS.wwdr, demoContent);
-  }
-  if (!fs.existsSync(CERTIFICATE_PATHS.signerCert)) {
-    fs.writeFileSync(CERTIFICATE_PATHS.signerCert, demoContent);
-  }
-  if (!fs.existsSync(CERTIFICATE_PATHS.signerKey)) {
-    fs.writeFileSync(CERTIFICATE_PATHS.signerKey, demoContent);
-  }
+// Validate certificates exist on startup
+if (!checkCertificates()) {
+  console.warn('⚠️  Apple Wallet certificates not found. Please ensure certificate files are present in server/certificates/');
 }
-
-// Initialize demo certificates on startup
-createDemoCertificates();
 
 // Real pass generation function
 async function generateRealPass(customer: any, customerMembership: any, totalPoints: number, serialNumber: string): Promise<Buffer | null> {
@@ -252,185 +221,44 @@ export function registerWalletRoutes(app: Express): void {
 
       // Generate unique serial number
       const serialNumber = `membership-${customerId}-${Date.now()}`;
-      const passTypeIdentifier = "pass.com.yourstore.membership";
+      const passTypeIdentifier = PASS_CONFIG.passTypeIdentifier;
 
-      // Create pass data
-      const passData = {
-        // Pass Type Identifier (should match your Apple Developer configuration)
-        passTypeIdentifier: passTypeIdentifier,
-        
-        // Team Identifier (your Apple Developer Team ID)
-        teamIdentifier: "YOUR_TEAM_ID",
-        
-        // Organization Name
-        organizationName: "Your Store",
-        
-        // Description
-        description: `${customerMembership.membershipLevel.name} Membership Card`,
-        
-        // Serial Number (unique for each pass)
-        serialNumber: serialNumber,
-        
-        // Pass Information
-        generic: {
-          headerFields: [
-            {
-              key: "membership-level",
-              label: "MEMBERSHIP LEVEL",
-              value: customerMembership.membershipLevel.name.toUpperCase(),
-            }
-          ],
-          primaryFields: [
-            {
-              key: "member-name",
-              label: "MEMBER",
-              value: customer.name,
-            }
-          ],
-          secondaryFields: [
-            {
-              key: "member-since",
-              label: "MEMBER SINCE",
-              value: new Date(customerMembership.createdAt).getFullYear().toString(),
-            },
-            {
-              key: "discount",
-              label: "DISCOUNT",
-              value: `${customerMembership.membershipLevel.discountPercentage}%`,
-            }
-          ],
-          auxiliaryFields: [
-            {
-              key: "reward-points",
-              label: "REWARD POINTS",
-              value: totalPoints.toString(),
-            },
-            {
-              key: "total-spent",
-              label: "TOTAL SPENT",
-              value: `$${customerMembership.totalSpent.toFixed(2)}`,
-            }
-          ],
-          backFields: [
-            {
-              key: "benefits",
-              label: "MEMBERSHIP BENEFITS",
-              value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits",
-            },
-            {
-              key: "terms",
-              label: "TERMS & CONDITIONS",
-              value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits.",
-            }
-          ]
-        },
-        
-        // Barcode (for scanning at checkout)
-        barcodes: [
-          {
-            message: customerId, // Customer ID for scanning
-            format: "PKBarcodeFormatQR",
-            messageEncoding: "iso-8859-1"
-          }
-        ],
-        
-        // Colors
-        backgroundColor: customerMembership.membershipLevel.color || "#6B7280",
-        foregroundColor: "#FFFFFF",
-        labelColor: "#E5E7EB",
-        
-        // Web Service URL (for pass updates)
-        webServiceURL: "https://your-domain.com",
-        authenticationToken: "your-auth-token",
-        
-        // Expiration
-        expirationDate: customerMembership.expirationDate ? new Date(customerMembership.expirationDate).toISOString() : undefined,
-        
-        // Relevant date (when to show on lock screen)
-        relevantDate: new Date().toISOString(),
-      };
-
-      // Try to generate real .pkpass file
+      // Generate real .pkpass file
       const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
       
-      if (passBuffer) {
-        // Real pass generation successful - return the .pkpass file
-        res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
-        res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
-        res.setHeader('Content-Length', passBuffer.length.toString());
-        
-        // Track the generated pass in database
-        try {
-          await db.insert(walletPasses).values({
-            customerId: customerId,
-            passTypeIdentifier: passTypeIdentifier,
-            serialNumber: serialNumber,
-            passType: "membership",
-            isActive: true,
-            downloadedAt: new Date(),
-            metadata: {
-              membershipLevel: customerMembership.membershipLevel.name,
-              discountPercentage: customerMembership.membershipLevel.discountPercentage,
-              rewardPoints: totalPoints,
-              expirationDate: customerMembership.expirationDate?.toISOString(),
-              backgroundColor: customerMembership.membershipLevel.color || "#6B7280"
-            }
-          });
-        } catch (error) {
-          console.error("Error tracking wallet pass:", error);
-        }
-        
-        return res.send(passBuffer);
-      } else {
-        // Fallback to JSON response if certificate generation fails
-        // Track the generated pass in database
-        try {
-          await db.insert(walletPasses).values({
-            customerId: customerId,
-            passTypeIdentifier: passTypeIdentifier,
-            serialNumber: serialNumber,
-            passType: "membership",
-            isActive: true,
-            downloadedAt: new Date(),
-            metadata: {
-              membershipLevel: customerMembership.membershipLevel.name,
-              discountPercentage: customerMembership.membershipLevel.discountPercentage,
-              rewardPoints: totalPoints,
-              expirationDate: customerMembership.expirationDate?.toISOString(),
-              backgroundColor: customerMembership.membershipLevel.color || "#6B7280"
-            }
-          });
-        } catch (error) {
-          console.error("Error tracking wallet pass:", error);
-        }
-
-        // Return pass data structure for development/testing
-        res.setHeader('Content-Type', 'application/json');
-        res.json({
-          success: true,
-          message: "Apple Wallet pass generated (demo mode - certificates not configured)",
-          passData: passData,
-          serialNumber: serialNumber,
-          passTypeIdentifier: passTypeIdentifier,
-          certificateStatus: {
-            configured: checkCertificates(),
-            required: [
-              "Apple WWDR Certificate (apple_ca_certificate.pem)",
-              "Pass Type Certificate (pass_certificate.pem)",
-              "Private Key (pass_private_key.pem)"
-            ],
-            location: "server/certificates/"
-          },
-          downloadUrl: `/api/wallet/membership-pass/download/${serialNumber}`,
-          instructions: [
-            "Real .pkpass generation requires Apple Developer certificates",
-            "1. Get Apple Developer account and create Pass Type ID",
-            "2. Download certificates and place in server/certificates/",
-            "3. Set environment variables for configuration",
-            "4. API will automatically generate real .pkpass files"
-          ]
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass - certificate configuration issue" 
         });
       }
+
+      // Return the .pkpass file
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      
+      // Track the generated pass in database
+      try {
+        await db.insert(walletPasses).values({
+          customerId: customerId,
+          passTypeIdentifier: passTypeIdentifier,
+          serialNumber: serialNumber,
+          passType: "membership",
+          isActive: true,
+          downloadedAt: new Date(),
+          metadata: {
+            membershipLevel: customerMembership.membershipLevel.name,
+            discountPercentage: customerMembership.membershipLevel.discountPercentage,
+            rewardPoints: totalPoints,
+            expirationDate: customerMembership.expirationDate?.toISOString(),
+            backgroundColor: customerMembership.membershipLevel.color || "#6B7280"
+          }
+        });
+      } catch (error) {
+        console.error("Error tracking wallet pass:", error);
+      }
+      
+      return res.send(passBuffer);
 
     } catch (error) {
       console.error("Error generating Apple Wallet pass:", error);
@@ -472,43 +300,20 @@ export function registerWalletRoutes(app: Express): void {
         .set({ lastViewedAt: new Date() })
         .where(eq(walletPasses.id, walletPass.id));
 
-      // Try to generate real .pkpass file
+      // Generate real .pkpass file
       const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
       
-      if (passBuffer) {
-        // Return the actual .pkpass file
-        res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
-        res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
-        res.setHeader('Content-Length', passBuffer.length.toString());
-        return res.send(passBuffer);
-      } else {
-        // Fallback response if certificates not configured
-        return res.status(503).json({ 
-          message: "Apple Wallet pass generation requires proper certificates",
-          passInfo: {
-            serialNumber: walletPass.serialNumber,
-            passType: walletPass.passType,
-            customerId: walletPass.customerId,
-            metadata: walletPass.metadata
-          },
-          certificateStatus: {
-            configured: checkCertificates(),
-            required: [
-              "Apple WWDR Certificate (apple_ca_certificate.pem)",
-              "Pass Type Certificate (pass_certificate.pem)", 
-              "Private Key (pass_private_key.pem)"
-            ],
-            location: "server/certificates/"
-          },
-          instructions: [
-            "To enable real .pkpass downloads:",
-            "1. Get Apple Developer account and create Pass Type ID",
-            "2. Download certificates and place in server/certificates/",
-            "3. Set environment variables for configuration",
-            "4. API will automatically generate downloadable .pkpass files"
-          ]
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass - certificate configuration issue"
         });
       }
+
+      // Return the .pkpass file
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      return res.send(passBuffer);
 
     } catch (error) {
       console.error("Error downloading Apple Wallet pass:", error);
