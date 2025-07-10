@@ -73,9 +73,16 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     const signerCertContent = fs.readFileSync(CERTIFICATE_PATHS.signerCert, 'utf8').trim();
     const signerKeyContent = fs.readFileSync(CERTIFICATE_PATHS.signerKey, 'utf8').trim();
 
-    // Create pass with trimmed certificate content (this resolves the PEM formatting issue)
+    // Define icon paths for mobile compatibility
+    const iconPaths = {
+      icon: path.join(__dirname, '../wallet_icons/icon.png'),
+      'icon@2x': path.join(__dirname, '../wallet_icons/icon@2x.png'),
+      'icon@3x': path.join(__dirname, '../wallet_icons/icon@3x.png'),
+    };
+
+    // Create pass with icons and trimmed certificate content
     const pass = new PKPass(
-      {},
+      iconPaths,
       {
         wwdr: wwdrContent,
         signerCert: signerCertContent,
@@ -251,6 +258,28 @@ export function registerWalletRoutes(app: Express): void {
   
   // Test endpoint for certificate debugging
   app.post('/api/wallet/test-certificates', testCertificates);
+  
+  // Download test pass file for mobile testing
+  app.get("/api/wallet/test-pass-download", async (req: Request, res: Response) => {
+    try {
+      const testPassPath = "MOBILE_TEST_MEMBERSHIP_PASS_2025-07-10T10-21-40-959Z.pkpass";
+      
+      if (!fs.existsSync(testPassPath)) {
+        return res.status(404).json({ error: "Test pass file not found" });
+      }
+
+      const passBuffer = fs.readFileSync(testPassPath);
+      
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', 'attachment; filename="test-membership-pass.pkpass"');
+      res.setHeader('Content-Length', passBuffer.length);
+      
+      res.send(passBuffer);
+    } catch (error) {
+      console.error("Error downloading test pass:", error);
+      res.status(500).json({ error: "Failed to download test pass" });
+    }
+  });
   
   // GET /api/wallet/membership-pass - Generate Apple Wallet membership pass
   app.get("/api/wallet/membership-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
