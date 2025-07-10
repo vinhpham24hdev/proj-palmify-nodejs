@@ -67,117 +67,116 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       return null;
     }
 
-    // Create pass data structure
-    const passJson = {
-      formatVersion: 1,
-      passTypeIdentifier: PASS_CONFIG.passTypeIdentifier,
-      teamIdentifier: PASS_CONFIG.teamIdentifier,
-      organizationName: PASS_CONFIG.organizationName,
-      serialNumber: serialNumber,
-      description: `${customerMembership.membershipLevel.name} Membership Card`,
-      
-      // Pass structure for membership card
-      generic: {
-        headerFields: [
-          {
-            key: "membership-level",
-            label: "MEMBERSHIP LEVEL",
-            value: customerMembership.membershipLevel.name.toUpperCase()
-          }
-        ],
-        primaryFields: [
-          {
-            key: "member-name",
-            label: "MEMBER",
-            value: customer.name
-          }
-        ],
-        secondaryFields: [
-          {
-            key: "member-since",
-            label: "MEMBER SINCE",
-            value: new Date(customerMembership.createdAt).getFullYear().toString()
-          },
-          {
-            key: "discount",
-            label: "DISCOUNT",
-            value: `${customerMembership.membershipLevel.discountPercentage}%`
-          }
-        ],
-        auxiliaryFields: [
-          {
-            key: "reward-points",
-            label: "REWARD POINTS",
-            value: totalPoints.toString()
-          },
-          {
-            key: "total-spent",
-            label: "TOTAL SPENT",
-            value: `$${customerMembership.totalSpent.toFixed(2)}`
-          }
-        ],
-        backFields: [
-          {
-            key: "benefits",
-            label: "MEMBERSHIP BENEFITS",
-            value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits"
-          },
-          {
-            key: "customer-id",
-            label: "CUSTOMER ID",
-            value: customer.id
-          },
-          {
-            key: "terms",
-            label: "TERMS & CONDITIONS",
-            value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits."
-          }
-        ]
-      },
 
-      // QR Code for scanning at checkout
-      barcodes: [
-        {
-          message: customer.id,
-          format: "PKBarcodeFormatQR",
-          messageEncoding: "iso-8859-1",
-          altText: `Member ID: ${customer.id}`
-        }
-      ],
-
-      // Visual styling
-      backgroundColor: customerMembership.membershipLevel.color || "rgb(107, 114, 128)",
-      foregroundColor: "rgb(255, 255, 255)",
-      labelColor: "rgb(229, 231, 235)",
-
-      // Web service for updates
-      webServiceURL: PASS_CONFIG.webServiceURL,
-      authenticationToken: PASS_CONFIG.authenticationToken,
-
-      // Location relevance (show when near store)
-      locations: [
-        {
-          latitude: 22.3193,
-          longitude: 114.1694,
-          relevantText: "Show your membership card to get discounts!"
-        }
-      ],
-
-      // Pass metadata
-      expirationDate: customerMembership.expirationDate ? new Date(customerMembership.expirationDate).toISOString() : undefined,
-      relevantDate: new Date().toISOString()
-    };
 
     // Generate the pass using PKPass with proper passkit-generator syntax
-    const pass = new PKPass({
-      model: passJson,
-      certificates: {
-        wwdr: fs.readFileSync(CERTIFICATE_PATHS.wwdr),
-        signerCert: fs.readFileSync(CERTIFICATE_PATHS.signerCert),
-        signerKey: fs.readFileSync(CERTIFICATE_PATHS.signerKey),
+    const pass = new PKPass(
+      {},
+      {
+        wwdr: CERTIFICATE_PATHS.wwdr,
+        signerCert: CERTIFICATE_PATHS.signerCert,
+        signerKey: CERTIFICATE_PATHS.signerKey,
         signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+      },
+      {
+        passTypeIdentifier: PASS_CONFIG.passTypeIdentifier,
+        teamIdentifier: PASS_CONFIG.teamIdentifier,
+        organizationName: PASS_CONFIG.organizationName,
+        serialNumber: serialNumber,
+        description: `${customerMembership.membershipLevel.name} Membership Card`,
+        
+        // Pass style - this is the missing "type"
+        generic: {
+          headerFields: [
+            {
+              key: "membership-level",
+              label: "MEMBERSHIP LEVEL",
+              value: customerMembership.membershipLevel.name.toUpperCase()
+            }
+          ],
+          primaryFields: [
+            {
+              key: "member-name",
+              label: "MEMBER",
+              value: customer.name
+            }
+          ],
+          secondaryFields: [
+            {
+              key: "member-since",
+              label: "MEMBER SINCE",
+              value: new Date(customerMembership.createdAt).getFullYear().toString()
+            },
+            {
+              key: "discount",
+              label: "DISCOUNT",
+              value: `${customerMembership.membershipLevel.discountPercentage}%`
+            }
+          ],
+          auxiliaryFields: [
+            {
+              key: "reward-points",
+              label: "REWARD POINTS",
+              value: totalPoints.toString()
+            },
+            {
+              key: "total-spent",
+              label: "TOTAL SPENT",
+              value: `$${customerMembership.totalSpent.toFixed(2)}`
+            }
+          ],
+          backFields: [
+            {
+              key: "benefits",
+              label: "MEMBERSHIP BENEFITS",
+              value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits"
+            },
+            {
+              key: "customer-id",
+              label: "CUSTOMER ID",
+              value: customer.id
+            },
+            {
+              key: "terms",
+              label: "TERMS & CONDITIONS",
+              value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits."
+            }
+          ]
+        },
+
+        // QR Code for scanning at checkout
+        barcodes: [
+          {
+            message: customer.id,
+            format: "PKBarcodeFormatQR",
+            messageEncoding: "iso-8859-1",
+            altText: `Member ID: ${customer.id}`
+          }
+        ],
+
+        // Visual styling
+        backgroundColor: customerMembership.membershipLevel.color || "rgb(107, 114, 128)",
+        foregroundColor: "rgb(255, 255, 255)",
+        labelColor: "rgb(229, 231, 235)",
+
+        // Web service for updates
+        webServiceURL: PASS_CONFIG.webServiceURL,
+        authenticationToken: PASS_CONFIG.authenticationToken,
+
+        // Location relevance (show when near store)
+        locations: [
+          {
+            latitude: 22.3193,
+            longitude: 114.1694,
+            relevantText: "Show your membership card to get discounts!"
+          }
+        ],
+
+        // Pass metadata
+        expirationDate: customerMembership.expirationDate ? new Date(customerMembership.expirationDate).toISOString() : undefined,
+        relevantDate: new Date().toISOString()
       }
-    });
+    );
 
     // Generate and return the pass buffer
     const passBuffer = await pass.getAsBuffer();
