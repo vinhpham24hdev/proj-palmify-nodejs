@@ -68,17 +68,18 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     }
 
     console.log("🔍 Debug: Starting Apple Wallet pass generation");
-    console.log("🔍 Debug: Customer:", { id: customer.id, name: customer.name });
-    console.log("🔍 Debug: Membership level:", customerMembership.membershipLevel.name);
-    console.log("🔍 Debug: Serial number:", serialNumber);
+    // Load certificate content with proper trimming to resolve PEM formatting issues
+    const wwdrContent = fs.readFileSync(CERTIFICATE_PATHS.wwdr, 'utf8').trim();
+    const signerCertContent = fs.readFileSync(CERTIFICATE_PATHS.signerCert, 'utf8').trim();
+    const signerKeyContent = fs.readFileSync(CERTIFICATE_PATHS.signerKey, 'utf8').trim();
 
-    // Create pass with proper passkit-generator syntax
+    // Create pass with trimmed certificate content (this resolves the PEM formatting issue)
     const pass = new PKPass(
       {},
       {
-        wwdr: CERTIFICATE_PATHS.wwdr,
-        signerCert: CERTIFICATE_PATHS.signerCert,
-        signerKey: CERTIFICATE_PATHS.signerKey,
+        wwdr: wwdrContent,
+        signerCert: signerCertContent,
+        signerKey: signerKeyContent,
         signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
       }
     );
@@ -100,10 +101,6 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     console.log("🔍 Debug: Pass type set to storeCard");
 
     // Initialize field arrays if they don't exist
-    console.log("🔍 Debug: Checking field arrays...");
-    console.log("🔍 Debug: headerFields exists:", !!pass.headerFields);
-    console.log("🔍 Debug: barcodes exists:", !!pass.barcodes);
-    
     if (!pass.headerFields) pass.headerFields = [];
     if (!pass.primaryFields) pass.primaryFields = [];
     if (!pass.secondaryFields) pass.secondaryFields = [];
@@ -111,10 +108,6 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     if (!pass.backFields) pass.backFields = [];
     if (!pass.barcodes) pass.barcodes = [];
     if (!pass.locations) pass.locations = [];
-
-    console.log("🔍 Debug: Field arrays initialized");
-    console.log("🔍 Debug: headerFields now exists:", !!pass.headerFields);
-    console.log("🔍 Debug: barcodes now exists:", !!pass.barcodes);
 
     // Add header fields
     pass.headerFields.push({
@@ -177,8 +170,6 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       }
     );
 
-    console.log("🔍 Debug: All fields added");
-
     // Add QR Code
     pass.barcodes.push({
       message: customer.id,
@@ -209,12 +200,9 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     }
     pass.relevantDate = new Date().toISOString();
 
-    console.log("🔍 Debug: All properties configured, generating buffer...");
-
     // Generate and return the pass buffer
     const passBuffer = await pass.getAsBuffer();
     
-    console.log("🔍 Debug: Pass buffer generated successfully, size:", passBuffer.length, "bytes");
     return passBuffer;
 
   } catch (error) {
@@ -223,8 +211,46 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
   }
 }
 
+// Test certificate parsing endpoint
+async function testCertificates(req: Request, res: Response) {
+  try {
+    console.log("🔍 Testing certificate parsing...");
+    
+    // Read certificate contents
+    const wwdrContent = fs.readFileSync(CERTIFICATE_PATHS.wwdr, 'utf8');
+    const signerCertContent = fs.readFileSync(CERTIFICATE_PATHS.signerCert, 'utf8');
+    const signerKeyContent = fs.readFileSync(CERTIFICATE_PATHS.signerKey, 'utf8');
+
+    console.log("🔍 Certificate lengths:", {
+      wwdr: wwdrContent.length,
+      signerCert: signerCertContent.length,
+      signerKey: signerKeyContent.length
+    });
+
+    // Try to create PKPass instance
+    const pass = new PKPass(
+      {},
+      {
+        wwdr: wwdrContent,
+        signerCert: signerCertContent,
+        signerKey: signerKeyContent,
+        signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+      }
+    );
+
+    console.log("✅ PKPass instance created successfully");
+    res.json({ success: true, message: "Certificate parsing successful" });
+  } catch (error) {
+    console.log("❌ Certificate parsing failed:", error);
+    res.status(500).json({ error: error.message });
+  }
+}
+
 // Apple Wallet API Registration Function
 export function registerWalletRoutes(app: Express): void {
+  
+  // Test endpoint for certificate debugging
+  app.post('/api/wallet/test-certificates', testCertificates);
   
   // GET /api/wallet/membership-pass - Generate Apple Wallet membership pass
   app.get("/api/wallet/membership-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
