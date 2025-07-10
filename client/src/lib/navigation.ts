@@ -111,26 +111,6 @@ export const navigationConfig: NavSection[] = [
     ]
   },
   {
-    title: "Content",
-    items: [
-      {
-        title: "Files",
-        href: "/admin/content/files",
-        icon: "file-line"
-      },
-      {
-        title: "Menus",
-        href: "/admin/content/menus",
-        icon: "menu-line"
-      },
-      {
-        title: "Blog posts",
-        href: "/admin/content/blog-posts",
-        icon: "article-line"
-      }
-    ]
-  },
-  {
     title: "Reports",
     items: [
       {
