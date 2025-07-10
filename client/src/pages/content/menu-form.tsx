@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { insertMenuSchema, Menu } from "@shared/schema";
@@ -117,6 +118,7 @@ export default function MenuForm({ menuId }: MenuFormProps) {
       name: "",
       handle: "",
       description: "",
+      position: "main",
       isActive: true,
       items: [],
     },
@@ -135,6 +137,7 @@ export default function MenuForm({ menuId }: MenuFormProps) {
         name: menu.name,
         handle: menu.handle,
         description: menu.description || "",
+        position: menu.position || "main",
         isActive: menu.isActive,
         items: [],
       });
@@ -159,6 +162,7 @@ export default function MenuForm({ menuId }: MenuFormProps) {
         name: data.name,
         handle: data.handle,
         description: data.description,
+        position: data.position,
         isActive: data.isActive,
       };
 
@@ -290,6 +294,31 @@ export default function MenuForm({ menuId }: MenuFormProps) {
                           placeholder="Brief description of this menu"
                           {...field} 
                         />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {/* Position */}
+                <FormField
+                  control={form.control}
+                  name="position"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Position</FormLabel>
+                      <FormControl>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select menu position" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="main">Main</SelectItem>
+                            <SelectItem value="secondary">Secondary</SelectItem>
+                            <SelectItem value="footer">Footer</SelectItem>
+                            <SelectItem value="top">Top</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>

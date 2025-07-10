@@ -655,6 +655,7 @@ export const menus = pgTable("menus", {
   name: text("name").notNull(),
   handle: text("handle").notNull().unique(),
   description: text("description"),
+  position: text("position").notNull().default("main"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -664,6 +665,8 @@ export const insertMenuSchema = createInsertSchema(menus).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  position: z.enum(["main", "secondary", "footer", "top"]).default("main"),
 });
 
 export type Menu = typeof menus.$inferSelect;
