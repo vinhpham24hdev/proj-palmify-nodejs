@@ -576,15 +576,49 @@ export default function CustomerDetail() {
 
 
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Marketing</h3>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Privacy & Consent</h3>
                   <div className="space-y-2">
                     <div className="flex items-center">
-                      <div className="w-4 h-4 rounded-full bg-green-500 mr-2"></div>
-                      <Label htmlFor="email-subscribed" className="ml-2">Email subscribed</Label>
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.termsAccepted ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Terms of Service: {customer?.termsAccepted ? 'Accepted' : 'Not Accepted'}
+                      </Label>
                     </div>
                     <div className="flex items-center">
-                      <div className="w-4 h-4 rounded-full border border-gray-300 mr-2"></div>
-                      <Label htmlFor="sms-not-subscribed" className="ml-2">SMS not subscribed</Label>
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.privacyPolicyAccepted ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Privacy Policy: {customer?.privacyPolicyAccepted ? 'Accepted' : 'Not Accepted'}
+                      </Label>
+                    </div>
+                    <div className="flex items-center">
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.dataCollectionConsent ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Data Collection: {customer?.dataCollectionConsent ? 'Consented' : 'Not Consented'}
+                      </Label>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">Marketing Communications</h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center">
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.marketingConsent ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Marketing Consent: {customer?.marketingConsent ? 'Consented' : 'Not Consented'}
+                      </Label>
+                    </div>
+                    <div className="flex items-center">
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.emailNotifications ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Email Notifications: {customer?.emailNotifications ? 'Enabled' : 'Disabled'}
+                      </Label>
+                    </div>
+                    <div className="flex items-center">
+                      <div className={`w-4 h-4 rounded-full mr-2 ${customer?.mobileAppPush ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                      <Label className="ml-2 text-sm">
+                        Mobile Push Notifications: {customer?.mobileAppPush ? 'Enabled' : 'Disabled'}
+                      </Label>
                     </div>
                   </div>
                 </div>
