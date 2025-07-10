@@ -27,8 +27,32 @@ function handleZodError(error: ZodError, res: Response) {
 // Customer CRUD routes - All require admin authentication
 router.get("/", adminAuth, async (req: Request, res: Response) => {
   try {
-    const customers = await storage.getCustomers();
-    res.json(customers);
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 20;
+    const offset = (page - 1) * limit;
+    
+    // Get all customers first to maintain existing functionality
+    const allCustomers = await storage.getCustomers();
+    
+    // Calculate pagination info
+    const totalCustomers = allCustomers.length;
+    const totalPages = Math.ceil(totalCustomers / limit);
+    
+    // Apply pagination
+    const customers = allCustomers.slice(offset, offset + limit);
+    
+    // Return paginated response
+    res.json({
+      customers,
+      pagination: {
+        page,
+        limit,
+        totalCustomers,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1
+      }
+    });
   } catch (error) {
     console.error("Error fetching customers:", error);
     res.status(500).json({ message: "Failed to get customers" });

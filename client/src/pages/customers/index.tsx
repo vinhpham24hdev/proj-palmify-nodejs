@@ -33,18 +33,52 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Download, Upload, MoreVertical, ArrowUpDown, ArrowUp, ArrowDown, Crown } from "lucide-react";
 import type { Customer, MembershipLevel } from "@shared/schema";
+import { supabase } from "@/lib/supabase";
+
+interface PaginatedCustomersResponse {
+  customers: Customer[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalCustomers: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+}
 
 export default function Customers() {
   const [search, setSearch] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [sortBy, setSortBy] = useState<string>("dateAdded");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [currentPage, setCurrentPage] = useState(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   
-  const { data: customers, isLoading } = useQuery<Customer[]>({
-    queryKey: ["/api/customers"],
+  const { data: customersResponse, isLoading } = useQuery<PaginatedCustomersResponse>({
+    queryKey: ["/api/customers", currentPage],
+    queryFn: async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      
+      if (session?.access_token) {
+        headers["Authorization"] = `Bearer ${session.access_token}`;
+      }
+      
+      const response = await fetch(`/api/customers?page=${currentPage}&limit=20`, {
+        headers
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch customers');
+      }
+      return response.json();
+    },
   });
+  
+  const customers = customersResponse?.customers || [];
+  const pagination = customersResponse?.pagination;
 
   // Get membership levels for display
   const { data: membershipLevels = [] } = useQuery<MembershipLevel[]>({
@@ -497,6 +531,112 @@ export default function Customers() {
                 </tbody>
               </table>
             </div>
+            
+            {/* Pagination Controls */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-gray-700 dark:text-gray-300">
+                    Page {pagination.page} of {pagination.totalPages}
+                  </span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                    ({pagination.totalCustomers} total customers)
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  {/* Previous Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(currentPage - 1)}
+                    disabled={!pagination.hasPreviousPage || isLoading}
+                  >
+                    Previous
+                  </Button>
+                  
+                  {/* Page Numbers */}
+                  <div className="flex gap-1">
+                    {(() => {
+                      const pages = [];
+                      const currentPageNum = pagination.page;
+                      const totalPages = pagination.totalPages;
+                      
+                      // Show first page
+                      if (currentPageNum > 3) {
+                        pages.push(
+                          <Button
+                            key={1}
+                            variant={currentPageNum === 1 ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(1)}
+                            disabled={isLoading}
+                            className="w-10"
+                          >
+                            1
+                          </Button>
+                        );
+                        
+                        if (currentPageNum > 4) {
+                          pages.push(<span key="ellipsis1" className="px-2 text-gray-500">...</span>);
+                        }
+                      }
+                      
+                      // Show pages around current page
+                      const start = Math.max(1, currentPageNum - 2);
+                      const end = Math.min(totalPages, currentPageNum + 2);
+                      
+                      for (let i = start; i <= end; i++) {
+                        pages.push(
+                          <Button
+                            key={i}
+                            variant={i === currentPageNum ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(i)}
+                            disabled={isLoading}
+                            className="w-10"
+                          >
+                            {i}
+                          </Button>
+                        );
+                      }
+                      
+                      // Show last page
+                      if (currentPageNum < totalPages - 2) {
+                        if (currentPageNum < totalPages - 3) {
+                          pages.push(<span key="ellipsis2" className="px-2 text-gray-500">...</span>);
+                        }
+                        
+                        pages.push(
+                          <Button
+                            key={totalPages}
+                            variant={currentPageNum === totalPages ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(totalPages)}
+                            disabled={isLoading}
+                            className="w-10"
+                          >
+                            {totalPages}
+                          </Button>
+                        );
+                      }
+                      
+                      return pages;
+                    })()}
+                  </div>
+                  
+                  {/* Next Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(currentPage + 1)}
+                    disabled={!pagination.hasNextPage || isLoading}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </main>
