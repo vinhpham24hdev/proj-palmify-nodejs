@@ -99,6 +99,17 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
 
     console.log("🔍 Debug: Pass type set to storeCard");
 
+    // Initialize field arrays if they don't exist
+    if (!pass.headerFields) pass.headerFields = [];
+    if (!pass.primaryFields) pass.primaryFields = [];
+    if (!pass.secondaryFields) pass.secondaryFields = [];
+    if (!pass.auxiliaryFields) pass.auxiliaryFields = [];
+    if (!pass.backFields) pass.backFields = [];
+    if (!pass.barcodes) pass.barcodes = [];
+    if (!pass.locations) pass.locations = [];
+
+    console.log("🔍 Debug: Field arrays initialized");
+
     // Add header fields
     pass.headerFields.push({
       key: "membership-level",
@@ -180,13 +191,11 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
     pass.authenticationToken = PASS_CONFIG.authenticationToken;
 
     // Location relevance
-    pass.locations = [
-      {
-        latitude: 22.3193,
-        longitude: 114.1694,
-        relevantText: "Show your membership card to get discounts!"
-      }
-    ];
+    pass.locations.push({
+      latitude: 22.3193,
+      longitude: 114.1694,
+      relevantText: "Show your membership card to get discounts!"
+    });
 
     // Pass metadata
     if (customerMembership.expirationDate) {
