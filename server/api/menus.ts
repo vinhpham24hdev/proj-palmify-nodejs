@@ -7,7 +7,19 @@ import { fromZodError } from "zod-validation-error";
 export async function getMenus(req: Request, res: Response) {
   try {
     const menus = await storage.getMenus();
-    res.json(menus);
+    
+    // Get menu items for each menu
+    const menusWithItems = await Promise.all(
+      menus.map(async (menu) => {
+        const items = await storage.getMenuItems(menu.id);
+        return {
+          ...menu,
+          items: items
+        };
+      })
+    );
+    
+    res.json(menusWithItems);
   } catch (error) {
     console.error("Error fetching menus:", error);
     res.status(500).json({ 

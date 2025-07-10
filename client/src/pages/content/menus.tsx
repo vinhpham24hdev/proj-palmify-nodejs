@@ -7,7 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Menu } from "@shared/schema";
+import { Menu, MenuItem } from "@shared/schema";
+
+// Extended menu type with items
+interface MenuWithItems extends Menu {
+  items?: MenuItem[];
+}
 import { TrashIcon, Plus, ExternalLink, Menu as MenuIcon } from "lucide-react";
 import {
   AlertDialog,
@@ -26,7 +31,7 @@ export default function MenusPage() {
   const { toast } = useToast();
 
   // Fetch menus
-  const { data: menus = [], isLoading } = useQuery<Menu[]>({
+  const { data: menus = [], isLoading } = useQuery<MenuWithItems[]>({
     queryKey: ["/api/menus"],
   });
 
@@ -135,13 +140,13 @@ export default function MenusPage() {
                   {/* Menu Items */}
                   <div className="col-span-6">
                     <div className="text-sm text-gray-600">
-                      {menu.name === "Main menu" && "Home, Catalog, Contact"}
-                      {menu.name === "Footer menu" && "Search, Your privacy choices"}
-                      {menu.name === "Customer account main menu" && "Shop, Orders"}
-                      {menu.name !== "Main menu" && 
-                       menu.name !== "Footer menu" && 
-                       menu.name !== "Customer account main menu" && 
-                       "No items configured"}
+                      {menu.items && menu.items.length > 0 ? (
+                        <span className="text-gray-900">
+                          {menu.items.map(item => item.title).join(", ")}
+                        </span>
+                      ) : (
+                        <span className="text-gray-500 italic">No items configured</span>
+                      )}
                     </div>
                   </div>
 
