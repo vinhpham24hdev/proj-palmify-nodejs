@@ -67,7 +67,7 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       return null;
     }
 
-    console.log("🔍 Debug: Starting Apple Wallet pass generation");
+
     
     // Load certificate content with proper trimming to resolve PEM formatting issues
     const wwdrContent = fs.readFileSync(CERTIFICATE_PATHS.wwdr, 'utf8').trim();
@@ -87,9 +87,6 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       const iconPath = path.join(__dirname, '../wallet_icons', iconFile);
       if (fs.existsSync(iconPath)) {
         iconBuffers[iconFile] = fs.readFileSync(iconPath);
-        console.log(`✅ Loaded icon: ${iconFile}`);
-      } else {
-        console.warn(`⚠️  Icon not found: ${iconPath}`);
       }
     }
 
@@ -212,7 +209,7 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       }
     );
 
-    console.log("🔍 Debug: PKPass instance created with proper structure");
+
 
     // Generate and return the pass buffer
     const passBuffer = pass.getAsBuffer();
@@ -225,92 +222,11 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
   }
 }
 
-// Test certificate parsing endpoint
-async function testCertificates(req: Request, res: Response) {
-  try {
-    console.log("🔍 Testing certificate parsing...");
-    
-    // Read certificate contents
-    const wwdrContent = fs.readFileSync(CERTIFICATE_PATHS.wwdr, 'utf8');
-    const signerCertContent = fs.readFileSync(CERTIFICATE_PATHS.signerCert, 'utf8');
-    const signerKeyContent = fs.readFileSync(CERTIFICATE_PATHS.signerKey, 'utf8');
 
-    console.log("🔍 Certificate lengths:", {
-      wwdr: wwdrContent.length,
-      signerCert: signerCertContent.length,
-      signerKey: signerKeyContent.length
-    });
-
-    // Try to create PKPass instance
-    const pass = new PKPass(
-      {},
-      {
-        wwdr: wwdrContent,
-        signerCert: signerCertContent,
-        signerKey: signerKeyContent,
-        signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
-      }
-    );
-
-    console.log("✅ PKPass instance created successfully");
-    res.json({ success: true, message: "Certificate parsing successful" });
-  } catch (error) {
-    console.log("❌ Certificate parsing failed:", error);
-    res.status(500).json({ error: error.message });
-  }
-}
 
 // Apple Wallet API Registration Function
 export function registerWalletRoutes(app: Express): void {
-  
-  // Test endpoint for certificate debugging
-  app.post('/api/wallet/test-certificates', testCertificates);
-  
-  // Download test pass file for mobile testing - generates fresh pass for sharing
-  app.get("/api/wallet/test-pass-download", async (req: Request, res: Response) => {
-    try {
-      console.log("📱 Generating fresh test pass for mobile sharing...");
-      
-      // Create test customer data
-      const testCustomer = {
-        id: "TEST-CUSTOMER-123",
-        name: "Test User",
-        email: "test@example.com"
-      };
-      
-      const testMembership = {
-        membershipLevel: {
-          name: "VIP",
-          discountPercentage: 15,
-          color: "rgb(79, 70, 229)"
-        },
-        expirationDate: null
-      };
-      
-      const serialNumber = `TEST-MOBILE-PASS-${Date.now()}`;
-      
-      // Generate fresh pass buffer
-      const passBuffer = await generateRealPass(testCustomer, testMembership, 1250, serialNumber);
-      
-      if (!passBuffer) {
-        return res.status(500).json({ error: "Failed to generate test pass" });
-      }
-      
-      // Set proper headers for iOS sharing compatibility
-      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
-      res.setHeader('Content-Disposition', 'attachment; filename="VIP-Membership-Pass.pkpass"');
-      res.setHeader('Content-Length', passBuffer.length.toString());
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-      
-      console.log(`📱 Serving fresh mobile pass: ${passBuffer.length} bytes`);
-      res.send(passBuffer);
-    } catch (error) {
-      console.error("Error generating test pass for mobile:", error);
-      res.status(500).json({ error: "Failed to generate test pass" });
-    }
-  });
+
 
   // Special endpoint for Flutter share_plus compatibility - returns pass as file for sharing
   app.get("/api/wallet/share-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
@@ -321,7 +237,7 @@ export function registerWalletRoutes(app: Express): void {
         return res.status(401).json({ message: "Authentication required" });
       }
 
-      console.log("📱 Generating pass for Flutter share_plus...");
+
 
       // Get customer data
       const customer = await customersStorage.getCustomer(customerId);
