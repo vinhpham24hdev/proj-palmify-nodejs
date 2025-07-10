@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import PKPass from "passkit-generator";
+import { PKPass } from "passkit-generator";
 import { storage } from '../storage';
 import { customersStorage } from '../storage/customers';
 import { 
@@ -168,21 +168,18 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
       relevantDate: new Date().toISOString()
     };
 
-    // Generate the pass using PKPass
-    const pass = await PKPass.from(
-      {
-        model: passJson,
-        certificates: {
-          wwdr: fs.readFileSync(CERTIFICATE_PATHS.wwdr),
-          signerCert: fs.readFileSync(CERTIFICATE_PATHS.signerCert),
-          signerKey: fs.readFileSync(CERTIFICATE_PATHS.signerKey),
-          signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
-        }
-      }
-    );
+    // Generate the pass using PKPass with proper passkit-generator syntax
+    const pass = new PKPass({
+      "pass.json": passJson
+    }, {
+      wwdr: CERTIFICATE_PATHS.wwdr,
+      signerCert: CERTIFICATE_PATHS.signerCert,
+      signerKey: CERTIFICATE_PATHS.signerKey,
+      signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+    });
 
     // Generate and return the pass buffer
-    const passBuffer = pass.getAsBuffer();
+    const passBuffer = await pass.getAsBuffer();
     return passBuffer;
 
   } catch (error) {
