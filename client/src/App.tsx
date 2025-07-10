@@ -51,6 +51,7 @@ import AddUser from "@/pages/settings/users/add";
 import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
 import MenusPage from "@/pages/content/menus";
+import MenuForm from "@/pages/content/menu-form";
 import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
@@ -162,7 +163,14 @@ function AdminRoutes() {
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
-        {/* Content management */}
+        {/* Content management - specific routes first */}
+        <Route path="/admin/content/menus/create" component={MenuForm} />
+        <Route path="/admin/content/menus/edit/:id" component={() => {
+          const params = new URLSearchParams(window.location.search);
+          const pathParts = window.location.pathname.split('/');
+          const id = pathParts[pathParts.length - 1];
+          return <MenuForm menuId={id} />;
+        }} />
         <Route path="/admin/content/menus" component={MenusPage} />
         
         {/* Settings - specific routes first */}
@@ -249,6 +257,8 @@ function Router() {
       <Route path="/admin/discounts" component={AdminRoutes} />
       <Route path="/admin/banner-slides/add" component={AdminRoutes} />
       <Route path="/admin/banner-slides" component={AdminRoutes} />
+      <Route path="/admin/content/menus/create" component={AdminRoutes} />
+      <Route path="/admin/content/menus/edit/:id" component={AdminRoutes} />
       <Route path="/admin/content/menus" component={AdminRoutes} />
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
