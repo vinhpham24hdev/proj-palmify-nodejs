@@ -233,7 +233,7 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                 <CardContent className="space-y-4">
                   <div>
                     <FormLabel>Method</FormLabel>
-                    <div className="flex flex-col space-y-3 mt-2">
+                    <div className="flex items-center gap-8 mt-2">
                       <div className="flex items-center space-x-2">
                         <FormField
                           control={form.control}
