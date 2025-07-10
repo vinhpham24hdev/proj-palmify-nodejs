@@ -77,6 +77,28 @@ export const navigationConfig: NavSection[] = [
         icon: "coupon-line"
       },
       {
+        title: "Content",
+        href: "/admin/content",
+        icon: "file-text-line",
+        children: [
+          {
+            title: "Files",
+            href: "/admin/content/files",
+            icon: "folder-line"
+          },
+          {
+            title: "Menus",
+            href: "/admin/content/menus",
+            icon: "menu-line"
+          },
+          {
+            title: "Blog posts",
+            href: "/admin/content/blog-posts",
+            icon: "article-line"
+          }
+        ]
+      },
+      {
         title: "Banner Slides",
         href: "/admin/banner-slides",
         icon: "image-line"
