@@ -262,14 +262,14 @@ export function registerWalletRoutes(app: Express): void {
   // Download test pass file for mobile testing
   app.get("/api/wallet/test-pass-download", async (req: Request, res: Response) => {
     try {
-      // Find the most recent mobile-optimized pass file
+      // Find the most recent iOS-compatible pass file
       const passFiles = fs.readdirSync('.')
-        .filter(file => file.startsWith('MOBILE_OPTIMIZED_PASS_') && file.endsWith('.pkpass'))
+        .filter(file => file.startsWith('iOS_COMPATIBLE_MEMBERSHIP_PASS_') && file.endsWith('.pkpass'))
         .sort()
         .reverse();
       
       if (passFiles.length === 0) {
-        return res.status(404).json({ error: "No mobile-optimized test pass found" });
+        return res.status(404).json({ error: "No iOS-compatible test pass found" });
       }
       
       const testPassPath = passFiles[0];
