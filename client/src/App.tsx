@@ -50,6 +50,7 @@ import SettingsUsers from "@/pages/settings/users";
 import AddUser from "@/pages/settings/users/add";
 import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
+import MenusPage from "@/pages/content/menus";
 import NotFound from "@/pages/not-found";
 import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
@@ -161,6 +162,9 @@ function AdminRoutes() {
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
+        {/* Content management */}
+        <Route path="/admin/content/menus" component={MenusPage} />
+        
         {/* Settings - specific routes first */}
         <Route path="/admin/settings/users/add" component={AddUser} />
         <Route path="/admin/settings/users" component={SettingsUsers} />
@@ -245,6 +249,7 @@ function Router() {
       <Route path="/admin/discounts" component={AdminRoutes} />
       <Route path="/admin/banner-slides/add" component={AdminRoutes} />
       <Route path="/admin/banner-slides" component={AdminRoutes} />
+      <Route path="/admin/content/menus" component={AdminRoutes} />
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
       <Route path="/admin/referral" component={AdminRoutes} />
