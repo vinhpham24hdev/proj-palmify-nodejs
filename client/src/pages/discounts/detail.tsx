@@ -548,31 +548,33 @@ export default function DiscountDetailPage() {
                 <CardContent className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3 block">Method</label>
-                    <div className="flex gap-6">
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="radio"
-                        id="discount_code"
-                        value="discount_code"
-                        checked={form.watch("method") === "discount_code"}
-                        onChange={(e) => form.setValue("method", e.target.value as "discount_code")}
-                      />
-                      <label htmlFor="discount_code" className="font-medium">
-                        Discount code
-                      </label>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="radio"
-                        id="automatic_discount"
-                        value="automatic_discount"
-                        checked={form.watch("method") === "automatic_discount"}
-                        onChange={(e) => form.setValue("method", e.target.value as "automatic_discount")}
-                      />
-                      <label htmlFor="automatic_discount" className="font-medium">
-                        Automatic discount
-                      </label>
-                    </div>
+                    <div className="flex items-center gap-8">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="discount_code"
+                          value="discount_code"
+                          checked={form.watch("method") === "discount_code"}
+                          onChange={(e) => form.setValue("method", e.target.value as "discount_code")}
+                          className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                        />
+                        <label htmlFor="discount_code" className="font-medium text-gray-900 dark:text-gray-100">
+                          Discount code
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="automatic_discount"
+                          value="automatic_discount"
+                          checked={form.watch("method") === "automatic_discount"}
+                          onChange={(e) => form.setValue("method", e.target.value as "automatic_discount")}
+                          className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                        />
+                        <label htmlFor="automatic_discount" className="font-medium text-gray-900 dark:text-gray-100">
+                          Automatic discount
+                        </label>
+                      </div>
                     </div>
                   </div>
 
