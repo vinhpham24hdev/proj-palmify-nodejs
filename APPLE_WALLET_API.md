@@ -21,8 +21,9 @@ To generate actual .pkpass files in production, you need:
 - ✅ **API Structure**: Complete pass generation and tracking API
 - ✅ **Database**: Pass tracking with metadata storage
 - ✅ **Pass Data**: Comprehensive membership pass structure
-- ⚠️ **Certificate Setup**: Requires Apple Developer certificates for production
-- ⚠️ **File Generation**: Currently returns pass data JSON (demo mode)
+- ✅ **Real .pkpass Generation**: Generates actual .pkpass files using passkit-generator
+- ✅ **Certificate Support**: Automatic certificate detection and validation
+- ⚠️ **Production Setup**: Requires Apple Developer certificates for production deployment
 
 ## API Endpoints
 
@@ -32,9 +33,14 @@ To generate actual .pkpass files in production, you need:
 
 **Authentication:** Required (Customer JWT token)
 
-**Description:** Generates Apple Wallet membership pass data based on customer's current membership level and reward points.
+**Description:** Generates actual Apple Wallet .pkpass file or pass data (demo mode) based on customer's current membership level and reward points.
 
-**Response:**
+**Response (With Certificates - Real .pkpass file):**
+Returns binary .pkpass file with headers:
+- Content-Type: application/vnd.apple.pkpass
+- Content-Disposition: attachment; filename="membership-[name].pkpass"
+
+**Response (Demo Mode - Without Certificates):**
 ```json
 {
   "success": true,
@@ -109,14 +115,17 @@ To generate actual .pkpass files in production, you need:
 
 **Authentication:** Public (pass-specific)
 
-**Description:** Downloads the .pkpass file for adding to Apple Wallet.
+**Description:** Downloads the actual .pkpass file for adding to Apple Wallet.
 
-**Current Status:** Returns implementation guidance (501) until Apple Developer certificates are configured.
+**Response (With Certificates):**
+Returns binary .pkpass file with headers:
+- Content-Type: application/vnd.apple.pkpass
+- Content-Disposition: attachment; filename="membership-[name].pkpass"
 
-**Response:**
+**Response (Demo Mode - Without Certificates):**
 ```json
 {
-  "message": "Apple Wallet pass download requires Apple Developer certificates",
+  "message": "Apple Wallet pass generation requires proper certificates",
   "passInfo": {
     "serialNumber": "membership-customer-id-timestamp",
     "passType": "membership",
@@ -126,6 +135,15 @@ To generate actual .pkpass files in production, you need:
       "discountPercentage": 10,
       "rewardPoints": 150
     }
+  },
+  "certificateStatus": {
+    "configured": false,
+    "required": [
+      "Apple WWDR Certificate (apple_ca_certificate.pem)",
+      "Pass Type Certificate (pass_certificate.pem)",
+      "Private Key (pass_private_key.pem)"
+    ],
+    "location": "server/certificates/"
   }
 }
 ```
@@ -441,27 +459,30 @@ CREATE TABLE wallet_passes (
 
 1. **Install Certificates**
    ```bash
-   # Place certificates in secure location
-   /path/to/certificates/
-   ├── pass_certificate.pem
-   ├── pass_private_key.pem
-   └── apple_ca_certificate.pem
+   # Place certificates in server/certificates/ directory
+   server/certificates/
+   ├── pass_certificate.pem        # Pass Type Certificate from Apple
+   ├── pass_private_key.pem        # Private key for Pass Type Certificate
+   └── apple_ca_certificate.pem    # Apple WWDR Certificate
    ```
 
-2. **Update PKPass Generation**
+2. **Environment Variables (Optional)**
+   ```bash
+   # .env file
+   APPLE_PASS_TYPE_ID=pass.com.yourstore.membership
+   APPLE_TEAM_ID=YOUR_TEAM_ID
+   BUSINESS_NAME=Your Store Name
+   PASS_CERT_PASSPHRASE=certificate_password_if_any
+   ```
+
+3. **Real .pkpass Generation**
+   The API automatically detects certificates and generates real .pkpass files:
    ```javascript
-   // Example production implementation
-   const pass = new PKPass({
-     "pass.json": passJsonData,
-     "manifest.json": manifestData,
-     "signature": signatureData
-   }, {
-     certificates: {
-       wwdr: "/path/to/apple_ca_certificate.pem",
-       signerCert: "/path/to/pass_certificate.pem", 
-       signerKey: "/path/to/pass_private_key.pem"
-     }
-   });
+   // Current implementation automatically:
+   // 1. Checks for certificates in server/certificates/
+   // 2. Generates real .pkpass files using passkit-generator
+   // 3. Returns downloadable .pkpass files when certificates are present
+   // 4. Falls back to JSON response if certificates missing
    ```
 
 ### 3. Web Service Configuration

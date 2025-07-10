@@ -1,0 +1,8 @@
+# Certificates Directory
+
+Place your Apple Wallet certificates here:
+- pass_certificate.pem (Pass Type Certificate)
+- pass_private_key.pem (Private Key)
+- apple_ca_certificate.pem (Apple WWDR Certificate)
+
+DO NOT commit actual certificates to version control!
