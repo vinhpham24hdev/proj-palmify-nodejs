@@ -262,18 +262,24 @@ export function registerWalletRoutes(app: Express): void {
   // Download test pass file for mobile testing
   app.get("/api/wallet/test-pass-download", async (req: Request, res: Response) => {
     try {
-      const testPassPath = "MOBILE_TEST_MEMBERSHIP_PASS_2025-07-10T10-21-40-959Z.pkpass";
+      // Find the most recent mobile-optimized pass file
+      const passFiles = fs.readdirSync('.')
+        .filter(file => file.startsWith('MOBILE_OPTIMIZED_PASS_') && file.endsWith('.pkpass'))
+        .sort()
+        .reverse();
       
-      if (!fs.existsSync(testPassPath)) {
-        return res.status(404).json({ error: "Test pass file not found" });
+      if (passFiles.length === 0) {
+        return res.status(404).json({ error: "No mobile-optimized test pass found" });
       }
-
+      
+      const testPassPath = passFiles[0];
       const passBuffer = fs.readFileSync(testPassPath);
       
       res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
       res.setHeader('Content-Disposition', 'attachment; filename="test-membership-pass.pkpass"');
       res.setHeader('Content-Length', passBuffer.length);
       
+      console.log(`📱 Serving mobile pass: ${testPassPath} (${passBuffer.length} bytes)`);
       res.send(passBuffer);
     } catch (error) {
       console.error("Error downloading test pass:", error);
