@@ -170,12 +170,13 @@ async function generateRealPass(customer: any, customerMembership: any, totalPoi
 
     // Generate the pass using PKPass with proper passkit-generator syntax
     const pass = new PKPass({
-      "pass.json": passJson
-    }, {
-      wwdr: CERTIFICATE_PATHS.wwdr,
-      signerCert: CERTIFICATE_PATHS.signerCert,
-      signerKey: CERTIFICATE_PATHS.signerKey,
-      signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+      model: passJson,
+      certificates: {
+        wwdr: fs.readFileSync(CERTIFICATE_PATHS.wwdr),
+        signerCert: fs.readFileSync(CERTIFICATE_PATHS.signerCert),
+        signerKey: fs.readFileSync(CERTIFICATE_PATHS.signerKey),
+        signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+      }
     });
 
     // Generate and return the pass buffer
