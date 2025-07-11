@@ -298,6 +298,53 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
     setUploadedImages(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Get subcategories based on selected category
+  const getSubcategories = (category: string | null) => {
+    if (!category) return [];
+    const subcategoryMap: Record<string, string[]> = {
+      "Electronics": ["Smartphones", "Laptops", "Tablets", "Accessories"],
+      "Beauty": ["Skincare", "Makeup", "Hair Care", "Fragrance"],
+      "Fashion": ["Clothing", "Shoes", "Accessories", "Jewelry"],
+      "Home": ["Furniture", "Decor", "Kitchen", "Bedding"],
+    };
+    return subcategoryMap[category] || [];
+  };
+
+  // Add variant option
+  const addVariantOption = () => {
+    if (!optionName.trim() || !optionValues.trim()) return;
+    
+    const values = optionValues.split(',').map(v => v.trim()).filter(Boolean);
+    if (values.length === 0) return;
+    
+    const newOption = { name: optionName.trim(), values };
+    setVariantOptions(prev => [...prev, newOption]);
+    setOptionName("");
+    setOptionValues("");
+  };
+
+  // Add collection
+  const addCollection = () => {
+    if (!collectionInput.trim()) return;
+    
+    const currentCollections = form.watch("collections") || "";
+    const collectionsArray = currentCollections.split(',').filter(Boolean);
+    
+    if (!collectionsArray.includes(collectionInput.trim())) {
+      const newCollections = [...collectionsArray, collectionInput.trim()].join(',');
+      form.setValue("collections", newCollections);
+    }
+    setCollectionInput("");
+  };
+
+  // Remove collection
+  const removeCollection = (collectionToRemove: string) => {
+    const currentCollections = form.watch("collections") || "";
+    const collectionsArray = currentCollections.split(',').filter(Boolean);
+    const filtered = collectionsArray.filter(c => c.trim() !== collectionToRemove);
+    form.setValue("collections", filtered.join(','));
+  };
+
   // Handle selecting existing images
   const handleSelectImage = (imageUrls: string[]) => {
     setUploadedImages(prev => {
@@ -403,108 +450,145 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
             </CardContent>
           </Card>
 
-          {/* Media */}
+          {/* Product Images */}
           <Card>
             <CardContent className="pt-6 space-y-4">
-              <h3 className="text-lg font-medium">Media</h3>
+              <h3 className="text-lg font-medium">Product images</h3>
               
-              {/* Bulk actions bar */}
-              {selectedImages.size > 0 && (
-                <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <span className="text-sm text-blue-700">
-                    {selectedImages.size} image{selectedImages.size > 1 ? 's' : ''} selected
-                  </span>
+              {uploadedImages.length === 0 ? (
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-16 text-center bg-gray-50">
+                  <div className="space-y-4">
+                    <div className="flex justify-center">
+                      <svg className="h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          Upload Images
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowImageSelector(true)}
+                        >
+                          Choose Images
+                        </Button>
+                      </div>
+                      <p className="text-sm text-gray-500">1/10 images • PNG, JPG up to 5MB each</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600">Drag images to reorder. The first image will be the main product image.</p>
+                  
+                  {/* Bulk actions bar */}
+                  {selectedImages.size > 0 && (
+                    <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3">
+                      <span className="text-sm text-blue-700">
+                        {selectedImages.size} image{selectedImages.size > 1 ? 's' : ''} selected
+                      </span>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            const selectedIndices = Array.from(selectedImages).sort((a, b) => b - a);
+                            let newImages = [...uploadedImages];
+                            selectedIndices.forEach(index => {
+                              newImages.splice(index, 1);
+                            });
+                            setUploadedImages(newImages);
+                            setSelectedImages(new Set());
+                          }}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          Delete selected
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedImages(new Set())}
+                        >
+                          Clear selection
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="grid grid-cols-5 gap-4">
+                    {uploadedImages.map((image, index) => (
+                      <div 
+                        key={index} 
+                        className="relative aspect-square rounded-lg overflow-hidden border group bg-gray-50 cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-lg hover:scale-105"
+                      >
+                        <img 
+                          src={image} 
+                          alt={`Product ${index + 1}`}
+                          className="w-full h-full object-cover"
+                          onClick={() => {
+                            setLightboxImage(image);
+                            setLightboxOpen(true);
+                          }}
+                        />
+                        
+                        {/* Main badge for first image */}
+                        {index === 0 && (
+                          <div className="absolute top-2 right-2 bg-blue-600 text-white px-2 py-1 text-xs rounded">
+                            Main
+                          </div>
+                        )}
+                        
+                        {/* Number badge */}
+                        <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white w-6 h-6 rounded flex items-center justify-center text-xs">
+                          {index + 1}
+                        </div>
+                        
+                        {/* Checkbox overlay */}
+                        <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Checkbox
+                            checked={selectedImages.has(index)}
+                            onCheckedChange={(checked) => {
+                              const newSelected = new Set(selectedImages);
+                              if (checked) {
+                                newSelected.add(index);
+                              } else {
+                                newSelected.delete(index);
+                              }
+                              setSelectedImages(newSelected);
+                            }}
+                            className="bg-white border-2 border-gray-600 data-[state=checked]:bg-gray-600 data-[state=checked]:border-gray-600 rounded"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
                   <div className="flex gap-2">
                     <Button
+                      type="button"
                       variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        const selectedIndices = Array.from(selectedImages).sort((a, b) => b - a);
-                        let newImages = [...uploadedImages];
-                        selectedIndices.forEach(index => {
-                          newImages.splice(index, 1);
-                        });
-                        setUploadedImages(newImages);
-                        setSelectedImages(new Set());
-                      }}
-                      className="text-red-600 hover:text-red-700"
+                      onClick={() => fileInputRef.current?.click()}
                     >
-                      Delete selected
+                      Upload More
                     </Button>
                     <Button
+                      type="button"
                       variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedImages(new Set())}
+                      onClick={() => setShowImageSelector(true)}
                     >
-                      Clear selection
+                      Choose More
                     </Button>
                   </div>
                 </div>
               )}
               
-              {uploadedImages.length > 0 ? (
-                <div className="grid grid-cols-5 gap-4">
-                  {uploadedImages.map((image, index) => (
-                    <div 
-                      key={index} 
-                      className="relative aspect-square rounded-lg overflow-hidden border group bg-gray-50 cursor-grab active:cursor-grabbing transition-all duration-200 hover:shadow-lg hover:scale-105"
-                    >
-                      <img 
-                        src={image} 
-                        alt={`Product ${index + 1}`}
-                        className="w-full h-full object-cover"
-                        onClick={() => {
-                          setLightboxImage(image);
-                          setLightboxOpen(true);
-                        }}
-                      />
-                      
-                      {/* Checkbox overlay */}
-                      <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Checkbox
-                          checked={selectedImages.has(index)}
-                          onCheckedChange={(checked) => {
-                            const newSelected = new Set(selectedImages);
-                            if (checked) {
-                              newSelected.add(index);
-                            } else {
-                              newSelected.delete(index);
-                            }
-                            setSelectedImages(newSelected);
-                          }}
-                          className="bg-white"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                  </svg>
-                  <p className="mt-4 text-gray-600">No images yet</p>
-                  <p className="text-sm text-gray-500">Add images to your product</p>
-                </div>
-              )}
-
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Upload images
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowImageSelector(true)}
-                >
-                  Select from library
-                </Button>
-              </div>
-
               <input
                 ref={fileInputRef}
                 type="file"
@@ -516,55 +600,208 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
             </CardContent>
           </Card>
 
+          {/* Category */}
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="category">Category</Label>
+                  <Select 
+                    value={form.watch("category") || ""} 
+                    onValueChange={(value) => {
+                      form.setValue("category", value);
+                      // Reset subcategory when category changes
+                      form.setValue("subcategory", null);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a product category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category: any) => (
+                        <SelectItem key={category.id} value={category.name}>
+                          {category.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="subcategory">Subcategory</Label>
+                  <Select 
+                    value={form.watch("subcategory") || ""} 
+                    onValueChange={(value) => form.setValue("subcategory", value)}
+                    disabled={!form.watch("category")}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a category first" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {getSubcategories(form.watch("category")).map((subcategory: string) => (
+                        <SelectItem key={subcategory} value={subcategory}>
+                          {subcategory}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Subcategory options are filtered based on the selected category
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Pricing */}
           <Card>
             <CardContent className="pt-6 space-y-4">
               <h3 className="text-lg font-medium">Pricing</h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="price">Price</Label>
-                  <Input 
-                    id="price"
-                    type="number" 
-                    step="0.01"
-                    placeholder="0.00"
-                    {...form.register("price", { valueAsNumber: true })}
-                  />
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">HK$</span>
+                    <Input 
+                      id="price"
+                      type="number" 
+                      step="0.01"
+                      placeholder="95"
+                      className="pl-12"
+                      {...form.register("price", { valueAsNumber: true })}
+                    />
+                  </div>
                   {form.formState.errors.price && (
                     <p className="text-sm text-red-600 mt-1">{form.formState.errors.price.message}</p>
                   )}
                 </div>
 
                 <div>
-                  <Label htmlFor="comparePrice">Compare at price</Label>
-                  <Input 
-                    id="comparePrice"
-                    type="number" 
-                    step="0.01"
-                    placeholder="0.00"
-                    {...form.register("comparePrice", { valueAsNumber: true })}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="costPerItem">Cost per item</Label>
-                  <Input 
-                    id="costPerItem"
-                    type="number" 
-                    step="0.01"
-                    placeholder="0.00"
-                    {...form.register("costPerItem", { valueAsNumber: true })}
-                  />
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="comparePrice">Compare-at price</Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="h-4 w-4 border border-gray-300 rounded-full flex items-center justify-center text-xs text-gray-500 cursor-help">
+                          ?
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>To show a markdown, enter a value higher than your price.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">HK$</span>
+                    <Input 
+                      id="comparePrice"
+                      type="number" 
+                      step="0.01"
+                      placeholder="120"
+                      className="pl-12"
+                      {...form.register("comparePrice", { valueAsNumber: true })}
+                    />
+                  </div>
                 </div>
               </div>
 
               <div className="flex items-center space-x-2">
                 <Checkbox 
                   id="chargeTax"
-                  {...form.register("chargeTax")}
+                  checked={form.watch("chargeTax")}
+                  onCheckedChange={(checked) => form.setValue("chargeTax", !!checked)}
                 />
                 <Label htmlFor="chargeTax">Charge tax on this product</Label>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                <div>
+                  <Label htmlFor="costPerItem" className="text-sm">Cost per item</Label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">HK$</span>
+                    <Input 
+                      id="costPerItem"
+                      type="number" 
+                      step="0.01"
+                      placeholder="38"
+                      className="pl-12"
+                      {...form.register("costPerItem", { valueAsNumber: true })}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 mt-1">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="h-3 w-3 border border-gray-300 rounded-full flex items-center justify-center text-xs text-gray-500 cursor-help">
+                          ?
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Customers won't see this</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-sm">Profit</Label>
+                  <p className="text-sm text-gray-600 mt-2">--</p>
+                </div>
+                <div>
+                  <Label className="text-sm">Margin</Label>
+                  <p className="text-sm text-gray-600 mt-2">--</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Variants */}
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-medium">Variants</h3>
+                <Button variant="ghost" size="sm">
+                  Disable variants
+                </Button>
+              </div>
+              
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium mb-2">Add options like size or color</h4>
+                <p className="text-sm text-gray-600 mb-4">
+                  Add up to 3 options to create variants for this product. Each combination of options will create a unique variant.
+                </p>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="optionName">Option name</Label>
+                    <Input 
+                      id="optionName"
+                      placeholder="Size, Color, Material..."
+                      value={optionName}
+                      onChange={(e) => setOptionName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="optionValues">Option values</Label>
+                    <Input 
+                      id="optionValues"
+                      placeholder="S, M, L, XL (comma separated)"
+                      value={optionValues}
+                      onChange={(e) => setOptionValues(e.target.value)}
+                    />
+                  </div>
+                </div>
+                
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm"
+                  className="mt-3"
+                  onClick={addVariantOption}
+                >
+                  Add option
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -574,47 +811,34 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
             <CardContent className="pt-6 space-y-4">
               <h3 className="text-lg font-medium">Inventory</h3>
               
-              <div>
-                <Label htmlFor="sku">SKU (Stock Keeping Unit)</Label>
-                <Input 
-                  id="sku"
-                  placeholder="ABC-123"
-                  {...form.register("sku")}
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="trackQuantity"
-                  {...form.register("trackQuantity")}
-                />
-                <Label htmlFor="trackQuantity">Track quantity</Label>
-              </div>
-
-              {form.watch('trackQuantity') && (
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="stockQuantity">Quantity</Label>
-                    <Input 
-                      id="stockQuantity"
-                      type="number"
-                      min="0"
-                      {...form.register("stockQuantity", { valueAsNumber: true })}
-                    />
-                    {form.formState.errors.stockQuantity && (
-                      <p className="text-sm text-red-600 mt-1">{form.formState.errors.stockQuantity.message}</p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox 
-                      id="continueSelling"
-                      {...form.register("continueSelling")}
-                    />
-                    <Label htmlFor="continueSelling">Continue selling when out of stock</Label>
-                  </div>
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="trackQuantity"
+                    checked={form.watch("trackQuantity")}
+                    onCheckedChange={(checked) => form.setValue("trackQuantity", !!checked)}
+                  />
+                  <Label htmlFor="trackQuantity">Track quantity</Label>
                 </div>
-              )}
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="continueSelling"
+                    checked={form.watch("continueSelling")}
+                    onCheckedChange={(checked) => form.setValue("continueSelling", !!checked)}
+                  />
+                  <Label htmlFor="continueSelling">Continue selling when out of stock</Label>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="hasSku"
+                    checked={form.watch("hasSku")}
+                    onCheckedChange={(checked) => form.setValue("hasSku", !!checked)}
+                  />
+                  <Label htmlFor="hasSku">This product has a SKU or barcode</Label>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
@@ -626,154 +850,169 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
               <div className="flex items-center space-x-2">
                 <Checkbox 
                   id="isPhysicalProduct"
-                  {...form.register("isPhysicalProduct")}
+                  checked={form.watch("isPhysicalProduct")}
+                  onCheckedChange={(checked) => form.setValue("isPhysicalProduct", !!checked)}
                 />
                 <Label htmlFor="isPhysicalProduct">This is a physical product</Label>
               </div>
-
-              {form.watch('isPhysicalProduct') && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="weight">Weight</Label>
-                    <Input 
-                      id="weight"
-                      type="number" 
-                      step="0.01"
-                      placeholder="0.0"
-                      {...form.register("weight", { valueAsNumber: true })}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="weightUnit">Unit</Label>
-                    <Select 
-                      value={form.watch('weightUnit')} 
-                      onValueChange={(value) => form.setValue('weightUnit', value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="lb">lb</SelectItem>
-                        <SelectItem value="kg">kg</SelectItem>
-                        <SelectItem value="oz">oz</SelectItem>
-                        <SelectItem value="g">g</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
 
         {/* Right Column - Sidebar */}
         <div className="space-y-6">
-          {/* Product Status */}
+          {/* Status */}
           <Card>
-            <CardContent className="pt-6">
-              <h3 className="text-lg font-medium mb-4">Product Status</h3>
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="isActive"
-                  {...form.register("isActive")}
-                />
-                <Label htmlFor="isActive">Active</Label>
+            <CardContent className="pt-6 space-y-4">
+              <h3 className="text-lg font-medium">Status</h3>
+              <Select 
+                value={form.watch("isActive") ? "Active" : "Draft"} 
+                onValueChange={(value) => form.setValue("isActive", value === "Active")}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          {/* Publishing */}
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-medium">Publishing</h3>
+                <Button variant="ghost" size="sm">Manage</Button>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="h-4 w-4 rounded-full border border-gray-300 flex items-center justify-center">
+                      <div className="h-2 w-2 rounded-full bg-gray-400"></div>
+                    </div>
+                    <span className="text-sm">Online Store</span>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="h-4 w-4 rounded-full border border-gray-300 flex items-center justify-center">
+                      <div className="h-2 w-2 rounded-full bg-gray-400"></div>
+                    </div>
+                    <span className="text-sm">Shop</span>
+                  </div>
+                  <Switch />
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="h-4 w-4 rounded-full border border-gray-300 flex items-center justify-center">
+                      <div className="h-2 w-2 rounded-full bg-gray-400"></div>
+                    </div>
+                    <span className="text-sm">Point of Sale</span>
+                  </div>
+                  <Switch />
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Product Organization */}
+          {/* Product organization */}
           <Card>
             <CardContent className="pt-6 space-y-4">
-              <h3 className="text-lg font-medium">Product Organization</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-lg font-medium">Product organization</h3>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="h-4 w-4 border border-gray-300 rounded-full flex items-center justify-center text-xs text-gray-500 cursor-help">
+                      ?
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Add tags and organize your products</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               
-              <div>
-                <Label htmlFor="category">Product Category</Label>
-                <Select 
-                  value={form.watch('category') || ""} 
-                  onValueChange={(value) => {
-                    form.setValue('category', value);
-                    form.setValue('subcategory', ''); // Reset subcategory when category changes
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category: any) => (
-                      <SelectItem key={category.id} value={category.name}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {subcategories.length > 0 && (
+              <div className="space-y-4">
                 <div>
-                  <Label htmlFor="subcategory">Product Subcategory</Label>
-                  <Select 
-                    value={form.watch('subcategory') || ""} 
-                    onValueChange={(value) => form.setValue('subcategory', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select subcategory" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subcategories.map((subcategory: string) => (
-                        <SelectItem key={subcategory} value={subcategory}>
-                          {subcategory}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="type">Type</Label>
+                  <Input 
+                    id="type"
+                    placeholder="Serum"
+                    {...form.register("type")}
+                  />
                 </div>
-              )}
 
-              <div>
-                <Label htmlFor="type">Product Type</Label>
-                <Input 
-                  id="type"
-                  placeholder="e.g., T-shirt"
-                  {...form.register("type")}
-                />
-              </div>
+                <div>
+                  <Label htmlFor="vendor">Vendor</Label>
+                  <Input 
+                    id="vendor"
+                    placeholder="e.g. Nike, Apple"
+                    {...form.register("vendor")}
+                  />
+                  {form.watch("vendor") && (
+                    <div className="mt-2">
+                      <span className="inline-flex items-center px-2 py-1 text-xs bg-gray-100 text-gray-800 rounded">
+                        {form.watch("vendor")}
+                        <button type="button" className="ml-1 text-gray-500 hover:text-gray-700">×</button>
+                      </span>
+                    </div>
+                  )}
+                </div>
 
-              <div>
-                <Label htmlFor="vendor">Vendor</Label>
-                <Input 
-                  id="vendor"
-                  placeholder="e.g., Nike"
-                  {...form.register("vendor")}
-                />
-              </div>
+                <div>
+                  <Label htmlFor="brand">Brand</Label>
+                  <Input 
+                    id="brand"
+                    placeholder="e.g. Apple, Samsung"
+                    {...form.register("brand")}
+                  />
+                </div>
 
-              <div>
-                <Label htmlFor="brand">Brand</Label>
-                <Input 
-                  id="brand"
-                  placeholder="e.g., Nike"
-                  {...form.register("brand")}
-                />
-              </div>
+                <div>
+                  <Label htmlFor="collections">Collections</Label>
+                  <Input 
+                    id="collections"
+                    placeholder="e.g. Summer, Winter"
+                    value={collectionInput}
+                    onChange={(e) => setCollectionInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addCollection();
+                      }
+                    }}
+                  />
+                  {(form.watch("collections") || "").split(',').filter(Boolean).map((collection: string, index: number) => (
+                    <div key={index} className="mt-2">
+                      <span className="inline-flex items-center px-2 py-1 text-xs bg-gray-100 text-gray-800 rounded">
+                        {collection.trim()}
+                        <button 
+                          type="button" 
+                          className="ml-1 text-gray-500 hover:text-gray-700"
+                          onClick={() => removeCollection(collection.trim())}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
 
-              <div>
-                <Label htmlFor="collections">Collections</Label>
-                <Input 
-                  id="collections"
-                  placeholder="e.g., Summer, Sale"
-                  {...form.register("collections")}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="tags">Tags</Label>
-                <Input 
-                  id="tags"
-                  placeholder="e.g., summer, casual"
-                  {...form.register("tags")}
-                />
+                <div>
+                  <Label htmlFor="tags">Tags</Label>
+                  <Input 
+                    id="tags"
+                    placeholder="e.g. new, sale"
+                    {...form.register("tags")}
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -781,30 +1020,31 @@ export default function ProductForm({ mode, productId, onSuccess, onCancel }: Pr
       </form>
 
       {/* Image Selector Dialog */}
-      <ImageSelector
-        open={showImageSelector}
-        onOpenChange={setShowImageSelector}
-        onSelect={handleSelectImage}
-        selectedImages={uploadedImages}
-      />
+      <Dialog open={showImageSelector} onOpenChange={setShowImageSelector}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-hidden flex flex-col">
+          <ImageSelector 
+            onSelect={handleSelectImage}
+            onCancel={() => setShowImageSelector(false)}
+            selectedImage=""
+          />
+        </DialogContent>
+      </Dialog>
 
-      {/* Lightbox Dialog */}
+      {/* Lightbox Modal */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
-        <DialogContent className="max-w-3xl p-0 bg-black/90">
+        <DialogContent className="max-w-4xl p-0 bg-black/90 border-none">
           <div className="relative">
             <img 
               src={lightboxImage} 
-              alt="Product image" 
+              alt="Product preview"
               className="w-full h-auto max-h-[80vh] object-contain"
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-4 right-4 text-white hover:bg-white/20"
+            <button
               onClick={() => setLightboxOpen(false)}
+              className="absolute top-4 right-4 text-white bg-black/50 hover:bg-black/70 rounded-full w-8 h-8 flex items-center justify-center"
             >
               ×
-            </Button>
+            </button>
           </div>
         </DialogContent>
       </Dialog>
