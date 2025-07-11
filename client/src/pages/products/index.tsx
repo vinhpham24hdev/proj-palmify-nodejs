@@ -156,6 +156,17 @@ export default function Products() {
     return `SKU-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
   };
 
+  // Generate SKU from product name
+  const generateSKUFromName = (name: string) => {
+    return name
+      .toUpperCase()
+      .replace(/[^A-Z0-9\s]/g, '')
+      .split(' ')
+      .map(word => word.substring(0, 3))
+      .join('')
+      .substring(0, 10) + '-' + Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+  };
+
   // Set up form with validation
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
@@ -261,6 +272,18 @@ export default function Products() {
       setBrandInput(currentBrand || "");
     }
   }, [form.watch("brand")]);
+
+  // Auto-generate SKU from product name when creating new products
+  const productName = form.watch("name");
+  useEffect(() => {
+    if (!isEditing && productName && productName.length > 2) {
+      const currentSku = form.getValues("sku");
+      // Only auto-generate if SKU field is empty or contains the generic generated SKU
+      if (!currentSku || currentSku.startsWith("SKU-")) {
+        form.setValue("sku", generateSKUFromName(productName));
+      }
+    }
+  }, [productName, isEditing, form]);
   
 
 
