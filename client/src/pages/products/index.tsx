@@ -727,61 +727,106 @@ export default function Products() {
                   />
                   
                   <div>
-                    <Label htmlFor="category">Category</Label>
-                    <Select 
-                      onValueChange={(value) => form.setValue("category", value)}
-                      value={form.watch("category") || ""}
-                      disabled={isLoadingCategories}
-                    >
-                      <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Choose a product category"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.length === 0 && !isLoadingCategories ? (
-                          <SelectItem value="" disabled>No categories available</SelectItem>
-                        ) : (
-                          categories
-                            .filter((category: any) => category.isActive)
-                            .map((category: any) => (
-                              <SelectItem key={category.id} value={category.name}>
-                                {category.name}
-                              </SelectItem>
-                            ))
-                        )}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
-                    </p>
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="subcategory">Subcategory</Label>
-                    <Select 
-                      onValueChange={(value) => form.setValue("subcategory", value)}
-                      value={form.watch("subcategory") || ""}
-                      disabled={!selectedCategory || availableSubcategories.length === 0}
-                    >
-                      <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder={
-                          !selectedCategory 
-                            ? "Select a category first" 
-                            : availableSubcategories.length === 0 
-                              ? "No subcategories available" 
-                              : "Choose a subcategory"
-                        } />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableSubcategories.map((subcategory) => (
-                          <SelectItem key={subcategory} value={subcategory}>
-                            {subcategory}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Subcategory options are filtered based on the selected category
-                    </p>
+                    <Label htmlFor="brand">Brand <span className="text-red-500">*</span></Label>
+                    <div className="relative">
+                      <Input 
+                        id="brand"
+                        placeholder="e.g. Apple, Samsung"
+                        className="mt-1"
+                        value={brandInput}
+                        onChange={(e) => {
+                          setBrandInput(e.target.value);
+                          if (e.target.value.trim()) {
+                            setShowBrandSuggestions(true);
+                          } else {
+                            setShowBrandSuggestions(false);
+                          }
+                        }}
+                        onFocus={() => {
+                          setShowBrandSuggestions(true);
+                        }}
+                        onBlur={() => {
+                          // Delay hiding suggestions to allow for clicks
+                          setTimeout(() => {
+                            setShowBrandSuggestions(false);
+                          }, 200);
+                        }}
+                      />
+                      
+                      {showBrandSuggestions && (
+                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
+                          {/* Show all brands when input is empty or show filtered brands */}
+                          {(brandInput.trim() === '' ? brands.filter((brand: any) => brand.isActive) : brands
+                            .filter((brand: any) => brand.isActive && brand.name.toLowerCase().includes(brandInput.toLowerCase())))
+                            .map((brand: any) => {
+                              const isSelected = form.getValues().brand === brand.name;
+                              return (
+                                <div 
+                                  key={brand.id}
+                                  className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                                  onClick={() => {
+                                    form.setValue('brand', brand.name);
+                                    setBrandInput(brand.name);
+                                    setShowBrandSuggestions(false);
+                                  }}
+                                >
+                                  <div className={`w-4 h-4 rounded border mr-2 flex items-center justify-center ${
+                                    isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'
+                                  }`}>
+                                    {isSelected && (
+                                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                      </svg>
+                                    )}
+                                  </div>
+                                  {brand.name}
+                                </div>
+                              );
+                            })}
+                            
+                          {/* Add new brand option */}
+                          {brandInput.trim() && !brands.some((brand: any) => 
+                            brand.name.toLowerCase() === brandInput.toLowerCase()
+                          ) && (
+                            <div 
+                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
+                              onClick={() => {
+                                // Set the brand value (will need to be created in brand management)
+                                form.setValue('brand', brandInput);
+                                setBrandInput(brandInput);
+                                setShowBrandSuggestions(false);
+                              }}
+                            >
+                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                              </svg>
+                              Add "{brandInput}" (create in brand management)
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Display selected brand */}
+                    {form.getValues().brand && (
+                      <div className="flex mt-2">
+                        <div className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center">
+                          {form.getValues().brand}
+                          <button
+                            type="button"
+                            className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+                            onClick={() => {
+                              form.setValue('brand', '');
+                              setBrandInput('');
+                            }}
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -1466,106 +1511,61 @@ export default function Products() {
                   </div>
                   
                   <div>
-                    <Label htmlFor="brand">Brand <span className="text-red-500">*</span></Label>
-                    <div className="relative">
-                      <Input 
-                        id="brand"
-                        placeholder="e.g. Apple, Samsung"
-                        className="mt-1"
-                        value={brandInput}
-                        onChange={(e) => {
-                          setBrandInput(e.target.value);
-                          if (e.target.value.trim()) {
-                            setShowBrandSuggestions(true);
-                          } else {
-                            setShowBrandSuggestions(false);
-                          }
-                        }}
-                        onFocus={() => {
-                          setShowBrandSuggestions(true);
-                        }}
-                        onBlur={() => {
-                          // Delay hiding suggestions to allow for clicks
-                          setTimeout(() => {
-                            setShowBrandSuggestions(false);
-                          }, 200);
-                        }}
-                      />
-                      
-                      {showBrandSuggestions && (
-                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg max-h-60 overflow-y-auto">
-                          {/* Show all brands when input is empty or show filtered brands */}
-                          {(brandInput.trim() === '' ? brands.filter((brand: any) => brand.isActive) : brands
-                            .filter((brand: any) => brand.isActive && brand.name.toLowerCase().includes(brandInput.toLowerCase())))
-                            .map((brand: any) => {
-                              const isSelected = form.getValues().brand === brand.name;
-                              return (
-                                <div 
-                                  key={brand.id}
-                                  className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
-                                  onClick={() => {
-                                    form.setValue('brand', brand.name);
-                                    setBrandInput(brand.name);
-                                    setShowBrandSuggestions(false);
-                                  }}
-                                >
-                                  <div className={`w-4 h-4 rounded border mr-2 flex items-center justify-center ${
-                                    isSelected ? 'bg-blue-500 border-blue-500' : 'border-gray-300'
-                                  }`}>
-                                    {isSelected && (
-                                      <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                      </svg>
-                                    )}
-                                  </div>
-                                  {brand.name}
-                                </div>
-                              );
-                            })}
-                            
-                          {/* Add new brand option */}
-                          {brandInput.trim() && !brands.some((brand: any) => 
-                            brand.name.toLowerCase() === brandInput.toLowerCase()
-                          ) && (
-                            <div 
-                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
-                              onClick={() => {
-                                // Set the brand value (will need to be created in brand management)
-                                form.setValue('brand', brandInput);
-                                setBrandInput(brandInput);
-                                setShowBrandSuggestions(false);
-                              }}
-                            >
-                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                              </svg>
-                              Add "{brandInput}" (create in brand management)
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Display selected brand */}
-                    {form.getValues().brand && (
-                      <div className="flex mt-2">
-                        <div className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center">
-                          {form.getValues().brand}
-                          <button
-                            type="button"
-                            className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-                            onClick={() => {
-                              form.setValue('brand', '');
-                              setBrandInput('');
-                            }}
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    <Label htmlFor="category">Category</Label>
+                    <Select 
+                      onValueChange={(value) => form.setValue("category", value)}
+                      value={form.watch("category") || ""}
+                      disabled={isLoadingCategories}
+                    >
+                      <SelectTrigger className="w-full mt-1">
+                        <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Choose a product category"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.length === 0 && !isLoadingCategories ? (
+                          <SelectItem value="" disabled>No categories available</SelectItem>
+                        ) : (
+                          categories
+                            .filter((category: any) => category.isActive)
+                            .map((category: any) => (
+                              <SelectItem key={category.id} value={category.name}>
+                                {category.name}
+                              </SelectItem>
+                            ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="subcategory">Subcategory</Label>
+                    <Select 
+                      onValueChange={(value) => form.setValue("subcategory", value)}
+                      value={form.watch("subcategory") || ""}
+                      disabled={!selectedCategory || availableSubcategories.length === 0}
+                    >
+                      <SelectTrigger className="w-full mt-1">
+                        <SelectValue placeholder={
+                          !selectedCategory 
+                            ? "Select a category first" 
+                            : availableSubcategories.length === 0 
+                              ? "No subcategories available" 
+                              : "Choose a subcategory"
+                        } />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableSubcategories.map((subcategory) => (
+                          <SelectItem key={subcategory} value={subcategory}>
+                            {subcategory}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Subcategory options are filtered based on the selected category
+                    </p>
                   </div>
                   
                   <div>
