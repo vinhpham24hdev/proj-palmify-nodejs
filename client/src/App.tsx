@@ -214,14 +214,19 @@ function AdminRoutes() {
 }
 
 function RootRedirect() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, isLoading } = useAuth();
   const [location] = useLocation();
   
-  console.log("RootRedirect - Current path:", location, "Auth:", isAuthenticated, "User:", user);
+  console.log("RootRedirect - Current path:", location, "Auth:", isAuthenticated, "User:", user, "Loading:", isLoading);
   
   // Only redirect if we're actually on the root path
   if (location !== '/') {
     return null;
+  }
+  
+  // Wait for authentication to finish loading
+  if (isLoading) {
+    return <div>Loading...</div>;
   }
   
   if (isAuthenticated && user) {
