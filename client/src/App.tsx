@@ -214,18 +214,6 @@ function AdminRoutes() {
 }
 
 function Router() {
-  const { isAuthenticated, user } = useAuth();
-  
-  // Redirect authenticated admin users to admin dashboard
-  if (isAuthenticated && user) {
-    const userRole = user.role || user.user_metadata?.role;
-    const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
-    
-    if (isAdminUser && window.location.pathname === '/') {
-      return <Redirect to="/admin" />;
-    }
-  }
-  
   return (
     <Switch>
       {/* Shop routes (customer area) - specific routes first */}
@@ -295,8 +283,21 @@ function Router() {
       <Route path="/admin/reports/inventory" component={AdminRoutes} />
       <Route path="/admin" component={AdminRoutes} />
       
-      {/* Root path redirects to shop */}
-      <Route path="/" component={() => <Redirect to="/shop" />} />
+      {/* Root path - smart redirect based on authentication */}
+      <Route path="/" component={() => {
+        const { isAuthenticated, user } = useAuth();
+        
+        if (isAuthenticated && user) {
+          const userRole = user.role || user.user_metadata?.role;
+          const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+          
+          if (isAdminUser) {
+            return <Redirect to="/admin" />;
+          }
+        }
+        
+        return <Redirect to="/shop" />;
+      }} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
