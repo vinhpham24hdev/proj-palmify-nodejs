@@ -366,20 +366,26 @@ export class DatabaseShopStorage implements IShopStorage {
   }
 
   async getProduct(productId: number): Promise<Product | null> {
-    const [result] = await db.select({
-        ...products,
-        brandName: brands.name,
-      })
+    const [result] = await db
+      .select()
       .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id))
       .where(eq(products.id, productId));
     
     if (!result) return null;
     
+    // Get brand name if product has brandId
+    let brandName = null;
+    if (result.brandId) {
+      const [brand] = await db
+        .select()
+        .from(brands)
+        .where(eq(brands.id, result.brandId));
+      brandName = brand?.name || null;
+    }
+    
     return {
       ...result,
-      vendor: result.brandName || result.vendor,
-      brandName: undefined // Remove brandName from response
+      brand: brandName,
     };
   }
 }

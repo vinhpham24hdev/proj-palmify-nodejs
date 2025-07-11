@@ -53,7 +53,6 @@ const productFormSchema = z.object({
   category: z.string().nullable().optional(),
   subcategory: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
-  vendor: z.string().nullable().optional(),
   brand: z.string().min(1, { message: "Brand is required" }),
   collections: z.string().nullable().optional(),
   tags: z.string().nullable().optional(),
@@ -93,10 +92,7 @@ export default function Products() {
   const [availableTags, setAvailableTags] = useState<string[]>(['sale', 'new', 'featured', 'seasonal', 'limited', 'bestseller']);
   const [showTagSuggestions, setShowTagSuggestions] = useState(false);
   
-  // State for vendor management
-  const [vendorInput, setVendorInput] = useState("");
-  const [availableVendors, setAvailableVendors] = useState<string[]>(['Nike', 'Apple', 'Samsung', 'Adidas', 'Sony', 'LG']);
-  const [showVendorSuggestions, setShowVendorSuggestions] = useState(false);
+
 
   // State for collection management
   const [collectionInput, setCollectionInput] = useState("");
@@ -185,7 +181,7 @@ export default function Products() {
       category: "",
       subcategory: "",
       type: "",
-      vendor: "",
+
       brand: "",
       collections: "",
       tags: "",
@@ -220,7 +216,7 @@ export default function Products() {
         category: product.category || "",
         subcategory: product.subcategory || "",
         type: product.type || "",
-        vendor: product.vendor || "",
+
         brand: product.brand || "",
         collections: product.collections || "",
         tags: product.tags || "",
@@ -501,7 +497,6 @@ export default function Products() {
       subcategory: data.subcategory || null,
       type: data.type || null,
       brandId: data.brand ? brands.find(b => b.name === data.brand)?.id || null : null,
-      vendor: data.vendor || null, // Keep for backward compatibility
       collections: data.collections || null,
       tags: data.tags || null,
       imageUrl: uploadedImages.length > 0 ? uploadedImages[0] : null,
@@ -1414,102 +1409,7 @@ export default function Products() {
                     />
                   </div>
                   
-                  <div>
-                    <Label htmlFor="vendor">Vendor</Label>
-                    <div className="relative">
-                      <Input 
-                        id="vendor"
-                        placeholder="e.g. Nike, Apple"
-                        className="mt-1"
-                        value={vendorInput}
-                        onChange={(e) => {
-                          setVendorInput(e.target.value);
-                          if (e.target.value.trim()) {
-                            setShowVendorSuggestions(true);
-                          } else {
-                            setShowVendorSuggestions(false);
-                          }
-                        }}
-                        onFocus={() => {
-                          if (vendorInput.trim()) {
-                            setShowVendorSuggestions(true);
-                          }
-                        }}
-                        onBlur={() => {
-                          // Delay hiding suggestions to allow for clicks
-                          setTimeout(() => {
-                            setShowVendorSuggestions(false);
-                          }, 200);
-                        }}
-                      />
-                      
-                      {showVendorSuggestions && (
-                        <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border rounded-md shadow-lg">
-                          {availableVendors
-                            .filter(vendor => vendor.toLowerCase().includes(vendorInput.toLowerCase()))
-                            .slice(0, 5)
-                            .map(vendor => (
-                              <div 
-                                key={vendor}
-                                className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-                                onClick={() => {
-                                  form.setValue('vendor', vendor);
-                                  setVendorInput(vendor);
-                                  setShowVendorSuggestions(false);
-                                }}
-                              >
-                                {vendor}
-                              </div>
-                            ))}
-                            
-                          {/* Add new vendor option */}
-                          {vendorInput.trim() && !availableVendors.some(vendor => 
-                            vendor.toLowerCase() === vendorInput.toLowerCase()
-                          ) && (
-                            <div 
-                              className="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center"
-                              onClick={() => {
-                                // Add the new vendor to available vendors
-                                setAvailableVendors([...availableVendors, vendorInput]);
-                                
-                                // Set the vendor value
-                                form.setValue('vendor', vendorInput);
-                                
-                                setVendorInput(vendorInput);
-                                setShowVendorSuggestions(false);
-                              }}
-                            >
-                              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                              </svg>
-                              Add "{vendorInput}"
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Display selected vendor */}
-                    {form.getValues().vendor && (
-                      <div className="flex mt-2">
-                        <div className="bg-gray-100 dark:bg-gray-700 text-sm rounded-full px-3 py-1 flex items-center">
-                          {form.getValues().vendor}
-                          <button
-                            type="button"
-                            className="ml-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
-                            onClick={() => {
-                              form.setValue('vendor', '');
-                              setVendorInput('');
-                            }}
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+
                   
                   <div>
                     <Label htmlFor="category">Category</Label>

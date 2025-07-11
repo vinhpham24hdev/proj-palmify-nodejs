@@ -214,6 +214,19 @@ function AdminRoutes() {
 }
 
 function Router() {
+  const { isAuthenticated, user } = useAuth();
+  
+  // Redirect authenticated admin users to admin dashboard
+  if (isAuthenticated && user) {
+    const userRole = user.role || user.user_metadata?.role;
+    const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+    
+    if (isAdminUser && window.location.pathname === '/') {
+      window.location.href = '/admin';
+      return null;
+    }
+  }
+  
   return (
     <Switch>
       {/* Shop routes (customer area) - specific routes first */}

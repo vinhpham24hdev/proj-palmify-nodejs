@@ -29,39 +29,43 @@ export interface IProductsStorage {
 }
 
 class DatabaseProductsStorage implements IProductsStorage {
-  async getProducts(): Promise<Product[]> {
-    const result = await db
-      .select({
-        ...products,
-        brandName: brands.name,
-      })
-      .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id));
+  // Helper method to add brand names to products
+  private async addBrandNamesToProducts(products: Product[]): Promise<any[]> {
+    const brandsResult = await db.select().from(brands);
+    const brandMap = new Map(brandsResult.map(b => [b.id, b.name]));
     
-    // Add brand name to vendor field for backward compatibility
-    return result.map(product => ({
+    return products.map(product => ({
       ...product,
-      vendor: product.brandName || product.vendor,
-      brandName: undefined // Remove brandName from response
+      brand: product.brandId ? brandMap.get(product.brandId) || null : null,
     }));
+  }
+  async getProducts(): Promise<Product[]> {
+    return await this.addBrandNamesToProducts(
+      await db.select().from(products)
+    );
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
     const [result] = await db
-      .select({
-        ...products,
-        brandName: brands.name,
-      })
+      .select()
       .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id))
       .where(eq(products.id, id));
     
     if (!result) return undefined;
     
+    // Get brand name if product has brandId
+    let brandName = null;
+    if (result.brandId) {
+      const [brand] = await db
+        .select()
+        .from(brands)
+        .where(eq(brands.id, result.brandId));
+      brandName = brand?.name || null;
+    }
+    
     return {
       ...result,
-      vendor: result.brandName || result.vendor,
-      brandName: undefined // Remove brandName from response
+      brand: brandName,
     };
   }
 
@@ -87,7 +91,7 @@ class DatabaseProductsStorage implements IProductsStorage {
   async getProductsByCollection(collectionId: number): Promise<Product[]> {
     // For now, return all products - collection filtering would require collection relationships
     const result = await db.select().from(products);
-    return result;
+    return await this.addBrandNamesToProducts(result);
   }
 
   async getProductsWithPagination(params: {
@@ -110,12 +114,8 @@ class DatabaseProductsStorage implements IProductsStorage {
     const offset = (page - 1) * limit;
 
     let query = db
-      .select({
-        ...products,
-        brandName: brands.name,
-      })
-      .from(products)
-      .leftJoin(brands, eq(products.brandId, brands.id));
+      .select()
+      .from(products);
     let countQuery = db.select({ count: sql<number>`count(*)` }).from(products);
 
     // Apply filters
@@ -136,7 +136,7 @@ class DatabaseProductsStorage implements IProductsStorage {
       if (!isNaN(Number(brand))) {
         filters.push(eq(products.brandId, Number(brand)));
       } else {
-        filters.push(eq(products.vendor, brand));
+        filters.push(eq(brands.name, brand));
       }
     }
     if (collection && collection !== "__all__") {
@@ -168,11 +168,7 @@ class DatabaseProductsStorage implements IProductsStorage {
     const totalPages = Math.ceil(total / limit);
 
     return {
-      products: productsResult.map(product => ({
-        ...product,
-        vendor: product.brandName || product.vendor,
-        brandName: undefined // Remove brandName from response
-      })),
+      products: await this.addBrandNamesToProducts(productsResult),
       total,
       page,
       limit,
