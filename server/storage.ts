@@ -101,6 +101,10 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   createCategory(category: InsertCategory): Promise<Category>;
   updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined>;
   deleteCategory(id: number): Promise<boolean>;
+  
+  // Product-Category Relationships
+  createProductCategories(productId: number, categoryIds: number[]): Promise<void>;
+  clearProductCategories(productId: number): Promise<void>;
 
   // Brands
   getBrands(): Promise<Brand[]>;
@@ -280,6 +284,7 @@ export class MemStorage implements IStorage {
   private activities: Map<number, Activity> = new Map();
   private tags: Map<number, Tag> = new Map();
   private bannerSlides: Map<number, BannerSlide> = new Map();
+  private productCategories: Map<string, { productId: number; categoryId: number }> = new Map();
 
   private profileCurrentId = 1;
   private fcmTokenCurrentId = 1;
@@ -863,6 +868,33 @@ export class MemStorage implements IStorage {
     });
     
     return this.categories.delete(id);
+  }
+
+  // Product-Category Relationships
+  async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
+    // For memory storage, we'll track these relationships in a Map
+    if (!this.productCategories) {
+      this.productCategories = new Map();
+    }
+    
+    categoryIds.forEach(categoryId => {
+      const key = `${productId}-${categoryId}`;
+      this.productCategories.set(key, { productId, categoryId });
+    });
+  }
+
+  async clearProductCategories(productId: number): Promise<void> {
+    if (!this.productCategories) return;
+    
+    // Remove all entries for this product
+    const keysToDelete: string[] = [];
+    this.productCategories.forEach((value, key) => {
+      if (value.productId === productId) {
+        keysToDelete.push(key);
+      }
+    });
+    
+    keysToDelete.forEach(key => this.productCategories.delete(key));
   }
 
   // Shipping Methods
@@ -1748,6 +1780,22 @@ export class DatabaseStorage implements IStorage {
   async deleteCategory(id: number): Promise<boolean> {
     const result = await pool.query('DELETE FROM categories WHERE id = $1', [id]);
     return result.rowCount > 0;
+  }
+
+  // Product-Category Relationships
+  async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
+    if (categoryIds.length === 0) return;
+    
+    const values = categoryIds.map(categoryId => `(${productId}, ${categoryId})`).join(', ');
+    await pool.query(`
+      INSERT INTO product_categories (product_id, category_id) 
+      VALUES ${values}
+      ON CONFLICT (product_id, category_id) DO NOTHING
+    `);
+  }
+
+  async clearProductCategories(productId: number): Promise<void> {
+    await pool.query('DELETE FROM product_categories WHERE product_id = $1', [productId]);
   }
 
   // Brands

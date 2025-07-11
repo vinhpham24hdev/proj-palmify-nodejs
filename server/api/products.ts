@@ -106,13 +106,21 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
     auditLog('create', 'product'),
     async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const productData = insertProductSchema.parse(req.body);
-      const product = await storage.createProduct(productData);
+      const { selectedCategories, ...productData } = req.body;
+      
+      // Validate main product data (excluding selectedCategories)
+      const validatedProductData = insertProductSchema.parse(productData);
+      const product = await storage.createProduct(validatedProductData);
+      
+      // Handle category relationships
+      if (selectedCategories && Array.isArray(selectedCategories) && selectedCategories.length > 0) {
+        await storage.createProductCategories(product.id, selectedCategories);
+      }
       
       // Create activity for new product
       await storage.createActivity({
         type: "product_created",
-        description: `New product added: ${productData.name} by ${req.user?.email}`,
+        description: `New product added: ${validatedProductData.name} by ${req.user?.email}`,
         entityId: product.id,
         entityType: "product",
         metadata: { 
@@ -127,6 +135,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
+      console.error("Error creating product:", error);
       res.status(500).json({ message: "Failed to create product" });
     }
   });
@@ -139,7 +148,10 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
     async (req: AuthenticatedRequest, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const productData = insertProductSchema.partial().parse(req.body);
+      const { selectedCategories, ...productData } = req.body;
+      
+      // Validate main product data (excluding selectedCategories)
+      const validatedProductData = insertProductSchema.partial().parse(productData);
       
       // Get current product to check for existing image
       const currentProduct = await storage.getProduct(id);
@@ -148,8 +160,8 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       }
       
       // If updating image URL and there's an old image, delete it from storage
-      if (productData.imageUrl && currentProduct.imageUrl && 
-          productData.imageUrl !== currentProduct.imageUrl) {
+      if (validatedProductData.imageUrl && currentProduct.imageUrl && 
+          validatedProductData.imageUrl !== currentProduct.imageUrl) {
         try {
           const oldImagePath = extractFilePathFromUrl(currentProduct.imageUrl, STORAGE_BUCKETS.PRODUCTS);
           if (oldImagePath) {
@@ -161,7 +173,16 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         }
       }
       
-      const product = await storage.updateProduct(id, productData);
+      const product = await storage.updateProduct(id, validatedProductData);
+      
+      // Handle category relationships if provided
+      if (selectedCategories !== undefined && Array.isArray(selectedCategories)) {
+        // Clear existing categories and add new ones
+        await storage.clearProductCategories(id);
+        if (selectedCategories.length > 0) {
+          await storage.createProductCategories(id, selectedCategories);
+        }
+      }
       
       // Create activity for product update
       await storage.createActivity({
@@ -173,7 +194,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
           productId: id,
           updatedBy: req.user?.id,
           updatedByEmail: req.user?.email,
-          changes: Object.keys(productData)
+          changes: Object.keys(validatedProductData)
         }
       });
       
@@ -182,6 +203,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
+      console.error("Error updating product:", error);
       res.status(500).json({ message: "Failed to update product" });
     }
   });

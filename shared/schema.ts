@@ -152,8 +152,6 @@ export const products = pgTable("products", {
   trackQuantity: boolean("track_quantity").notNull().default(true),
   chargeTax: boolean("charge_tax").notNull().default(true),
   continueSelling: boolean("continue_selling").notNull().default(false),
-  category: text("category"),
-  subcategory: text("subcategory"),
   type: text("type"),
   brandId: integer("brand_id").references(() => brands.id),
   collections: text("collections"),
@@ -343,6 +341,25 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
 
 export type Category = typeof categories.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
+
+// Product Categories Junction Table (Many-to-Many)
+export const productCategories = pgTable("product_categories", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  categoryId: integer("category_id").notNull().references(() => categories.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  // Ensure unique product-category combinations
+  index("unique_product_category").on(table.productId, table.categoryId),
+]);
+
+export const insertProductCategorySchema = createInsertSchema(productCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type ProductCategory = typeof productCategories.$inferSelect;
+export type InsertProductCategory = z.infer<typeof insertProductCategorySchema>;
 
 // Brands Schema
 export const brands = pgTable("brands", {

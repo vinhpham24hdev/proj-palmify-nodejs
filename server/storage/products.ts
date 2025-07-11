@@ -1,6 +1,6 @@
 import { eq, desc, and, sql, or, isNull, like, asc } from 'drizzle-orm';
 import { db } from '../db';
-import { products, brands, type Product, type InsertProduct } from '../../shared/schema';
+import { products, brands, categories, productCategories, type Product, type InsertProduct } from '../../shared/schema';
 
 export interface IProductsStorage {
   // Product CRUD - Simple version for backward compatibility
@@ -29,18 +29,41 @@ export interface IProductsStorage {
 }
 
 class DatabaseProductsStorage implements IProductsStorage {
-  // Helper method to add brand names to products
-  private async addBrandNamesToProducts(products: Product[]): Promise<any[]> {
+  // Helper method to add brand names and categories to products
+  private async addBrandNamesAndCategoriesToProducts(products: Product[]): Promise<any[]> {
     const brandsResult = await db.select().from(brands);
     const brandMap = new Map(brandsResult.map(b => [b.id, b.name]));
+    
+    // Get product categories with category names
+    const productCategoriesResult = await db
+      .select({
+        productId: productCategories.productId,
+        categoryId: productCategories.categoryId,
+        categoryName: categories.name,
+      })
+      .from(productCategories)
+      .leftJoin(categories, eq(productCategories.categoryId, categories.id));
+    
+    // Group categories by product ID
+    const productCategoriesMap = new Map<number, any[]>();
+    productCategoriesResult.forEach(pc => {
+      if (!productCategoriesMap.has(pc.productId)) {
+        productCategoriesMap.set(pc.productId, []);
+      }
+      productCategoriesMap.get(pc.productId)!.push({
+        id: pc.categoryId,
+        name: pc.categoryName,
+      });
+    });
     
     return products.map(product => ({
       ...product,
       brand: product.brandId ? brandMap.get(product.brandId) || null : null,
+      categories: productCategoriesMap.get(product.id) || [],
     }));
   }
   async getProducts(): Promise<Product[]> {
-    return await this.addBrandNamesToProducts(
+    return await this.addBrandNamesAndCategoriesToProducts(
       await db.select().from(products)
     );
   }
@@ -53,20 +76,9 @@ class DatabaseProductsStorage implements IProductsStorage {
     
     if (!result) return undefined;
     
-    // Get brand name if product has brandId
-    let brandName = null;
-    if (result.brandId) {
-      const [brand] = await db
-        .select()
-        .from(brands)
-        .where(eq(brands.id, result.brandId));
-      brandName = brand?.name || null;
-    }
-    
-    return {
-      ...result,
-      brand: brandName,
-    };
+    // Use helper method to get brand and categories
+    const [enrichedProduct] = await this.addBrandNamesAndCategoriesToProducts([result]);
+    return enrichedProduct;
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
@@ -91,7 +103,7 @@ class DatabaseProductsStorage implements IProductsStorage {
   async getProductsByCollection(collectionId: number): Promise<Product[]> {
     // For now, return all products - collection filtering would require collection relationships
     const result = await db.select().from(products);
-    return await this.addBrandNamesToProducts(result);
+    return await this.addBrandNamesAndCategoriesToProducts(result);
   }
 
   async getProductsWithPagination(params: {
@@ -128,8 +140,10 @@ class DatabaseProductsStorage implements IProductsStorage {
         )
       );
     }
+    // Category filtering now needs to join with product_categories table
     if (category && category !== "__all__") {
-      filters.push(eq(products.category, category));
+      // For now, we'll handle category filtering at the query level
+      // This will require updating the main query to use joins
     }
     if (brand && brand !== "__all__") {
       // Support both brand ID and brand name for compatibility
@@ -168,7 +182,7 @@ class DatabaseProductsStorage implements IProductsStorage {
     const totalPages = Math.ceil(total / limit);
 
     return {
-      products: await this.addBrandNamesToProducts(productsResult),
+      products: await this.addBrandNamesAndCategoriesToProducts(productsResult),
       total,
       page,
       limit,

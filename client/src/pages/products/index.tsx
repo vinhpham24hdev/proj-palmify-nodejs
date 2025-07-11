@@ -50,8 +50,7 @@ const productFormSchema = z.object({
   stockQuantity: z.coerce.number().int().min(0, { message: "Stock quantity must be a positive number" }).optional(),
   continueSelling: z.boolean().default(false),
   hasSku: z.boolean().default(false),
-  category: z.string().nullable().optional(),
-  subcategory: z.string().nullable().optional(),
+  selectedCategories: z.array(z.number()).optional(),
   type: z.string().nullable().optional(),
   brand: z.string().min(1, { message: "Brand is required" }),
   collections: z.string().nullable().optional(),
@@ -101,6 +100,9 @@ export default function Products() {
   // State for brand management
   const [brandInput, setBrandInput] = useState("");
   const [showBrandSuggestions, setShowBrandSuggestions] = useState(false);
+
+  // State for category management  
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
 
   // Fetch existing product data when editing
   const { data: existingProduct, isLoading: isLoadingProduct, error } = useQuery({
@@ -178,8 +180,7 @@ export default function Products() {
       stockQuantity: 0,
       continueSelling: false,
       hasSku: false,
-      category: "",
-      subcategory: "",
+      selectedCategories: [],
       type: "",
 
       brand: "",
@@ -213,8 +214,7 @@ export default function Products() {
         stockQuantity: product.stockQuantity || 0,
         continueSelling: product.continueSelling ?? false,
         hasSku: Boolean(product.sku),
-        category: product.category || "",
-        subcategory: product.subcategory || "",
+        selectedCategories: product.categories ? product.categories.map((cat: any) => cat.id) : [],
         type: product.type || "",
 
         brand: product.brand || "",
@@ -235,31 +235,16 @@ export default function Products() {
       } else if (product.imageUrl) {
         setUploadedImages([product.imageUrl]);
       }
+      
+      // Set selected categories
+      if (product.categories) {
+        const categoryIds = product.categories.map((cat: any) => cat.id);
+        setSelectedCategories(categoryIds);
+      }
     }
   }, [existingProduct, isEditing, form]);
   
-  // Get available subcategories based on selected category
-  const selectedCategory = form.watch("category");
-  const availableSubcategories = selectedCategory ? categorySubcategoryMap[selectedCategory] || [] : [];
-  
-  // Clear subcategory when category changes
-  useEffect(() => {
-    // Don't clear subcategory during initial load when editing existing product or when categories are loading
-    if ((isEditing && existingProduct) || isLoadingCategories) {
-      return;
-    }
-    
-    const currentSubcategory = form.getValues("subcategory");
-    if (selectedCategory && currentSubcategory && availableSubcategories.length > 0) {
-      // If current subcategory is not valid for the new category, clear it
-      if (!availableSubcategories.includes(currentSubcategory)) {
-        form.setValue("subcategory", "");
-      }
-    } else if (!selectedCategory && !isEditing) {
-      // Clear subcategory if no category is selected (but not during editing)
-      form.setValue("subcategory", "");
-    }
-  }, [selectedCategory, availableSubcategories, form, isEditing, existingProduct, isLoadingCategories]);
+
   
   // Sync brand input with form value
   useEffect(() => {
@@ -493,8 +478,7 @@ export default function Products() {
       trackQuantity: data.trackQuantity || false,
       chargeTax: data.chargeTax || false,
       continueSelling: data.continueSelling || false,
-      category: data.category || null,
-      subcategory: data.subcategory || null,
+      selectedCategories: data.selectedCategories || [],
       type: data.type || null,
       brandId: data.brand ? brands.find(b => b.name === data.brand)?.id || null : null,
       collections: data.collections || null,
@@ -1412,62 +1396,70 @@ export default function Products() {
 
                   
                   <div>
-                    <Label htmlFor="category">Category</Label>
-                    <Select 
-                      onValueChange={(value) => form.setValue("category", value)}
-                      value={form.watch("category") || ""}
-                      disabled={isLoadingCategories}
-                    >
-                      <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Choose a product category"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.length === 0 && !isLoadingCategories ? (
-                          <SelectItem value="" disabled>No categories available</SelectItem>
-                        ) : (
-                          categories
+                    <Label htmlFor="categories">Categories</Label>
+                    <div className="mt-1 space-y-2">
+                      {isLoadingCategories ? (
+                        <div className="text-sm text-muted-foreground">Loading categories...</div>
+                      ) : categories.length === 0 ? (
+                        <div className="text-sm text-muted-foreground">No categories available</div>
+                      ) : (
+                        <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto border rounded-md p-2">
+                          {categories
                             .filter((category: any) => category.isActive)
                             .map((category: any) => (
-                              <SelectItem key={category.id} value={category.name}>
+                              <label key={category.id} className="flex items-center space-x-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedCategories.includes(category.id)}
+                                  onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setSelectedCategories(prev => {
+                                      const newSelected = checked 
+                                        ? [...prev, category.id]
+                                        : prev.filter(id => id !== category.id);
+                                      form.setValue("selectedCategories", newSelected);
+                                      return newSelected;
+                                    });
+                                  }}
+                                  className="rounded border-gray-300 text-primary focus:ring-primary focus:ring-offset-0"
+                                />
+                                <span>{category.name}</span>
+                              </label>
+                            ))}
+                        </div>
+                      )}
+                      {selectedCategories.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {selectedCategories.map(categoryId => {
+                            const category = categories.find((c: any) => c.id === categoryId);
+                            return category ? (
+                              <span key={categoryId} className="inline-flex items-center px-2 py-1 text-xs bg-primary/10 text-primary rounded-md">
                                 {category.name}
-                              </SelectItem>
-                            ))
-                        )}
-                      </SelectContent>
-                    </Select>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedCategories(prev => {
+                                      const newSelected = prev.filter(id => id !== categoryId);
+                                      form.setValue("selectedCategories", newSelected);
+                                      return newSelected;
+                                    });
+                                  }}
+                                  className="ml-1 hover:text-primary/70"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
+                    </div>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
+                      Select multiple categories. Determines tax rates and adds metafields to improve search, filters, and cross-channel sales
                     </p>
                   </div>
                   
-                  <div>
-                    <Label htmlFor="subcategory">Subcategory</Label>
-                    <Select 
-                      onValueChange={(value) => form.setValue("subcategory", value)}
-                      value={form.watch("subcategory") || ""}
-                      disabled={!selectedCategory || availableSubcategories.length === 0}
-                    >
-                      <SelectTrigger className="w-full mt-1">
-                        <SelectValue placeholder={
-                          !selectedCategory 
-                            ? "Select a category first" 
-                            : availableSubcategories.length === 0 
-                              ? "No subcategories available" 
-                              : "Choose a subcategory"
-                        } />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableSubcategories.map((subcategory) => (
-                          <SelectItem key={subcategory} value={subcategory}>
-                            {subcategory}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Subcategory options are filtered based on the selected category
-                    </p>
-                  </div>
+
                   
                   <div>
                     <Label htmlFor="collections">Collections</Label>
