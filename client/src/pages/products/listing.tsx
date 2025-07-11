@@ -30,7 +30,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { X, Filter } from "lucide-react";
 import type { Product } from "@shared/schema";
 
-type SortField = "title" | "created" | "updated" | "inventory" | "type" | "error" | "vendor";
+type SortField = "title" | "created" | "updated" | "inventory" | "type" | "error" | "brand";
 type SortOrder = "asc" | "desc";
 
 export default function ProductsListing() {
@@ -429,8 +429,8 @@ export default function ProductsListing() {
                       </div>
                       <div className="px-2 py-1.5">
                         <div className="flex items-center space-x-2">
-                          <RadioGroupItem value="vendor" id="sort-vendor" />
-                          <Label htmlFor="sort-vendor" className="text-sm">Vendor</Label>
+                          <RadioGroupItem value="brand" id="sort-brand" />
+                          <Label htmlFor="sort-brand" className="text-sm">Brand</Label>
                         </div>
                       </div>
                     </RadioGroup>
@@ -726,7 +726,7 @@ export default function ProductsListing() {
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm">
-                      {product.vendor || '—'}
+                      {(product as any).brand || '—'}
                     </td>
                     <td className="px-4 py-4 text-sm">
                       {product.category || '—'}

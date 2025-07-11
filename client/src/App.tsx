@@ -222,8 +222,7 @@ function Router() {
     const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
     
     if (isAdminUser && window.location.pathname === '/') {
-      window.location.href = '/admin';
-      return null;
+      return <Redirect to="/admin" />;
     }
   }
   
