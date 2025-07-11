@@ -282,16 +282,16 @@ export default function CollectionForm() {
               <div>
                 <Label htmlFor="brand">Brand (optional)</Label>
                 <Select 
-                  value={form.watch("brandId")?.toString() || ""} 
+                  value={form.watch("brandId")?.toString() || "none"} 
                   onValueChange={(value) => {
-                    form.setValue("brandId", value ? parseInt(value) : undefined);
+                    form.setValue("brandId", value === "none" ? undefined : parseInt(value));
                   }}
                 >
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select a brand or leave empty" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">No specific brand</SelectItem>
+                    <SelectItem value="none">No specific brand</SelectItem>
                     {brands.map((brand: any) => (
                       <SelectItem key={brand.id} value={brand.id.toString()}>
                         {brand.name}

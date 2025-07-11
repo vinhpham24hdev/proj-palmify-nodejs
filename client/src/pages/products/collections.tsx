@@ -34,7 +34,7 @@ export default function Collections() {
   const [selectedCollections, setSelectedCollections] = useState<number[]>([]);
   const [salesChannel, setSalesChannel] = useState("");
   const [collectionType, setCollectionType] = useState("");
-  const [selectedBrand, setSelectedBrand] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState("all");
   const [sortBy, setSortBy] = useState("title");
   const [sortOrder, setSortOrder] = useState("oldest");
   const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
@@ -84,8 +84,8 @@ export default function Collections() {
         collection.description.toLowerCase().includes(searchTerm.toLowerCase());
       
       // Brand filter
-      const matchesBrand = !selectedBrand || 
-        (selectedBrand === "" || collection.brandId?.toString() === selectedBrand);
+      const matchesBrand = selectedBrand === "all" || 
+        collection.brandId?.toString() === selectedBrand;
       
       return matchesSearch && matchesBrand;
     })
@@ -267,7 +267,7 @@ export default function Collections() {
               <SelectValue placeholder="All brands" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">All brands</SelectItem>
+              <SelectItem value="all">All brands</SelectItem>
               {brands.map((brand: any) => (
                 <SelectItem key={brand.id} value={brand.id.toString()}>
                   {brand.name}
