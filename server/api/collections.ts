@@ -29,12 +29,21 @@ export function registerCollectionRoutes(app: Express): void {
     try {
       const collections = await storage.getCollections();
       
-      // Add product count for each collection
+      // Add product count and brand info for each collection
       const collectionsWithCounts = await Promise.all(
         collections.map(async (collection) => {
           const products = await storage.getProductsInCollection(collection.id);
+          let brandName = null;
+          
+          // Get brand name if brandId exists
+          if (collection.brandId) {
+            const brand = await storage.getBrand(collection.brandId);
+            brandName = brand?.name || null;
+          }
+          
           return {
             ...collection,
+            brandName,
             productCount: products.length
           };
         })

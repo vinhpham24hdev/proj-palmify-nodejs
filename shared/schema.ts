@@ -385,6 +385,7 @@ export const collections = pgTable("collections", {
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
+  brandId: integer("brand_id").references(() => brands.id, { onDelete: "set null" }),
   collectionType: text("collection_type").notNull().default("manual"), // "manual" or "smart"
   onlineStore: boolean("online_store").notNull().default(true),
   pointOfSale: boolean("point_of_sale").notNull().default(false),

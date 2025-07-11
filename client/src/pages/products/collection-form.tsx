@@ -21,6 +21,7 @@ import { ImageSelector } from "@/components/ImageSelector";
 const collectionFormSchema = z.object({
   name: z.string().min(1, "Collection name is required"),
   description: z.string().optional(),
+  brandId: z.number().optional(),
   collectionType: z.enum(["manual", "smart"]).default("manual"),
   onlineStore: z.boolean().default(true),
   pointOfSale: z.boolean().default(false),
@@ -58,6 +59,7 @@ export default function CollectionForm() {
     defaultValues: {
       name: "",
       description: "",
+      brandId: undefined,
       collectionType: "manual",
       onlineStore: true,
       pointOfSale: false,
@@ -78,6 +80,12 @@ export default function CollectionForm() {
   const { data: products = [] } = useQuery({
     queryKey: ["/api/products"],
     select: (data: any) => data?.products || []
+  });
+
+  // Fetch brands for dropdown
+  const { data: brands = [] } = useQuery({
+    queryKey: ["/api/brands"],
+    select: (data: any[]) => data || []
   });
 
   interface Product {
@@ -106,6 +114,7 @@ export default function CollectionForm() {
       form.reset({
         name: collection.name || "",
         description: collection.description || "",
+        brandId: collection.brandId || undefined,
         collectionType: "manual",
         onlineStore: true,
         pointOfSale: true,
@@ -129,6 +138,7 @@ export default function CollectionForm() {
       const payload = {
         name: data.name,
         description: data.description,
+        brandId: data.brandId || null,
         collectionType: data.collectionType,
         onlineStore: data.onlineStore,
         pointOfSale: data.pointOfSale,
@@ -262,6 +272,36 @@ export default function CollectionForm() {
                   {...form.register("name")}
                   className="mt-2"
                 />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Brand */}
+          <Card>
+            <CardContent className="pt-6">
+              <div>
+                <Label htmlFor="brand">Brand (optional)</Label>
+                <Select 
+                  value={form.watch("brandId")?.toString() || ""} 
+                  onValueChange={(value) => {
+                    form.setValue("brandId", value ? parseInt(value) : undefined);
+                  }}
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select a brand or leave empty" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">No specific brand</SelectItem>
+                    {brands.map((brand: any) => (
+                      <SelectItem key={brand.id} value={brand.id.toString()}>
+                        {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Filter products by brand when users select this collection
+                </p>
               </div>
             </CardContent>
           </Card>

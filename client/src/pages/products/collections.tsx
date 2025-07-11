@@ -20,6 +20,8 @@ interface Collection {
   name: string;
   description: string;
   imageUrl?: string;
+  brandId?: number;
+  brandName?: string;
   productCount: number;
   createdAt: string;
   type?: string;
@@ -32,6 +34,7 @@ export default function Collections() {
   const [selectedCollections, setSelectedCollections] = useState<number[]>([]);
   const [salesChannel, setSalesChannel] = useState("");
   const [collectionType, setCollectionType] = useState("");
+  const [selectedBrand, setSelectedBrand] = useState("");
   const [sortBy, setSortBy] = useState("title");
   const [sortOrder, setSortOrder] = useState("oldest");
   const [sortPopoverOpen, setSortPopoverOpen] = useState(false);
@@ -41,6 +44,12 @@ export default function Collections() {
   const { data: collections = [], isLoading } = useQuery({
     queryKey: ["/api/collections"],
     select: (data: Collection[]) => data || []
+  });
+
+  // Fetch brands for dropdown filter
+  const { data: brands = [] } = useQuery({
+    queryKey: ["/api/brands"],
+    select: (data: any[]) => data || []
   });
 
   // Delete collections mutation
@@ -69,10 +78,17 @@ export default function Collections() {
 
   // Filter and sort collections
   const filteredAndSortedCollections = collections
-    .filter(collection =>
-      collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      collection.description.toLowerCase().includes(searchTerm.toLowerCase())
-    )
+    .filter(collection => {
+      // Text search filter
+      const matchesSearch = collection.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        collection.description.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      // Brand filter
+      const matchesBrand = !selectedBrand || 
+        (selectedBrand === "" || collection.brandId?.toString() === selectedBrand);
+      
+      return matchesSearch && matchesBrand;
+    })
     .sort((a, b) => {
       let comparison = 0;
       
@@ -243,6 +259,20 @@ export default function Collections() {
               <SelectItem value="manual">Manual</SelectItem>
               <SelectItem value="automated">Automated</SelectItem>
               <SelectItem value="all">All Types</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedBrand} onValueChange={setSelectedBrand}>
+            <SelectTrigger className="w-[140px]">
+              <SelectValue placeholder="All brands" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="">All brands</SelectItem>
+              {brands.map((brand: any) => (
+                <SelectItem key={brand.id} value={brand.id.toString()}>
+                  {brand.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
