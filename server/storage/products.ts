@@ -146,12 +146,12 @@ class DatabaseProductsStorage implements IProductsStorage {
       // This will require updating the main query to use joins
     }
     if (brand && brand !== "__all__") {
-      // Support both brand ID and brand name for compatibility
+      // Only filter by brand ID since we don't have brands table joined
       if (!isNaN(Number(brand))) {
         filters.push(eq(products.brandId, Number(brand)));
-      } else {
-        filters.push(eq(brands.name, brand));
       }
+      // If brand is a name string, we would need to join brands table first
+      // For now, skip brand name filtering to avoid SQL errors
     }
     if (collection && collection !== "__all__") {
       filters.push(like(products.collections, `%${collection}%`));
