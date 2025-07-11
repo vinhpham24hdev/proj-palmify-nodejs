@@ -11,7 +11,8 @@ import Customers from "@/pages/customers";
 import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
 import ProductListing from "@/pages/products/listing";
-import ProductForm from "@/pages/products/product-form";
+import AddProduct from "@/pages/products/add";
+import ProductEdit from "@/pages/products/index";
 import Collections from "@/pages/products/collections";
 import CollectionForm from "@/pages/products/collection-form";
 import Categories from "@/pages/products/categories";
@@ -136,12 +137,8 @@ function AdminRoutes() {
         <Route path="/admin/customers" component={Customers} />
         
         {/* Product management - specific routes first */}
-        <Route path="/admin/products/add" component={() => <ProductForm mode="create" />} />
-        <Route path="/admin/products/:id/edit" component={() => {
-          const pathParts = window.location.pathname.split('/');
-          const id = pathParts[pathParts.length - 2]; // Get ID from URL
-          return <ProductForm mode="edit" productId={id} />;
-        }} />
+        <Route path="/admin/products/add" component={AddProduct} />
+        <Route path="/admin/products/:id/edit" component={ProductEdit} />
         <Route path="/admin/products/collections/create" component={CollectionForm} />
         <Route path="/admin/products/collections/edit/:id" component={CollectionForm} />
         <Route path="/admin/products/collections" component={Collections} />
