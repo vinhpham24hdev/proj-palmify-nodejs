@@ -155,7 +155,8 @@ export const products = pgTable("products", {
   category: text("category"),
   subcategory: text("subcategory"),
   type: text("type"),
-  vendor: text("vendor"),
+  brandId: integer("brand_id").references(() => brands.id),
+  vendor: text("vendor"), // Keep for backward compatibility during migration
   collections: text("collections"),
   tags: text("tags"),
   imageUrl: text("image_url"),

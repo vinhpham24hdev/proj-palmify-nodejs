@@ -13,7 +13,8 @@ import {
   profiles,
   orders,
   orderItems,
-  products
+  products,
+  brands
 } from '../../shared/schema';
 import type { 
   CartItem, 
@@ -365,10 +366,21 @@ export class DatabaseShopStorage implements IShopStorage {
   }
 
   async getProduct(productId: number): Promise<Product | null> {
-    const [product] = await db.select()
+    const [result] = await db.select({
+        ...products,
+        brandName: brands.name,
+      })
       .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id))
       .where(eq(products.id, productId));
-    return product || null;
+    
+    if (!result) return null;
+    
+    return {
+      ...result,
+      vendor: result.brandName || result.vendor,
+      brandName: undefined // Remove brandName from response
+    };
   }
 }
 

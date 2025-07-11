@@ -500,7 +500,8 @@ export default function Products() {
       category: data.category || null,
       subcategory: data.subcategory || null,
       type: data.type || null,
-      vendor: data.vendor || null,
+      brandId: data.brand ? brands.find(b => b.name === data.brand)?.id || null : null,
+      vendor: data.vendor || null, // Keep for backward compatibility
       collections: data.collections || null,
       tags: data.tags || null,
       imageUrl: uploadedImages.length > 0 ? uploadedImages[0] : null,

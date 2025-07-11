@@ -1,6 +1,6 @@
 import { eq, desc, and, sql, or, isNull, like, asc } from 'drizzle-orm';
 import { db } from '../db';
-import { products, type Product, type InsertProduct } from '../../shared/schema';
+import { products, brands, type Product, type InsertProduct } from '../../shared/schema';
 
 export interface IProductsStorage {
   // Product CRUD - Simple version for backward compatibility
@@ -30,16 +30,39 @@ export interface IProductsStorage {
 
 class DatabaseProductsStorage implements IProductsStorage {
   async getProducts(): Promise<Product[]> {
-    const result = await db.select().from(products);
-    return result;
+    const result = await db
+      .select({
+        ...products,
+        brandName: brands.name,
+      })
+      .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id));
+    
+    // Add brand name to vendor field for backward compatibility
+    return result.map(product => ({
+      ...product,
+      vendor: product.brandName || product.vendor,
+      brandName: undefined // Remove brandName from response
+    }));
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
-    const [product] = await db
-      .select()
+    const [result] = await db
+      .select({
+        ...products,
+        brandName: brands.name,
+      })
       .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id))
       .where(eq(products.id, id));
-    return product || undefined;
+    
+    if (!result) return undefined;
+    
+    return {
+      ...result,
+      vendor: result.brandName || result.vendor,
+      brandName: undefined // Remove brandName from response
+    };
   }
 
   async createProduct(productData: InsertProduct): Promise<Product> {
@@ -86,7 +109,13 @@ class DatabaseProductsStorage implements IProductsStorage {
     const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
     const offset = (page - 1) * limit;
 
-    let query = db.select().from(products);
+    let query = db
+      .select({
+        ...products,
+        brandName: brands.name,
+      })
+      .from(products)
+      .leftJoin(brands, eq(products.brandId, brands.id));
     let countQuery = db.select({ count: sql<number>`count(*)` }).from(products);
 
     // Apply filters
@@ -103,7 +132,12 @@ class DatabaseProductsStorage implements IProductsStorage {
       filters.push(eq(products.category, category));
     }
     if (brand && brand !== "__all__") {
-      filters.push(eq(products.vendor, brand));
+      // Support both brand ID and brand name for compatibility
+      if (!isNaN(Number(brand))) {
+        filters.push(eq(products.brandId, Number(brand)));
+      } else {
+        filters.push(eq(products.vendor, brand));
+      }
     }
     if (collection && collection !== "__all__") {
       filters.push(like(products.collections, `%${collection}%`));
@@ -134,7 +168,11 @@ class DatabaseProductsStorage implements IProductsStorage {
     const totalPages = Math.ceil(total / limit);
 
     return {
-      products: productsResult,
+      products: productsResult.map(product => ({
+        ...product,
+        vendor: product.brandName || product.vendor,
+        brandName: undefined // Remove brandName from response
+      })),
       total,
       page,
       limit,
