@@ -54,7 +54,7 @@ const productFormSchema = z.object({
   subcategory: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
   vendor: z.string().nullable().optional(),
-  brand: z.string().nullable().optional(),
+  brand: z.string().min(1, { message: "Brand is required" }),
   collections: z.string().nullable().optional(),
   tags: z.string().nullable().optional(),
   themeTemplate: z.string().nullable().optional(),
@@ -1465,9 +1465,14 @@ export default function Products() {
                     )}
                   </div>
                   
-                  <div>
-                    <Label htmlFor="brand">Brand</Label>
-                    <div className="relative">
+                  <FormField
+                    control={form.control}
+                    name="brand"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Brand <span className="text-red-500">*</span></FormLabel>
+                        <FormControl>
+                          <div className="relative">
                       <Input 
                         id="brand"
                         placeholder="e.g. Apple, Samsung"
@@ -1566,7 +1571,11 @@ export default function Products() {
                         </div>
                       </div>
                     )}
-                  </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   
                   <div>
                     <Label htmlFor="collections">Collections</Label>
