@@ -640,6 +640,9 @@ export default function ProductsListing() {
                   Inventory
                 </th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
+                  Brand
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                   Category
                 </th>
                 <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
@@ -665,6 +668,9 @@ export default function ProductsListing() {
                     </td>
                     <td className="px-4 py-4">
                       <Skeleton className="h-4 w-24" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <Skeleton className="h-4 w-20" />
                     </td>
                     <td className="px-4 py-4">
                       <Skeleton className="h-4 w-28" />
@@ -720,6 +726,9 @@ export default function ProductsListing() {
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm">
+                      {product.vendor || '—'}
+                    </td>
+                    <td className="px-4 py-4 text-sm">
                       {product.category || '—'}
                     </td>
                     <td className="px-4 py-4">
@@ -729,7 +738,7 @@ export default function ProductsListing() {
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center">
+                  <td colSpan={7} className="px-4 py-8 text-center">
                     <div className="inline-flex flex-col items-center justify-center">
                       <div className="rounded-full bg-gray-100 dark:bg-gray-800 p-3 mb-4">
                         <svg className="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
