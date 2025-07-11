@@ -1465,14 +1465,9 @@ export default function Products() {
                     )}
                   </div>
                   
-                  <FormField
-                    control={form.control}
-                    name="brand"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Brand <span className="text-red-500">*</span></FormLabel>
-                        <FormControl>
-                          <div className="relative">
+                  <div>
+                    <Label htmlFor="brand">Brand <span className="text-red-500">*</span></Label>
+                    <div className="relative">
                       <Input 
                         id="brand"
                         placeholder="e.g. Apple, Samsung"
@@ -1571,11 +1566,7 @@ export default function Products() {
                         </div>
                       </div>
                     )}
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  </div>
                   
                   <div>
                     <Label htmlFor="collections">Collections</Label>
