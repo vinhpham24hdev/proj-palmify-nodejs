@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -213,6 +213,31 @@ function AdminRoutes() {
   );
 }
 
+function RootRedirect() {
+  const { isAuthenticated, user } = useAuth();
+  const [location] = useLocation();
+  
+  console.log("RootRedirect - Current path:", location, "Auth:", isAuthenticated, "User:", user);
+  
+  // Only redirect if we're actually on the root path
+  if (location !== '/') {
+    return null;
+  }
+  
+  if (isAuthenticated && user) {
+    const userRole = user.role || user.user_metadata?.role;
+    const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
+    
+    console.log("RootRedirect - User role:", userRole, "isAdmin:", isAdminUser);
+    
+    if (isAdminUser) {
+      return <Redirect to="/admin" />;
+    }
+  }
+  
+  return <Redirect to="/shop" />;
+}
+
 function Router() {
   return (
     <Switch>
@@ -284,20 +309,7 @@ function Router() {
       <Route path="/admin" component={AdminRoutes} />
       
       {/* Root path - smart redirect based on authentication */}
-      <Route path="/" component={() => {
-        const { isAuthenticated, user } = useAuth();
-        
-        if (isAuthenticated && user) {
-          const userRole = user.role || user.user_metadata?.role;
-          const isAdminUser = userRole === 'admin' || userRole === 'system_admin';
-          
-          if (isAdminUser) {
-            return <Redirect to="/admin" />;
-          }
-        }
-        
-        return <Redirect to="/shop" />;
-      }} />
+      <Route path="/" component={RootRedirect} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
