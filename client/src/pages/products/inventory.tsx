@@ -368,7 +368,7 @@ export default function Inventory() {
                       <SelectContent>
                         <SelectItem value="__all__">All Brands</SelectItem>
                         {brands.map((brand: any) => (
-                          <SelectItem key={brand.id} value={brand.name}>
+                          <SelectItem key={brand.id} value={brand.id.toString()}>
                             {brand.name}
                           </SelectItem>
                         ))}

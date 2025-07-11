@@ -543,7 +543,7 @@ export default function ProductsListing() {
                     <SelectContent>
                       <SelectItem value="__all__">All Brands</SelectItem>
                       {brands && Array.isArray(brands) && (brands as any[]).map((brand: any) => (
-                        <SelectItem key={brand.id} value={brand.name}>
+                        <SelectItem key={brand.id} value={brand.id.toString()}>
                           {brand.name}
                         </SelectItem>
                       ))}
