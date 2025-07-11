@@ -233,7 +233,7 @@ function Router() {
       <Route path="/admin/customers/add" component={AdminRoutes} />
       <Route path="/admin/customers/:id" component={AdminRoutes} />
       <Route path="/admin/customers" component={AdminRoutes} />
-      <Route path="/admin/products/add" component={AdminRoutes} />
+      <Route path="/admin/products/create" component={AdminRoutes} />
       <Route path="/admin/products/:id/edit" component={AdminRoutes} />
       <Route path="/admin/products/collections/create" component={AdminRoutes} />
       <Route path="/admin/products/collections/edit/:id" component={AdminRoutes} />
