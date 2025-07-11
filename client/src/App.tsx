@@ -12,6 +12,7 @@ import AddCustomer from "@/pages/customers/add";
 import CustomerDetail from "@/pages/customers/detail";
 import ProductListing from "@/pages/products/listing";
 import AddProduct from "@/pages/products/add";
+import CreateProduct from "@/pages/products/create";
 import ProductEdit from "@/pages/products/index";
 import Collections from "@/pages/products/collections";
 import CollectionForm from "@/pages/products/collection-form";
@@ -138,6 +139,7 @@ function AdminRoutes() {
         
         {/* Product management - specific routes first */}
         <Route path="/admin/products/add" component={AddProduct} />
+        <Route path="/admin/products/create" component={CreateProduct} />
         <Route path="/admin/products/:id/edit" component={ProductEdit} />
         <Route path="/admin/products/collections/create" component={CollectionForm} />
         <Route path="/admin/products/collections/edit/:id" component={CollectionForm} />
