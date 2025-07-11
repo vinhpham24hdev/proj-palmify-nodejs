@@ -336,7 +336,7 @@ export default function ProductsListing() {
                 </svg>
               </Button>
             </div>
-            <Link href="/admin/products/add">
+            <Link href="/admin/products/create">
               <Button className="bg-gray-900 text-white hover:bg-gray-800 dark:bg-gray-800 dark:hover:bg-gray-700">
                 Add product
               </Button>
@@ -740,7 +740,7 @@ export default function ProductsListing() {
                       <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
                         {searchQuery ? "Try a different search term" : "Start by adding your first product"}
                       </p>
-                      <Link href="/admin/products/add">
+                      <Link href="/admin/products/create">
                         <Button size="sm">
                           Add product
                         </Button>
