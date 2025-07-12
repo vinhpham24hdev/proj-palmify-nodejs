@@ -39,7 +39,7 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get customer data from database using auth user ID
-      const customer = await customersStorage.getCustomerById(authData.user.id);
+      const customer = await customersStorage.getCustomer(authData.user.id);
       
       if (!customer) {
         return res.status(404).json({ message: "Customer profile not found" });
@@ -841,7 +841,7 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get or create customer
-      let customer = await customersStorage.getCustomerById(customerId);
+      let customer = await customersStorage.getCustomer(customerId);
       
       if (!customer) {
         // Create customer from auth user data

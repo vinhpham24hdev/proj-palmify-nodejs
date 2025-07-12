@@ -23,6 +23,7 @@ export interface ICustomersStorage {
   // Customer CRUD operations
   getCustomers(): Promise<Customer[]>;
   getCustomer(id: string): Promise<Customer | null>;
+  getCustomerByEmail(email: string): Promise<Customer | null>;
   createCustomer(data: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, data: Partial<InsertCustomer>): Promise<Customer | null>;
   deleteCustomer(id: string): Promise<boolean>;
@@ -61,6 +62,16 @@ export class DatabaseCustomersStorage implements ICustomersStorage {
       .select()
       .from(customers)
       .where(eq(customers.id, id))
+      .limit(1);
+    
+    return result[0] || null;
+  }
+
+  async getCustomerByEmail(email: string): Promise<Customer | null> {
+    const result = await this.db
+      .select()
+      .from(customers)
+      .where(eq(customers.email, email))
       .limit(1);
     
     return result[0] || null;
