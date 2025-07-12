@@ -84,6 +84,7 @@ import { registerStripeRoutes } from './api/stripe';
 import { registerOrdersRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
 import { registerCustomersRoutes } from './api/customers';
+import { registerBrandsRoutes } from './api/brands';
 import { registerUploadRoutes } from './api/uploads';
 import { registerCollectionRoutes } from './api/collections';
 import { registerShopRoutes } from './api/shop';
@@ -111,6 +112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerOrdersRoutes(app);
   registerProductsRoutes(app, storage);
   registerCustomersRoutes(app);
+  registerBrandsRoutes(app);
   registerUploadRoutes(app);
   registerCollectionRoutes(app);
   registerShopRoutes(app);
@@ -2311,155 +2313,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Brand routes (Public - for customers and shop)
-  app.get("/api/brands", async (req: Request, res: Response) => {
-    try {
-      const brands = await storage.getBrands();
-      res.json(brands);
-    } catch (error) {
-      console.error("Error fetching brands:", error);
-      res.status(500).json({ message: "Failed to fetch brands" });
-    }
-  });
 
-  app.get("/api/brands/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const brand = await storage.getBrand(id);
-      
-      if (!brand) {
-        return res.status(404).json({ message: "Brand not found" });
-      }
-      
-      res.json(brand);
-    } catch (error) {
-      console.error("Error fetching brand:", error);
-      res.status(500).json({ message: "Failed to fetch brand" });
-    }
-  });
-
-  // Mobile API: Get categories for a specific brand
-  app.get("/api/brands/:brandId/categories", async (req: Request, res: Response) => {
-    try {
-      const brandId = parseInt(req.params.brandId);
-      
-      // Verify brand exists
-      const brand = await storage.getBrand(brandId);
-      if (!brand) {
-        return res.status(404).json({ message: "Brand not found" });
-      }
-      
-      // Get categories using direct SQL query for better performance
-      const brandCategories = await db.execute(sql`
-        SELECT DISTINCT c.id, c.name, c.description, c.image_url, c.is_active, c.created_at
-        FROM categories c
-        JOIN product_categories pc ON c.id = pc.category_id
-        JOIN products p ON p.id = pc.product_id
-        WHERE p.brand_id = ${brandId}
-        ORDER BY c.name
-      `);
-      
-      // Transform database field names to camelCase for mobile app compatibility
-      const formattedCategories = brandCategories.rows.map((category: any) => ({
-        id: category.id,
-        name: category.name,
-        description: category.description,
-        imageUrl: category.image_url,
-        isActive: category.is_active,
-        createdAt: category.created_at
-      }));
-      
-      res.json(formattedCategories);
-    } catch (error) {
-      console.error("Error fetching brand categories:", error);
-      res.status(500).json({ message: "Failed to fetch brand categories" });
-    }
-  });
-
-  app.post("/api/brands", async (req: Request, res: Response) => {
-    try {
-      console.log("Brand creation request body:", req.body);
-      const validatedData = insertBrandSchema.parse(req.body);
-      console.log("Validated data:", validatedData);
-      const brand = await storage.createBrand(validatedData);
-      
-      res.status(201).json(brand);
-    } catch (error) {
-      console.error("Brand creation error:", error);
-      if (error instanceof ZodError) {
-        return res.status(400).json({ 
-          message: "Validation error",
-          details: error.errors.map(e => `${e.path.join('.')}: ${e.message}`)
-        });
-      }
-      res.status(500).json({ message: "Failed to create brand" });
-    }
-  });
-
-  app.patch("/api/brands/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const validatedData = insertBrandSchema.partial().parse(req.body);
-      
-      // Get current brand to check for existing image
-      const currentBrand = await storage.getBrand(id);
-      if (!currentBrand) {
-        return res.status(404).json({ message: "Brand not found" });
-      }
-      
-      // If updating image URL and there's an old image, delete it from storage
-      if (validatedData.imageUrl && currentBrand.imageUrl && 
-          validatedData.imageUrl !== currentBrand.imageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentBrand.imageUrl, STORAGE_BUCKETS.BRANDS);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.BRANDS, oldImagePath);
-            console.log('Deleted old brand image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old brand image:', deleteError);
-          // Continue with update even if deletion fails
-        }
-      }
-      
-      const brand = await storage.updateBrand(id, validatedData);
-      res.json(brand);
-    } catch (error) {
-      handleZodError(error as ZodError, res);
-    }
-  });
-
-  app.delete("/api/brands/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const brand = await storage.getBrand(id);
-      
-      if (!brand) {
-        return res.status(404).json({ message: "Brand not found" });
-      }
-      
-      // Delete associated image from storage before deleting brand
-      if (brand.imageUrl) {
-        try {
-          const imagePath = extractFilePathFromUrl(brand.imageUrl, STORAGE_BUCKETS.BRANDS);
-          if (imagePath) {
-            await deleteFile(STORAGE_BUCKETS.BRANDS, imagePath);
-            console.log('Deleted brand image:', imagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete brand image:', deleteError);
-          // Continue with brand deletion even if image deletion fails
-        }
-      }
-      
-      await storage.deleteBrand(id);
-      
-      res.json({ message: "Brand deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting brand:", error);
-      res.status(500).json({ message: "Failed to delete brand" });
-    }
-  });
 
   // Notifications settings API endpoints
   app.get("/api/settings/notifications", async (req: Request, res: Response) => {
