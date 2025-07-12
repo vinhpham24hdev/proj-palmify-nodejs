@@ -135,6 +135,44 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
+// GET /api/brands/:brandId/products - Get products by brand with optional category filtering and pagination
+router.get("/:brandId/products", async (req, res) => {
+  try {
+    const brandId = parseInt(req.params.brandId);
+    
+    // Validate brand exists first
+    const brand = await brandsStorage.getBrand(brandId);
+    if (!brand) {
+      return res.status(404).json({ message: "Brand not found" });
+    }
+
+    // Parse query parameters
+    const page = parseInt(req.query.page as string) || 1;
+    const limit = parseInt(req.query.limit as string) || 20;
+    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+
+    // Validate pagination parameters
+    if (page < 1) {
+      return res.status(400).json({ message: "Page must be greater than 0" });
+    }
+    if (limit < 1 || limit > 100) {
+      return res.status(400).json({ message: "Limit must be between 1 and 100" });
+    }
+
+    // Get brand products with optional category filter and pagination
+    const result = await brandsStorage.getBrandProducts(brandId, {
+      page,
+      limit,
+      categoryId
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error("Error fetching brand products:", error);
+    res.status(500).json({ message: "Failed to fetch brand products" });
+  }
+});
+
 // GET /api/brands/:brandId/categories - Get categories for a specific brand (mobile API)
 router.get("/:brandId/categories", async (req, res) => {
   try {
