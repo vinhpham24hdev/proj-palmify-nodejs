@@ -55,13 +55,14 @@ import { settingsStorage, ISettingsStorage } from "./storage/settings";
 import { activitiesStorage, IActivitiesStorage } from "./storage/activities";
 import { dashboardStorage, IDashboardStorage } from "./storage/dashboard";
 import { membershipsStorage, IMembershipsStorage } from "./storage/memberships";
+import { shippingStorage, IShippingStorage } from "./storage/shipping";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage, IShippingStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -1009,6 +1010,67 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCustomerMembership(id: number): Promise<boolean> {
     return membershipsStorage.deleteCustomerMembership(id);
+  }
+
+  // Shipping - Delegated to shipping storage
+  async getShippingMethods(): Promise<any[]> {
+    return shippingStorage.getShippingMethods();
+  }
+
+  async getShippingMethod(id: number): Promise<any | null> {
+    return shippingStorage.getShippingMethod(id);
+  }
+
+  async createShippingMethod(data: any): Promise<any> {
+    return shippingStorage.createShippingMethod(data);
+  }
+
+  async updateShippingMethod(id: number, data: any): Promise<any | null> {
+    return shippingStorage.updateShippingMethod(id, data);
+  }
+
+  async deleteShippingMethod(id: number): Promise<boolean> {
+    return shippingStorage.deleteShippingMethod(id);
+  }
+
+  async getShippingZones(): Promise<any[]> {
+    return shippingStorage.getShippingZones();
+  }
+
+  async getShippingZone(id: number): Promise<any | null> {
+    return shippingStorage.getShippingZone(id);
+  }
+
+  async createShippingZone(data: any): Promise<any> {
+    return shippingStorage.createShippingZone(data);
+  }
+
+  async updateShippingZone(id: number, data: any): Promise<any | null> {
+    return shippingStorage.updateShippingZone(id, data);
+  }
+
+  async deleteShippingZone(id: number): Promise<boolean> {
+    return shippingStorage.deleteShippingZone(id);
+  }
+
+  async getShippingRegions(zoneId?: number): Promise<any[]> {
+    return shippingStorage.getShippingRegions(zoneId);
+  }
+
+  async getShippingRegion(id: number): Promise<any | null> {
+    return shippingStorage.getShippingRegion(id);
+  }
+
+  async createShippingRegion(data: any): Promise<any> {
+    return shippingStorage.createShippingRegion(data);
+  }
+
+  async updateShippingRegion(id: number, data: any): Promise<any | null> {
+    return shippingStorage.updateShippingRegion(id, data);
+  }
+
+  async deleteShippingRegion(id: number): Promise<boolean> {
+    return shippingStorage.deleteShippingRegion(id);
   }
 }
 
