@@ -48,13 +48,14 @@ import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
 import { brandsStorage, IBrandsStorage } from "./storage/brands";
 import { bannersStorage, IBannersStorage } from "./storage/banners";
 import { categoriesStorage, ICategoriesStorage } from "./storage/categories";
+import { paymentMethodsStorage, IPaymentMethodsStorage } from "./storage/payments";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -860,33 +861,25 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Payment Methods
+  // Payment Methods - Delegated to payment methods storage
   async getPaymentMethods(): Promise<PaymentMethod[]> {
-    return await db.select().from(paymentMethods).orderBy(paymentMethods.id);
+    return paymentMethodsStorage.getPaymentMethods();
   }
 
   async getPaymentMethod(id: number): Promise<PaymentMethod | undefined> {
-    const [method] = await db.select().from(paymentMethods).where(eq(paymentMethods.id, id));
-    return method || undefined;
+    return paymentMethodsStorage.getPaymentMethod(id);
   }
 
   async createPaymentMethod(methodData: InsertPaymentMethod): Promise<PaymentMethod> {
-    const [method] = await db.insert(paymentMethods).values(methodData).returning();
-    return method;
+    return paymentMethodsStorage.createPaymentMethod(methodData);
   }
 
   async updatePaymentMethod(id: number, methodData: Partial<InsertPaymentMethod>): Promise<PaymentMethod | undefined> {
-    const [method] = await db
-      .update(paymentMethods)
-      .set(methodData)
-      .where(eq(paymentMethods.id, id))
-      .returning();
-    return method || undefined;
+    return paymentMethodsStorage.updatePaymentMethod(id, methodData);
   }
 
   async deletePaymentMethod(id: number): Promise<boolean> {
-    const result = await db.delete(paymentMethods).where(eq(paymentMethods.id, id));
-    return result.rowCount > 0;
+    return paymentMethodsStorage.deletePaymentMethod(id);
   }
 
   // System Settings Implementation

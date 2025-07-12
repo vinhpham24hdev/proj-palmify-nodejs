@@ -93,6 +93,7 @@ import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
+import { registerPaymentMethodsRoutes } from './api/payments';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -123,6 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerMenuRoutes(app);
   registerBannersRoutes(app);
   registerCategoriesRoutes(app);
+  registerPaymentMethodsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -932,71 +934,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
   // Shipping regions and zones functionality replaced by markets-based shipping
 
-  // Payment Method routes
-  app.get("/api/payment-methods", async (req: Request, res: Response) => {
-    try {
-      const paymentMethods = await storage.getPaymentMethods();
-      res.json(paymentMethods);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get payment methods" });
-    }
-  });
 
-  app.get("/api/payment-methods/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const paymentMethod = await storage.getPaymentMethod(id);
-      if (!paymentMethod) {
-        return res.status(404).json({ message: "Payment method not found" });
-      }
-      res.json(paymentMethod);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get payment method" });
-    }
-  });
-
-  app.post("/api/payment-methods", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const paymentMethodData = insertPaymentMethodSchema.parse(req.body);
-      const paymentMethod = await storage.createPaymentMethod(paymentMethodData);
-      res.status(201).json(paymentMethod);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create payment method" });
-    }
-  });
-
-  app.patch("/api/payment-methods/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const paymentMethodData = insertPaymentMethodSchema.partial().parse(req.body);
-      const paymentMethod = await storage.updatePaymentMethod(id, paymentMethodData);
-      if (!paymentMethod) {
-        return res.status(404).json({ message: "Payment method not found" });
-      }
-      res.json(paymentMethod);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update payment method" });
-    }
-  });
-
-  app.delete("/api/payment-methods/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deletePaymentMethod(id);
-      if (!success) {
-        return res.status(404).json({ message: "Payment method not found" });
-      }
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete payment method" });
-    }
-  });
 
 
 
