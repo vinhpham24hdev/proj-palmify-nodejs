@@ -1,4 +1,5 @@
 import { eq, desc, sql, and } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../db';
 import { 
   referralCodes, 
@@ -265,8 +266,8 @@ export class DatabaseReferralsStorage implements IReferralsStorage {
 
   async getReferralsWithDetails(): Promise<any[]> {
     try {
-      const referrerAlias = customers;
-      const referredAlias = customers;
+      const referrerAlias = alias(customers, 'referrer');
+      const referredAlias = alias(customers, 'referred');
       
       const result = await db
         .select({
