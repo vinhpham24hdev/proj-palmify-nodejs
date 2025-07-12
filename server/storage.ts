@@ -931,6 +931,23 @@ export class DatabaseStorage implements IStorage {
   async deleteMarket(id: number): Promise<void> {
     return marketsStorage.deleteMarket(id);
   }
+
+  // Market Shipping Methods - Delegated to markets storage
+  async getMarketShippingMethods(marketId?: number): Promise<MarketShippingMethod[]> {
+    return marketsStorage.getMarketShippingMethods(marketId);
+  }
+
+  async createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod> {
+    return marketsStorage.createMarketShippingMethod(methodData);
+  }
+
+  async updateMarketShippingMethod(id: number, methodData: Partial<InsertMarketShippingMethod>): Promise<MarketShippingMethod | undefined> {
+    return marketsStorage.updateMarketShippingMethod(id, methodData);
+  }
+
+  async deleteMarketShippingMethod(id: number): Promise<boolean> {
+    return marketsStorage.deleteMarketShippingMethod(id);
+  }
 }
 
 export const storage = new DatabaseStorage();

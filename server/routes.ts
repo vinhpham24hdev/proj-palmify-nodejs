@@ -1178,59 +1178,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Market Shipping Methods Routes
-  app.get("/api/market-shipping-methods", async (req: Request, res: Response) => {
-    try {
-      const marketId = req.query.marketId ? parseInt(req.query.marketId as string) : undefined;
-      const methods = await storage.getMarketShippingMethods(marketId);
-      res.json(methods);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to fetch shipping methods" });
-    }
-  });
 
-  app.post("/api/market-shipping-methods", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const methodData = insertMarketShippingMethodSchema.parse(req.body);
-      const method = await storage.createMarketShippingMethod(methodData);
-      res.status(201).json(method);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create shipping method" });
-    }
-  });
-
-  app.patch("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const methodData = insertMarketShippingMethodSchema.partial().parse(req.body);
-      const method = await storage.updateMarketShippingMethod(id, methodData);
-      if (!method) {
-        return res.status(404).json({ message: "Shipping method not found" });
-      }
-      res.json(method);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update shipping method" });
-    }
-  });
-
-  app.delete("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteMarketShippingMethod(id);
-      if (!success) {
-        return res.status(404).json({ message: "Shipping method not found" });
-      }
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete shipping method" });
-    }
-  });
 
   // Legacy endpoint for backward compatibility
   app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {

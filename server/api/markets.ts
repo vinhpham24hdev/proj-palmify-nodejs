@@ -2,6 +2,21 @@ import type { Express, Request, Response } from "express";
 import { marketsStorage } from '../storage/markets';
 import { adminAuth } from '../middleware/auth';
 import { getCountriesWithNames } from '../utils/countries';
+import { insertMarketShippingMethodSchema } from '@shared/schema';
+import { ZodError } from 'zod';
+
+// Helper function for Zod error handling
+function handleZodError(error: ZodError, res: Response) {
+  const errorMessages = error.errors.map(err => ({
+    field: err.path.join('.'),
+    message: err.message
+  }));
+  
+  return res.status(400).json({
+    message: "Validation failed",
+    errors: errorMessages
+  });
+}
 
 // Register markets API routes
 export function registerMarketsRoutes(app: Express) {
@@ -91,6 +106,69 @@ export function registerMarketsRoutes(app: Express) {
     } catch (error) {
       console.error("Error deleting market:", error);
       res.status(500).json({ error: "Failed to delete market" });
+    }
+  });
+
+  // Market Shipping Methods endpoints
+  
+  // GET /api/market-shipping-methods - Get all market shipping methods with optional market filter
+  app.get("/api/market-shipping-methods", async (req: Request, res: Response) => {
+    try {
+      const marketId = req.query.marketId ? parseInt(req.query.marketId as string) : undefined;
+      const methods = await marketsStorage.getMarketShippingMethods(marketId);
+      res.json(methods);
+    } catch (error) {
+      console.error("Error fetching market shipping methods:", error);
+      res.status(500).json({ message: "Failed to fetch shipping methods" });
+    }
+  });
+
+  // POST /api/market-shipping-methods - Create new market shipping method
+  app.post("/api/market-shipping-methods", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const methodData = insertMarketShippingMethodSchema.parse(req.body);
+      const method = await marketsStorage.createMarketShippingMethod(methodData);
+      res.status(201).json(method);
+    } catch (error) {
+      console.error("Error creating market shipping method:", error);
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to create shipping method" });
+    }
+  });
+
+  // PATCH /api/market-shipping-methods/:id - Update market shipping method
+  app.patch("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const methodData = insertMarketShippingMethodSchema.partial().parse(req.body);
+      const method = await marketsStorage.updateMarketShippingMethod(id, methodData);
+      if (!method) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.json(method);
+    } catch (error) {
+      console.error("Error updating market shipping method:", error);
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
+      res.status(500).json({ message: "Failed to update shipping method" });
+    }
+  });
+
+  // DELETE /api/market-shipping-methods/:id - Delete market shipping method
+  app.delete("/api/market-shipping-methods/:id", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await marketsStorage.deleteMarketShippingMethod(id);
+      if (!success) {
+        return res.status(404).json({ message: "Shipping method not found" });
+      }
+      res.status(204).end();
+    } catch (error) {
+      console.error("Error deleting market shipping method:", error);
+      res.status(500).json({ message: "Failed to delete shipping method" });
     }
   });
 }
