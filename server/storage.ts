@@ -6,9 +6,7 @@ import {
   categories, Category, InsertCategory,
   brands, Brand, InsertBrand,
   collections, Collection, InsertCollection,
-  shippingZones, ShippingZone, InsertShippingZone,
-  shippingRegions, ShippingRegion, InsertShippingRegion,
-  shippingMethods, ShippingMethod, InsertShippingMethod,
+
   paymentMethods, PaymentMethod, InsertPaymentMethod,
   orders, Order, InsertOrder,
   orderItems, OrderItem, InsertOrderItem,
@@ -108,12 +106,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
 
 
 
-  // Shipping Methods
-  getShippingMethods(): Promise<ShippingMethod[]>;
-  getShippingMethod(id: number): Promise<ShippingMethod | undefined>;
-  createShippingMethod(shippingMethod: InsertShippingMethod): Promise<ShippingMethod>;
-  updateShippingMethod(id: number, shippingMethodData: Partial<InsertShippingMethod>): Promise<ShippingMethod | undefined>;
-  deleteShippingMethod(id: number): Promise<boolean>;
+
 
   // Payment Methods
   getPaymentMethods(): Promise<PaymentMethod[]>;
@@ -791,34 +784,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Shipping Methods
-  async getShippingMethods(): Promise<ShippingMethod[]> {
-    return await db.select().from(shippingMethods);
-  }
 
-  async getShippingMethod(id: number): Promise<ShippingMethod | undefined> {
-    const [method] = await db.select().from(shippingMethods).where(eq(shippingMethods.id, id));
-    return method || undefined;
-  }
-
-  async createShippingMethod(methodData: InsertShippingMethod): Promise<ShippingMethod> {
-    const [method] = await db.insert(shippingMethods).values(methodData).returning();
-    return method;
-  }
-
-  async updateShippingMethod(id: number, methodData: Partial<InsertShippingMethod>): Promise<ShippingMethod | undefined> {
-    const [method] = await db
-      .update(shippingMethods)
-      .set(methodData)
-      .where(eq(shippingMethods.id, id))
-      .returning();
-    return method || undefined;
-  }
-
-  async deleteShippingMethod(id: number): Promise<boolean> {
-    const result = await db.delete(shippingMethods).where(eq(shippingMethods.id, id));
-    return result.rowCount > 0;
-  }
 
   // Payment Methods - Delegated to payment methods storage
   async getPaymentMethods(): Promise<PaymentMethod[]> {
@@ -921,22 +887,7 @@ export class DatabaseStorage implements IStorage {
     return marketsStorage.deleteMarket(id);
   }
 
-  // Market Shipping Methods - Delegated to markets storage
-  async getMarketShippingMethods(marketId?: number): Promise<MarketShippingMethod[]> {
-    return marketsStorage.getMarketShippingMethods(marketId);
-  }
 
-  async createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod> {
-    return marketsStorage.createMarketShippingMethod(methodData);
-  }
-
-  async updateMarketShippingMethod(id: number, methodData: Partial<InsertMarketShippingMethod>): Promise<MarketShippingMethod | undefined> {
-    return marketsStorage.updateMarketShippingMethod(id, methodData);
-  }
-
-  async deleteMarketShippingMethod(id: number): Promise<boolean> {
-    return marketsStorage.deleteMarketShippingMethod(id);
-  }
 
   // Dashboard - Delegated to dashboard storage
   async getTotalSales(): Promise<number> {
@@ -1012,25 +963,25 @@ export class DatabaseStorage implements IStorage {
     return membershipsStorage.deleteCustomerMembership(id);
   }
 
-  // Shipping - Delegated to shipping storage
-  async getShippingMethods(): Promise<any[]> {
-    return shippingStorage.getShippingMethods();
+  // Market Shipping Methods - Delegated to shipping storage
+  async getMarketShippingMethods(): Promise<any[]> {
+    return shippingStorage.getMarketShippingMethods();
   }
 
-  async getShippingMethod(id: number): Promise<any | null> {
-    return shippingStorage.getShippingMethod(id);
+  async getMarketShippingMethod(id: number): Promise<any | null> {
+    return shippingStorage.getMarketShippingMethod(id);
   }
 
-  async createShippingMethod(data: any): Promise<any> {
-    return shippingStorage.createShippingMethod(data);
+  async createMarketShippingMethod(data: any): Promise<any> {
+    return shippingStorage.createMarketShippingMethod(data);
   }
 
-  async updateShippingMethod(id: number, data: any): Promise<any | null> {
-    return shippingStorage.updateShippingMethod(id, data);
+  async updateMarketShippingMethod(id: number, data: any): Promise<any | null> {
+    return shippingStorage.updateMarketShippingMethod(id, data);
   }
 
-  async deleteShippingMethod(id: number): Promise<boolean> {
-    return shippingStorage.deleteShippingMethod(id);
+  async deleteMarketShippingMethod(id: number): Promise<boolean> {
+    return shippingStorage.deleteMarketShippingMethod(id);
   }
 
 

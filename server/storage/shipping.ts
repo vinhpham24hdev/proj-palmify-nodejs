@@ -1,81 +1,81 @@
 import { eq } from 'drizzle-orm';
-import { shippingMethods } from '../../shared/schema';
+import { marketShippingMethods } from '../../shared/schema';
 import { db } from '../db';
 
 export interface IShippingStorage {
-  // Shipping Methods
-  getShippingMethods(): Promise<any[]>;
-  getShippingMethod(id: number): Promise<any | null>;
-  createShippingMethod(data: any): Promise<any>;
-  updateShippingMethod(id: number, data: any): Promise<any | null>;
-  deleteShippingMethod(id: number): Promise<boolean>;
+  // Market Shipping Methods (new system)
+  getMarketShippingMethods(): Promise<any[]>;
+  getMarketShippingMethod(id: number): Promise<any | null>;
+  createMarketShippingMethod(data: any): Promise<any>;
+  updateMarketShippingMethod(id: number, data: any): Promise<any | null>;
+  deleteMarketShippingMethod(id: number): Promise<boolean>;
 }
 
 export class DatabaseShippingStorage implements IShippingStorage {
 
-  async getShippingMethods(): Promise<any[]> {
+  async getMarketShippingMethods(): Promise<any[]> {
     try {
       const result = await db
         .select()
-        .from(shippingMethods)
-        .orderBy(shippingMethods.id);
+        .from(marketShippingMethods)
+        .orderBy(marketShippingMethods.id);
       return result;
     } catch (error) {
-      console.error('Error fetching shipping methods:', error);
-      throw new Error('Failed to fetch shipping methods');
+      console.error('Error fetching market shipping methods:', error);
+      throw new Error('Failed to fetch market shipping methods');
     }
   }
 
-  async getShippingMethod(id: number): Promise<any | null> {
+  async getMarketShippingMethod(id: number): Promise<any | null> {
     try {
       const result = await db
         .select()
-        .from(shippingMethods)
-        .where(eq(shippingMethods.id, id))
+        .from(marketShippingMethods)
+        .where(eq(marketShippingMethods.id, id))
         .limit(1);
       return result[0] || null;
     } catch (error) {
-      console.error('Error fetching shipping method:', error);
+      console.error('Error fetching market shipping method:', error);
       return null;
     }
   }
 
-  async createShippingMethod(data: any): Promise<any> {
+  async createMarketShippingMethod(data: any): Promise<any> {
     try {
       const result = await db
-        .insert(shippingMethods)
+        .insert(marketShippingMethods)
         .values(data)
         .returning();
       return result[0];
     } catch (error) {
-      console.error('Error creating shipping method:', error);
-      throw new Error('Failed to create shipping method');
+      console.error('Error creating market shipping method:', error);
+      throw new Error('Failed to create market shipping method');
     }
   }
 
-  async updateShippingMethod(id: number, data: any): Promise<any | null> {
+  async updateMarketShippingMethod(id: number, data: any): Promise<any | null> {
     try {
       const result = await db
-        .update(shippingMethods)
+        .update(marketShippingMethods)
         .set(data)
-        .where(eq(shippingMethods.id, id))
+        .where(eq(marketShippingMethods.id, id))
         .returning();
       return result[0] || null;
     } catch (error) {
-      console.error('Error updating shipping method:', error);
-      throw new Error('Failed to update shipping method');
+      console.error('Error updating market shipping method:', error);
+      throw new Error('Failed to update market shipping method');
     }
   }
 
-  async deleteShippingMethod(id: number): Promise<boolean> {
+  async deleteMarketShippingMethod(id: number): Promise<boolean> {
     try {
       const result = await db
-        .delete(shippingMethods)
-        .where(eq(shippingMethods.id, id));
+        .delete(marketShippingMethods)
+        .where(eq(marketShippingMethods.id, id));
       return result.rowCount > 0;
     } catch (error) {
-      console.error('Error deleting shipping method:', error);
-      throw new Error('Failed to delete shipping method');
+      console.error('Error deleting market shipping method:', error);
+      throw new Error('Failed to delete market shipping method');
     }
   }
 }

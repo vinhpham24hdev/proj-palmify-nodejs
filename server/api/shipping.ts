@@ -1,6 +1,6 @@
 import { Express, Request, Response } from 'express';
 import { ZodError } from 'zod';
-import { insertShippingMethodSchema, insertShippingZoneSchema, insertShippingRegionSchema } from '../../shared/schema';
+import { insertMarketShippingMethodSchema } from '../../shared/schema';
 import { shippingStorage } from '../storage/shipping';
 
 export function registerShippingRoutes(app: Express) {
@@ -13,100 +13,100 @@ export function registerShippingRoutes(app: Express) {
   };
 
   // ===============================
-  // SHIPPING METHODS ENDPOINTS
+  // MARKET SHIPPING METHODS ENDPOINTS
   // ===============================
 
-  // Get all shipping methods
-  app.get("/api/shipping-methods", async (req: Request, res: Response) => {
+  // Get all market shipping methods  
+  app.get("/api/market-shipping-methods", async (req: Request, res: Response) => {
     try {
-      const shippingMethods = await shippingStorage.getShippingMethods();
-      res.json(shippingMethods);
+      const marketShippingMethods = await shippingStorage.getMarketShippingMethods();
+      res.json(marketShippingMethods);
     } catch (error) {
-      console.error('Error fetching shipping methods:', error);
-      res.status(500).json({ message: "Failed to get shipping methods" });
+      console.error('Error fetching market shipping methods:', error);
+      res.status(500).json({ message: "Failed to get market shipping methods" });
     }
   });
 
-  // Get shipping method by ID
-  app.get("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+  // Get market shipping method by ID
+  app.get("/api/market-shipping-methods/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const shippingMethod = await shippingStorage.getShippingMethod(id);
-      if (!shippingMethod) {
-        return res.status(404).json({ message: "Shipping method not found" });
+      const marketShippingMethod = await shippingStorage.getMarketShippingMethod(id);
+      if (!marketShippingMethod) {
+        return res.status(404).json({ message: "Market shipping method not found" });
       }
-      res.json(shippingMethod);
+      res.json(marketShippingMethod);
     } catch (error) {
-      console.error('Error fetching shipping method:', error);
-      res.status(500).json({ message: "Failed to get shipping method" });
+      console.error('Error fetching market shipping method:', error);
+      res.status(500).json({ message: "Failed to get market shipping method" });
     }
   });
 
-  // Create shipping method
-  app.post("/api/shipping-methods", async (req: Request, res: Response) => {
+  // Create market shipping method
+  app.post("/api/market-shipping-methods", async (req: Request, res: Response) => {
     try {
-      const shippingMethodData = insertShippingMethodSchema.parse(req.body);
-      const shippingMethod = await shippingStorage.createShippingMethod(shippingMethodData);
-      res.status(201).json(shippingMethod);
+      const marketShippingMethodData = insertMarketShippingMethodSchema.parse(req.body);
+      const marketShippingMethod = await shippingStorage.createMarketShippingMethod(marketShippingMethodData);
+      res.status(201).json(marketShippingMethod);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
-      console.error('Error creating shipping method:', error);
-      res.status(500).json({ message: "Failed to create shipping method" });
+      console.error('Error creating market shipping method:', error);
+      res.status(500).json({ message: "Failed to create market shipping method" });
     }
   });
 
-  // Update shipping method (PATCH)
-  app.patch("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+  // Update market shipping method (PATCH)
+  app.patch("/api/market-shipping-methods/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const shippingMethodData = insertShippingMethodSchema.partial().parse(req.body);
-      const shippingMethod = await shippingStorage.updateShippingMethod(id, shippingMethodData);
-      if (!shippingMethod) {
-        return res.status(404).json({ message: "Shipping method not found" });
+      const marketShippingMethodData = insertMarketShippingMethodSchema.partial().parse(req.body);
+      const marketShippingMethod = await shippingStorage.updateMarketShippingMethod(id, marketShippingMethodData);
+      if (!marketShippingMethod) {
+        return res.status(404).json({ message: "Market shipping method not found" });
       }
-      res.json(shippingMethod);
+      res.json(marketShippingMethod);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
-      console.error('Error updating shipping method:', error);
-      res.status(500).json({ message: "Failed to update shipping method" });
+      console.error('Error updating market shipping method:', error);
+      res.status(500).json({ message: "Failed to update market shipping method" });
     }
   });
 
-  // Update shipping method (PUT)
-  app.put("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+  // Update market shipping method (PUT)
+  app.put("/api/market-shipping-methods/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const shippingMethodData = insertShippingMethodSchema.parse(req.body);
-      const shippingMethod = await shippingStorage.updateShippingMethod(id, shippingMethodData);
-      if (!shippingMethod) {
-        return res.status(404).json({ message: "Shipping method not found" });
+      const marketShippingMethodData = insertMarketShippingMethodSchema.parse(req.body);
+      const marketShippingMethod = await shippingStorage.updateMarketShippingMethod(id, marketShippingMethodData);
+      if (!marketShippingMethod) {
+        return res.status(404).json({ message: "Market shipping method not found" });
       }
-      res.json(shippingMethod);
+      res.json(marketShippingMethod);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
-      console.error('Error updating shipping method:', error);
-      res.status(500).json({ message: "Failed to update shipping method" });
+      console.error('Error updating market shipping method:', error);
+      res.status(500).json({ message: "Failed to update market shipping method" });
     }
   });
 
-  // Delete shipping method
-  app.delete("/api/shipping-methods/:id", async (req: Request, res: Response) => {
+  // Delete market shipping method
+  app.delete("/api/market-shipping-methods/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await shippingStorage.deleteShippingMethod(id);
+      const success = await shippingStorage.deleteMarketShippingMethod(id);
       if (!success) {
-        return res.status(404).json({ message: "Shipping method not found" });
+        return res.status(404).json({ message: "Market shipping method not found" });
       }
       res.status(204).end();
     } catch (error) {
-      console.error('Error deleting shipping method:', error);
-      res.status(500).json({ message: "Failed to delete shipping method" });
+      console.error('Error deleting market shipping method:', error);
+      res.status(500).json({ message: "Failed to delete market shipping method" });
     }
   });
 
