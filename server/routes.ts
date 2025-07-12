@@ -75,6 +75,10 @@ import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerTagsRoutes } from './api/tags';
 import { registerReferralsRoutes } from './api/referrals';
+import { registerShopAdditionalRoutes } from './api/shop-additional';
+import { registerPushNotificationsRoutes } from './api/push-notifications';
+import { registerExchangeRatesRoutes } from './api/exchange-rates';
+import { registerNotificationsSettingsRoutes } from './api/notifications-settings';
 import { registerPaymentMethodsRoutes } from './api/payments';
 import { registerMarketsRoutes } from './api/markets';
 import { registerActivitiesRoutes } from './api/activities';
@@ -127,6 +131,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAuthRoutes(app);
   registerTagsRoutes(app);
   registerReferralsRoutes(app);
+  registerShopAdditionalRoutes(app);
+  registerPushNotificationsRoutes(app);
+  registerExchangeRatesRoutes(app);
+  registerNotificationsSettingsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -183,15 +191,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  app.get("/api/shop/categories", async (req: Request, res: Response) => {
-    try {
-      const categories = await storage.getCategories();
-      res.json(categories);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      res.status(500).json({ message: "Failed to fetch categories" });
-    }
-  });
+
 
   // (Cart routes moved to shop API module)
 
@@ -202,189 +202,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Validate discount code endpoint (for shop frontend)  
-  app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
-    try {
-      const { code, customerId, orderAmount, cartItems } = req.body;
-      
-      if (!code) {
-        return res.status(400).json({ message: "Discount code is required" });
-      }
-      
-      // Get cart items for the customer to validate product-specific discounts
-      let customerCartItems = [];
-      if (customerId) {
-        customerCartItems = await storage.getCartItems(customerId);
-      }
-      
-      const validation = await storage.validateDiscountCode(code, customerId, orderAmount, customerCartItems);
-      res.json(validation);
-    } catch (error) {
-      console.error("Error validating discount code:", error);
-      res.status(500).json({ message: "Failed to validate discount code" });
-    }
-  });
+
 
   // Guest mode price calculation API - accepts cart items directly
   // (calculate-price endpoint moved to shop API module)
 
   // (order-summary endpoint moved to shop API module)
 
-  // Available automatic discounts API for user selection
-  app.post("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const customerId = req.user?.id;
-      if (!customerId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      // Get cart items for the customer
-      let customerRecord = await storage.getCustomer(customerId);
-      if (!customerRecord) {
-        const userProfile = await storage.getProfile(customerId);
-        if (userProfile?.email) {
-          const customers = await storage.getCustomers();
-          customerRecord = customers.find(c => c.email === userProfile.email);
-        }
-      }
-
-      if (!customerRecord) {
-        return res.status(404).json({ message: "Customer record not found" });
-      }
-
-      const cartItems = await storage.getCartItems(customerRecord.id);
-      
-      if (cartItems.length === 0) {
-        return res.json({ availableDiscounts: [] });
-      }
-
-      // Enrich cart items with product data
-      const enrichedCartItems = await Promise.all(
-        cartItems.map(async (item) => {
-          const product = await storage.getProduct(item.productId);
-          return { ...item, product };
-        })
-      );
-
-      // Import the function
-      const { getAvailableAutomaticDiscounts } = await import('./priceCalculation');
-      
-      // Get available automatic discounts
-      const availableDiscounts = await getAvailableAutomaticDiscounts(enrichedCartItems);
-
-      res.json({ availableDiscounts });
-    } catch (error) {
-      console.error("Error fetching available discounts:", error);
-      res.status(500).json({ message: "Failed to fetch available discounts" });
-    }
-  });
-
-  // Apply selected automatic discounts and recalculate order
-  app.post("/api/shop/apply-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      const { selectedDiscountIds, country, promoCodes = [], shippingMethodId, regionId, marketId } = req.body;
-      const customerId = req.user?.id;
-      
-      if (!customerId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-
-      // Get cart items
-      let customerRecord = await storage.getCustomer(customerId);
-      if (!customerRecord) {
-        const userProfile = await storage.getProfile(customerId);
-        if (userProfile?.email) {
-          const customers = await storage.getCustomers();
-          customerRecord = customers.find(c => c.email === userProfile.email);
-        }
-      }
-
-      if (!customerRecord) {
-        return res.status(404).json({ message: "Customer record not found" });
-      }
-
-      const cartItems = await storage.getCartItems(customerRecord.id);
-      const selectedRegion = country || 'HK';
-
-      // Import calculation function
-      const { calculateOrderTotal } = await import('./priceCalculation');
-      
-      // Calculate with selected automatic discounts
-      const calculation = await calculateOrderTotal(
-        cartItems,
-        promoCodes,
-        shippingMethodId,
-        marketId || regionId,
-        selectedDiscountIds || []
-      );
-
-      // Format currency
-      const currencySymbol = country === 'HK' ? 'HK$' : '$';
-
-      const response = {
-        success: true,
-        calculation: {
-          totalItemsValue: calculation.totalItemsValue,
-          totalDiscount: calculation.totalDiscount,
-          subtotal: calculation.subtotal,
-          shippingCost: calculation.shippingCost,
-          taxAmount: calculation.taxAmount,
-          finalTotal: calculation.finalTotal
-        },
-        display: {
-          totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
-          totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
-          subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
-          shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
-          finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
-        }
-      };
-
-      res.json(response);
-    } catch (error) {
-      console.error("Error applying discounts:", error);
-      res.status(500).json({ message: "Failed to apply discounts" });
-    }
-  });
-
-
-
-  // Legacy endpoint for backward compatibility
-  app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {
-    try {
-      const { customerId, country, promoCodes = [], shippingMethod } = req.body;
-      
-      if (!customerId || !country) {
-        return res.status(400).json({ 
-          message: "Customer ID and country are required" 
-        });
-      }
-      
-      // Import price calculation functions
-      const { calculateOrderTotal } = await import('./priceCalculation');
-      
-      // Get cart items
-      const cartItems = await storage.getCartItems(customerId);
-      
-      if (cartItems.length === 0) {
-        return res.status(400).json({ 
-          message: "Cart is empty" 
-        });
-      }
-      
-      // Calculate total
-      const calculation = await calculateOrderTotal(
-        cartItems,
-        promoCodes,
-        shippingMethod
-      );
-      
-      res.json(calculation);
-    } catch (error) {
-      console.error("Error calculating order total:", error);
-      res.status(500).json({ message: "Failed to calculate order total" });
-    }
-  });
 
 
 
@@ -406,363 +230,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Menu routes
-  app.get("/api/menus", async (req: Request, res: Response) => {
-    try {
-      const menus = await storage.getMenus();
-      res.json(menus);
-    } catch (error) {
-      console.error("Error fetching menus:", error);
-      res.status(500).json({ message: "Failed to fetch menus" });
-    }
-  });
-
-  app.get("/api/menus/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const menu = await storage.getMenu(id);
-      if (!menu) {
-        return res.status(404).json({ message: "Menu not found" });
-      }
-      res.json(menu);
-    } catch (error) {
-      console.error("Error fetching menu:", error);
-      res.status(500).json({ message: "Failed to fetch menu" });
-    }
-  });
-
-  app.post("/api/menus", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const menuData = insertMenuSchema.parse(req.body);
-      const menu = await storage.createMenu(menuData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_created",
-        description: `Created menu: ${menuData.name}`,
-        entityType: "menu",
-        entityId: menu.id
-      });
-      
-      res.status(201).json(menu);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error creating menu:", error);
-      res.status(500).json({ message: "Failed to create menu" });
-    }
-  });
-
-  app.patch("/api/menus/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const updates = req.body;
-      const menu = await storage.updateMenu(id, updates);
-      
-      if (!menu) {
-        return res.status(404).json({ message: "Menu not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_updated",
-        description: `Updated menu: ${menu.name}`,
-        entityType: "menu",
-        entityId: id
-      });
-      
-      res.json(menu);
-    } catch (error) {
-      console.error("Error updating menu:", error);
-      res.status(500).json({ message: "Failed to update menu" });
-    }
-  });
-
-  app.delete("/api/menus/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteMenu(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Menu not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_deleted",
-        description: `Deleted menu with ID: ${id}`,
-        entityType: "menu",
-        entityId: id
-      });
-      
-      res.json({ message: "Menu deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting menu:", error);
-      res.status(500).json({ message: "Failed to delete menu" });
-    }
-  });
-
-  // Menu Item routes
-  app.get("/api/menus/:menuId/items", async (req: Request, res: Response) => {
-    try {
-      const menuId = parseInt(req.params.menuId);
-      const items = await storage.getMenuItems(menuId);
-      res.json(items);
-    } catch (error) {
-      console.error("Error fetching menu items:", error);
-      res.status(500).json({ message: "Failed to fetch menu items" });
-    }
-  });
-
-  app.post("/api/menus/:menuId/items", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const menuId = parseInt(req.params.menuId);
-      const itemData = { ...insertMenuItemSchema.parse(req.body), menuId };
-      const item = await storage.createMenuItem(itemData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_item_created",
-        description: `Added menu item: ${itemData.title}`,
-        entityType: "menu_item",
-        entityId: item.id
-      });
-      
-      res.status(201).json(item);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error creating menu item:", error);
-      res.status(500).json({ message: "Failed to create menu item" });
-    }
-  });
-
-  app.patch("/api/menu-items/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const updates = req.body;
-      const item = await storage.updateMenuItem(id, updates);
-      
-      if (!item) {
-        return res.status(404).json({ message: "Menu item not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_item_updated",
-        description: `Updated menu item: ${item.title}`,
-        entityType: "menu_item",
-        entityId: id
-      });
-      
-      res.json(item);
-    } catch (error) {
-      console.error("Error updating menu item:", error);
-      res.status(500).json({ message: "Failed to update menu item" });
-    }
-  });
-
-  app.delete("/api/menu-items/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.deleteMenuItem(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Menu item not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "menu_item_deleted",
-        description: `Deleted menu item with ID: ${id}`,
-        entityType: "menu_item",
-        entityId: id
-      });
-      
-      res.json({ message: "Menu item deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting menu item:", error);
-      res.status(500).json({ message: "Failed to delete menu item" });
-    }
-  });
-
-  // Secure authenticated wishlist endpoint
-  app.get("/api/shop/wishlist", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const wishlistItems = await storage.getWishlistItems(customerId);
-      res.json(wishlistItems);
-    } catch (error) {
-      console.error("Error fetching wishlist:", error);
-      res.status(500).json({ message: "Failed to fetch wishlist" });
-    }
-  });
-
-  // Secure authenticated wishlist add endpoint
-  app.post("/api/shop/wishlist", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const { productId } = req.body;
-      const wishlistItem = await storage.addToWishlist({
-        customerId,
-        productId
-      });
-      res.json(wishlistItem);
-    } catch (error) {
-      console.error("Error adding to wishlist:", error);
-      res.status(500).json({ message: "Failed to add to wishlist" });
-    }
-  });
-
-  // Secure authenticated wishlist clear endpoint (MUST come before /:id route)
-  app.delete("/api/shop/wishlist/clear", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const success = await storage.clearWishlist(customerId);
-      res.json({ success });
-    } catch (error) {
-      console.error("Error clearing wishlist:", error);
-      res.status(500).json({ message: "Failed to clear wishlist" });
-    }
-  });
-
-  // Secure authenticated wishlist remove endpoint
-  app.delete("/api/shop/wishlist/:id", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const id = parseInt(req.params.id);
-      
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid wishlist item ID" });
-      }
-      
-      const success = await storage.removeFromWishlist(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Wishlist item not found" });
-      }
-      
-      res.json({ message: "Item removed from wishlist" });
-    } catch (error) {
-      console.error("Error removing from wishlist:", error);
-      res.status(500).json({ message: "Failed to remove from wishlist" });
-    }
-  });
-
-  app.post("/api/wishlist", async (req: Request, res: Response) => {
-    try {
-      const wishlistData = req.body;
-      const wishlistItem = await storage.addToWishlist(wishlistData);
-      res.json(wishlistItem);
-    } catch (error) {
-      console.error("Error adding to wishlist:", error);
-      res.status(500).json({ message: "Failed to add to wishlist" });
-    }
-  });
-
-  app.delete("/api/wishlist/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const success = await storage.removeFromWishlist(id);
-      
-      if (!success) {
-        return res.status(404).json({ message: "Wishlist item not found" });
-      }
-      
-      res.json({ message: "Item removed from wishlist" });
-    } catch (error) {
-      console.error("Error removing from wishlist:", error);
-      res.status(500).json({ message: "Failed to remove from wishlist" });
-    }
-  });
-
-  // Secure authenticated wishlist check endpoint
-  app.get("/api/shop/wishlist/check/:productId", customerAuth, async (req: Request, res: Response) => {
-    try {
-      const customerId = req.user.id;
-      const productId = parseInt(req.params.productId);
-      const isInWishlist = await storage.isInWishlist(customerId, productId);
-      res.json({ isInWishlist });
-    } catch (error) {
-      console.error("Error checking wishlist:", error);
-      res.status(500).json({ message: "Failed to check wishlist" });
-    }
-  });
 
 
 
-  // Notifications settings API endpoints
-  app.get("/api/settings/notifications", async (req: Request, res: Response) => {
-    try {
-      // Return default notification settings (could be stored in database)
-      const settings = {
-        senderEmail: "store@example.com",
-        emailVerified: false,
-        customerNotifications: true,
-        staffNotifications: true,
-        fulfillmentNotifications: true,
-        webhooksEnabled: false,
-        webhookUrl: ""
-      };
-      res.json(settings);
-    } catch (error) {
-      console.error("Error fetching notification settings:", error);
-      res.status(500).json({ message: "Failed to fetch notification settings" });
-    }
-  });
 
-  app.put("/api/settings/notifications", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const updates = req.body;
-      
-      // Log activity
-      await storage.createActivity({
-        type: "settings_updated",
-        description: "Updated notification settings",
-        entityType: "settings",
-        entityId: 1
-      });
-      
-      // Return updated settings (in a real implementation, save to database)
-      const updatedSettings = {
-        ...updates,
-        emailVerified: false // Reset verification when email changes
-      };
-      
-      res.json(updatedSettings);
-    } catch (error) {
-      console.error("Error updating notification settings:", error);
-      res.status(500).json({ message: "Failed to update notification settings" });
-    }
-  });
 
-  app.post("/api/settings/notifications/verify", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const { email } = req.body;
-      
-      if (!email) {
-        return res.status(400).json({ message: "Email is required" });
-      }
-      
-      // In a real implementation, send verification email
-      console.log(`Sending verification email to: ${email}`);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "email_verification_sent",
-        description: `Verification email sent to ${email}`,
-        entityType: "settings",
-        entityId: 1
-      });
-      
-      res.json({ message: "Verification email sent successfully" });
-    } catch (error) {
-      console.error("Error sending verification email:", error);
-      res.status(500).json({ message: "Failed to send verification email" });
-    }
-  });
+
+
+  // (Menu routes moved to menus API module)
+
+  // (Menu CRUD endpoints moved to menus API module)
+
+  // (Menu items endpoints moved to menus API module)
+
+  // (Wishlist endpoints moved to shop-additional API module)
+
+
+
+  // (Notifications settings endpoints moved to notifications-settings API module)
 
   // Health check endpoint for production debugging
   app.get("/api/health", async (req: Request, res: Response) => {
@@ -786,156 +271,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Push Notifications endpoints
-  app.get("/api/push-notifications", adminAuth, async (req, res) => {
-    try {
-      const notifications = await storage.getPushNotifications();
-      res.json(notifications);
-    } catch (error) {
-      console.error("Error fetching push notifications:", error);
-      res.status(500).json({ error: "Failed to fetch push notifications" });
-    }
-  });
+  // (Push notifications endpoints moved to push-notifications API module)
 
-  app.post("/api/push-notifications", adminAuth, async (req, res) => {
-    try {
-      const validatedData = insertPushNotificationSchema.parse(req.body);
-      const notification = await storage.createPushNotification(validatedData);
-      res.status(201).json(notification);
-    } catch (error) {
-      console.error("Error creating push notification:", error);
-      res.status(500).json({ error: "Failed to create push notification" });
-    }
-  });
+  // (Shop payment methods endpoint moved to shop-additional API module)
 
-  app.get("/api/push-notifications/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const notification = await storage.getPushNotification(id);
-      if (!notification) {
-        return res.status(404).json({ error: "Push notification not found" });
-      }
-      res.json(notification);
-    } catch (error) {
-      console.error("Error fetching push notification:", error);
-      res.status(500).json({ error: "Failed to fetch push notification" });
-    }
-  });
-
-  app.put("/api/push-notifications/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const validatedData = insertPushNotificationSchema.parse(req.body);
-      const notification = await storage.updatePushNotification(id, validatedData);
-      if (!notification) {
-        return res.status(404).json({ error: "Push notification not found" });
-      }
-      res.json(notification);
-    } catch (error) {
-      console.error("Error updating push notification:", error);
-      res.status(500).json({ error: "Failed to update push notification" });
-    }
-  });
-
-  app.delete("/api/push-notifications/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      await storage.deletePushNotification(id);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting push notification:", error);
-      res.status(500).json({ error: "Failed to delete push notification" });
-    }
-  });
-
-  // Shop endpoint for active payment methods only
-  app.get("/api/shop/payment-methods", async (req, res) => {
-    try {
-      const paymentMethods = await storage.getPaymentMethods();
-      // Filter to only return active payment methods for shop
-      const activePaymentMethods = paymentMethods.filter(method => method.isActive);
-      res.json(activePaymentMethods);
-    } catch (error) {
-      console.error("Error fetching shop payment methods:", error);
-      res.status(500).json({ error: "Failed to fetch payment methods" });
-    }
-  });
-
-  // Shop order creation endpoint moved to server/api/orders.ts
-  // Shop orders GET endpoint moved to server/api/orders.ts
-  app.get('/api/exchange-rates/:from/:to', async (req, res) => {
-    try {
-      const { from, to } = req.params;
-      
-      // Import exchange rate functions
-      const { getConversionRate } = await import('./exchangeRates');
-      const rate = await getConversionRate(from.toUpperCase(), to.toUpperCase());
-      
-      res.json({ 
-        from: from.toUpperCase(), 
-        to: to.toUpperCase(), 
-        rate,
-        timestamp: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error('Exchange rate fetch failed:', error);
-      res.status(500).json({ error: 'Failed to get exchange rate' });
-    }
-  });
-
-  app.post('/api/convert-currency', async (req, res) => {
-    try {
-      const { amount, from, to } = req.body;
-      
-      if (!amount || !from || !to) {
-        return res.status(400).json({ error: 'Amount, from currency, and to currency are required' });
-      }
-      
-      // Import exchange rate functions
-      const { convertCurrency } = await import('./exchangeRates');
-      const convertedAmount = await convertCurrency(
-        parseFloat(amount), 
-        from.toUpperCase(), 
-        to.toUpperCase()
-      );
-      
-      res.json({ 
-        originalAmount: parseFloat(amount),
-        convertedAmount,
-        fromCurrency: from.toUpperCase(),
-        toCurrency: to.toUpperCase(),
-        timestamp: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error('Currency conversion failed:', error);
-      res.status(500).json({ error: 'Failed to convert currency' });
-    }
-  });
-
-  app.get('/api/exchange-rates/bulk/:base', async (req, res) => {
-    try {
-      const { base } = req.params;
-      const { currencies } = req.query;
-      
-      if (!currencies) {
-        return res.status(400).json({ error: 'Target currencies parameter is required' });
-      }
-      
-      const targetCurrencies = (currencies as string).split(',').map(c => c.trim().toUpperCase());
-      
-      // Import exchange rate functions
-      const { getMultipleRates } = await import('./exchangeRates');
-      const rates = await getMultipleRates(base.toUpperCase(), targetCurrencies);
-      
-      res.json({ 
-        base: base.toUpperCase(),
-        rates,
-        timestamp: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error('Bulk exchange rates fetch failed:', error);
-      res.status(500).json({ error: 'Failed to get bulk exchange rates' });
-    }
-  });
+  // (Exchange rates endpoints moved to exchange-rates API module)
 
 
 
