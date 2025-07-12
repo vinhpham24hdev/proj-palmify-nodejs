@@ -1,6 +1,8 @@
 import { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
-// Removed centralized storage import - using direct database calls
+import { db } from "../db";
+import { profiles } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { supabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth } from '../middleware/auth';
 
@@ -151,9 +153,9 @@ export function registerAuthRoutes(app: Express) {
   app.get("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
       console.log('Attempting to get users from storage...');
-      const users = await storage.getProfiles();
-      console.log('Users retrieved:', users.length);
-      res.json(users);
+      const allUsers = await db.select().from(profiles);
+      console.log('Users retrieved:', allUsers.length);
+      res.json(allUsers);
     } catch (error) {
       console.error("Error getting users:", error);
       res.status(500).json({ message: "Failed to get users", error: (error as any).message });
@@ -165,12 +167,12 @@ export function registerAuthRoutes(app: Express) {
     try {
       const id = req.params.id;
       console.log("Fetching user with ID:", id);
-      const user = await storage.getProfile(id);
-      console.log("User found:", user);
-      if (!user) {
+      const user = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
+      console.log("User found:", user[0]);
+      if (user.length === 0) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user);
+      res.json(user[0]);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to get user", error: (error as any).message });
@@ -184,8 +186,8 @@ export function registerAuthRoutes(app: Express) {
       const { email, firstName, lastName, role, phone } = userData;
       
       // Check if user already exists
-      const existingProfile = await storage.getProfileByEmail(email);
-      if (existingProfile) {
+      const existingProfile = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
+      if (existingProfile.length > 0) {
         return res.status(400).json({ message: "User with this email already exists" });
       }
 
@@ -215,14 +217,14 @@ export function registerAuthRoutes(app: Express) {
       }
 
       // Create or update profile in database
-      const profile = await storage.upsertProfile({
+      const [profile] = await db.insert(profiles).values({
         id: authUser.user.id,
         email,
         firstName,
         lastName,
         role,
         phone: phone || null
-      });
+      }).returning();
 
       res.status(201).json({
         ...profile,
@@ -250,7 +252,7 @@ export function registerAuthRoutes(app: Express) {
       
       // For now, we'll use the profile update method
       const userData = createUserSchema.partial().parse(req.body);
-      const user = await storage.updateProfile(id, userData);
+      const [user] = await db.update(profiles).set(userData).where(eq(profiles.id, id)).returning();
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -289,8 +291,8 @@ export function registerAuthRoutes(app: Express) {
       }
       
       // Delete profile from database
-      const success = await storage.deleteProfile(id);
-      if (!success) {
+      const result = await db.delete(profiles).where(eq(profiles.id, id));
+      if (result.rowCount === 0) {
         return res.status(404).json({ message: "User not found" });
       }
       res.status(204).end();
