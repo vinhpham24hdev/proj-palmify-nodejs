@@ -96,6 +96,7 @@ import { registerCategoriesRoutes } from './api/categories';
 import { registerPaymentMethodsRoutes } from './api/payments';
 import { registerMarketsRoutes } from './api/markets';
 import { registerActivitiesRoutes } from './api/activities';
+import { registerNotificationsRoutes } from './api/notifications';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -129,6 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerPaymentMethodsRoutes(app);
   registerMarketsRoutes(app);
   registerActivitiesRoutes(app);
+  registerNotificationsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -566,75 +568,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // FCM Token routes for push notifications
-  app.get("/api/fcm-tokens", requireAuth, async (req: any, res: Response) => {
-    try {
-      const userId = req.user?.id;
-      const tokens = await storage.getFcmTokensByUserId(userId);
-      res.json(tokens);
-    } catch (error) {
-      console.error("Error getting FCM tokens:", error);
-      res.status(500).json({ message: "Failed to get FCM tokens" });
-    }
-  });
 
-  // FCM Token Registration/Update - Single endpoint for app startup
-  app.post('/api/fcm-token/register', customerAuth, async (req: Request, res: Response) => {
-    try {
-      const userId = (req as any).user.id;
-      const { fcmToken, deviceId, deviceType = 'android', appVersion = '1.0.0' } = req.body;
-
-      if (!fcmToken || !deviceId) {
-        return res.status(400).json({ 
-          success: false, 
-          message: 'FCM token and device ID are required' 
-        });
-      }
-
-      // Check if this device already has a token registered
-      const existingToken = await storage.getFcmTokenByDeviceId(userId, deviceId);
-      
-      if (existingToken) {
-        // Update existing token for this device
-        const updatedToken = await storage.updateFcmToken(existingToken.id, {
-          token: fcmToken,
-          deviceType,
-          appVersion,
-          isActive: true,
-          lastUsed: new Date()
-        });
-        res.json({ 
-          success: true, 
-          message: 'FCM token updated for device',
-          token: updatedToken 
-        });
-      } else {
-        // Create new token for this device
-        const tokenData = {
-          userId,
-          token: fcmToken,
-          deviceType,
-          deviceId,
-          appVersion,
-          isActive: true,
-          lastUsed: new Date()
-        };
-        
-        const newToken = await storage.createFcmToken(tokenData);
-        res.json({ 
-          success: true, 
-          message: 'FCM token registered for device',
-          token: newToken 
-        });
-      }
-    } catch (error) {
-      console.error('Error registering FCM token:', error);
-      res.status(500).json({ 
-        success: false, 
-        message: 'Failed to register FCM token' 
-      });
-    }
-  });
 
   // Dashboard routes (Admin only)
   app.get("/api/dashboard/stats", adminAuth, async (req: Request, res: Response) => {

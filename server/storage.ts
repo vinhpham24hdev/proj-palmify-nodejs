@@ -50,13 +50,14 @@ import { bannersStorage, IBannersStorage } from "./storage/banners";
 import { categoriesStorage, ICategoriesStorage } from "./storage/categories";
 import { paymentMethodsStorage, IPaymentMethodsStorage } from "./storage/payments";
 import { marketsStorage, IMarketsStorage } from "./storage/markets";
+import { notificationsStorage, INotificationsStorage } from "./storage/notifications";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -79,15 +80,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   createCustomerWithId(id: string, customer: InsertCustomer): Promise<Customer>;
   authenticateCustomer(email: string, password: string): Promise<Customer | undefined>;
 
-  // FCM Tokens
-  getFcmTokensByUserId(userId: string): Promise<FcmToken[]>;
-  getFcmToken(id: number): Promise<FcmToken | undefined>;
-  getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined>;
-  createFcmToken(token: InsertFcmToken): Promise<FcmToken>;
-  updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined>;
-  deleteFcmToken(id: number): Promise<boolean>;
-  deleteFcmTokenByToken(token: string): Promise<boolean>;
-  updateFcmTokenLastUsed(token: string): Promise<boolean>;
+
 
 
 
@@ -349,77 +342,40 @@ export class DatabaseStorage implements IStorage {
     return customersStorage.authenticateCustomer(email, password);
   }
 
-  // FCM Tokens
+  // FCM Tokens - Delegated to notifications storage
   async getFcmTokensByUserId(userId: string): Promise<FcmToken[]> {
-    const tokens = await db.select().from(fcmTokens).where(eq(fcmTokens.userId, userId));
-    return tokens;
+    return notificationsStorage.getFcmTokensByUserId(userId);
   }
 
   async getFcmToken(id: number): Promise<FcmToken | undefined> {
-    const [token] = await db.select().from(fcmTokens).where(eq(fcmTokens.id, id));
+    const token = await notificationsStorage.getFcmToken(id);
     return token || undefined;
   }
 
   async getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined> {
-    const [token] = await db
-      .select()
-      .from(fcmTokens)
-      .where(and(eq(fcmTokens.userId, userId), eq(fcmTokens.deviceId, deviceId)));
+    const token = await notificationsStorage.getFcmTokenByDeviceId(userId, deviceId);
     return token || undefined;
   }
 
   async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
-    // Check if token already exists for this device
-    const existingToken = await this.getFcmTokenByDeviceId(tokenData.userId, tokenData.deviceId);
-    
-    if (existingToken) {
-      // Update existing token
-      const [updated] = await db
-        .update(fcmTokens)
-        .set({
-          ...tokenData,
-          isActive: true,
-          lastUsed: new Date()
-        })
-        .where(eq(fcmTokens.id, existingToken.id))
-        .returning();
-      return updated;
-    } else {
-      // Create new token
-      const [token] = await db.insert(fcmTokens).values({
-        ...tokenData,
-        createdAt: new Date(),
-        lastUsed: new Date()
-      }).returning();
-      return token;
-    }
+    return notificationsStorage.createFcmToken(tokenData);
   }
 
   async updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
-    const [token] = await db
-      .update(fcmTokens)
-      .set(tokenData)
-      .where(eq(fcmTokens.id, id))
-      .returning();
+    const token = await notificationsStorage.updateFcmToken(id, tokenData);
     return token || undefined;
   }
 
   async deleteFcmToken(id: number): Promise<boolean> {
-    const result = await db.delete(fcmTokens).where(eq(fcmTokens.id, id));
-    return result.rowCount > 0;
+    return notificationsStorage.deleteFcmToken(id);
   }
 
   async deleteFcmTokenByToken(token: string): Promise<boolean> {
-    const result = await db.delete(fcmTokens).where(eq(fcmTokens.token, token));
-    return result.rowCount > 0;
+    return notificationsStorage.deleteFcmTokenByToken(token);
   }
 
   async updateFcmTokenLastUsed(token: string): Promise<boolean> {
-    const result = await db
-      .update(fcmTokens)
-      .set({ lastUsed: new Date() })
-      .where(eq(fcmTokens.token, token));
-    return result.rowCount > 0;
+    return notificationsStorage.updateFcmTokenLastUsed(token);
   }
 
   // Products - Delegated to products storage
