@@ -47,13 +47,14 @@ import { shopStorage, IShopStorage } from "./storage/shop";
 import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
 import { brandsStorage, IBrandsStorage } from "./storage/brands";
 import { bannersStorage, IBannersStorage } from "./storage/banners";
+import { categoriesStorage, ICategoriesStorage } from "./storage/categories";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -97,12 +98,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
 
 
 
-  // Product Categories
-  getCategories(): Promise<Category[]>;
-  getCategory(id: number): Promise<Category | undefined>;
-  createCategory(category: InsertCategory): Promise<Category>;
-  updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined>;
-  deleteCategory(id: number): Promise<boolean>;
+
   
   // Product-Category Relationships
   createProductCategories(productId: number, categoryIds: number[]): Promise<void>;
@@ -474,35 +470,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Categories
+  // Categories - Delegated to categories storage
   async getCategories(): Promise<Category[]> {
-    return await db.select().from(categories);
+    return categoriesStorage.getCategories();
   }
 
   async getCategory(id: number): Promise<Category | undefined> {
-    const [category] = await db.select().from(categories).where(eq(categories.id, id));
-    return category || undefined;
+    return categoriesStorage.getCategory(id);
   }
 
   async createCategory(categoryData: InsertCategory): Promise<Category> {
-    const [category] = await db.insert(categories).values({
-      ...categoryData,
-      createdAt: new Date()
-    }).returning();
-    return category;
+    return categoriesStorage.createCategory(categoryData);
   }
 
   async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
-    const [category] = await db
-      .update(categories)
-      .set(categoryData)
-      .where(eq(categories.id, id))
-      .returning();
-    return category || undefined;
+    return categoriesStorage.updateCategory(id, categoryData);
   }
 
   async deleteCategory(id: number): Promise<boolean> {
-    const result = await db.delete(categories).where(eq(categories.id, id));
-    return result.rowCount > 0;
+    return categoriesStorage.deleteCategory(id);
   }
 
   // Product-Category Relationships

@@ -92,6 +92,7 @@ import { registerDiscountsRoutes } from './api/discounts';
 import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
+import { registerCategoriesRoutes } from './api/categories';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -121,6 +122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerWalletRoutes(app);
   registerMenuRoutes(app);
   registerBannersRoutes(app);
+  registerCategoriesRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -832,114 +834,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
 
 
-  // Category routes
-  app.get("/api/categories", async (req: Request, res: Response) => {
-    try {
-      const categories = await storage.getCategories();
-      res.json(categories);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      res.status(500).json({ message: "Failed to get categories" });
-    }
-  });
-  
-  app.get("/api/categories/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const category = await storage.getCategory(id);
-      if (!category) {
-        return res.status(404).json({ message: "Category not found" });
-      }
-      res.json(category);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get category" });
-    }
-  });
-  
-  app.post("/api/categories", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const result = insertCategorySchema.safeParse(req.body);
-      if (!result.success) {
-        return handleZodError(result.error, res);
-      }
-      const category = await storage.createCategory(result.data);
-      res.status(201).json(category);
-    } catch (error) {
-      console.error("Error creating category:", error);
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to create category" });
-    }
-  });
-  
-  app.patch("/api/categories/:id", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const result = insertCategorySchema.partial().safeParse(req.body);
-      if (!result.success) {
-        return handleZodError(result.error, res);
-      }
-      
-      // Get current category to check for existing image
-      const currentCategory = await storage.getCategory(id);
-      if (!currentCategory) {
-        return res.status(404).json({ message: "Category not found" });
-      }
-      
-      // Delete old image if a new one is provided and different from current
-      if (result.data.imageUrl && currentCategory.imageUrl && 
-          result.data.imageUrl !== currentCategory.imageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentCategory.imageUrl, STORAGE_BUCKETS.CATEGORIES);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.CATEGORIES, oldImagePath);
-            console.log('Deleted old category image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old category image:', deleteError);
-        }
-      }
-      
-      const category = await storage.updateCategory(id, result.data);
-      res.json(category);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      res.status(500).json({ message: "Failed to update category" });
-    }
-  });
-  
-  app.delete("/api/categories/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      
-      // Get category to check for existing image before deletion
-      const category = await storage.getCategory(id);
-      if (!category) {
-        return res.status(404).json({ message: "Category not found" });
-      }
-      
-      // Delete associated image from storage before deleting category
-      if (category.imageUrl) {
-        try {
-          const imagePath = extractFilePathFromUrl(category.imageUrl, STORAGE_BUCKETS.CATEGORIES);
-          if (imagePath) {
-            await deleteFile(STORAGE_BUCKETS.CATEGORIES, imagePath);
-            console.log('Deleted category image:', imagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete category image:', deleteError);
-        }
-      }
-      
-      const success = await storage.deleteCategory(id);
-      res.status(204).end();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete category" });
-    }
-  });
+
 
 
 
