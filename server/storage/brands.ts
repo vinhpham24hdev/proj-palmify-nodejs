@@ -86,11 +86,12 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
 
     // Get total count
     const countQuery = db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<string>`count(*)` })
       .from(products)
       .where(whereClause);
     
-    const [{ count: total }] = await countQuery;
+    const [{ count: totalString }] = await countQuery;
+    const total = parseInt(totalString, 10);
 
     // Get paginated products
     const paginatedProducts = await db
