@@ -245,7 +245,7 @@ function RootRedirect() {
     }
   }
   
-  return <Redirect to="/admin/login" />;
+  return <Redirect to="/shop" />;
 }
 
 function Router() {
