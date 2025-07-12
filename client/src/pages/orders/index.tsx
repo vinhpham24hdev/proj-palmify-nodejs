@@ -230,8 +230,8 @@ export default function Orders() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div>
-                            <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{order.customer.name}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">{order.customer.email}</p>
+                            <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{order.customer?.name || 'N/A'}</p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">{order.customer?.email || 'N/A'}</p>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">

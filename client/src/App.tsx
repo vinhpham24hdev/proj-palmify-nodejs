@@ -226,7 +226,12 @@ function RootRedirect() {
   
   // Wait for authentication to finish loading
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <div className="flex items-center justify-center min-h-screen">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+        <p>Loading...</p>
+      </div>
+    </div>;
   }
   
   if (isAuthenticated && user) {
@@ -240,7 +245,7 @@ function RootRedirect() {
     }
   }
   
-  return <Redirect to="/shop" />;
+  return <Redirect to="/admin/login" />;
 }
 
 function Router() {

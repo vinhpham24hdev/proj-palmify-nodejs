@@ -3,6 +3,10 @@ import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { paymentMethodsStorage } from '../storage/payments';
 import { marketsStorage } from '../storage/markets';
+import { customersStorage } from '../storage/customers';
+import { db } from "../db";
+import { orders, customers } from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
@@ -15,7 +19,7 @@ export function registerOrdersRoutes(app: Express) {
       const status = req.query.status as string;
       const fulfillmentStatus = req.query.fulfillmentStatus as string;
       
-      const orders = await ordersStorage.getOrders({
+      const ordersResult = await ordersStorage.getOrders({
         page,
         limit,
         search,
@@ -23,7 +27,34 @@ export function registerOrdersRoutes(app: Express) {
         fulfillmentStatus
       });
       
-      res.json(orders);
+      // Enhance orders with customer data
+      if (Array.isArray(ordersResult)) {
+        // Simple array response
+        const ordersWithCustomers = await Promise.all(
+          ordersResult.map(async (order) => {
+            let customer = null;
+            if (order.customerId) {
+              customer = await customersStorage.getCustomer(order.customerId);
+            }
+            return { ...order, customer };
+          })
+        );
+        res.json(ordersWithCustomers);
+      } else if (ordersResult?.orders) {
+        // Paginated response
+        const ordersWithCustomers = await Promise.all(
+          ordersResult.orders.map(async (order) => {
+            let customer = null;
+            if (order.customerId) {
+              customer = await customersStorage.getCustomer(order.customerId);
+            }
+            return { ...order, customer };
+          })
+        );
+        res.json({ ...ordersResult, orders: ordersWithCustomers });
+      } else {
+        res.json(ordersResult);
+      }
     } catch (error) {
       console.error("Error fetching orders:", error);
       res.status(500).json({ message: "Failed to get orders" });
