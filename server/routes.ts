@@ -95,6 +95,7 @@ import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerPaymentMethodsRoutes } from './api/payments';
 import { registerMarketsRoutes } from './api/markets';
+import { registerActivitiesRoutes } from './api/activities';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -674,15 +675,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  app.get("/api/activities", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
-      const activities = await storage.getActivities(limit);
-      res.json(activities);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get activities" });
-    }
-  });
+
 
   // User routes (with role-based authentication)
   app.get("/api/users", adminAuth, async (req: Request, res: Response) => {

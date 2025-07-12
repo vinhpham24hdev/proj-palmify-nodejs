@@ -56,7 +56,7 @@ import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -693,36 +693,38 @@ export class DatabaseStorage implements IStorage {
     return ordersStorage.deleteOrderItem(id);
   }
 
-  // Activities 
-  async getActivities(): Promise<Activity[]> {
-    return await db.select().from(activities);
+  // Activities - Delegated to activities storage
+  async getActivities(options?: {
+    page?: number;
+    limit?: number;
+    type?: string;
+    userId?: string;
+  } | number): Promise<Activity[]> {
+    // Convert legacy limit parameter to new options format
+    if (typeof options === 'number') {
+      return activitiesStorage.getActivities({ limit: options });
+    }
+    return activitiesStorage.getActivities(options);
   }
 
-  async getActivity(id: number): Promise<Activity | undefined> {
-    const [activity] = await db.select().from(activities).where(eq(activities.id, id));
-    return activity || undefined;
+  async getActivity(id: number): Promise<Activity | null> {
+    return activitiesStorage.getActivity(id);
   }
 
-  async createActivity(activityData: InsertActivity): Promise<Activity> {
-    const [activity] = await db.insert(activities).values({
-      ...activityData,
-      createdAt: new Date()
-    }).returning();
-    return activity;
-  }
-
-  async updateActivity(id: number, activityData: Partial<InsertActivity>): Promise<Activity | undefined> {
-    const [activity] = await db
-      .update(activities)
-      .set(activityData)
-      .where(eq(activities.id, id))
-      .returning();
-    return activity || undefined;
+  async createActivity(activity: InsertActivity): Promise<Activity> {
+    return activitiesStorage.createActivity(activity);
   }
 
   async deleteActivity(id: number): Promise<boolean> {
-    const result = await db.delete(activities).where(eq(activities.id, id));
-    return result.rowCount > 0;
+    return activitiesStorage.deleteActivity(id);
+  }
+
+  async getActivitiesByUser(userId: string, options?: { page?: number; limit?: number }): Promise<Activity[]> {
+    return activitiesStorage.getActivitiesByUser(userId, options);
+  }
+
+  async getActivitiesByType(type: string, options?: { page?: number; limit?: number }): Promise<Activity[]> {
+    return activitiesStorage.getActivitiesByType(type, options);
   }
 
   // Dashboard stats - Database implementation
