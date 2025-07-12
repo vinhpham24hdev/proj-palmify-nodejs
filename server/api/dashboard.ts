@@ -1,0 +1,60 @@
+import { Request, Response, Express } from 'express';
+import { adminAuth } from '../middleware/auth';
+import { storage } from '../storage';
+
+export function registerDashboardRoutes(app: Express): void {
+
+  // Dashboard - Get overall statistics
+  app.get("/api/dashboard/stats", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const totalSales = await storage.getTotalSales();
+      const ordersCount = await storage.getTotalOrdersCount();
+      const customersCount = await storage.getTotalCustomersCount();
+      const productsCount = await storage.getTotalProductsCount();
+
+      res.json({
+        totalSales: totalSales.toString(),
+        ordersCount: ordersCount.toString(),
+        customersCount: customersCount.toString(),
+        productsCount: productsCount.toString()
+      });
+    } catch (error) {
+      console.error('Error fetching dashboard stats:', error);
+      res.status(500).json({ error: 'Failed to fetch dashboard statistics' });
+    }
+  });
+
+  // Dashboard - Get recent orders
+  app.get("/api/dashboard/recent-orders", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const orders = await storage.getOrders({ limit: 5 });
+      res.json(orders);
+    } catch (error) {
+      console.error('Error fetching recent orders:', error);
+      res.status(500).json({ error: 'Failed to fetch recent orders' });
+    }
+  });
+
+  // Dashboard - Get top products
+  app.get("/api/dashboard/top-products", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const products = await storage.getTopProducts(5);
+      res.json(products);
+    } catch (error) {
+      console.error('Error fetching top products:', error);
+      res.status(500).json({ error: 'Failed to fetch top products' });
+    }
+  });
+
+  // Dashboard - Get low stock products
+  app.get("/api/dashboard/low-stock", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const products = await storage.getLowStockProducts(10);
+      res.json(products);
+    } catch (error) {
+      console.error('Error fetching low stock products:', error);
+      res.status(500).json({ error: 'Failed to fetch low stock products' });
+    }
+  });
+
+}

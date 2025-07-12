@@ -97,6 +97,8 @@ import { registerPaymentMethodsRoutes } from './api/payments';
 import { registerMarketsRoutes } from './api/markets';
 import { registerActivitiesRoutes } from './api/activities';
 import { registerNotificationsRoutes } from './api/notifications';
+import { registerSettingsRoutes } from './api/settings';
+import { registerDashboardRoutes } from './api/dashboard';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -131,6 +133,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerMarketsRoutes(app);
   registerActivitiesRoutes(app);
   registerNotificationsRoutes(app);
+  registerSettingsRoutes(app);
+  registerDashboardRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -570,45 +574,7 @@ Full OpenAPI JSON specification available at: /api/spec
 
 
 
-  // Dashboard routes (Admin only)
-  app.get("/api/dashboard/stats", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const stats = await storage.getDashboardStats();
-      res.json(stats);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get dashboard stats" });
-    }
-  });
 
-  app.get("/api/dashboard/recent-orders", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
-      const orders = await storage.getRecentOrders(limit);
-      res.json(orders);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get recent orders" });
-    }
-  });
-
-  app.get("/api/dashboard/top-products", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
-      const products = await storage.getTopProducts(limit);
-      res.json(products);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get top products" });
-    }
-  });
-
-  app.get("/api/dashboard/low-stock", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const limit = req.query.limit ? parseInt(req.query.limit as string) : 5;
-      const products = await storage.getLowStockProducts(limit);
-      res.json(products);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get low stock products" });
-    }
-  });
 
 
 
@@ -1399,183 +1365,13 @@ Full OpenAPI JSON specification available at: /api/spec
 
 
 
-  // Membership Settings routes
-  app.get("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const settings = await storage.getMembershipSettings();
-      res.json(settings);
-    } catch (error) {
-      console.error("Error fetching membership settings:", error);
-      res.status(500).json({ message: "Failed to fetch membership settings" });
-    }
-  });
 
-  app.post("/api/membership-settings", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const settingsData = insertMembershipSettingsSchema.parse(req.body);
-      const settings = await storage.updateMembershipSettings(settingsData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "membership_settings_updated",
-        description: `Updated membership settings: reset type ${settingsData.resetType}`,
-        entityType: "membership_settings"
-      });
-      
-      res.json(settings);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error updating membership settings:", error);
-      res.status(500).json({ message: "Failed to update membership settings" });
-    }
-  });
 
-  // Store Settings routes
-  app.get("/api/store-settings", async (req: Request, res: Response) => {
-    try {
-      // Return default store settings based on Settings > General configuration
-      const storeSettings = {
-        addressLine1: "九龍九龍灣宏開道",
-        addressLine2: "13號9樓01室", 
-        city: "Hong Kong",
-        countryState: "Hong Kong — Kowloon",
-        postcode: "0000000",
-        sellingLocation: "specific",
-        sellingCountries: ["Hong Kong", "United Kingdom", "United States", "Australia"],
-        shippingLocation: "specific",
-        shippingCountries: ["Hong Kong", "United Kingdom"],
-        currency: "USD",
-        currencyPosition: "left",
-        thousandSeparator: ",",
-        decimalSeparator: ".",
-        numberOfDecimals: 2
-      };
-      res.json(storeSettings);
-    } catch (error) {
-      console.error("Error fetching store settings:", error);
-      res.status(500).json({ message: "Failed to fetch store settings" });
-    }
-  });
 
-  // Reset all membership levels manually
-  app.post("/api/membership-levels/reset", requireAuth, async (req: Request, res: Response) => {
-    try {
-      await storage.recalculateAllMembershipLevels();
-      
-      // Log activity
-      await storage.createActivity({
-        type: "membership_levels_reset",
-        description: "Manually recalculated all customer membership levels",
-        entityType: "membership_level"
-      });
-      
-      res.json({ message: "All membership levels recalculated successfully" });
-    } catch (error) {
-      console.error("Error recalculating membership levels:", error);
-      res.status(500).json({ message: "Failed to recalculate membership levels" });
-    }
-  });
 
-  // Reward Points Settings routes
-  app.get("/api/reward-points-settings", async (req: Request, res: Response) => {
-    try {
-      const settings = await storage.getRewardPointsSettings();
-      res.json(settings);
-    } catch (error) {
-      console.error("Error fetching reward points settings:", error);
-      res.status(500).json({ message: "Failed to fetch reward points settings" });
-    }
-  });
 
-  app.post("/api/reward-points-settings", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const settingsData = { ...req.body };
-      
-      // Handle date serialization
-      if (settingsData.pointsExpiryDate) {
-        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
-      }
-      
-      const settings = await storage.createRewardPointsSettings(settingsData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "reward_points_settings_created",
-        description: "Created new reward points settings",
-        entityId: settings.id,
-        entityType: "reward_points_settings"
-      });
-      
-      res.status(201).json(settings);
-    } catch (error) {
-      console.error("Error creating reward points settings:", error);
-      res.status(500).json({ message: "Failed to create reward points settings" });
-    }
-  });
 
-  app.patch("/api/reward-points-settings/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const settingsData = { ...req.body };
-      
-      // Handle date serialization
-      if (settingsData.pointsExpiryDate) {
-        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
-      }
-      
-      const settings = await storage.updateRewardPointsSettings(id, settingsData);
-      
-      if (!settings) {
-        return res.status(404).json({ message: "Reward points settings not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "reward_points_settings_updated",
-        description: "Updated reward points settings",
-        entityId: id,
-        entityType: "reward_points_settings"
-      });
-      
-      res.json(settings);
-    } catch (error) {
-      console.error("Error updating reward points settings:", error);
-      res.status(500).json({ message: "Failed to update reward points settings" });
-    }
-  });
 
-  app.put("/api/reward-points-settings/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const settingsData = { ...req.body };
-      
-      // Handle date serialization
-      if (settingsData.pointsExpiryDate) {
-        settingsData.pointsExpiryDate = new Date(settingsData.pointsExpiryDate).toISOString();
-      }
-      
-      const settings = await storage.updateRewardPointsSettings(id, settingsData);
-      
-      if (!settings) {
-        return res.status(404).json({ message: "Reward points settings not found" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "reward_points_settings_updated",
-        description: "Updated reward points settings",
-        entityId: id,
-        entityType: "reward_points_settings"
-      });
-      
-      res.json(settings);
-    } catch (error) {
-      console.error("Error updating reward points settings:", error);
-      res.status(500).json({ message: "Failed to update reward points settings" });
-    }
-  });
 
   // Menu routes
   app.get("/api/menus", async (req: Request, res: Response) => {
@@ -2588,57 +2384,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Admin - Get referral settings
-  app.get('/api/referral-settings', adminAuth, async (req, res) => {
-    try {
-      const settings = await storage.getReferralSettings();
-      res.json(settings);
-    } catch (error) {
-      console.error('Error fetching referral settings:', error);
-      res.status(500).json({ error: 'Failed to fetch referral settings' });
-    }
-  });
 
-  // Admin - Update referral settings
-  app.patch('/api/referral-settings', adminAuth, async (req, res) => {
-    try {
-      const validatedData = insertReferralSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateReferralSettings(validatedData);
-      res.json(settings);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ error: 'Validation failed', details: error.errors });
-      }
-      console.error('Error updating referral settings:', error);
-      res.status(500).json({ error: 'Failed to update referral settings' });
-    }
-  });
-
-  // Admin - Get system settings
-  app.get('/api/system-settings', adminAuth, async (req, res) => {
-    try {
-      const settings = await storage.getSystemSettings();
-      res.json(settings);
-    } catch (error) {
-      console.error('Error fetching system settings:', error);
-      res.status(500).json({ error: 'Failed to fetch system settings' });
-    }
-  });
-
-  // Admin - Update system settings
-  app.patch('/api/system-settings', adminAuth, async (req, res) => {
-    try {
-      const validatedData = insertSystemSettingsSchema.partial().parse(req.body);
-      const settings = await storage.updateSystemSettings(validatedData);
-      res.json(settings);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return res.status(400).json({ error: 'Validation failed', details: error.errors });
-      }
-      console.error('Error updating system settings:', error);
-      res.status(500).json({ error: 'Failed to update system settings' });
-    }
-  });
 
 
 

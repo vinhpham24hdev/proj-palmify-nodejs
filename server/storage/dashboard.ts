@@ -1,0 +1,119 @@
+import { eq, sql, desc } from 'drizzle-orm';
+import { db } from '../db';
+import { orders, customers, products, orderItems } from '../../shared/schema';
+
+export interface IDashboardStorage {
+  getTotalSales(): Promise<number>;
+  getTotalOrdersCount(): Promise<number>;
+  getTotalCustomersCount(): Promise<number>;
+  getTotalProductsCount(): Promise<number>;
+  getTopProducts(limit: number): Promise<any[]>;
+  getLowStockProducts(limit: number): Promise<any[]>;
+}
+
+export class DatabaseDashboardStorage implements IDashboardStorage {
+  
+  async getTotalSales(): Promise<number> {
+    try {
+      const result = await db
+        .select({ total: sql`COALESCE(SUM(${orders.finalTotal}), 0)` })
+        .from(orders)
+        .where(eq(orders.status, 'paid'));
+      
+      return Number(result[0]?.total) || 0;
+    } catch (error) {
+      console.error('Error getting total sales:', error);
+      return 0;
+    }
+  }
+
+  async getTotalOrdersCount(): Promise<number> {
+    try {
+      const result = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(orders);
+      
+      return Number(result[0]?.count) || 0;
+    } catch (error) {
+      console.error('Error getting total orders count:', error);
+      return 0;
+    }
+  }
+
+  async getTotalCustomersCount(): Promise<number> {
+    try {
+      const result = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(customers);
+      
+      return Number(result[0]?.count) || 0;
+    } catch (error) {
+      console.error('Error getting total customers count:', error);
+      return 0;
+    }
+  }
+
+  async getTotalProductsCount(): Promise<number> {
+    try {
+      const result = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(products);
+      
+      return Number(result[0]?.count) || 0;
+    } catch (error) {
+      console.error('Error getting total products count:', error);
+      return 0;
+    }
+  }
+
+  async getTopProducts(limit: number): Promise<any[]> {
+    try {
+      const result = await db
+        .select({
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          images: products.images,
+          totalSold: sql`COALESCE(SUM(${orderItems.quantity}), 0)`
+        })
+        .from(products)
+        .leftJoin(orderItems, eq(products.id, orderItems.productId))
+        .leftJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(eq(orders.status, 'paid'))
+        .groupBy(products.id, products.name, products.description, products.price, products.images)
+        .orderBy(desc(sql`COALESCE(SUM(${orderItems.quantity}), 0)`))
+        .limit(limit);
+
+      return result;
+    } catch (error) {
+      console.error('Error getting top products:', error);
+      return [];
+    }
+  }
+
+  async getLowStockProducts(limit: number): Promise<any[]> {
+    try {
+      const result = await db
+        .select({
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          images: products.images,
+          stockQuantity: products.stockQuantity
+        })
+        .from(products)
+        .where(sql`${products.stockQuantity} <= 10`)
+        .orderBy(products.stockQuantity)
+        .limit(limit);
+
+      return result;
+    } catch (error) {
+      console.error('Error getting low stock products:', error);
+      return [];
+    }
+  }
+}
+
+export const dashboardStorage = new DatabaseDashboardStorage();

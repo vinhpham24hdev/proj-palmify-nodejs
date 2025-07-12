@@ -51,13 +51,16 @@ import { categoriesStorage, ICategoriesStorage } from "./storage/categories";
 import { paymentMethodsStorage, IPaymentMethodsStorage } from "./storage/payments";
 import { marketsStorage, IMarketsStorage } from "./storage/markets";
 import { notificationsStorage, INotificationsStorage } from "./storage/notifications";
+import { settingsStorage, ISettingsStorage } from "./storage/settings";
+import { activitiesStorage, IActivitiesStorage } from "./storage/activities";
+import { dashboardStorage, IDashboardStorage } from "./storage/dashboard";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -836,26 +839,52 @@ export class DatabaseStorage implements IStorage {
     return paymentMethodsStorage.deletePaymentMethod(id);
   }
 
-  // System Settings Implementation
+  // Settings - Delegated to settings storage
+  async getMembershipSettings(): Promise<MembershipSettings | undefined> {
+    const settings = await settingsStorage.getMembershipSettings();
+    return settings || undefined;
+  }
+
+  async updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings> {
+    return settingsStorage.updateMembershipSettings(settingsData);
+  }
+
+  async getRewardPointsSettings(): Promise<RewardPointsSettings[]> {
+    const settings = await settingsStorage.getRewardPointsSettings();
+    return settings ? [settings] : [];
+  }
+
+  async createRewardPointsSettings(data: InsertRewardPointsSettings): Promise<RewardPointsSettings> {
+    return settingsStorage.createRewardPointsSettings(data);
+  }
+
+  async updateRewardPointsSettings(id: number, data: Partial<InsertRewardPointsSettings>): Promise<RewardPointsSettings | undefined> {
+    // Note: This method needs adjustment since settings storage doesn't support ID-based updates
+    const settings = await settingsStorage.getRewardPointsSettings();
+    if (settings) {
+      return settingsStorage.createRewardPointsSettings({ ...settings, ...data } as InsertRewardPointsSettings);
+    }
+    return undefined;
+  }
+
+  async getReferralSettings(): Promise<ReferralSettings | undefined> {
+    const settings = await settingsStorage.getReferralSettings();
+    return settings || undefined;
+  }
+
+  async updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined> {
+    const settings = await settingsStorage.updateReferralSettings(settingsData);
+    return settings || undefined;
+  }
+
   async getSystemSettings(): Promise<SystemSettings | undefined> {
-    const [settings] = await db.select().from(systemSettings).limit(1);
+    const settings = await settingsStorage.getSystemSettings();
     return settings || undefined;
   }
 
   async updateSystemSettings(settingsData: Partial<InsertSystemSettings>): Promise<SystemSettings | undefined> {
-    const settings = await this.getSystemSettings();
-    if (settings) {
-      const [updated] = await db
-        .update(systemSettings)
-        .set({ ...settingsData, updatedAt: new Date() })
-        .where(eq(systemSettings.id, settings.id))
-        .returning();
-      return updated;
-    } else {
-      // Create new settings record if none exists
-      const [newSettings] = await db.insert(systemSettings).values(settingsData as InsertSystemSettings).returning();
-      return newSettings;
-    }
+    const settings = await settingsStorage.updateSystemSettings(settingsData);
+    return settings || undefined;
   }
 
 
@@ -905,6 +934,31 @@ export class DatabaseStorage implements IStorage {
 
   async deleteMarketShippingMethod(id: number): Promise<boolean> {
     return marketsStorage.deleteMarketShippingMethod(id);
+  }
+
+  // Dashboard - Delegated to dashboard storage
+  async getTotalSales(): Promise<number> {
+    return dashboardStorage.getTotalSales();
+  }
+
+  async getTotalOrdersCount(): Promise<number> {
+    return dashboardStorage.getTotalOrdersCount();
+  }
+
+  async getTotalCustomersCount(): Promise<number> {
+    return dashboardStorage.getTotalCustomersCount();
+  }
+
+  async getTotalProductsCount(): Promise<number> {
+    return dashboardStorage.getTotalProductsCount();
+  }
+
+  async getTopProducts(limit: number): Promise<any[]> {
+    return dashboardStorage.getTopProducts(limit);
+  }
+
+  async getLowStockProducts(limit: number): Promise<any[]> {
+    return dashboardStorage.getLowStockProducts(limit);
   }
 }
 
