@@ -1,63 +1,14 @@
 import type { Express, Request, Response } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import multer from "multer";
-import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS, initializeStorageBuckets, supabase, supabaseAdmin } from "./supabase";
-import { 
-  insertProfileSchema, 
-  insertCustomerSchema, 
-  insertFcmTokenSchema,
-  insertProductSchema, 
-  insertCategorySchema,
-  insertBrandSchema,
-  insertCollectionSchema,
-  insertShippingZoneSchema,
-  insertShippingRegionSchema,
-  insertShippingMethodSchema,
-  insertMarketSchema, 
-  insertPaymentMethodSchema, 
-  insertOrderSchema,
-  insertOrderItemSchema,
-  insertActivitySchema,
-  insertCartItemSchema,
-  insertTagSchema,
-  insertDiscountSchema,
-  insertBannerSlideSchema,
-  insertMembershipLevelSchema,
-  insertMembershipSettingsSchema,
-  insertMenuSchema,
-  insertMenuItemSchema,
-  insertMarketShippingMethodSchema,
-  insertPushNotificationSchema,
-  customerRewardPoints,
-  insertReferralCodeSchema,
-  insertReferralSchema,
-  insertReferralSettingsSchema,
-  insertSystemSettingsSchema,
-  insertStripeSettingsSchema
-} from "@shared/schema";
-import { ZodError } from "zod";
-import { z } from "zod";
-import { eq, desc, sql } from "drizzle-orm";
-import { db } from "./db";
-import { orders, orderItems, cartItems as cartItemsTable, activities } from "@shared/schema";
-import { getCountriesWithNames } from "./utils/countries";
+import { initializeStorageBuckets, supabaseAdmin } from "./supabase";
 
 
 
 
 
-// Import enhanced authentication middleware
-import { 
-  requireAuth, 
-  adminAuth, 
-  staffAuth,
-  customerAuth,
-  requireResourcePermission, 
-  auditLog,
-  AuthenticatedRequest 
-} from './middleware/auth';
+// Authentication middleware for remaining endpoints
+import { adminAuth } from './middleware/auth';
 
 // Import API modules
 import { registerStripeRoutes } from './api/stripe';
@@ -91,9 +42,6 @@ import { registerShippingRoutes } from './api/shipping';
 import { registerAuthRoutes } from './api/auth';
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Multer configuration for file uploads
-  const upload = multer({ storage: multer.memoryStorage() });
-  
   // Serve uploaded files from local storage
   app.use('/uploads', express.static('uploads'));
 
@@ -108,7 +56,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Register API modules
   registerStripeRoutes(app);
   registerOrdersRoutes(app);
-  registerProductsRoutes(app, storage);
+  registerProductsRoutes(app);
   registerCustomersRoutes(app);
   registerBrandsRoutes(app);
   registerUploadRoutes(app);

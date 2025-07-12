@@ -1075,6 +1075,53 @@ export class DatabaseStorage implements IStorage {
   async getReferralsWithDetails(): Promise<any[]> {
     return referralsStorage.getReferralsWithDetails();
   }
+
+  // Menu methods
+  async getMenus(): Promise<Menu[]> {
+    const result = await db.select().from(menus).orderBy(menus.id);
+    return result;
+  }
+
+  async getMenu(id: number): Promise<Menu | undefined> {
+    const result = await db.select().from(menus).where(eq(menus.id, id));
+    return result[0];
+  }
+
+  async createMenu(menuData: InsertMenu): Promise<Menu> {
+    const result = await db.insert(menus).values(menuData).returning();
+    return result[0];
+  }
+
+  async updateMenu(id: number, menuData: Partial<InsertMenu>): Promise<Menu | undefined> {
+    const result = await db.update(menus).set(menuData).where(eq(menus.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteMenu(id: number): Promise<boolean> {
+    const result = await db.delete(menus).where(eq(menus.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Menu Items methods
+  async getMenuItems(menuId: number): Promise<MenuItem[]> {
+    const result = await db.select().from(menuItems).where(eq(menuItems.menuId, menuId)).orderBy(menuItems.id);
+    return result;
+  }
+
+  async createMenuItem(itemData: InsertMenuItem): Promise<MenuItem> {
+    const result = await db.insert(menuItems).values(itemData).returning();
+    return result[0];
+  }
+
+  async updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined> {
+    const result = await db.update(menuItems).set(itemData).where(eq(menuItems.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteMenuItem(id: number): Promise<boolean> {
+    const result = await db.delete(menuItems).where(eq(menuItems.id, id));
+    return result.rowCount > 0;
+  }
 }
 
 export const storage = new DatabaseStorage();
