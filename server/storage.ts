@@ -46,13 +46,14 @@ import { collectionsStorage, ICollectionsStorage } from "./storage/collections";
 import { shopStorage, IShopStorage } from "./storage/shop";
 import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
 import { brandsStorage, IBrandsStorage } from "./storage/brands";
+import { bannersStorage, IBannersStorage } from "./storage/banners";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -141,21 +142,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
 
 
 
-  // Banner Slides
-  getBannerSlides(): Promise<BannerSlide[]>;
-  getBannerSlide(id: number): Promise<BannerSlide | undefined>;
-  createBannerSlide(slide: InsertBannerSlide): Promise<BannerSlide>;
-  updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
-  deleteBannerSlide(id: number): Promise<boolean>;
 
-
-
-  // Banner Slides
-  getBannerSlides(): Promise<BannerSlide[]>;
-  getBannerSlide(id: number): Promise<BannerSlide | undefined>;
-  createBannerSlide(bannerSlideData: InsertBannerSlide): Promise<BannerSlide>;
-  updateBannerSlide(id: number, bannerSlideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined>;
-  deleteBannerSlide(id: number): Promise<boolean>;
 
   // Membership Levels
   getMembershipLevels(): Promise<MembershipLevel[]>;
@@ -555,6 +542,27 @@ export class DatabaseStorage implements IStorage {
     return brandsStorage.deleteBrand(id);
   }
 
+  // Banner Slides - Delegated to banners storage
+  async getBannerSlides(): Promise<BannerSlide[]> {
+    return bannersStorage.getBannerSlides();
+  }
+
+  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
+    return bannersStorage.getBannerSlide(id);
+  }
+
+  async createBannerSlide(slideData: InsertBannerSlide): Promise<BannerSlide> {
+    return bannersStorage.createBannerSlide(slideData);
+  }
+
+  async updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
+    return bannersStorage.updateBannerSlide(id, slideData);
+  }
+
+  async deleteBannerSlide(id: number): Promise<boolean> {
+    return bannersStorage.deleteBannerSlide(id);
+  }
+
   // Collections - Delegated to collections storage
   async getCollections(): Promise<Collection[]> {
     return collectionsStorage.getCollections();
@@ -917,38 +925,7 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
-  // Banner Slides Implementation
-  async getBannerSlides(): Promise<BannerSlide[]> {
-    return await db.select().from(bannerSlides).orderBy(bannerSlides.sortOrder, bannerSlides.id);
-  }
 
-  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
-    const [slide] = await db.select().from(bannerSlides).where(eq(bannerSlides.id, id));
-    return slide || undefined;
-  }
-
-  async createBannerSlide(slideData: InsertBannerSlide): Promise<BannerSlide> {
-    const [slide] = await db.insert(bannerSlides).values({
-      ...slideData,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    }).returning();
-    return slide;
-  }
-
-  async updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
-    const [slide] = await db
-      .update(bannerSlides)
-      .set({ ...slideData, updatedAt: new Date() })
-      .where(eq(bannerSlides.id, id))
-      .returning();
-    return slide || undefined;
-  }
-
-  async deleteBannerSlide(id: number): Promise<boolean> {
-    const result = await db.delete(bannerSlides).where(eq(bannerSlides.id, id));
-    return result.rowCount > 0;
-  }
 
   // Stripe Settings Implementation - delegated to stripeStorage
   async getStripeSettings(): Promise<StripeSettings | undefined> {

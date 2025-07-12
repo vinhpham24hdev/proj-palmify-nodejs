@@ -91,6 +91,7 @@ import { registerShopRoutes } from './api/shop';
 import { registerDiscountsRoutes } from './api/discounts';
 import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
+import { registerBannersRoutes } from './api/banners';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -119,6 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerDiscountsRoutes(app);
   registerWalletRoutes(app);
   registerMenuRoutes(app);
+  registerBannersRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -1432,171 +1434,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Banner Slides routes
-  app.get("/api/banner-slides", async (req: Request, res: Response) => {
-    try {
-      const slides = await storage.getBannerSlides();
-      res.json(slides);
-    } catch (error) {
-      console.error("Error fetching banner slides:", error);
-      res.status(500).json({ message: "Failed to fetch banner slides" });
-    }
-  });
 
-  app.get("/api/banner-slides/:id", async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const slide = await storage.getBannerSlide(id);
-      if (!slide) {
-        return res.status(404).json({ message: "Banner slide not found" });
-      }
-      res.json(slide);
-    } catch (error) {
-      console.error("Error fetching banner slide:", error);
-      res.status(500).json({ message: "Failed to fetch banner slide" });
-    }
-  });
-
-  app.post("/api/banner-slides", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const slideData = insertBannerSlideSchema.parse(req.body);
-      const slide = await storage.createBannerSlide(slideData);
-      
-      // Log activity
-      await storage.createActivity({
-        type: "banner_slide_created",
-        description: `Created banner slide: ${slideData.title}`,
-        entityId: slide.id,
-        entityType: "banner_slide"
-      });
-      
-      res.status(201).json(slide);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error creating banner slide:", error);
-      res.status(500).json({ message: "Failed to create banner slide" });
-    }
-  });
-
-  app.patch("/api/banner-slides/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const slideData = insertBannerSlideSchema.partial().parse(req.body);
-      
-      // Get current banner slide to check for existing images
-      const currentSlide = await storage.getBannerSlide(id);
-      if (!currentSlide) {
-        return res.status(404).json({ message: "Banner slide not found" });
-      }
-      
-      // If updating desktop image URL and there's an old image, delete it from storage
-      if (slideData.desktopImageUrl && currentSlide.desktopImageUrl && 
-          slideData.desktopImageUrl !== currentSlide.desktopImageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentSlide.desktopImageUrl, STORAGE_BUCKETS.BANNERS);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.BANNERS, oldImagePath);
-            console.log('Deleted old banner desktop image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old banner desktop image:', deleteError);
-        }
-      }
-      
-      // If updating mobile image URL and there's an old image, delete it from storage
-      if (slideData.mobileImageUrl && currentSlide.mobileImageUrl && 
-          slideData.mobileImageUrl !== currentSlide.mobileImageUrl) {
-        try {
-          const oldImagePath = extractFilePathFromUrl(currentSlide.mobileImageUrl, STORAGE_BUCKETS.BANNERS);
-          if (oldImagePath) {
-            await deleteFile(STORAGE_BUCKETS.BANNERS, oldImagePath);
-            console.log('Deleted old banner mobile image:', oldImagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete old banner mobile image:', deleteError);
-        }
-      }
-      
-      const slide = await storage.updateBannerSlide(id, slideData);
-      
-      if (!slide) {
-        return res.status(500).json({ message: "Failed to update banner slide" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "banner_slide_updated",
-        description: `Updated banner slide: ${slide.title}`,
-        entityId: slide.id,
-        entityType: "banner_slide"
-      });
-      
-      res.json(slide);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error updating banner slide:", error);
-      res.status(500).json({ message: "Failed to update banner slide" });
-    }
-  });
-
-  app.delete("/api/banner-slides/:id", requireAuth, async (req: Request, res: Response) => {
-    try {
-      const id = parseInt(req.params.id);
-      const slide = await storage.getBannerSlide(id);
-      
-      if (!slide) {
-        return res.status(404).json({ message: "Banner slide not found" });
-      }
-      
-      // Delete associated images from storage before deleting banner slide
-      if (slide.desktopImageUrl) {
-        try {
-          const imagePath = extractFilePathFromUrl(slide.desktopImageUrl, STORAGE_BUCKETS.BANNERS);
-          if (imagePath) {
-            await deleteFile(STORAGE_BUCKETS.BANNERS, imagePath);
-            console.log('Deleted banner desktop image:', imagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete banner desktop image:', deleteError);
-        }
-      }
-      
-      if (slide.mobileImageUrl) {
-        try {
-          const imagePath = extractFilePathFromUrl(slide.mobileImageUrl, STORAGE_BUCKETS.BANNERS);
-          if (imagePath) {
-            await deleteFile(STORAGE_BUCKETS.BANNERS, imagePath);
-            console.log('Deleted banner mobile image:', imagePath);
-          }
-        } catch (deleteError) {
-          console.warn('Failed to delete banner mobile image:', deleteError);
-        }
-      }
-      
-      const success = await storage.deleteBannerSlide(id);
-      
-      if (!success) {
-        return res.status(500).json({ message: "Failed to delete banner slide" });
-      }
-      
-      // Log activity
-      await storage.createActivity({
-        type: "banner_slide_deleted",
-        description: `Deleted banner slide: ${slide.title}`,
-        entityId: id,
-        entityType: "banner_slide"
-      });
-      
-      res.json({ message: "Banner slide deleted successfully" });
-    } catch (error) {
-      console.error("Error deleting banner slide:", error);
-      res.status(500).json({ message: "Failed to delete banner slide" });
-    }
-  });
 
   // Membership Level routes
   app.get("/api/membership-levels", async (req: Request, res: Response) => {
