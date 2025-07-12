@@ -12,6 +12,7 @@ export interface IMarketsStorage {
   
   // Market Shipping Methods
   getMarketShippingMethods(marketId?: number): Promise<MarketShippingMethod[]>;
+  getShippingMethod(id: number): Promise<MarketShippingMethod | undefined>;
   createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod>;
   updateMarketShippingMethod(id: number, methodData: Partial<InsertMarketShippingMethod>): Promise<MarketShippingMethod | undefined>;
   deleteMarketShippingMethod(id: number): Promise<boolean>;
@@ -52,6 +53,11 @@ export class DatabaseMarketsStorage implements IMarketsStorage {
       return await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.marketId, marketId));
     }
     return await db.select().from(marketShippingMethods);
+  }
+
+  async getShippingMethod(id: number): Promise<MarketShippingMethod | undefined> {
+    const [method] = await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.id, id));
+    return method || undefined;
   }
 
   async createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod> {
