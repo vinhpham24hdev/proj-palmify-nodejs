@@ -1033,45 +1033,7 @@ export class DatabaseStorage implements IStorage {
     return shippingStorage.deleteShippingMethod(id);
   }
 
-  async getShippingZones(): Promise<any[]> {
-    return shippingStorage.getShippingZones();
-  }
 
-  async getShippingZone(id: number): Promise<any | null> {
-    return shippingStorage.getShippingZone(id);
-  }
-
-  async createShippingZone(data: any): Promise<any> {
-    return shippingStorage.createShippingZone(data);
-  }
-
-  async updateShippingZone(id: number, data: any): Promise<any | null> {
-    return shippingStorage.updateShippingZone(id, data);
-  }
-
-  async deleteShippingZone(id: number): Promise<boolean> {
-    return shippingStorage.deleteShippingZone(id);
-  }
-
-  async getShippingRegions(zoneId?: number): Promise<any[]> {
-    return shippingStorage.getShippingRegions(zoneId);
-  }
-
-  async getShippingRegion(id: number): Promise<any | null> {
-    return shippingStorage.getShippingRegion(id);
-  }
-
-  async createShippingRegion(data: any): Promise<any> {
-    return shippingStorage.createShippingRegion(data);
-  }
-
-  async updateShippingRegion(id: number, data: any): Promise<any | null> {
-    return shippingStorage.updateShippingRegion(id, data);
-  }
-
-  async deleteShippingRegion(id: number): Promise<boolean> {
-    return shippingStorage.deleteShippingRegion(id);
-  }
 }
 
 export const storage = new DatabaseStorage();
