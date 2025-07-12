@@ -2,9 +2,25 @@ import { eq, desc, and, sql, or, isNull } from 'drizzle-orm';
 import { db } from '../db';
 import { orders, orderItems, products, customers, type Order, type OrderItem, type InsertOrder, type InsertOrderItem } from '../../shared/schema';
 
+export interface OrdersQueryOptions {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  fulfillmentStatus?: string;
+}
+
+export interface PaginatedOrdersResponse {
+  orders: Order[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface IOrdersStorage {
   // Order CRUD
-  getOrders(): Promise<Order[]>;
+  getOrders(options?: OrdersQueryOptions): Promise<Order[] | PaginatedOrdersResponse>;
   getOrder(id: number): Promise<Order | undefined>;
   createOrder(orderData: InsertOrder): Promise<Order>;
   updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined>;
@@ -18,11 +34,72 @@ export interface IOrdersStorage {
 }
 
 class DatabaseOrdersStorage implements IOrdersStorage {
-  async getOrders(): Promise<Order[]> {
-    return await db
+  async getOrders(options?: OrdersQueryOptions): Promise<Order[] | PaginatedOrdersResponse> {
+    // If no pagination options provided, return simple array
+    if (!options || (!options.page && !options.limit)) {
+      return await db
+        .select()
+        .from(orders)
+        .orderBy(desc(orders.createdAt));
+    }
+
+    const page = options.page || 1;
+    const limit = options.limit || 10;
+    const offset = (page - 1) * limit;
+
+    // Build where conditions
+    let whereConditions: any[] = [];
+    
+    if (options.status) {
+      whereConditions.push(eq(orders.status, options.status));
+    }
+    
+    if (options.fulfillmentStatus) {
+      whereConditions.push(eq(orders.fulfillmentStatus, options.fulfillmentStatus));
+    }
+    
+    if (options.search) {
+      whereConditions.push(
+        or(
+          sql`${orders.orderNumber} ILIKE ${`%${options.search}%`}`,
+          sql`${orders.notes} ILIKE ${`%${options.search}%`}`
+        )
+      );
+    }
+
+    // Build where clause
+    const whereClause = whereConditions.length > 0 
+      ? whereConditions.length === 1 
+        ? whereConditions[0]
+        : and(...whereConditions)
+      : undefined;
+
+    // Get total count
+    const countQuery = whereClause 
+      ? db.select({ count: sql<number>`count(*)` }).from(orders).where(whereClause)
+      : db.select({ count: sql<number>`count(*)` }).from(orders);
+    
+    const [{ count: total }] = await countQuery;
+
+    // Get paginated orders
+    const ordersQuery = db
       .select()
       .from(orders)
-      .orderBy(desc(orders.createdAt));
+      .orderBy(desc(orders.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    const paginatedOrders = whereClause 
+      ? await ordersQuery.where(whereClause)
+      : await ordersQuery;
+
+    return {
+      orders: paginatedOrders,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async getOrder(id: number): Promise<Order | undefined> {
@@ -95,10 +172,47 @@ class MemoryOrdersStorage implements IOrdersStorage {
   private currentOrderId = 1;
   private currentOrderItemId = 1;
 
-  async getOrders(): Promise<Order[]> {
-    return Array.from(this.orders.values()).sort((a, b) => 
+  async getOrders(options?: OrdersQueryOptions): Promise<Order[] | PaginatedOrdersResponse> {
+    let allOrders = Array.from(this.orders.values()).sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+
+    // Apply filters
+    if (options?.status) {
+      allOrders = allOrders.filter(order => order.status === options.status);
+    }
+    
+    if (options?.fulfillmentStatus) {
+      allOrders = allOrders.filter(order => order.fulfillmentStatus === options.fulfillmentStatus);
+    }
+    
+    if (options?.search) {
+      const searchLower = options.search.toLowerCase();
+      allOrders = allOrders.filter(order => 
+        order.orderNumber.toLowerCase().includes(searchLower) ||
+        (order.notes && order.notes.toLowerCase().includes(searchLower))
+      );
+    }
+
+    // If no pagination options provided, return simple array
+    if (!options || (!options.page && !options.limit)) {
+      return allOrders;
+    }
+
+    const page = options.page || 1;
+    const limit = options.limit || 10;
+    const offset = (page - 1) * limit;
+    const total = allOrders.length;
+
+    const paginatedOrders = allOrders.slice(offset, offset + limit);
+
+    return {
+      orders: paginatedOrders,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async getOrder(id: number): Promise<Order | undefined> {
