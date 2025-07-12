@@ -55,13 +55,14 @@ import { dashboardStorage, IDashboardStorage } from "./storage/dashboard";
 import { membershipsStorage, IMembershipsStorage } from "./storage/memberships";
 import { shippingStorage, IShippingStorage } from "./storage/shipping";
 import { tagsStorage, ITagsStorage } from "./storage/tags";
+import { referralsStorage, IReferralsStorage } from "./storage/referrals";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage, IShippingStorage, ITagsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage, IShippingStorage, ITagsStorage, IReferralsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -1008,6 +1009,71 @@ export class DatabaseStorage implements IStorage {
 
   async searchTags(query: string): Promise<Tag[]> {
     return tagsStorage.searchTags(query);
+  }
+
+  // Referrals - Delegated to referrals storage
+  async getReferralCodes(): Promise<ReferralCode[]> {
+    return referralsStorage.getReferralCodes();
+  }
+
+  async getReferralCode(id: number): Promise<ReferralCode | undefined> {
+    return referralsStorage.getReferralCode(id);
+  }
+
+  async createReferralCode(data: InsertReferralCode): Promise<ReferralCode> {
+    return referralsStorage.createReferralCode(data);
+  }
+
+  async updateReferralCode(id: number, data: Partial<InsertReferralCode>): Promise<ReferralCode | undefined> {
+    return referralsStorage.updateReferralCode(id, data);
+  }
+
+  async deleteReferralCode(id: number): Promise<boolean> {
+    return referralsStorage.deleteReferralCode(id);
+  }
+
+  async getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined> {
+    return referralsStorage.getReferralCodeByCustomer(customerId);
+  }
+
+  async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
+    return referralsStorage.getReferralCodeByCode(code);
+  }
+
+  async generateReferralCode(customerId: string): Promise<string> {
+    return referralsStorage.generateReferralCode(customerId);
+  }
+
+  async getReferrals(): Promise<Referral[]> {
+    return referralsStorage.getReferrals();
+  }
+
+  async getReferral(id: number): Promise<Referral | undefined> {
+    return referralsStorage.getReferral(id);
+  }
+
+  async createReferral(data: InsertReferral): Promise<Referral> {
+    return referralsStorage.createReferral(data);
+  }
+
+  async updateReferral(id: number, data: Partial<InsertReferral>): Promise<Referral | undefined> {
+    return referralsStorage.updateReferral(id, data);
+  }
+
+  async deleteReferral(id: number): Promise<boolean> {
+    return referralsStorage.deleteReferral(id);
+  }
+
+  async getReferralsByReferrer(referrerId: string): Promise<Referral[]> {
+    return referralsStorage.getReferralsByReferrer(referrerId);
+  }
+
+  async getReferralsByReferred(referredId: string): Promise<Referral[]> {
+    return referralsStorage.getReferralsByReferred(referredId);
+  }
+
+  async getReferralsWithDetails(): Promise<any[]> {
+    return referralsStorage.getReferralsWithDetails();
   }
 }
 
