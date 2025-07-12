@@ -128,6 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerCategoriesRoutes(app);
   registerPaymentMethodsRoutes(app);
   registerMarketsRoutes(app);
+  registerActivitiesRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
