@@ -1,4 +1,4 @@
-import { eq, desc, sql } from 'drizzle-orm';
+import { eq, desc, sql, asc } from 'drizzle-orm';
 import { db } from '../db';
 import { 
   membershipLevels, 
@@ -35,7 +35,7 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
       const result = await db
         .select()
         .from(membershipLevels)
-        .orderBy(membershipLevels.minSpending);
+        .orderBy(asc(membershipLevels.minSpendAmount));
       return result;
     } catch (error) {
       console.error('Error getting membership levels:', error);
@@ -106,34 +106,30 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
       const defaultLevels: InsertMembershipLevel[] = [
         {
           name: "Bronze",
-          minSpending: 0,
+          minSpendAmount: 0,
           discountPercentage: 0,
-          rewardPointsMultiplier: 1,
           benefits: ["Access to exclusive products"],
           color: "#CD7F32"
         },
         {
           name: "Silver",
-          minSpending: 500,
+          minSpendAmount: 500,
           discountPercentage: 5,
-          rewardPointsMultiplier: 1.5,
-          benefits: ["5% discount on all purchases", "1.5x reward points", "Priority customer support"],
+          benefits: ["5% discount on all purchases", "Priority customer support"],
           color: "#C0C0C0"
         },
         {
           name: "Gold",
-          minSpending: 1500,
+          minSpendAmount: 1500,
           discountPercentage: 10,
-          rewardPointsMultiplier: 2,
-          benefits: ["10% discount on all purchases", "2x reward points", "Free shipping", "Early access to sales"],
+          benefits: ["10% discount on all purchases", "Free shipping", "Early access to sales"],
           color: "#FFD700"
         },
         {
           name: "Platinum",
-          minSpending: 5000,
+          minSpendAmount: 5000,
           discountPercentage: 15,
-          rewardPointsMultiplier: 3,
-          benefits: ["15% discount on all purchases", "3x reward points", "Free shipping", "Exclusive member events", "Personal shopping assistant"],
+          benefits: ["15% discount on all purchases", "Free shipping", "Exclusive member events", "Personal shopping assistant"],
           color: "#E5E4E2"
         }
       ];
@@ -158,8 +154,8 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
           id: customerMemberships.id,
           customerId: customerMemberships.customerId,
           membershipLevelId: customerMemberships.membershipLevelId,
-          totalSpending: customerMemberships.totalSpending,
-          joinedAt: customerMemberships.joinedAt,
+          totalSpent: customerMemberships.totalSpent,
+          createdAt: customerMemberships.createdAt,
           customer: {
             id: customers.id,
             name: customers.name,
@@ -168,16 +164,15 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
           membershipLevel: {
             id: membershipLevels.id,
             name: membershipLevels.name,
-            minSpending: membershipLevels.minSpending,
+            minSpendAmount: membershipLevels.minSpendAmount,
             discountPercentage: membershipLevels.discountPercentage,
-            rewardPointsMultiplier: membershipLevels.rewardPointsMultiplier,
             color: membershipLevels.color
           }
         })
         .from(customerMemberships)
         .leftJoin(customers, eq(customerMemberships.customerId, customers.id))
         .leftJoin(membershipLevels, eq(customerMemberships.membershipLevelId, membershipLevels.id))
-        .orderBy(desc(customerMemberships.totalSpending));
+        .orderBy(desc(customerMemberships.totalSpent));
 
       return result;
     } catch (error) {
@@ -193,14 +188,13 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
           id: customerMemberships.id,
           customerId: customerMemberships.customerId,
           membershipLevelId: customerMemberships.membershipLevelId,
-          totalSpending: customerMemberships.totalSpending,
-          joinedAt: customerMemberships.joinedAt,
+          totalSpent: customerMemberships.totalSpent,
+          createdAt: customerMemberships.createdAt,
           membershipLevel: {
             id: membershipLevels.id,
             name: membershipLevels.name,
-            minSpending: membershipLevels.minSpending,
+            minSpendAmount: membershipLevels.minSpendAmount,
             discountPercentage: membershipLevels.discountPercentage,
-            rewardPointsMultiplier: membershipLevels.rewardPointsMultiplier,
             benefits: membershipLevels.benefits,
             color: membershipLevels.color
           }
