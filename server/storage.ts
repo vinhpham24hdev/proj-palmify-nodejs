@@ -47,7 +47,7 @@ import { shopStorage, IShopStorage } from "./storage/shop";
 import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
 import { brandsStorage, IBrandsStorage } from "./storage/brands";
 import { db, pool } from "./db";
-import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
+import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
@@ -270,264 +270,10 @@ export interface TopProduct extends Product {
   totalRevenue: number;
 }
 
-export class MemStorage implements IStorage {
-  private profiles: Map<string, Profile> = new Map();
-  private fcmTokens: Map<number, FcmToken> = new Map();
-  private categories: Map<number, Category> = new Map();
-  private shippingMethods: Map<number, ShippingMethod> = new Map();
-  private paymentMethods: Map<number, PaymentMethod> = new Map();
+// MemStorage class removed - using only DatabaseStorage
 
-  private activities: Map<number, Activity> = new Map();
-  private tags: Map<number, Tag> = new Map();
-  private bannerSlides: Map<number, BannerSlide> = new Map();
-  private productCategories: Map<string, { productId: number; categoryId: number }> = new Map();
-
-  private profileCurrentId = 1;
-  private fcmTokenCurrentId = 1;
-  private categoryCurrentId = 1;
-  private shippingMethodCurrentId = 1;
-  private paymentMethodCurrentId = 1;
-
-  private activityCurrentId = 1;
-  private tagCurrentId = 1;
-  private bannerSlideCurrentId = 1;
-
-  private idCounters = {
-    bannerSlides: 0
-  };
-
-  constructor() {
-    // Initialize with some sample data for development
-    this.initSampleData();
-  }
-
-  private initSampleData() {
-    // Add admin user
-    // Sample users will be created through Supabase Auth registration
-    // No hardcoded users in storage initialization
-    
-    // Add sample categories
-    const electronics = this.createCategory({
-      name: "Electronics",
-      description: "Electronic devices and accessories",
-      isActive: true,
-      parentId: null
-    });
-    
-    const clothing = this.createCategory({
-      name: "Clothing",
-      description: "Apparel and fashion items",
-      isActive: true,
-      parentId: null
-    });
-    
-    const homeKitchen = this.createCategory({
-      name: "Home & Kitchen",
-      description: "Household and kitchen products",
-      isActive: true,
-      parentId: null
-    });
-    
-    // Create subcategories
-    this.createCategory({
-      name: "Smartphones",
-      description: "Mobile phones and accessories",
-      isActive: true,
-      parentId: electronics.id
-    });
-    
-    this.createCategory({
-      name: "Laptops",
-      description: "Notebook computers",
-      isActive: true,
-      parentId: electronics.id
-    });
-    
-    this.createCategory({
-      name: "Men's Clothing",
-      description: "Clothing for men",
-      isActive: true,
-      parentId: clothing.id
-    });
-    
-    this.createCategory({
-      name: "Women's Clothing",
-      description: "Clothing for women",
-      isActive: true,
-      parentId: clothing.id
-    });
-
-    // Add sample customers
-    const customer1 = this.createCustomer({
-      name: "Emma Smith",
-      email: "emma.s@example.com",
-      phone: "+1234567890",
-      address: "123 Main St",
-      city: "New York",
-      state: "NY",
-      country: "USA",
-      zipCode: "10001"
-    });
-
-    const customer2 = this.createCustomer({
-      name: "James Dolan",
-      email: "james.d@example.com",
-      phone: "+1987654321",
-      address: "456 Oak Ave",
-      city: "Los Angeles",
-      state: "CA",
-      country: "USA",
-      zipCode: "90001"
-    });
-
-    // Add sample products
-    this.createProduct({
-      name: "Premium T-Shirt",
-      description: "High quality cotton t-shirt",
-      sku: "TS-001",
-      price: 19.99,
-      stockQuantity: 50,
-      category: "Clothing",
-      imageUrl: "",
-      isActive: true
-    });
-
-    this.createProduct({
-      name: "Classic Hoodie",
-      description: "Warm and comfortable hoodie",
-      sku: "HD-002",
-      price: 39.99,
-      stockQuantity: 30,
-      category: "Clothing",
-      imageUrl: "",
-      isActive: true
-    });
-
-    this.createProduct({
-      name: "Phone Case",
-      description: "Durable phone case",
-      sku: "PC-003",
-      price: 14.99,
-      stockQuantity: 100,
-      category: "Accessories",
-      imageUrl: "",
-      isActive: true
-    });
-
-    // Add sample shipping methods
-    this.createShippingMethod({
-      name: "Standard Shipping",
-      description: "5-7 business days",
-      price: 4.99,
-      estimatedDeliveryDays: 7,
-      isActive: true
-    });
-
-    this.createShippingMethod({
-      name: "Express Shipping",
-      description: "2-3 business days",
-      price: 9.99,
-      estimatedDeliveryDays: 3,
-      isActive: true
-    });
-
-    // Add sample payment methods
-    this.createPaymentMethod({
-      name: "Credit Card",
-      description: "Pay with Visa, Mastercard, or Amex",
-      isActive: true
-    });
-
-    this.createPaymentMethod({
-      name: "PayPal",
-      description: "Pay with your PayPal account",
-      isActive: true
-    });
-
-    // Add sample orders with fulfillment status
-    this.createOrder({
-      customerId: customer1.id,
-      orderNumber: "ORD-001",
-      status: "completed",
-      fulfillmentStatus: "fulfilled",
-      totalAmount: 59.97,
-      shippingMethodId: this.shippingMethods.get(1)!.id,
-      paymentMethodId: this.paymentMethods.get(1)!.id,
-      shippingAddress: {
-        street: "123 Main St",
-        city: "New York",
-        state: "NY",
-        zipCode: "10001",
-        country: "USA"
-      },
-      billingAddress: {
-        street: "123 Main St",
-        city: "New York", 
-        state: "NY",
-        zipCode: "10001",
-        country: "USA"
-      }
-    });
-
-    this.createOrder({
-      customerId: customer2.id,
-      orderNumber: "ORD-002",
-      status: "processing",
-      fulfillmentStatus: "partially_fulfilled",
-      totalAmount: 149.98,
-      shippingMethodId: this.shippingMethods.get(1)!.id,
-      paymentMethodId: this.paymentMethods.get(1)!.id,
-      shippingAddress: {
-        street: "456 Oak Ave",
-        city: "Los Angeles",
-        state: "CA",
-        zipCode: "90001",
-        country: "USA"
-      },
-      billingAddress: {
-        street: "456 Oak Ave",
-        city: "Los Angeles",
-        state: "CA", 
-        zipCode: "90001",
-        country: "USA"
-      }
-    });
-
-    this.createOrder({
-      customerId: customer1.id,
-      orderNumber: "ORD-003",
-      status: "pending",
-      fulfillmentStatus: "unfulfilled",
-      totalAmount: 79.99,
-      shippingMethodId: this.shippingMethods.get(2)!.id,
-      paymentMethodId: this.paymentMethods.get(2)!.id,
-      shippingAddress: {
-        street: "123 Main St",
-        city: "New York",
-        state: "NY",
-        zipCode: "10001",
-        country: "USA"
-      },
-      billingAddress: {
-        street: "123 Main St",
-        city: "New York",
-        state: "NY",
-        zipCode: "10001", 
-        country: "USA"
-      }
-    });
-
-    // Add sample activities
-    this.createActivity({
-      type: "product_created",
-      description: "Initial product catalog setup completed",
-      entityId: null,
-      entityType: "system",
-      metadata: { productCount: this.products.size }
-    });
-  }
-
-  // Profiles (Supabase Auth users)
+export class DatabaseStorage implements IStorage {
+  // Profiles (Supabase Auth integration)
   async getProfiles(): Promise<Profile[]> {
     return await db.select().from(profiles);
   }
@@ -543,7 +289,30 @@ export class MemStorage implements IStorage {
   }
 
   async createProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
-    const [profile] = await db.insert(profiles).values(profileData).returning();
+    const [profile] = await db.insert(profiles).values({
+      ...profileData,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }).returning();
+    return profile;
+  }
+
+  async upsertProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
+    const [profile] = await db
+      .insert(profiles)
+      .values({
+        ...profileData,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: profiles.id,
+        set: {
+          ...profileData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
     return profile;
   }
 
@@ -561,32 +330,9 @@ export class MemStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  async upsertProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
-    const [profile] = await db
-      .insert(profiles)
-      .values(profileData)
-      .onConflictDoUpdate({
-        target: profiles.id,
-        set: {
-          ...profileData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return profile;
-  }
-
-  // User management methods (backward compatibility aliases)
+  // User management (legacy compatibility)
   async getUsers(): Promise<Profile[]> {
-    try {
-      console.log('getUsers: Calling getProfiles...');
-      const profiles = await this.getProfiles();
-      console.log('getUsers: Got profiles:', profiles.length);
-      return profiles;
-    } catch (error) {
-      console.error('getUsers error:', error);
-      throw error;
-    }
+    return this.getProfiles();
   }
 
   async getUser(id: string): Promise<Profile | undefined> {
@@ -594,144 +340,109 @@ export class MemStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<Profile | undefined> {
-    // Search by email since we don't have username field
-    return this.getProfileByEmail(username);
+    const [profile] = await db.select().from(profiles).where(eq(profiles.username, username));
+    return profile || undefined;
   }
 
   async getUserByEmail(email: string): Promise<Profile | undefined> {
     return this.getProfileByEmail(email);
   }
 
-  // Customers - Delegated to customers storage
-  async getCustomers(): Promise<Customer[]> {
-    return customersStorage.getCustomers();
-  }
-
+  // Legacy customer methods
   async getCustomer(id: number): Promise<Customer | undefined> {
-    return this.customers.get(id);
-  }
-
-  async createCustomer(customerData: InsertCustomer): Promise<Customer> {
-    return customersStorage.createCustomer(customerData);
-  }
-
-  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
-    // For MemStorage, convert string ID to number for consistency
-    const numericId = parseInt(id.replace(/\D/g, '')) || this.customerCurrentId++;
-    const now = new Date();
-    const customer: Customer = { ...customerData, id: numericId, createdAt: now };
-    this.customers.set(numericId, customer);
-    return customer;
-  }
-
-  async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
-    // Convert number ID to string for customers storage delegation
-    return customersStorage.updateCustomer(id.toString(), customerData);
-  }
-
-  async deleteCustomer(id: number): Promise<boolean> {
-    // Convert number ID to string for customers storage delegation
-    return customersStorage.deleteCustomer(id.toString());
-  }
-
-  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
-    const customer = Array.from(this.customers.values()).find(c => 
-      c.email === email && c.password === password
-    );
-    return customer;
-  }
-
-  async getCustomerRewardPoints(customerId: string): Promise<any> {
-    return customersStorage.getCustomerRewardPoints(customerId);
+    return customersStorage.getCustomer(id);
   }
 
   async getCustomerById(id: string): Promise<Customer | undefined> {
-    // Find customer by string ID
-    return Array.from(this.customers.values()).find(c => c.id.toString() === id);
+    return customersStorage.getCustomerById(id);
   }
 
   async getCustomerByEmail(email: string): Promise<Customer | undefined> {
-    return Array.from(this.customers.values()).find(c => c.email === email);
+    return customersStorage.getCustomerByEmail(email);
+  }
+
+  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
+    return customersStorage.createCustomerWithId(id, customerData);
+  }
+
+  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
+    return customersStorage.authenticateCustomer(email, password);
   }
 
   // FCM Tokens
   async getFcmTokensByUserId(userId: string): Promise<FcmToken[]> {
-    return Array.from(this.fcmTokens.values()).filter(token => 
-      token.userId === userId && token.isActive
-    );
+    const tokens = await db.select().from(fcmTokens).where(eq(fcmTokens.userId, userId));
+    return tokens;
   }
 
   async getFcmToken(id: number): Promise<FcmToken | undefined> {
-    return this.fcmTokens.get(id);
+    const [token] = await db.select().from(fcmTokens).where(eq(fcmTokens.id, id));
+    return token || undefined;
   }
 
   async getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined> {
-    return Array.from(this.fcmTokens.values()).find(token => 
-      token.userId === userId && token.deviceId === deviceId
-    );
+    const [token] = await db
+      .select()
+      .from(fcmTokens)
+      .where(and(eq(fcmTokens.userId, userId), eq(fcmTokens.deviceId, deviceId)));
+    return token || undefined;
   }
 
   async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
-    // Check if token already exists
-    const existingToken = Array.from(this.fcmTokens.values()).find(t => t.token === tokenData.token);
+    // Check if token already exists for this device
+    const existingToken = await this.getFcmTokenByDeviceId(tokenData.userId, tokenData.deviceId);
     
     if (existingToken) {
       // Update existing token
-      const updatedToken: FcmToken = {
-        ...existingToken,
-        ...tokenData,
-        isActive: true,
-        lastUsed: new Date()
-      };
-      this.fcmTokens.set(existingToken.id, updatedToken);
-      return updatedToken;
+      const [updated] = await db
+        .update(fcmTokens)
+        .set({
+          ...tokenData,
+          isActive: true,
+          lastUsed: new Date()
+        })
+        .where(eq(fcmTokens.id, existingToken.id))
+        .returning();
+      return updated;
     } else {
       // Create new token
-      const id = this.fcmTokenCurrentId++;
-      const now = new Date();
-      const token: FcmToken = {
+      const [token] = await db.insert(fcmTokens).values({
         ...tokenData,
-        id,
-        createdAt: now,
-        lastUsed: now
-      };
-      this.fcmTokens.set(id, token);
+        createdAt: new Date(),
+        lastUsed: new Date()
+      }).returning();
       return token;
     }
   }
 
   async updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
-    const token = this.fcmTokens.get(id);
-    if (!token) return undefined;
-
-    const updatedToken = { ...token, ...tokenData };
-    this.fcmTokens.set(id, updatedToken);
-    return updatedToken;
+    const [token] = await db
+      .update(fcmTokens)
+      .set(tokenData)
+      .where(eq(fcmTokens.id, id))
+      .returning();
+    return token || undefined;
   }
 
   async deleteFcmToken(id: number): Promise<boolean> {
-    return this.fcmTokens.delete(id);
+    const result = await db.delete(fcmTokens).where(eq(fcmTokens.id, id));
+    return result.rowCount > 0;
   }
 
   async deleteFcmTokenByToken(token: string): Promise<boolean> {
-    const fcmToken = Array.from(this.fcmTokens.values()).find(t => t.token === token);
-    if (fcmToken) {
-      return this.fcmTokens.delete(fcmToken.id);
-    }
-    return false;
+    const result = await db.delete(fcmTokens).where(eq(fcmTokens.token, token));
+    return result.rowCount > 0;
   }
 
   async updateFcmTokenLastUsed(token: string): Promise<boolean> {
-    const fcmToken = Array.from(this.fcmTokens.values()).find(t => t.token === token);
-    if (fcmToken) {
-      const updatedToken = { ...fcmToken, lastUsed: new Date() };
-      this.fcmTokens.set(fcmToken.id, updatedToken);
-      return true;
-    }
-    return false;
+    const result = await db
+      .update(fcmTokens)
+      .set({ lastUsed: new Date() })
+      .where(eq(fcmTokens.token, token));
+    return result.rowCount > 0;
   }
 
-  // Products - Delegate to products storage
+  // Products - Delegated to products storage
   async getProducts(): Promise<Product[]> {
     return productsStorage.getProducts();
   }
@@ -777,1025 +488,33 @@ export class MemStorage implements IStorage {
 
   // Categories
   async getCategories(): Promise<Category[]> {
-    return Array.from(this.categories.values());
+    return await db.select().from(categories);
   }
 
   async getCategory(id: number): Promise<Category | undefined> {
-    return this.categories.get(id);
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category || undefined;
   }
 
   async createCategory(categoryData: InsertCategory): Promise<Category> {
-    const id = this.categoryCurrentId++;
-    const now = new Date();
-    
-    const category: Category = { 
-      ...categoryData, 
-      id, 
-      createdAt: now,
-      description: categoryData.description || null,
-      isActive: categoryData.isActive !== undefined ? categoryData.isActive : true,
-      parentId: categoryData.parentId || null 
-    };
-    
-    this.categories.set(id, category);
-    
-    // Create activity
-    this.createActivity({
-      type: "category_created",
-      description: `Category "${category.name}" was created`,
-      entityId: id,
-      entityType: "category",
-      metadata: {}
-    });
-    
-    return category;
-  }
-
-  async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
-    const category = this.categories.get(id);
-    
-    if (!category) {
-      return undefined;
-    }
-    
-    const updatedCategory: Category = {
-      ...category,
+    const [category] = await db.insert(categories).values({
       ...categoryData,
-      description: categoryData.description !== undefined ? categoryData.description : category.description,
-      isActive: categoryData.isActive !== undefined ? categoryData.isActive : category.isActive,
-      parentId: categoryData.parentId !== undefined ? categoryData.parentId : category.parentId
-    };
-    
-    this.categories.set(id, updatedCategory);
-    
-    // Create activity
-    this.createActivity({
-      type: "category_updated",
-      description: `Category "${updatedCategory.name}" was updated`,
-      entityId: id,
-      entityType: "category",
-      metadata: {}
-    });
-    
-    return updatedCategory;
-  }
-
-  async deleteCategory(id: number): Promise<boolean> {
-    const category = this.categories.get(id);
-    if (!category) {
-      return false;
-    }
-    
-    // Check if there are any child categories
-    const hasChildren = Array.from(this.categories.values()).some(cat => cat.parentId === id);
-    if (hasChildren) {
-      // Instead of deleting, mark as inactive
-      this.updateCategory(id, { isActive: false });
-      return true;
-    }
-    
-    // Create activity
-    this.createActivity({
-      type: "category_deleted",
-      description: `Category "${category.name}" was deleted`,
-      entityId: id,
-      entityType: "category",
-      metadata: {}
-    });
-    
-    return this.categories.delete(id);
-  }
-
-  // Product-Category Relationships
-  async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
-    // For memory storage, we'll track these relationships in a Map
-    if (!this.productCategories) {
-      this.productCategories = new Map();
-    }
-    
-    categoryIds.forEach(categoryId => {
-      const key = `${productId}-${categoryId}`;
-      this.productCategories.set(key, { productId, categoryId });
-    });
-  }
-
-  async clearProductCategories(productId: number): Promise<void> {
-    if (!this.productCategories) return;
-    
-    // Remove all entries for this product
-    const keysToDelete: string[] = [];
-    this.productCategories.forEach((value, key) => {
-      if (value.productId === productId) {
-        keysToDelete.push(key);
-      }
-    });
-    
-    keysToDelete.forEach(key => this.productCategories.delete(key));
-  }
-
-  // Brands - Delegated to brands storage
-  async getBrands(): Promise<Brand[]> {
-    return brandsStorage.getBrands();
-  }
-
-  async getBrand(id: number): Promise<Brand | undefined> {
-    return brandsStorage.getBrand(id);
-  }
-
-  async createBrand(brandData: InsertBrand): Promise<Brand> {
-    return brandsStorage.createBrand(brandData);
-  }
-
-  async updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined> {
-    return brandsStorage.updateBrand(id, brandData);
-  }
-
-  async deleteBrand(id: number): Promise<boolean> {
-    return brandsStorage.deleteBrand(id);
-  }
-
-  // Shipping Methods
-  async getShippingMethods(): Promise<ShippingMethod[]> {
-    return Array.from(this.shippingMethods.values());
-  }
-
-  async getShippingMethod(id: number): Promise<ShippingMethod | undefined> {
-    return this.shippingMethods.get(id);
-  }
-
-  async createShippingMethod(shippingMethodData: InsertShippingMethod): Promise<ShippingMethod> {
-    const id = this.shippingMethodCurrentId++;
-    const shippingMethod: ShippingMethod = { ...shippingMethodData, id };
-    this.shippingMethods.set(id, shippingMethod);
-    return shippingMethod;
-  }
-
-  async updateShippingMethod(id: number, shippingMethodData: Partial<InsertShippingMethod>): Promise<ShippingMethod | undefined> {
-    const shippingMethod = this.shippingMethods.get(id);
-    if (!shippingMethod) return undefined;
-
-    const updatedShippingMethod = { ...shippingMethod, ...shippingMethodData };
-    this.shippingMethods.set(id, updatedShippingMethod);
-    return updatedShippingMethod;
-  }
-
-  async deleteShippingMethod(id: number): Promise<boolean> {
-    return this.shippingMethods.delete(id);
-  }
-
-  // Payment Methods
-  async getPaymentMethods(): Promise<PaymentMethod[]> {
-    return Array.from(this.paymentMethods.values());
-  }
-
-  async getPaymentMethod(id: number): Promise<PaymentMethod | undefined> {
-    return this.paymentMethods.get(id);
-  }
-
-  async createPaymentMethod(paymentMethodData: InsertPaymentMethod): Promise<PaymentMethod> {
-    const id = this.paymentMethodCurrentId++;
-    const paymentMethod: PaymentMethod = { ...paymentMethodData, id };
-    this.paymentMethods.set(id, paymentMethod);
-    return paymentMethod;
-  }
-
-  async updatePaymentMethod(id: number, paymentMethodData: Partial<InsertPaymentMethod>): Promise<PaymentMethod | undefined> {
-    const paymentMethod = this.paymentMethods.get(id);
-    if (!paymentMethod) return undefined;
-
-    const updatedPaymentMethod = { ...paymentMethod, ...paymentMethodData };
-    this.paymentMethods.set(id, updatedPaymentMethod);
-    return updatedPaymentMethod;
-  }
-
-  async deletePaymentMethod(id: number): Promise<boolean> {
-    return this.paymentMethods.delete(id);
-  }
-
-  // Orders - Delegated to orders storage
-  async getOrders(): Promise<Order[]> {
-    return ordersStorage.getOrders();
-  }
-
-  async getOrder(id: number): Promise<Order | undefined> {
-    return ordersStorage.getOrder(id);
-  }
-
-  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
-    return ordersStorage.getOrdersByCustomerId(customerId);
-  }
-
-  async createOrder(orderData: InsertOrder): Promise<Order> {
-    const order = await ordersStorage.createOrder(orderData);
-    
-    // Create activity for new order (keeping this in main storage for now)
-    this.createActivity({
-      type: "order_created", 
-      description: `New order #${orderData.orderNumber}`,
-      entityId: order.id,
-      entityType: "order",
-      metadata: { orderId: order.id }
-    });
-    
-    return order;
-  }
-
-  async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
-    const existingOrder = await ordersStorage.getOrder(id);
-    const updatedOrder = await ordersStorage.updateOrder(id, orderData);
-    
-    // Create activity for order update (keeping this in main storage for now)
-    if (updatedOrder && existingOrder && orderData.status && orderData.status !== existingOrder.status) {
-      this.createActivity({
-        type: "order_status_updated",
-        description: `Order #${existingOrder.orderNumber} status changed to ${orderData.status}`,
-        entityId: id,
-        entityType: "order",
-        metadata: { orderId: id, newStatus: orderData.status, oldStatus: existingOrder.status }
-      });
-    }
-    
-    return updatedOrder;
-  }
-
-  async deleteOrder(id: number): Promise<boolean> {
-    return ordersStorage.deleteOrder(id);
-  }
-
-  async getRecentOrders(limit?: number): Promise<OrderWithCustomer[]> {
-    return ordersStorage.getRecentOrders(limit);
-  }
-
-  // Order Items - Delegated to orders storage
-  async getOrderItems(orderId: number): Promise<OrderItem[]> {
-    return ordersStorage.getOrderItems(orderId);
-  }
-
-  async getOrderItem(id: number): Promise<OrderItem | undefined> {
-    return ordersStorage.getOrderItem(id);
-  }
-
-  async createOrderItem(orderItemData: InsertOrderItem): Promise<OrderItem> {
-    return ordersStorage.createOrderItem(orderItemData);
-  }
-
-  async updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
-    return ordersStorage.updateOrderItem(id, orderItemData);
-  }
-
-  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null, fulfilledQuantity?: number }): Promise<OrderItem | undefined> {
-    return ordersStorage.updateOrderItemFulfillment(id, fulfillmentData);
-  }
-
-  async deleteOrderItem(id: number): Promise<boolean> {
-    return ordersStorage.deleteOrderItem(id);
-  }
-
-  // Fulfillment Batches - Delegated to orders storage
-  async getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]> {
-    return ordersStorage.getFulfillmentBatches(orderId);
-  }
-
-  async getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined> {
-    return ordersStorage.getFulfillmentBatch(id);
-  }
-
-  async createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch> {
-    return ordersStorage.createFulfillmentBatch(batchData);
-  }
-
-  async updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined> {
-    return ordersStorage.updateFulfillmentBatch(id, batchData);
-  }
-
-  // Fulfillment Batch Items - Delegated to orders storage
-  async getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]> {
-    return ordersStorage.getFulfillmentBatchItems(batchId);
-  }
-
-  async createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem> {
-    return ordersStorage.createFulfillmentBatchItem(itemData);
-  }
-
-  async getNextBatchIdentifier(orderId: number): Promise<string> {
-    return ordersStorage.getNextBatchIdentifier(orderId);
-  }
-
-  // Activities
-  async getActivities(limit = 10): Promise<Activity[]> {
-    return Array.from(this.activities.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
-  }
-
-  async createActivity(activityData: InsertActivity): Promise<Activity> {
-    const id = this.activityCurrentId++;
-    const now = new Date();
-    const activity: Activity = { ...activityData, id, createdAt: now };
-    this.activities.set(id, activity);
-    return activity;
-  }
-
-  // Dashboard Data
-  async getDashboardStats(): Promise<DashboardStats> {
-    const totalSales = Array.from(this.orders.values()).reduce((sum, order) => sum + order.totalAmount, 0);
-    const ordersCount = this.orders.size;
-    const customersCount = this.customers.size;
-    const lowStockCount = Array.from(this.products.values()).filter(product => product.stockQuantity < 10).length;
-
-    return {
-      totalSales,
-      ordersCount,
-      customersCount,
-      lowStockCount
-    };
-  }
-
-
-
-  async getTopProducts(limit = 5): Promise<TopProduct[]> {
-    // In a real implementation, this would calculate based on order items
-    // For simplicity, we'll return mock data
-    const products = Array.from(this.products.values()).slice(0, limit);
-    
-    return products.map((product, index) => {
-      const soldCount = 200 - (index * 30);
-      return {
-        ...product,
-        totalSold: soldCount,
-        totalRevenue: soldCount * product.price
-      };
-    });
-  }
-
-  async getLowStockProducts(limit = 5): Promise<Product[]> {
-    return Array.from(this.products.values())
-      .filter(product => product.stockQuantity < 10)
-      .sort((a, b) => a.stockQuantity - b.stockQuantity)
-      .slice(0, limit);
-  }
-
-  // Banner Slides
-  async getBannerSlides(): Promise<BannerSlide[]> {
-    return Array.from(this.bannerSlides.values())
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-  }
-
-  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
-    return this.bannerSlides.get(id);
-  }
-
-  async createBannerSlide(bannerSlideData: InsertBannerSlide): Promise<BannerSlide> {
-    const id = ++this.idCounters.bannerSlides;
-    const bannerSlide = {
-      id,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      ...bannerSlideData,
-    };
-    this.bannerSlides.set(id, bannerSlide);
-    return bannerSlide;
-  }
-
-  async updateBannerSlide(id: number, bannerSlideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
-    const bannerSlide = this.bannerSlides.get(id);
-    if (!bannerSlide) return undefined;
-    
-    const updatedBannerSlide = {
-      ...bannerSlide,
-      ...bannerSlideData,
-      updatedAt: new Date(),
-    };
-    this.bannerSlides.set(id, updatedBannerSlide);
-    return updatedBannerSlide;
-  }
-
-  async deleteBannerSlide(id: number): Promise<boolean> {
-    return this.bannerSlides.delete(id);
-  }
-
-  // Collections - Delegated to collections storage
-  async getCollections(): Promise<(Collection & { productCount: number })[]> {
-    return collectionsStorage.getCollections();
-  }
-
-  async getCollection(id: number): Promise<Collection | null> {
-    return collectionsStorage.getCollection(id);
-  }
-
-  async createCollection(collectionData: InsertCollection): Promise<Collection> {
-    return collectionsStorage.createCollection(collectionData);
-  }
-
-  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | null> {
-    return collectionsStorage.updateCollection(id, collectionData);
-  }
-
-  async deleteCollection(id: number): Promise<boolean> {
-    return collectionsStorage.deleteCollection(id);
-  }
-
-  async getProductsInCollection(collectionId: number): Promise<any[]> {
-    return collectionsStorage.getProductsInCollection(collectionId);
-  }
-
-  async removeCollectionFromProducts(collectionName: string): Promise<void> {
-    return collectionsStorage.removeCollectionFromProducts(collectionName);
-  }
-
-  // Shop operations - Delegated to shop storage
-  async getCartItems(customerId: string): Promise<CartItem[]> {
-    return shopStorage.getCartItems(customerId);
-  }
-
-  async addToCart(cartData: InsertCartItem): Promise<CartItem> {
-    return shopStorage.addToCart(cartData);
-  }
-
-  async updateCartItem(id: number, quantity: number): Promise<CartItem | null> {
-    return shopStorage.updateCartItem(id, quantity);
-  }
-
-  async removeFromCart(id: number): Promise<boolean> {
-    return shopStorage.removeFromCart(id);
-  }
-
-  async clearCart(customerId: string): Promise<boolean> {
-    return shopStorage.clearCart(customerId);
-  }
-
-  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
-    return shopStorage.getWishlistItems(customerId);
-  }
-
-  async addToWishlist(wishlistData: InsertWishlistItem): Promise<WishlistItem> {
-    return shopStorage.addToWishlist(wishlistData);
-  }
-
-  async removeFromWishlist(id: number): Promise<boolean> {
-    return shopStorage.removeFromWishlist(id);
-  }
-
-  async clearWishlist(customerId: string): Promise<boolean> {
-    return shopStorage.clearWishlist(customerId);
-  }
-
-  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
-    return shopStorage.isInWishlist(customerId, productId);
-  }
-
-  async getShopCategories(): Promise<Category[]> {
-    return shopStorage.getShopCategories();
-  }
-
-  async getActivePaymentMethods(): Promise<PaymentMethod[]> {
-    return shopStorage.getActivePaymentMethods();
-  }
-
-  async getCustomerProfile(customerId: string): Promise<Profile | null> {
-    return shopStorage.getCustomerProfile(customerId);
-  }
-
-  async getCustomerMembership(customerId: string): Promise<MembershipLevel | null> {
-    return shopStorage.getCustomerMembership(customerId);
-  }
-
-  async getMembershipSummary(customerId: string): Promise<{
-    currentTier: MembershipLevel | null;
-    nextTier: MembershipLevel | null;
-    totalSpent: number;
-    remainingSpend: number;
-    progress: number;
-  }> {
-    return shopStorage.getMembershipSummary(customerId);
-  }
-
-  async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
-    return shopStorage.getCustomerReferralCode(customerId);
-  }
-
-  async getCustomerReferrals(customerId: string): Promise<Referral[]> {
-    return shopStorage.getCustomerReferrals(customerId);
-  }
-
-  // Discount operations - Delegated to discounts storage
-  async getDiscounts(): Promise<Discount[]> {
-    return discountsStorage.getDiscounts();
-  }
-
-  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
-    return discountsStorage.getActiveAutomaticDiscounts();
-  }
-
-  async getDiscount(id: number): Promise<Discount | undefined> {
-    return discountsStorage.getDiscount(id);
-  }
-
-  async getDiscountByCode(code: string): Promise<Discount | undefined> {
-    return discountsStorage.getDiscountByCode(code);
-  }
-
-  async createDiscount(discount: InsertDiscount): Promise<Discount> {
-    return discountsStorage.createDiscount(discount);
-  }
-
-  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
-    return discountsStorage.updateDiscount(id, discountData);
-  }
-
-  async deleteDiscount(id: number): Promise<boolean> {
-    return discountsStorage.deleteDiscount(id);
-  }
-
-  async getDiscountUsages(): Promise<DiscountUsage[]> {
-    return discountsStorage.getDiscountUsages();
-  }
-
-  async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
-    return discountsStorage.getDiscountUsage(id);
-  }
-
-  async createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage> {
-    return discountsStorage.createDiscountUsage(usage);
-  }
-
-  async updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined> {
-    return discountsStorage.updateDiscountUsage(id, usageData);
-  }
-
-  async deleteDiscountUsage(id: number): Promise<boolean> {
-    return discountsStorage.deleteDiscountUsage(id);
-  }
-}
-
-// Database Storage Implementation
-export class DatabaseStorage implements IStorage {
-  // Profiles (Supabase Auth integration)
-  async getProfiles(): Promise<Profile[]> {
-    return await db.select().from(profiles);
-  }
-
-  async getProfile(id: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
-    return profile || undefined;
-  }
-
-  async getProfileByEmail(email: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.email, email));
-    return profile || undefined;
-  }
-
-  async createProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
-    const [profile] = await db.insert(profiles).values({
-      ...profileData,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+      createdAt: new Date()
     }).returning();
-    return profile;
-  }
-
-  async upsertProfile(profileData: InsertProfile & { id: string }): Promise<Profile> {
-    const [profile] = await db
-      .insert(profiles)
-      .values({
-        ...profileData,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .onConflictDoUpdate({
-        target: profiles.id,
-        set: {
-          ...profileData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return profile;
-  }
-
-  async deleteProfile(id: string): Promise<boolean> {
-    const result = await db.delete(profiles).where(eq(profiles.id, id));
-    return result.rowCount !== null && result.rowCount > 0;
-  }
-
-  async createUser(userData: InsertUser): Promise<User> {
-    // Generate unique ID and hash password
-    const id = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const hashedPassword = await bcrypt.hash(userData.password, 10);
-    
-    // Remove confirmPassword field and prepare data
-    const { confirmPassword, ...userDataToInsert } = userData;
-    const userToCreate = {
-      ...userDataToInsert,
-      id,
-      password: hashedPassword,
-      isActive: userData.isActive ?? true,
-    };
-
-    const [user] = await db.insert(users).values(userToCreate).returning();
-    return user;
-  }
-
-  async updateUser(id: string, userData: Partial<InsertUser>): Promise<User | undefined> {
-    const [user] = await db
-      .update(users)
-      .set({ ...userData, updatedAt: new Date() })
-      .where(eq(users.id, id))
-      .returning();
-    return user || undefined;
-  }
-
-  async deleteUser(id: string): Promise<boolean> {
-    const result = await db.delete(users).where(eq(users.id, id));
-    return result.rowCount > 0;
-  }
-
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
-  }
-
-  // Customers
-  async getCustomers(): Promise<Customer[]> {
-    return customersStorage.getCustomers();
-  }
-
-  async getCustomer(id: number): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
-    return customer || undefined;
-  }
-
-  async getCustomerById(id: string): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.id, id));
-    return customer || undefined;
-  }
-
-  async getCustomerByEmail(email: string): Promise<Customer | undefined> {
-    const [customer] = await db.select().from(customers).where(eq(customers.email, email));
-    return customer || undefined;
-  }
-
-  async createCustomer(customerData: InsertCustomer): Promise<Customer> {
-    return customersStorage.createCustomer(customerData);
-  }
-
-  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
-    const [customer] = await db.insert(customers).values({ id, ...customerData }).returning();
-    return customer;
-  }
-
-  async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
-    const [customer] = await db
-      .update(customers)
-      .set(customerData)
-      .where(eq(customers.id, id))
-      .returning();
-    return customer || undefined;
-  }
-
-  async deleteCustomer(id: number): Promise<boolean> {
-    return customersStorage.deleteCustomer(id.toString());
-  }
-
-  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
-    const [customer] = await db
-      .select()
-      .from(customers)
-      .where(and(eq(customers.email, email), eq(customers.password, password)));
-    return customer || undefined;
-  }
-
-  async getCustomerRewardPoints(customerId: string): Promise<any> {
-    // Get reward points settings
-    const rewardSettings = await db.select().from(rewardPointsSettings).where(eq(rewardPointsSettings.isActive, true));
-    const settings = rewardSettings[0];
-    
-    if (!settings) {
-      return {
-        totalPoints: 0,
-        pointsExpiringSoon: 0,
-        pointsHistory: [],
-        nextExpiryDate: null
-      };
-    }
-    
-    // Get customer orders to calculate earned points
-    const customerOrders = await db.select().from(orders).where(eq(orders.customerId, customerId));
-    
-    // Calculate actual earned points based on orders and settings
-    const calculatedPoints = [];
-    let totalEarnedPoints = 0;
-    
-    for (const order of customerOrders) {
-      // Calculate points based on order total and reward settings
-      const pointsEarned = Math.floor((order.totalAmount / settings.earnRateAmount) * settings.earnRatePoints);
-      
-      if (pointsEarned > 0) {
-        const earnedDate = order.createdAt || new Date();
-        let expiryDate = null;
-        
-        // Calculate expiry date if points expire
-        if (settings.pointsExpiry) {
-          expiryDate = new Date(earnedDate);
-          expiryDate.setDate(expiryDate.getDate() + settings.pointsExpiry);
-        }
-        
-        calculatedPoints.push({
-          id: `order-${order.id}`,
-          customer_id: customerId,
-          points: pointsEarned,
-          earned_from_order_id: order.orderNumber,
-          earned_date: earnedDate,
-          expiry_date: expiryDate,
-          is_active: true,
-          description: `Earned from order #${order.orderNumber}`,
-          created_at: earnedDate
-        });
-        
-        totalEarnedPoints += pointsEarned;
-      }
-    }
-    
-    // Calculate points expiring soon (next 30 days)
-    const thirtyDaysFromNow = new Date();
-    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
-    
-    const pointsExpiringSoon = calculatedPoints
-      .filter(point => point.expiry_date && new Date(point.expiry_date) <= thirtyDaysFromNow)
-      .reduce((sum, point) => sum + point.points, 0);
-
-    // Find next expiry date
-    const nextExpiryDate = calculatedPoints
-      .filter(point => point.expiry_date)
-      .sort((a, b) => new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime())[0]?.expiry_date;
-
-    return {
-      totalPoints: totalEarnedPoints,
-      pointsExpiringSoon,
-      pointsHistory: calculatedPoints.sort((a, b) => new Date(b.earned_date).getTime() - new Date(a.earned_date).getTime()),
-      nextExpiryDate,
-      settings: {
-        earnRate: `Spend HK$${settings.earnRateAmount} = ${settings.earnRatePoints} point${settings.earnRatePoints === 1 ? '' : 's'}`,
-        redeemRate: `${settings.redeemRatePoints} points = HK$${settings.redeemRateAmount} discount`,
-        minimumRedemption: settings.minimumRedemption,
-        pointsExpiry: settings.pointsExpiry ? `${settings.pointsExpiry} days` : 'Never'
-      }
-    };
-  }
-
-  // FCM Tokens
-  async getFcmTokensByUserId(userId: string): Promise<FcmToken[]> {
-    return await db.select().from(fcmTokens).where(and(
-      eq(fcmTokens.userId, userId),
-      eq(fcmTokens.isActive, true)
-    ));
-  }
-
-  async getFcmToken(id: number): Promise<FcmToken | undefined> {
-    const [token] = await db.select().from(fcmTokens).where(eq(fcmTokens.id, id));
-    return token || undefined;
-  }
-
-  async getFcmTokenByDeviceId(userId: string, deviceId: string): Promise<FcmToken | undefined> {
-    const [token] = await db.select().from(fcmTokens).where(
-      and(eq(fcmTokens.userId, userId), eq(fcmTokens.deviceId, deviceId))
-    );
-    return token || undefined;
-  }
-
-  async createFcmToken(tokenData: InsertFcmToken): Promise<FcmToken> {
-    // Check if token already exists and update it instead
-    const [existingToken] = await db
-      .select()
-      .from(fcmTokens)
-      .where(eq(fcmTokens.token, tokenData.token));
-
-    if (existingToken) {
-      // Update existing token with new data
-      const [updatedToken] = await db
-        .update(fcmTokens)
-        .set({ 
-          ...tokenData,
-          isActive: true,
-          lastUsed: new Date()
-        })
-        .where(eq(fcmTokens.token, tokenData.token))
-        .returning();
-      return updatedToken;
-    } else {
-      // Create new token
-      const [token] = await db.insert(fcmTokens).values(tokenData).returning();
-      return token;
-    }
-  }
-
-  async updateFcmToken(id: number, tokenData: Partial<InsertFcmToken>): Promise<FcmToken | undefined> {
-    const [token] = await db
-      .update(fcmTokens)
-      .set(tokenData)
-      .where(eq(fcmTokens.id, id))
-      .returning();
-    return token || undefined;
-  }
-
-  async deleteFcmToken(id: number): Promise<boolean> {
-    const result = await db.delete(fcmTokens).where(eq(fcmTokens.id, id));
-    return result.rowCount > 0;
-  }
-
-  async deleteFcmTokenByToken(token: string): Promise<boolean> {
-    const result = await db.delete(fcmTokens).where(eq(fcmTokens.token, token));
-    return result.rowCount > 0;
-  }
-
-  async updateFcmTokenLastUsed(token: string): Promise<boolean> {
-    const result = await db
-      .update(fcmTokens)
-      .set({ lastUsed: new Date() })
-      .where(eq(fcmTokens.token, token));
-    return result.rowCount > 0;
-  }
-
-  // Shopping Cart
-  async getCartItems(customerId: string): Promise<CartItem[]> {
-    return await db.select().from(cartItems).where(eq(cartItems.customerId, customerId));
-  }
-
-  async addToCart(cartItemData: InsertCartItem): Promise<CartItem> {
-    const [existingItem] = await db
-      .select()
-      .from(cartItems)
-      .where(and(
-        eq(cartItems.customerId, cartItemData.customerId),
-        eq(cartItems.productId, cartItemData.productId)
-      ));
-
-    if (existingItem) {
-      const [updatedItem] = await db
-        .update(cartItems)
-        .set({ quantity: existingItem.quantity + cartItemData.quantity })
-        .where(eq(cartItems.id, existingItem.id))
-        .returning();
-      return updatedItem;
-    } else {
-      const [cartItem] = await db.insert(cartItems).values(cartItemData).returning();
-      return cartItem;
-    }
-  }
-
-  async updateCartItem(id: number, quantity: number): Promise<CartItem | undefined> {
-    const [cartItem] = await db
-      .update(cartItems)
-      .set({ quantity })
-      .where(eq(cartItems.id, id))
-      .returning();
-    return cartItem || undefined;
-  }
-
-  async removeFromCart(id: number): Promise<boolean> {
-    const result = await db.delete(cartItems).where(eq(cartItems.id, id));
-    return result.rowCount > 0;
-  }
-
-  async clearCart(customerId: string): Promise<boolean> {
-    const result = await db.delete(cartItems).where(eq(cartItems.customerId, customerId));
-    return result.rowCount >= 0;
-  }
-
-  // Products - Delegate to products storage
-  async getProducts(): Promise<Product[]> {
-    return productsStorage.getProducts();
-  }
-
-  async getProduct(id: number): Promise<Product | undefined> {
-    return productsStorage.getProduct(id);
-  }
-
-  async getProductsByCollection(collectionId: number): Promise<Product[]> {
-    return productsStorage.getProductsByCollection(collectionId);
-  }
-
-  async getProductsWithPagination(params: {
-    page: number;
-    limit: number;
-    search: string;
-    category: string;
-    brand: string;
-    collection: string;
-    sortBy: string;
-    sortOrder: "asc" | "desc";
-  }): Promise<{
-    products: Product[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }> {
-    return productsStorage.getProductsWithPagination(params);
-  }
-
-  async createProduct(productData: InsertProduct): Promise<Product> {
-    return productsStorage.createProduct(productData);
-  }
-
-  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
-    return productsStorage.updateProduct(id, productData);
-  }
-
-  async deleteProduct(id: number): Promise<boolean> {
-    return productsStorage.deleteProduct(id);
-  }
-
-  // Categories with image support
-  async getCategories(): Promise<Category[]> {
-    const result = await pool.query(`
-      SELECT id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
-      FROM categories 
-      ORDER BY name
-    `);
-    return result.rows;
-  }
-
-  async getCategory(id: number): Promise<Category | undefined> {
-    const result = await pool.query(`
-      SELECT id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
-      FROM categories 
-      WHERE id = $1
-    `, [id]);
-    return result.rows[0] || undefined;
-  }
-
-  async createCategory(categoryData: InsertCategory): Promise<Category> {
-    console.log("Creating category with data:", categoryData);
-    
-    const result = await pool.query(`
-      INSERT INTO categories (name, description, is_active, parent_id, image_url, created_at)
-      VALUES ($1, $2, $3, $4, $5, NOW())
-      RETURNING id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
-    `, [
-      categoryData.name,
-      categoryData.description || null,
-      categoryData.isActive ?? true,
-      categoryData.parentId || null,
-      categoryData.imageUrl || null
-    ]);
-    
-    const category = result.rows[0];
-    console.log("Category created:", category);
     return category;
   }
 
   async updateCategory(id: number, categoryData: Partial<InsertCategory>): Promise<Category | undefined> {
-    const updates: string[] = [];
-    const values: any[] = [];
-    let paramIndex = 1;
-
-    if (categoryData.name !== undefined) {
-      updates.push(`name = $${paramIndex++}`);
-      values.push(categoryData.name);
-    }
-    if (categoryData.description !== undefined) {
-      updates.push(`description = $${paramIndex++}`);
-      values.push(categoryData.description);
-    }
-    if (categoryData.isActive !== undefined) {
-      updates.push(`is_active = $${paramIndex++}`);
-      values.push(categoryData.isActive);
-    }
-    if (categoryData.parentId !== undefined) {
-      updates.push(`parent_id = $${paramIndex++}`);
-      values.push(categoryData.parentId);
-    }
-    if (categoryData.imageUrl !== undefined) {
-      updates.push(`image_url = $${paramIndex++}`);
-      values.push(categoryData.imageUrl);
-    }
-
-    if (updates.length === 0) return undefined;
-
-    values.push(id);
-    const result = await pool.query(`
-      UPDATE categories 
-      SET ${updates.join(', ')}
-      WHERE id = $${paramIndex}
-      RETURNING id, name, description, is_active as "isActive", parent_id as "parentId", image_url as "imageUrl", created_at as "createdAt"
-    `, values);
-    
-    return result.rows[0] || undefined;
+    const [category] = await db
+      .update(categories)
+      .set(categoryData)
+      .where(eq(categories.id, id))
+      .returning();
+    return category || undefined;
   }
 
   async deleteCategory(id: number): Promise<boolean> {
-    const result = await pool.query('DELETE FROM categories WHERE id = $1', [id]);
+    const result = await db.delete(categories).where(eq(categories.id, id));
     return result.rowCount > 0;
   }
 
@@ -1837,11 +556,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Collections - Delegated to collections storage
-  async getCollections(): Promise<(Collection & { productCount: number })[]> {
+  async getCollections(): Promise<Collection[]> {
     return collectionsStorage.getCollections();
   }
 
-  async getCollection(id: number): Promise<Collection | null> {
+  async getCollection(id: number): Promise<Collection | undefined> {
     return collectionsStorage.getCollection(id);
   }
 
@@ -1849,7 +568,7 @@ export class DatabaseStorage implements IStorage {
     return collectionsStorage.createCollection(collectionData);
   }
 
-  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | null> {
+  async updateCollection(id: number, collectionData: Partial<InsertCollection>): Promise<Collection | undefined> {
     return collectionsStorage.updateCollection(id, collectionData);
   }
 
@@ -1857,205 +576,270 @@ export class DatabaseStorage implements IStorage {
     return collectionsStorage.deleteCollection(id);
   }
 
-  async getProductsInCollection(collectionId: number): Promise<any[]> {
+  async getProductsInCollection(collectionId: number): Promise<Product[]> {
     return collectionsStorage.getProductsInCollection(collectionId);
   }
 
-  async removeCollectionFromProducts(collectionName: string): Promise<void> {
-    return collectionsStorage.removeCollectionFromProducts(collectionName);
+  async forceDeleteCollection(id: number): Promise<boolean> {
+    return collectionsStorage.forceDeleteCollection(id);
   }
 
-  // Shop operations - Delegated to shop storage
-  async getCartItems(customerId: string): Promise<CartItem[]> {
-    return shopStorage.getCartItems(customerId);
+  // Customers - Delegated to customers storage
+  async getCustomers(): Promise<Customer[]> {
+    return customersStorage.getCustomers();
   }
 
-  async addToCart(cartData: InsertCartItem): Promise<CartItem> {
-    return shopStorage.addToCart(cartData);
+  async getCustomer(id: number): Promise<Customer | undefined> {
+    return customersStorage.getCustomer(id);
   }
 
-  async updateCartItem(id: number, quantity: number): Promise<CartItem | null> {
-    return shopStorage.updateCartItem(id, quantity);
+  async getCustomerById(id: string): Promise<Customer | undefined> {
+    return customersStorage.getCustomerById(id);
   }
 
-  async removeFromCart(id: number): Promise<boolean> {
-    return shopStorage.removeFromCart(id);
+  async getCustomerByEmail(email: string): Promise<Customer | undefined> {
+    return customersStorage.getCustomerByEmail(email);
   }
 
-  async clearCart(customerId: string): Promise<boolean> {
-    return shopStorage.clearCart(customerId);
+  async createCustomer(customerData: InsertCustomer): Promise<Customer> {
+    return customersStorage.createCustomer(customerData);
   }
 
-  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
-    return shopStorage.getWishlistItems(customerId);
+  async createCustomerWithId(id: string, customerData: InsertCustomer): Promise<Customer> {
+    return customersStorage.createCustomerWithId(id, customerData);
   }
 
-  async addToWishlist(wishlistData: InsertWishlistItem): Promise<WishlistItem> {
-    return shopStorage.addToWishlist(wishlistData);
+  async updateCustomer(id: number, customerData: Partial<InsertCustomer>): Promise<Customer | undefined> {
+    return customersStorage.updateCustomer(id, customerData);
   }
 
-  async removeFromWishlist(id: number): Promise<boolean> {
-    return shopStorage.removeFromWishlist(id);
+  async deleteCustomer(id: number): Promise<boolean> {
+    return customersStorage.deleteCustomer(id);
   }
 
-  async clearWishlist(customerId: string): Promise<boolean> {
-    return shopStorage.clearWishlist(customerId);
+  async authenticateCustomer(email: string, password: string): Promise<Customer | undefined> {
+    return customersStorage.authenticateCustomer(email, password);
   }
 
-  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
-    return shopStorage.isInWishlist(customerId, productId);
+  async getCustomerRewardPoints(customerId: number): Promise<number> {
+    return customersStorage.getCustomerRewardPoints(customerId);
   }
 
-  async getShopCategories(): Promise<Category[]> {
-    return shopStorage.getShopCategories();
+  async updateCustomerRewardPoints(customerId: number, points: number): Promise<boolean> {
+    return customersStorage.updateCustomerRewardPoints(customerId, points);
   }
 
-  async getActivePaymentMethods(): Promise<PaymentMethod[]> {
-    return shopStorage.getActivePaymentMethods();
+  async getCustomerTags(): Promise<CustomerTag[]> {
+    return customersStorage.getCustomerTags();
   }
 
-  async getCustomerProfile(customerId: string): Promise<Profile | null> {
-    return shopStorage.getCustomerProfile(customerId);
+  async addTagToCustomer(customerId: number, tagId: number): Promise<boolean> {
+    return customersStorage.addTagToCustomer(customerId, tagId);
   }
 
-  async getCustomerMembership(customerId: string): Promise<MembershipLevel | null> {
-    return shopStorage.getCustomerMembership(customerId);
+  async removeTagFromCustomer(customerId: number, tagId: number): Promise<boolean> {
+    return customersStorage.removeTagFromCustomer(customerId, tagId);
   }
 
-  async getMembershipSummary(customerId: string): Promise<{
-    currentTier: MembershipLevel | null;
-    nextTier: MembershipLevel | null;
-    totalSpent: number;
-    remainingSpend: number;
-    progress: number;
-  }> {
-    return shopStorage.getMembershipSummary(customerId);
+  async getReferralCodeByCustomer(customerId: number): Promise<ReferralCode | undefined> {
+    return customersStorage.getReferralCodeByCustomer(customerId);
   }
 
-  async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
-    return shopStorage.getCustomerReferralCode(customerId);
+  async generateReferralCode(customerId: number, code: string): Promise<ReferralCode> {
+    return customersStorage.generateReferralCode(customerId, code);
   }
 
-  async getCustomerReferrals(customerId: string): Promise<Referral[]> {
-    return shopStorage.getCustomerReferrals(customerId);
+  async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
+    return customersStorage.getReferralCodeByCode(code);
   }
 
-  // Discount operations - Delegated to discounts storage
-  async getDiscounts(): Promise<Discount[]> {
-    return discountsStorage.getDiscounts();
+  async getReferralsByReferrer(referrerCustomerId: number): Promise<Referral[]> {
+    return customersStorage.getReferralsByReferrer(referrerCustomerId);
   }
 
-  async getActiveAutomaticDiscounts(): Promise<Discount[]> {
-    return discountsStorage.getActiveAutomaticDiscounts();
+  // Orders - Delegated to orders storage
+  async getOrders(): Promise<Order[]> {
+    return ordersStorage.getOrders();
   }
 
-  async getDiscount(id: number): Promise<Discount | undefined> {
-    return discountsStorage.getDiscount(id);
+  async getOrder(id: number): Promise<Order | undefined> {
+    return ordersStorage.getOrder(id);
   }
 
-  async getDiscountByCode(code: string): Promise<Discount | undefined> {
-    return discountsStorage.getDiscountByCode(code);
+  async createOrder(orderData: InsertOrder): Promise<Order> {
+    return ordersStorage.createOrder(orderData);
   }
 
-  async createDiscount(discount: InsertDiscount): Promise<Discount> {
-    return discountsStorage.createDiscount(discount);
+  async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
+    return ordersStorage.updateOrder(id, orderData);
   }
 
-  async updateDiscount(id: number, discountData: Partial<InsertDiscount>): Promise<Discount | undefined> {
-    return discountsStorage.updateDiscount(id, discountData);
+  async deleteOrder(id: number): Promise<boolean> {
+    return ordersStorage.deleteOrder(id);
   }
 
-  async deleteDiscount(id: number): Promise<boolean> {
-    return discountsStorage.deleteDiscount(id);
+  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
+    return ordersStorage.getOrdersByCustomerId(customerId);
   }
 
-  async getDiscountUsages(): Promise<DiscountUsage[]> {
-    return discountsStorage.getDiscountUsages();
+  async getOrderItems(orderId: number): Promise<OrderItem[]> {
+    return ordersStorage.getOrderItems(orderId);
   }
 
-  async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
-    return discountsStorage.getDiscountUsage(id);
+  async getOrderItem(id: number): Promise<OrderItem | undefined> {
+    return ordersStorage.getOrderItem(id);
   }
 
-  async createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage> {
-    return discountsStorage.createDiscountUsage(usage);
+  async createOrderItem(orderItemData: InsertOrderItem): Promise<OrderItem> {
+    return ordersStorage.createOrderItem(orderItemData);
   }
 
-  async updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined> {
-    return discountsStorage.updateDiscountUsage(id, usageData);
+  async updateOrderItem(id: number, orderItemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
+    return ordersStorage.updateOrderItem(id, orderItemData);
   }
 
-  async deleteDiscountUsage(id: number): Promise<boolean> {
-    return discountsStorage.deleteDiscountUsage(id);
+  async deleteOrderItem(id: number): Promise<boolean> {
+    return ordersStorage.deleteOrderItem(id);
   }
 
-  // Shipping Zones
-  async getShippingZones(): Promise<ShippingZone[]> {
-    return await db.select().from(shippingZones).orderBy(shippingZones.name);
+  // Activities 
+  async getActivities(): Promise<Activity[]> {
+    return await db.select().from(activities);
   }
 
-  async getShippingZone(id: number): Promise<ShippingZone | undefined> {
-    const [zone] = await db.select().from(shippingZones).where(eq(shippingZones.id, id));
-    return zone || undefined;
+  async getActivity(id: number): Promise<Activity | undefined> {
+    const [activity] = await db.select().from(activities).where(eq(activities.id, id));
+    return activity || undefined;
   }
 
-  async createShippingZone(zoneData: InsertShippingZone): Promise<ShippingZone> {
-    const [zone] = await db.insert(shippingZones).values(zoneData).returning();
-    return zone;
+  async createActivity(activityData: InsertActivity): Promise<Activity> {
+    const [activity] = await db.insert(activities).values({
+      ...activityData,
+      createdAt: new Date()
+    }).returning();
+    return activity;
   }
 
-  async updateShippingZone(id: number, zoneData: Partial<InsertShippingZone>): Promise<ShippingZone | undefined> {
-    const [zone] = await db
-      .update(shippingZones)
-      .set(zoneData)
-      .where(eq(shippingZones.id, id))
+  async updateActivity(id: number, activityData: Partial<InsertActivity>): Promise<Activity | undefined> {
+    const [activity] = await db
+      .update(activities)
+      .set(activityData)
+      .where(eq(activities.id, id))
       .returning();
-    return zone || undefined;
+    return activity || undefined;
   }
 
-  async deleteShippingZone(id: number): Promise<boolean> {
-    const result = await db.delete(shippingZones).where(eq(shippingZones.id, id));
+  async deleteActivity(id: number): Promise<boolean> {
+    const result = await db.delete(activities).where(eq(activities.id, id));
     return result.rowCount > 0;
   }
 
-  // Shipping Regions
-  async getShippingRegions(zoneId?: number): Promise<ShippingRegion[]> {
-    if (zoneId) {
-      return await db.select().from(shippingRegions).where(eq(shippingRegions.zoneId, zoneId)).orderBy(shippingRegions.name);
+  // Dashboard stats - Database implementation
+  async getDashboardStats(): Promise<DashboardStats> {
+    try {
+      // Get total sales from orders
+      const salesResult = await db
+        .select({ 
+          totalSales: sql<number>`COALESCE(SUM(CAST(final_total AS DECIMAL)), 0)`,
+          ordersCount: sql<number>`COUNT(*)`
+        })
+        .from(orders)
+        .where(eq(orders.status, 'paid'));
+
+      // Get customers count
+      const customersResult = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(customers);
+
+      // Get low stock count
+      const lowStockResult = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(products)
+        .where(sql`stock_quantity < 10`);
+
+      return {
+        totalSales: salesResult[0]?.totalSales || 0,
+        ordersCount: salesResult[0]?.ordersCount || 0,
+        customersCount: customersResult[0]?.count || 0,
+        lowStockCount: lowStockResult[0]?.count || 0
+      };
+    } catch (error) {
+      console.error('Error getting dashboard stats:', error);
+      return {
+        totalSales: 0,
+        ordersCount: 0,
+        customersCount: 0,
+        lowStockCount: 0
+      };
     }
-    return await db.select().from(shippingRegions).orderBy(shippingRegions.name);
   }
 
-  async getShippingRegion(id: number): Promise<ShippingRegion | undefined> {
-    const [region] = await db.select().from(shippingRegions).where(eq(shippingRegions.id, id));
-    return region || undefined;
+  async getRecentOrders(limit: number = 5): Promise<OrderWithCustomer[]> {
+    try {
+      const recentOrders = await db
+        .select({
+          order: orders,
+          customer: customers
+        })
+        .from(orders)
+        .leftJoin(customers, eq(orders.customerId, customers.id))
+        .orderBy(desc(orders.createdAt))
+        .limit(limit);
+
+      return recentOrders.map(result => ({
+        ...result.order,
+        customer: result.customer!
+      }));
+    } catch (error) {
+      console.error('Error getting recent orders:', error);
+      return [];
+    }
   }
 
-  async createShippingRegion(regionData: InsertShippingRegion): Promise<ShippingRegion> {
-    const [region] = await db.insert(shippingRegions).values(regionData).returning();
-    return region;
+  async getTopProducts(limit: number = 5): Promise<TopProduct[]> {
+    try {
+      const topProducts = await db
+        .select({
+          product: products,
+          totalSold: sql<number>`COALESCE(SUM(CAST(order_items.quantity AS INTEGER)), 0)`,
+          totalRevenue: sql<number>`COALESCE(SUM(CAST(order_items.quantity AS INTEGER) * CAST(order_items.unit_price AS DECIMAL)), 0)`
+        })
+        .from(products)
+        .leftJoin(orderItems, eq(products.id, orderItems.productId))
+        .leftJoin(orders, eq(orderItems.orderId, orders.id))
+        .where(eq(orders.status, 'paid'))
+        .groupBy(products.id)
+        .orderBy(desc(sql`COALESCE(SUM(CAST(order_items.quantity AS INTEGER)), 0)`))
+        .limit(limit);
+
+      return topProducts.map(result => ({
+        ...result.product,
+        totalSold: result.totalSold || 0,
+        totalRevenue: result.totalRevenue || 0
+      }));
+    } catch (error) {
+      console.error('Error getting top products:', error);
+      return [];
+    }
   }
 
-  async updateShippingRegion(id: number, regionData: Partial<InsertShippingRegion>): Promise<ShippingRegion | undefined> {
-    const [region] = await db
-      .update(shippingRegions)
-      .set(regionData)
-      .where(eq(shippingRegions.id, id))
-      .returning();
-    return region || undefined;
-  }
-
-  async deleteShippingRegion(id: number): Promise<boolean> {
-    const result = await db.delete(shippingRegions).where(eq(shippingRegions.id, id));
-    return result.rowCount > 0;
+  async getLowStockProducts(limit: number = 10): Promise<Product[]> {
+    try {
+      return await db
+        .select()
+        .from(products)
+        .where(sql`stock_quantity < 10`)
+        .orderBy(asc(products.stockQuantity))
+        .limit(limit);
+    } catch (error) {
+      console.error('Error getting low stock products:', error);
+      return [];
+    }
   }
 
   // Shipping Methods
-  async getShippingMethods(zoneId?: number): Promise<ShippingMethod[]> {
-    if (zoneId) {
-      return await db.select().from(shippingMethods).where(eq(shippingMethods.zoneId, zoneId)).orderBy(shippingMethods.name);
-    }
-    return await db.select().from(shippingMethods).where(eq(shippingMethods.isActive, true)).orderBy(shippingMethods.name);
+  async getShippingMethods(): Promise<ShippingMethod[]> {
+    return await db.select().from(shippingMethods);
   }
 
   async getShippingMethod(id: number): Promise<ShippingMethod | undefined> {
@@ -2111,934 +895,6 @@ export class DatabaseStorage implements IStorage {
     return result.rowCount > 0;
   }
 
-  // Orders - Delegated to orders storage
-  async getOrders(): Promise<Order[]> {
-    return ordersStorage.getOrders();
-  }
-
-  async getOrder(id: number): Promise<Order | undefined> {
-    return ordersStorage.getOrder(id);
-  }
-
-  async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
-    return ordersStorage.getOrdersByCustomerId(customerId);
-  }
-
-  async createOrder(orderData: InsertOrder): Promise<Order> {
-    return ordersStorage.createOrder(orderData);
-  }
-
-  async updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined> {
-    return ordersStorage.updateOrder(id, orderData);
-  }
-
-  async deleteOrder(id: number): Promise<boolean> {
-    return ordersStorage.deleteOrder(id);
-  }
-
-  async getRecentOrders(limit?: number): Promise<OrderWithCustomer[]> {
-    return ordersStorage.getRecentOrders(limit);
-  }
-
-  // Order Items - Delegated to orders storage
-  async getOrderItems(orderId: number): Promise<OrderItem[]> {
-    return ordersStorage.getOrderItems(orderId);
-  }
-
-  async getOrderItem(id: number): Promise<OrderItem | undefined> {
-    return ordersStorage.getOrderItem(id);
-  }
-
-  async createOrderItem(itemData: InsertOrderItem): Promise<OrderItem> {
-    return ordersStorage.createOrderItem(itemData);
-  }
-
-  async updateOrderItem(id: number, itemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined> {
-    return ordersStorage.updateOrderItem(id, itemData);
-  }
-
-  async updateOrderItemFulfillment(id: number, fulfillmentData: { fulfillmentStatus: string, trackingNumber?: string | null, shippingCarrier?: string | null, fulfilledQuantity?: number }): Promise<OrderItem | undefined> {
-    return ordersStorage.updateOrderItemFulfillment(id, fulfillmentData);
-  }
-
-  async deleteOrderItem(id: number): Promise<boolean> {
-    return ordersStorage.deleteOrderItem(id);
-  }
-
-  // Activities
-  async getActivities(limit = 10): Promise<Activity[]> {
-    return await db.select().from(activities).limit(limit);
-  }
-
-  async createActivity(activityData: InsertActivity): Promise<Activity> {
-    const [activity] = await db.insert(activities).values(activityData).returning();
-    return activity;
-  }
-
-  // Dashboard Data
-  async getDashboardStats(): Promise<DashboardStats> {
-    const totalSales = await db.select().from(orders);
-    const customersCount = await db.select().from(customers);
-    const lowStockProducts = await db.select().from(products).where(eq(products.stockQuantity, 0));
-
-    return {
-      totalSales: totalSales.reduce((sum, order) => sum + order.totalAmount, 0),
-      ordersCount: totalSales.length,
-      customersCount: customersCount.length,
-      lowStockCount: lowStockProducts.length,
-    };
-  }
-
-  // Markets implementation
-  async getMarkets(): Promise<Market[]> {
-    const result = await db.select().from(markets);
-    return result;
-  }
-
-  async getMarket(id: number): Promise<Market | undefined> {
-    const result = await db.select().from(markets).where(eq(markets.id, id));
-    return result[0] || undefined;
-  }
-
-  async createMarket(market: InsertMarket): Promise<Market> {
-    const result = await db.insert(markets).values(market).returning();
-    return result[0];
-  }
-
-  async updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market> {
-    const result = await db.update(markets)
-      .set({
-        ...market,
-        updatedAt: new Date()
-      })
-      .where(eq(markets.id, id))
-      .returning();
-    if (!result[0]) {
-      throw new Error("Market not found");
-    }
-    return result[0];
-  }
-
-  async deleteMarket(id: number): Promise<void> {
-    await db.delete(markets).where(eq(markets.id, id));
-  }
-
-  // Market Shipping Methods
-  async getMarketShippingMethods(marketId?: number): Promise<MarketShippingMethod[]> {
-    if (marketId) {
-      return await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.marketId, marketId)).orderBy(marketShippingMethods.name);
-    }
-    return await db.select().from(marketShippingMethods).orderBy(marketShippingMethods.name);
-  }
-
-  async getMarketShippingMethod(id: number): Promise<MarketShippingMethod | undefined> {
-    const [method] = await db.select().from(marketShippingMethods).where(eq(marketShippingMethods.id, id));
-    return method || undefined;
-  }
-
-  async createMarketShippingMethod(methodData: InsertMarketShippingMethod): Promise<MarketShippingMethod> {
-    const [method] = await db.insert(marketShippingMethods).values(methodData).returning();
-    return method;
-  }
-
-  async updateMarketShippingMethod(id: number, methodData: Partial<InsertMarketShippingMethod>): Promise<MarketShippingMethod | undefined> {
-    const [method] = await db
-      .update(marketShippingMethods)
-      .set({ ...methodData, updatedAt: new Date() })
-      .where(eq(marketShippingMethods.id, id))
-      .returning();
-    return method || undefined;
-  }
-
-  async deleteMarketShippingMethod(id: number): Promise<boolean> {
-    const result = await db.delete(marketShippingMethods).where(eq(marketShippingMethods.id, id));
-    return result.rowCount > 0;
-  }
-
-
-
-  async getTopProducts(limit = 5): Promise<TopProduct[]> {
-    const allOrderItems = await db.select().from(orderItems);
-    const productSales = new Map<number, { totalSold: number; totalRevenue: number }>();
-
-    for (const item of allOrderItems) {
-      const existing = productSales.get(item.productId) || { totalSold: 0, totalRevenue: 0 };
-      productSales.set(item.productId, {
-        totalSold: existing.totalSold + item.quantity,
-        totalRevenue: existing.totalRevenue + item.totalPrice,
-      });
-    }
-
-    const topProducts: TopProduct[] = [];
-    for (const [productId, sales] of productSales.entries()) {
-      const product = await this.getProduct(productId);
-      if (product) {
-        topProducts.push({ ...product, ...sales });
-      }
-    }
-
-    return topProducts.sort((a, b) => b.totalSold - a.totalSold).slice(0, limit);
-  }
-
-  async getLowStockProducts(limit = 5): Promise<Product[]> {
-    return await db.select().from(products).where(eq(products.stockQuantity, 0)).limit(limit);
-  }
-
-  // Tags
-  async getTags(): Promise<Tag[]> {
-    return Array.from(this.tags.values());
-  }
-
-  async getTag(id: number): Promise<Tag | undefined> {
-    return this.tags.get(id);
-  }
-
-  async getTagByName(name: string): Promise<Tag | undefined> {
-    return Array.from(this.tags.values()).find(tag => tag.name.toLowerCase() === name.toLowerCase());
-  }
-
-  async createTag(tagData: InsertTag): Promise<Tag> {
-    const id = this.tagCurrentId++;
-    const now = new Date();
-    const tag: Tag = { 
-      ...tagData, 
-      id, 
-      createdAt: now,
-      color: tagData.color || "#3B82F6"
-    };
-    this.tags.set(id, tag);
-    return tag;
-  }
-
-  async updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined> {
-    const tag = this.tags.get(id);
-    if (!tag) return undefined;
-
-    const updatedTag = { ...tag, ...tagData };
-    this.tags.set(id, updatedTag);
-    return updatedTag;
-  }
-
-  async deleteTag(id: number): Promise<boolean> {
-    // Also remove all customer-tag associations
-    const customerTagsToRemove = Array.from(this.customerTags.values())
-      .filter(ct => ct.tagId === id);
-    
-    customerTagsToRemove.forEach(ct => this.customerTags.delete(ct.id!));
-    
-    return this.tags.delete(id);
-  }
-
-  // Customer Tags - Delegated to customers storage
-  async getCustomerTags(customerId: string): Promise<CustomerTag[]> {
-    return customersStorage.getCustomerTags(customerId);
-  }
-
-  async addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag> {
-    return customersStorage.addTagToCustomer(customerId, tagId);
-  }
-
-  async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
-    return customersStorage.removeTagFromCustomer(customerId, tagId);
-  }
-
-  // Banner Slides
-  async getBannerSlides(): Promise<BannerSlide[]> {
-    return await db.select().from(bannerSlides).orderBy(bannerSlides.sortOrder);
-  }
-
-  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
-    const [slide] = await db.select().from(bannerSlides).where(eq(bannerSlides.id, id));
-    return slide;
-  }
-
-  async createBannerSlide(slideData: InsertBannerSlide): Promise<BannerSlide> {
-    const [slide] = await db.insert(bannerSlides).values(slideData).returning();
-    return slide;
-  }
-
-  async updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
-    const [slide] = await db.update(bannerSlides)
-      .set({ ...slideData, updatedAt: new Date() })
-      .where(eq(bannerSlides.id, id))
-      .returning();
-    return slide;
-  }
-
-  async deleteBannerSlide(id: number): Promise<boolean> {
-    const result = await db.delete(bannerSlides).where(eq(bannerSlides.id, id));
-    return result.rowCount! > 0;
-  }
-
-  // Membership Levels
-  async getMembershipLevels(): Promise<MembershipLevel[]> {
-    return await db.select().from(membershipLevels)
-      .where(eq(membershipLevels.isActive, true))
-      .orderBy(membershipLevels.sortOrder, membershipLevels.minSpendAmount);
-  }
-
-  async getMembershipLevel(id: number): Promise<MembershipLevel | undefined> {
-    const [level] = await db.select().from(membershipLevels).where(eq(membershipLevels.id, id));
-    return level;
-  }
-
-  async createMembershipLevel(levelData: InsertMembershipLevel): Promise<MembershipLevel> {
-    const [level] = await db.insert(membershipLevels).values(levelData).returning();
-    return level;
-  }
-
-  async updateMembershipLevel(id: number, levelData: Partial<InsertMembershipLevel>): Promise<MembershipLevel | undefined> {
-    const [level] = await db.update(membershipLevels)
-      .set({ ...levelData, updatedAt: new Date() })
-      .where(eq(membershipLevels.id, id))
-      .returning();
-    return level;
-  }
-
-  async deleteMembershipLevel(id: number): Promise<boolean> {
-    const result = await db.delete(membershipLevels).where(eq(membershipLevels.id, id));
-    return result.rowCount! > 0;
-  }
-
-  // Customer Memberships
-  async getCustomerMemberships(): Promise<CustomerMembership[]> {
-    return await db.select().from(customerMemberships);
-  }
-
-  async getCustomerMembership(customerId: string): Promise<CustomerMembership | undefined> {
-    const [membership] = await db.select().from(customerMemberships)
-      .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
-    return membership;
-  }
-
-  async getCustomerMembershipWithLevel(customerId: string): Promise<(CustomerMembership & { membershipLevel: MembershipLevel }) | undefined> {
-    const result = await db.select({
-      id: customerMemberships.id,
-      customerId: customerMemberships.customerId,
-      membershipLevelId: customerMemberships.membershipLevelId,
-      totalSpent: customerMemberships.totalSpent,
-      expirationDate: customerMemberships.expirationDate,
-      isActive: customerMemberships.isActive,
-      createdAt: customerMemberships.createdAt,
-      updatedAt: customerMemberships.updatedAt,
-      membershipLevel: membershipLevels,
-    })
-    .from(customerMemberships)
-    .innerJoin(membershipLevels, eq(customerMemberships.membershipLevelId, membershipLevels.id))
-    .where(and(eq(customerMemberships.customerId, customerId), eq(customerMemberships.isActive, true)));
-
-    if (result[0]) {
-      return result[0];
-    }
-
-    // If no membership exists, create one based on customer's current spending
-    const customer = await this.getCustomerById(customerId);
-    if (!customer) {
-      return undefined;
-    }
-
-    const totalSpent = customer.totalSpent || 0;
-    const membershipLevel = await this.calculateMembershipLevel(totalSpent);
-    
-    if (membershipLevel) {
-      const newMembership = await this.createCustomerMembership({
-        customerId,
-        membershipLevelId: membershipLevel.id,
-        totalSpent,
-        expirationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
-        isActive: true
-      });
-
-      // Return the membership with level data
-      return {
-        ...newMembership,
-        membershipLevel
-      };
-    }
-
-    return undefined;
-  }
-
-  async createCustomerMembership(membershipData: InsertCustomerMembership): Promise<CustomerMembership> {
-    const [membership] = await db.insert(customerMemberships).values(membershipData).returning();
-    return membership;
-  }
-
-  async updateCustomerMembership(id: number, membershipData: Partial<InsertCustomerMembership>): Promise<CustomerMembership | undefined> {
-    const [membership] = await db.update(customerMemberships)
-      .set({ ...membershipData, updatedAt: new Date() })
-      .where(eq(customerMemberships.id, id))
-      .returning();
-    return membership;
-  }
-
-  async updateCustomerSpending(customerId: number, additionalSpent: number): Promise<CustomerMembership | undefined> {
-    // Get current membership
-    const currentMembership = await this.getCustomerMembership(customerId);
-    
-    if (!currentMembership) {
-      // Create new membership if doesn't exist
-      const basicLevel = await this.calculateMembershipLevel(additionalSpent);
-      if (basicLevel) {
-        return await this.createCustomerMembership({
-          customerId,
-          membershipLevelId: basicLevel.id,
-          totalSpent: additionalSpent,
-          expirationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), // 1 year from now
-        });
-      }
-      return undefined;
-    }
-
-    // Update total spent
-    const newTotalSpent = currentMembership.totalSpent + additionalSpent;
-    
-    // Check if membership level should be upgraded
-    const newLevel = await this.calculateMembershipLevel(newTotalSpent);
-    const membershipUpdate: Partial<InsertCustomerMembership> = {
-      totalSpent: newTotalSpent,
-    };
-
-    if (newLevel && newLevel.id !== currentMembership.membershipLevelId) {
-      membershipUpdate.membershipLevelId = newLevel.id;
-      // Extend expiration by 1 year on level upgrade
-      membershipUpdate.expirationDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-    }
-
-    return await this.updateCustomerMembership(currentMembership.id, membershipUpdate);
-  }
-
-  async calculateMembershipLevel(totalSpent: number): Promise<MembershipLevel | undefined> {
-    const levels = await this.getMembershipLevels();
-    
-    // Find the highest level the customer qualifies for
-    let qualifiedLevel: MembershipLevel | undefined = undefined;
-    
-    for (const level of levels) {
-      if (totalSpent >= level.minSpendAmount && 
-          (level.maxSpendAmount === null || totalSpent <= level.maxSpendAmount)) {
-        if (!qualifiedLevel || level.minSpendAmount > qualifiedLevel.minSpendAmount) {
-          qualifiedLevel = level;
-        }
-      }
-    }
-    
-    return qualifiedLevel;
-  }
-
-  // Membership Reminders
-  async getMembershipReminders(): Promise<MembershipReminder[]> {
-    return await db.select().from(membershipReminders)
-      .where(eq(membershipReminders.isActive, true));
-  }
-
-  async getExpiredMemberships(): Promise<CustomerMembership[]> {
-    const now = new Date();
-    return await db.select().from(customerMemberships)
-      .where(and(
-        eq(customerMemberships.isActive, true),
-        // expirationDate is not null and is before now
-        // Using string comparison since we need to handle the timestamp
-      ));
-  }
-
-  async getExpiringMemberships(daysBeforeExpiration: number): Promise<CustomerMembership[]> {
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + daysBeforeExpiration);
-    
-    return await db.select().from(customerMemberships)
-      .where(and(
-        eq(customerMemberships.isActive, true),
-        // expirationDate is between now and target date
-      ));
-  }
-
-  async createMembershipReminder(reminderData: InsertMembershipReminder): Promise<MembershipReminder> {
-    const [reminder] = await db.insert(membershipReminders).values(reminderData).returning();
-    return reminder;
-  }
-
-  async markReminderSent(reminderId: number): Promise<boolean> {
-    const result = await db.update(membershipReminders)
-      .set({ 
-        sentAt: new Date(),
-        emailSent: true,
-      })
-      .where(eq(membershipReminders.id, reminderId));
-    return result.rowCount! > 0;
-  }
-
-  async processAutomaticReminders(): Promise<void> {
-    // Get memberships expiring in 30 days
-    const expiringMemberships = await this.getExpiringMemberships(30);
-    
-    for (const membership of expiringMemberships) {
-      // Check if reminder already sent
-      const existingReminder = await db.select().from(membershipReminders)
-        .where(and(
-          eq(membershipReminders.customerMembershipId, membership.id),
-          eq(membershipReminders.reminderType, "expiring_soon"),
-          eq(membershipReminders.emailSent, true)
-        ));
-
-      if (existingReminder.length === 0) {
-        // Create reminder
-        await this.createMembershipReminder({
-          customerMembershipId: membership.id,
-          reminderType: "expiring_soon",
-          reminderDate: new Date(),
-        });
-      }
-    }
-
-    // Get expired memberships
-    const expiredMemberships = await this.getExpiredMemberships();
-    
-    for (const membership of expiredMemberships) {
-      // Mark as inactive and create expired reminder
-      await this.updateCustomerMembership(membership.id, { isActive: false });
-      
-      const existingReminder = await db.select().from(membershipReminders)
-        .where(and(
-          eq(membershipReminders.customerMembershipId, membership.id),
-          eq(membershipReminders.reminderType, "expired"),
-          eq(membershipReminders.emailSent, true)
-        ));
-
-      if (existingReminder.length === 0) {
-        await this.createMembershipReminder({
-          customerMembershipId: membership.id,
-          reminderType: "expired",
-          reminderDate: new Date(),
-        });
-      }
-    }
-  }
-
-  // Membership Settings methods
-  async getMembershipSettings(): Promise<MembershipSettings | undefined> {
-    const [settings] = await db.select().from(membershipSettings).limit(1);
-    return settings;
-  }
-
-  async updateMembershipSettings(settingsData: InsertMembershipSettings): Promise<MembershipSettings> {
-    // Check if settings exist
-    const existing = await this.getMembershipSettings();
-    
-    if (existing) {
-      // Update existing settings
-      const [updated] = await db.update(membershipSettings)
-        .set({
-          ...settingsData,
-          updatedAt: new Date(),
-        })
-        .where(eq(membershipSettings.id, existing.id))
-        .returning();
-      return updated;
-    } else {
-      // Create new settings
-      const [created] = await db.insert(membershipSettings)
-        .values(settingsData)
-        .returning();
-      return created;
-    }
-  }
-
-  async recalculateAllMembershipLevels(): Promise<void> {
-    // Get all customers with their total spending
-    const customersWithSpending = await db.select({
-      customerId: customers.id,
-      totalSpent: sql<number>`COALESCE(SUM(${orders.totalAmount}), 0)`.as('totalSpent')
-    })
-    .from(customers)
-    .leftJoin(orders, eq(orders.customerId, customers.id))
-    .where(eq(customers.isActive, true))
-    .groupBy(customers.id);
-
-    // Get all membership levels
-    const levels = await this.getMembershipLevels();
-
-    for (const customer of customersWithSpending) {
-      // Calculate appropriate membership level
-      const appropriateLevel = await this.calculateMembershipLevel(customer.totalSpent);
-      
-      if (appropriateLevel) {
-        // Check if customer already has a membership
-        const existingMembership = await this.getCustomerMembership(customer.customerId);
-        
-        if (existingMembership) {
-          // Update existing membership
-          await this.updateCustomerMembership(existingMembership.id, {
-            membershipLevelId: appropriateLevel.id,
-            totalSpent: customer.totalSpent,
-            updatedAt: new Date()
-          });
-        } else {
-          // Create new membership
-          await this.createCustomerMembership({
-            customerId: customer.customerId,
-            membershipLevelId: appropriateLevel.id,
-            totalSpent: customer.totalSpent,
-            isActive: true
-          });
-        }
-      }
-    }
-
-    // Update last reset date in settings
-    const settings = await this.getMembershipSettings();
-    if (settings) {
-      await this.updateMembershipSettings({
-        ...settings,
-        lastResetDate: new Date()
-      });
-    }
-  }
-
-  // Reward Points Settings methods
-  async getRewardPointsSettings(): Promise<RewardPointsSettings[]> {
-    return await db.select().from(rewardPointsSettings);
-  }
-
-  async createRewardPointsSettings(settingsData: InsertRewardPointsSettings): Promise<RewardPointsSettings> {
-    const [settings] = await db.insert(rewardPointsSettings).values(settingsData).returning();
-    return settings;
-  }
-
-  async updateRewardPointsSettings(id: number, settingsData: Partial<InsertRewardPointsSettings>): Promise<RewardPointsSettings | undefined> {
-    const [settings] = await db.update(rewardPointsSettings)
-      .set({ ...settingsData, updatedAt: new Date() })
-      .where(eq(rewardPointsSettings.id, id))
-      .returning();
-    return settings;
-  }
-
-  // Menu methods
-  async getMenus(): Promise<Menu[]> {
-    return await db.select().from(menus);
-  }
-
-  async getMenu(id: number): Promise<Menu | undefined> {
-    const [menu] = await db.select().from(menus).where(eq(menus.id, id));
-    return menu;
-  }
-
-  async createMenu(menuData: InsertMenu): Promise<Menu> {
-    const [menu] = await db.insert(menus).values(menuData).returning();
-    return menu;
-  }
-
-  async updateMenu(id: number, menuData: Partial<InsertMenu>): Promise<Menu | undefined> {
-    const [menu] = await db
-      .update(menus)
-      .set({ ...menuData, updatedAt: new Date() })
-      .where(eq(menus.id, id))
-      .returning();
-    return menu;
-  }
-
-  async deleteMenu(id: number): Promise<boolean> {
-    const result = await db.delete(menus).where(eq(menus.id, id));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  // Menu Item methods
-  async getMenuItems(menuId: number): Promise<MenuItem[]> {
-    return await db.select().from(menuItems).where(eq(menuItems.menuId, menuId));
-  }
-
-  async createMenuItem(itemData: InsertMenuItem): Promise<MenuItem> {
-    const [item] = await db.insert(menuItems).values(itemData).returning();
-    return item;
-  }
-
-  async updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined> {
-    const [item] = await db
-      .update(menuItems)
-      .set({ ...itemData, updatedAt: new Date() })
-      .where(eq(menuItems.id, id))
-      .returning();
-    return item;
-  }
-
-  async deleteMenuItem(id: number): Promise<boolean> {
-    const result = await db.delete(menuItems).where(eq(menuItems.id, id));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  // Wishlist methods
-  async getWishlistItems(customerId: string): Promise<WishlistItem[]> {
-    return await db.select().from(wishlistItems).where(eq(wishlistItems.customerId, customerId));
-  }
-
-  async addToWishlist(wishlistItem: InsertWishlistItem): Promise<WishlistItem> {
-    const [item] = await db.insert(wishlistItems).values(wishlistItem).returning();
-    return item;
-  }
-
-  async removeFromWishlist(id: number): Promise<boolean> {
-    const result = await db.delete(wishlistItems).where(eq(wishlistItems.id, id));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  async clearWishlist(customerId: string): Promise<boolean> {
-    const result = await db.delete(wishlistItems).where(eq(wishlistItems.customerId, customerId));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  async isInWishlist(customerId: string, productId: number): Promise<boolean> {
-    const [item] = await db.select().from(wishlistItems)
-      .where(and(eq(wishlistItems.customerId, customerId), eq(wishlistItems.productId, productId)));
-    return !!item;
-  }
-
-  // Push Notifications methods
-  async getPushNotifications(): Promise<PushNotification[]> {
-    return await db.select().from(pushNotifications);
-  }
-
-  async getPushNotification(id: number): Promise<PushNotification | undefined> {
-    const [notification] = await db.select().from(pushNotifications).where(eq(pushNotifications.id, id));
-    return notification;
-  }
-
-  async createPushNotification(notification: InsertPushNotification): Promise<PushNotification> {
-    const [newNotification] = await db.insert(pushNotifications).values(notification).returning();
-    return newNotification;
-  }
-
-  async updatePushNotification(id: number, notification: Partial<InsertPushNotification>): Promise<PushNotification | undefined> {
-    const [updatedNotification] = await db
-      .update(pushNotifications)
-      .set({ ...notification, updatedAt: new Date() })
-      .where(eq(pushNotifications.id, id))
-      .returning();
-    return updatedNotification;
-  }
-
-  async deletePushNotification(id: number): Promise<boolean> {
-    const result = await db.delete(pushNotifications).where(eq(pushNotifications.id, id));
-    return result.rowCount ? result.rowCount > 0 : false;
-  }
-
-  // Fulfillment Batches - Delegated to orders storage
-  async getFulfillmentBatches(orderId: number): Promise<FulfillmentBatch[]> {
-    return ordersStorage.getFulfillmentBatches(orderId);
-  }
-
-  async getFulfillmentBatch(id: number): Promise<FulfillmentBatch | undefined> {
-    return ordersStorage.getFulfillmentBatch(id);
-  }
-
-  async createFulfillmentBatch(batchData: InsertFulfillmentBatch): Promise<FulfillmentBatch> {
-    return ordersStorage.createFulfillmentBatch(batchData);
-  }
-
-  async updateFulfillmentBatch(id: number, batchData: Partial<InsertFulfillmentBatch>): Promise<FulfillmentBatch | undefined> {
-    return ordersStorage.updateFulfillmentBatch(id, batchData);
-  }
-
-  // Fulfillment Batch Items - Delegated to orders storage
-  async getFulfillmentBatchItems(batchId: number): Promise<FulfillmentBatchItem[]> {
-    return ordersStorage.getFulfillmentBatchItems(batchId);
-  }
-
-  async createFulfillmentBatchItem(itemData: InsertFulfillmentBatchItem): Promise<FulfillmentBatchItem> {
-    return ordersStorage.createFulfillmentBatchItem(itemData);
-  }
-
-  async getNextBatchIdentifier(orderId: number): Promise<string> {
-    return ordersStorage.getNextBatchIdentifier(orderId);
-  }
-
-  // Customer Tags - Delegated to customers storage
-  async getCustomerTags(customerId: string): Promise<CustomerTag[]> {
-    return customersStorage.getCustomerTags(customerId);
-  }
-
-  async addTagToCustomer(customerId: string, tagId: number): Promise<CustomerTag> {
-    return customersStorage.addTagToCustomer(customerId, tagId);
-  }
-
-  async removeTagFromCustomer(customerId: string, tagId: number): Promise<boolean> {
-    return customersStorage.removeTagFromCustomer(customerId, tagId);
-  }
-
-  // Tags - Database implementation
-  async getTags(): Promise<Tag[]> {
-    return await db.select().from(tags);
-  }
-
-  async getTag(id: number): Promise<Tag | undefined> {
-    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
-    return tag || undefined;
-  }
-
-  async getTagByName(name: string): Promise<Tag | undefined> {
-    const [tag] = await db.select().from(tags).where(eq(tags.name, name));
-    return tag || undefined;
-  }
-
-  async createTag(tagData: InsertTag): Promise<Tag> {
-    const [tag] = await db.insert(tags).values(tagData).returning();
-    return tag;
-  }
-
-  async updateTag(id: number, tagData: Partial<InsertTag>): Promise<Tag | undefined> {
-    const [tag] = await db
-      .update(tags)
-      .set(tagData)
-      .where(eq(tags.id, id))
-      .returning();
-    return tag || undefined;
-  }
-
-  async deleteTag(id: number): Promise<boolean> {
-    // First remove all customer-tag associations
-    await db.delete(customerTags).where(eq(customerTags.tagId, id));
-    
-    // Then delete the tag
-    const result = await db.delete(tags).where(eq(tags.id, id));
-    return result.rowCount > 0;
-  }
-
-  // Referral System Implementation
-  async getReferralCodes(): Promise<ReferralCode[]> {
-    return await db.select().from(referralCodes);
-  }
-
-  async getReferralCode(id: number): Promise<ReferralCode | undefined> {
-    const [code] = await db.select().from(referralCodes).where(eq(referralCodes.id, id));
-    return code || undefined;
-  }
-
-  async getReferralCodeByCode(code: string): Promise<ReferralCode | undefined> {
-    return customersStorage.getReferralCodeByCode(code);
-  }
-
-  async getReferralCodeByCustomer(customerId: string): Promise<ReferralCode | undefined> {
-    return customersStorage.getReferralCodeByCustomer(customerId);
-  }
-
-  async createReferralCode(codeData: InsertReferralCode): Promise<ReferralCode> {
-    const [code] = await db.insert(referralCodes).values(codeData).returning();
-    return code;
-  }
-
-  async updateReferralCode(id: number, codeData: Partial<InsertReferralCode>): Promise<ReferralCode | undefined> {
-    const [code] = await db
-      .update(referralCodes)
-      .set(codeData)
-      .where(eq(referralCodes.id, id))
-      .returning();
-    return code || undefined;
-  }
-
-  async deleteReferralCode(id: number): Promise<boolean> {
-    const result = await db.delete(referralCodes).where(eq(referralCodes.id, id));
-    return result.rowCount > 0;
-  }
-
-  async getReferrals(): Promise<Referral[]> {
-    return await db.select().from(referrals);
-  }
-
-  async getReferralsWithDetails(): Promise<any[]> {
-    const referrerCustomers = alias(customers, 'referrer');
-    const referredCustomers = alias(customers, 'referred');
-    const discountAlias = alias(discounts, 'discount');
-    
-    return await db
-      .select({
-        id: referrals.id,
-        referrerId: referrals.referrerId,
-        referredId: referrals.referredId,
-        referralCodeId: referrals.referralCodeId,
-        status: referrals.status,
-        rewardClaimed: referrals.rewardClaimed,
-        rewardType: referrals.rewardType,
-        rewardValue: referrals.rewardValue,
-        rewardDiscountId: referrals.rewardDiscountId,
-        createdAt: referrals.createdAt,
-        completedAt: referrals.completedAt,
-        // Referrer customer details
-        referrerFirstName: referrerCustomers.firstName,
-        referrerLastName: referrerCustomers.lastName,
-        referrerEmail: referrerCustomers.email,
-        // Referred customer details
-        referredFirstName: referredCustomers.firstName,
-        referredLastName: referredCustomers.lastName,
-        referredEmail: referredCustomers.email,
-        // Referral code
-        referralCode: referralCodes.code,
-        // Discount details if applicable
-        discountCode: discountAlias.code,
-        discountName: discountAlias.name,
-      })
-      .from(referrals)
-      .leftJoin(referrerCustomers, eq(referrals.referrerId, referrerCustomers.id))
-      .leftJoin(referredCustomers, eq(referrals.referredId, referredCustomers.id))
-      .leftJoin(referralCodes, eq(referrals.referralCodeId, referralCodes.id))
-      .leftJoin(discountAlias, eq(referrals.rewardDiscountId, discountAlias.id))
-      .orderBy(sql`${referrals.createdAt} DESC`);
-  }
-
-  async getReferral(id: number): Promise<Referral | undefined> {
-    const [referral] = await db.select().from(referrals).where(eq(referrals.id, id));
-    return referral || undefined;
-  }
-
-  async getReferralsByReferrer(referrerId: string): Promise<Referral[]> {
-    return customersStorage.getReferralsByReferrer(referrerId);
-  }
-
-  async getReferralsByReferred(referredId: string): Promise<Referral[]> {
-    return await db.select().from(referrals).where(eq(referrals.referredId, referredId));
-  }
-
-  async createReferral(referralData: InsertReferral): Promise<Referral> {
-    const [referral] = await db.insert(referrals).values(referralData).returning();
-    return referral;
-  }
-
-  async updateReferral(id: number, referralData: Partial<InsertReferral>): Promise<Referral | undefined> {
-    const [referral] = await db
-      .update(referrals)
-      .set(referralData)
-      .where(eq(referrals.id, id))
-      .returning();
-    return referral || undefined;
-  }
-
-  async deleteReferral(id: number): Promise<boolean> {
-    const result = await db.delete(referrals).where(eq(referrals.id, id));
-    return result.rowCount > 0;
-  }
-
-  async getReferralSettings(): Promise<ReferralSettings | undefined> {
-    const [settings] = await db.select().from(referralSettings).limit(1);
-    return settings || undefined;
-  }
-
-  async updateReferralSettings(settingsData: Partial<InsertReferralSettings>): Promise<ReferralSettings | undefined> {
-    const settings = await this.getReferralSettings();
-    if (settings) {
-      const [updated] = await db
-        .update(referralSettings)
-        .set(settingsData)
-        .where(eq(referralSettings.id, settings.id))
-        .returning();
-      return updated || undefined;
-    }
-    // If no settings exist, create new ones
-    const [newSettings] = await db.insert(referralSettings).values(settingsData as InsertReferralSettings).returning();
-    return newSettings;
-  }
-
-  async generateReferralCode(customerId: string): Promise<string> {
-    return customersStorage.generateReferralCode(customerId);
-  }
-
   // System Settings Implementation
   async getSystemSettings(): Promise<SystemSettings | undefined> {
     const [settings] = await db.select().from(systemSettings).limit(1);
@@ -3059,6 +915,39 @@ export class DatabaseStorage implements IStorage {
       const [newSettings] = await db.insert(systemSettings).values(settingsData as InsertSystemSettings).returning();
       return newSettings;
     }
+  }
+
+  // Banner Slides Implementation
+  async getBannerSlides(): Promise<BannerSlide[]> {
+    return await db.select().from(bannerSlides).orderBy(bannerSlides.sortOrder, bannerSlides.id);
+  }
+
+  async getBannerSlide(id: number): Promise<BannerSlide | undefined> {
+    const [slide] = await db.select().from(bannerSlides).where(eq(bannerSlides.id, id));
+    return slide || undefined;
+  }
+
+  async createBannerSlide(slideData: InsertBannerSlide): Promise<BannerSlide> {
+    const [slide] = await db.insert(bannerSlides).values({
+      ...slideData,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }).returning();
+    return slide;
+  }
+
+  async updateBannerSlide(id: number, slideData: Partial<InsertBannerSlide>): Promise<BannerSlide | undefined> {
+    const [slide] = await db
+      .update(bannerSlides)
+      .set({ ...slideData, updatedAt: new Date() })
+      .where(eq(bannerSlides.id, id))
+      .returning();
+    return slide || undefined;
+  }
+
+  async deleteBannerSlide(id: number): Promise<boolean> {
+    const result = await db.delete(bannerSlides).where(eq(bannerSlides.id, id));
+    return result.rowCount > 0;
   }
 
   // Stripe Settings Implementation - delegated to stripeStorage

@@ -68,8 +68,8 @@ export function TopProducts() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{product.totalSold} sold</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">${product.totalRevenue.toFixed(2)}</p>
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{product.totalSold || 0} sold</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">${Number(product.totalRevenue || 0).toFixed(2)}</p>
                 </div>
               </li>
             ))

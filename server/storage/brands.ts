@@ -42,48 +42,5 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
   }
 }
 
-export class MemoryBrandsStorage implements IBrandsStorage {
-  private brands: Map<number, Brand> = new Map();
-  private currentId = 1;
-
-  async getBrands(): Promise<Brand[]> {
-    return Array.from(this.brands.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }
-
-  async getBrand(id: number): Promise<Brand | undefined> {
-    return this.brands.get(id) || undefined;
-  }
-
-  async createBrand(brand: InsertBrand): Promise<Brand> {
-    const newBrand: Brand = {
-      id: this.currentId++,
-      ...brand,
-      createdAt: new Date()
-    };
-    this.brands.set(newBrand.id, newBrand);
-    return newBrand;
-  }
-
-  async updateBrand(id: number, updates: Partial<InsertBrand>): Promise<Brand | undefined> {
-    const existing = this.brands.get(id);
-    if (!existing) {
-      return undefined;
-    }
-    
-    const updated: Brand = {
-      ...existing,
-      ...updates
-    };
-    this.brands.set(id, updated);
-    return updated;
-  }
-
-  async deleteBrand(id: number): Promise<boolean> {
-    return this.brands.delete(id);
-  }
-}
-
-// Create singleton instances
-export const brandsStorage = process.env.NODE_ENV === 'test' 
-  ? new MemoryBrandsStorage() 
-  : new DatabaseBrandsStorage();
+// Create singleton instance
+export const brandsStorage = new DatabaseBrandsStorage();
