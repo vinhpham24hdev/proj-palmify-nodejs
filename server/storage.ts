@@ -54,13 +54,14 @@ import { notificationsStorage, INotificationsStorage } from "./storage/notificat
 import { settingsStorage, ISettingsStorage } from "./storage/settings";
 import { activitiesStorage, IActivitiesStorage } from "./storage/activities";
 import { dashboardStorage, IDashboardStorage } from "./storage/dashboard";
+import { membershipsStorage, IMembershipsStorage } from "./storage/memberships";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -963,6 +964,51 @@ export class DatabaseStorage implements IStorage {
 
   async getRecentOrdersWithCustomers(limit: number): Promise<any[]> {
     return dashboardStorage.getRecentOrdersWithCustomers(limit);
+  }
+
+  // Memberships - Delegated to memberships storage
+  async getMembershipLevels(): Promise<MembershipLevel[]> {
+    return membershipsStorage.getMembershipLevels();
+  }
+
+  async getMembershipLevel(id: number): Promise<MembershipLevel | undefined> {
+    return membershipsStorage.getMembershipLevel(id);
+  }
+
+  async createMembershipLevel(data: InsertMembershipLevel): Promise<MembershipLevel> {
+    return membershipsStorage.createMembershipLevel(data);
+  }
+
+  async updateMembershipLevel(id: number, data: Partial<InsertMembershipLevel>): Promise<MembershipLevel | undefined> {
+    return membershipsStorage.updateMembershipLevel(id, data);
+  }
+
+  async deleteMembershipLevel(id: number): Promise<boolean> {
+    return membershipsStorage.deleteMembershipLevel(id);
+  }
+
+  async resetMembershipLevels(): Promise<MembershipLevel[]> {
+    return membershipsStorage.resetMembershipLevels();
+  }
+
+  async getCustomerMemberships(): Promise<any[]> {
+    return membershipsStorage.getCustomerMemberships();
+  }
+
+  async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
+    return membershipsStorage.getCustomerMembershipWithLevel(customerId);
+  }
+
+  async createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership> {
+    return membershipsStorage.createCustomerMembership(data);
+  }
+
+  async updateCustomerMembership(id: number, data: Partial<InsertCustomerMembership>): Promise<CustomerMembership | undefined> {
+    return membershipsStorage.updateCustomerMembership(id, data);
+  }
+
+  async deleteCustomerMembership(id: number): Promise<boolean> {
+    return membershipsStorage.deleteCustomerMembership(id);
   }
 }
 
