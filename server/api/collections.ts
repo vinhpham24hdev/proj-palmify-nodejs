@@ -4,7 +4,9 @@ import { ZodError } from "zod";
 // Removed centralized storage import - using dedicated collectionsStorage
 import { adminAuth, requireAuth } from "../middleware/auth";
 import { insertCollectionSchema } from "../../shared/schema";
-import { productsStorage } from '../storage/products';
+import { db } from "../db";
+import { productCollections, collections, brands, products } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 import { collectionsStorage } from '../storage/collections';
 import { brandsStorage } from '../storage/brands';
 
@@ -35,7 +37,9 @@ export function registerCollectionRoutes(app: Express): void {
       // Add product count and brand info for each collection
       const collectionsWithCounts = await Promise.all(
         collections.map(async (collection) => {
-          const products = await productsStorage.getProductsInCollection(collection.id);
+          const [productCountResult] = await db.select({ count: sql<number>`count(*)` })
+            .from(productCollections)
+            .where(eq(productCollections.collectionId, collection.id));
           let brandName = null;
           
           // Get brand name if brandId exists
@@ -47,7 +51,7 @@ export function registerCollectionRoutes(app: Express): void {
           return {
             ...collection,
             brandName,
-            productCount: products.length
+            productCount: productCountResult.count
           };
         })
       );
@@ -140,8 +144,17 @@ export function registerCollectionRoutes(app: Express): void {
   app.get("/api/collections/:id/products", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const products = await productsStorage.getProductsInCollection(id);
-      res.json(products);
+      const collectionProducts = await db.select({ 
+          id: products.id,
+          name: products.name,
+          price: products.price,
+          description: products.description,
+          imageUrl: products.imageUrl
+        })
+        .from(productCollections)
+        .leftJoin(products, eq(productCollections.productId, products.id))
+        .where(eq(productCollections.collectionId, id));
+      res.json(collectionProducts);
     } catch (error) {
       console.error("Error fetching collection products:", error);
       res.status(500).json({ message: "Failed to get collection products" });
