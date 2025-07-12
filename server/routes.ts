@@ -94,6 +94,7 @@ import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerPaymentMethodsRoutes } from './api/payments';
+import { registerMarketsRoutes } from './api/markets';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Multer configuration for file uploads
@@ -125,6 +126,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerBannersRoutes(app);
   registerCategoriesRoutes(app);
   registerPaymentMethodsRoutes(app);
+  registerMarketsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -2381,88 +2383,7 @@ Full OpenAPI JSON specification available at: /api/spec
     }
   });
 
-  // Markets API
-  app.get("/api/markets", async (req, res) => {
-    try {
-      const markets = await storage.getMarkets();
-      
-      // Enhance markets with country names
-      const enhancedMarkets = markets.map(market => ({
-        ...market,
-        countriesWithNames: getCountriesWithNames(market.countries || []),
-        // Keep the original countries array for backward compatibility
-        countries: market.countries || []
-      }));
-      
-      res.json(enhancedMarkets);
-    } catch (error) {
-      console.error("Error fetching markets:", error);
-      res.status(500).json({ error: "Failed to fetch markets" });
-    }
-  });
 
-  app.get("/api/markets/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const market = await storage.getMarket(id);
-      if (!market) {
-        return res.status(404).json({ message: "Market not found" });
-      }
-      res.json(market);
-    } catch (error) {
-      console.error("Error fetching market:", error);
-      res.status(500).json({ message: "Failed to get market" });
-    }
-  });
-
-  app.patch("/api/markets/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const updateData = req.body;
-      const market = await storage.updateMarket(id, updateData);
-      if (!market) {
-        return res.status(404).json({ message: "Market not found" });
-      }
-      res.json(market);
-    } catch (error) {
-      console.error("Error updating market:", error);
-      res.status(500).json({ message: "Failed to update market" });
-    }
-  });
-
-  app.post("/api/markets", adminAuth, async (req, res) => {
-    try {
-      const marketData = req.body;
-      const market = await storage.createMarket(marketData);
-      res.status(201).json(market);
-    } catch (error) {
-      console.error("Error creating market:", error);
-      res.status(500).json({ error: "Failed to create market" });
-    }
-  });
-
-  app.put("/api/markets/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const marketData = req.body;
-      const market = await storage.updateMarket(id, marketData);
-      res.json(market);
-    } catch (error) {
-      console.error("Error updating market:", error);
-      res.status(500).json({ error: "Failed to update market" });
-    }
-  });
-
-  app.delete("/api/markets/:id", adminAuth, async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      await storage.deleteMarket(id);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting market:", error);
-      res.status(500).json({ error: "Failed to delete market" });
-    }
-  });
 
   // Push Notifications endpoints
   app.get("/api/push-notifications", adminAuth, async (req, res) => {

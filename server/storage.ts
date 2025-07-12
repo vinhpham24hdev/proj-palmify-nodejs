@@ -49,13 +49,14 @@ import { brandsStorage, IBrandsStorage } from "./storage/brands";
 import { bannersStorage, IBannersStorage } from "./storage/banners";
 import { categoriesStorage, ICategoriesStorage } from "./storage/categories";
 import { paymentMethodsStorage, IPaymentMethodsStorage } from "./storage/payments";
+import { marketsStorage, IMarketsStorage } from "./storage/markets";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -188,12 +189,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   updateMenuItem(id: number, itemData: Partial<InsertMenuItem>): Promise<MenuItem | undefined>;
   deleteMenuItem(id: number): Promise<boolean>;
 
-  // Markets
-  getMarkets(): Promise<Market[]>;
-  getMarket(id: number): Promise<Market | null>;
-  createMarket(market: InsertMarket): Promise<Market>;
-  updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market>;
-  deleteMarket(id: number): Promise<void>;
+
 
   // Push Notifications
   getPushNotifications(): Promise<PushNotification[]>;
@@ -913,6 +909,27 @@ export class DatabaseStorage implements IStorage {
 
   async updateStripeSettings(settingsData: Partial<InsertStripeSettings>): Promise<StripeSettings | undefined> {
     return stripeStorage.updateStripeSettings(settingsData);
+  }
+
+  // Markets - Delegated to markets storage
+  async getMarkets(): Promise<Market[]> {
+    return marketsStorage.getMarkets();
+  }
+
+  async getMarket(id: number): Promise<Market | null> {
+    return marketsStorage.getMarket(id);
+  }
+
+  async createMarket(market: InsertMarket): Promise<Market> {
+    return marketsStorage.createMarket(market);
+  }
+
+  async updateMarket(id: number, market: Partial<InsertMarket>): Promise<Market> {
+    return marketsStorage.updateMarket(id, market);
+  }
+
+  async deleteMarket(id: number): Promise<void> {
+    return marketsStorage.deleteMarket(id);
   }
 }
 
