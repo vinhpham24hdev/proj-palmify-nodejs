@@ -20,7 +20,8 @@ export function registerNotificationsRoutes(app: Express) {
   });
 
   // POST /api/fcm-token/register - Register/Update FCM token for device
-  app.post('/api/fcm-token/register', customerAuth, async (req: Request, res: Response) => {
+  // Also handle /api/api/fcm-token/register for mobile app compatibility (duplicate /api/ prefix)
+  const fcmRegisterHandler = async (req: Request, res: Response) => {
     try {
       const userId = (req as any).user.id;
       const { fcmToken, deviceId, deviceType = 'android', appVersion = '1.0.0' } = req.body;
@@ -75,7 +76,11 @@ export function registerNotificationsRoutes(app: Express) {
         error: 'Failed to register FCM token' 
       });
     }
-  });
+  };
+
+  // Register both endpoints for mobile app compatibility
+  app.post('/api/fcm-token/register', customerAuth, fcmRegisterHandler);
+  app.post('/api/api/fcm-token/register', customerAuth, fcmRegisterHandler);
 
   // GET /api/fcm-tokens/:id - Get specific FCM token
   app.get("/api/fcm-tokens/:id", requireAuth, async (req: Request, res: Response) => {
