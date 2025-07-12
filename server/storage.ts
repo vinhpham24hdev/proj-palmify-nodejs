@@ -960,6 +960,10 @@ export class DatabaseStorage implements IStorage {
   async getLowStockProducts(limit: number): Promise<any[]> {
     return dashboardStorage.getLowStockProducts(limit);
   }
+
+  async getRecentOrdersWithCustomers(limit: number): Promise<any[]> {
+    return dashboardStorage.getRecentOrdersWithCustomers(limit);
+  }
 }
 
 export const storage = new DatabaseStorage();

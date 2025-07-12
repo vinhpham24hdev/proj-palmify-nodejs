@@ -27,7 +27,7 @@ export function registerDashboardRoutes(app: Express): void {
   // Dashboard - Get recent orders
   app.get("/api/dashboard/recent-orders", adminAuth, async (req: Request, res: Response) => {
     try {
-      const orders = await storage.getOrders({ limit: 5 });
+      const orders = await storage.getRecentOrdersWithCustomers(5);
       res.json(orders);
     } catch (error) {
       console.error('Error fetching recent orders:', error);
