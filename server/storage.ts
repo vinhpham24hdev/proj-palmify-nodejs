@@ -54,13 +54,14 @@ import { activitiesStorage, IActivitiesStorage } from "./storage/activities";
 import { dashboardStorage, IDashboardStorage } from "./storage/dashboard";
 import { membershipsStorage, IMembershipsStorage } from "./storage/memberships";
 import { shippingStorage, IShippingStorage } from "./storage/shipping";
+import { tagsStorage, ITagsStorage } from "./storage/tags";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt, desc, asc } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage, IShippingStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage, IBannersStorage, ICategoriesStorage, IPaymentMethodsStorage, IMarketsStorage, IActivitiesStorage, INotificationsStorage, ISettingsStorage, IDashboardStorage, IMembershipsStorage, IShippingStorage, ITagsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -984,7 +985,30 @@ export class DatabaseStorage implements IStorage {
     return shippingStorage.deleteMarketShippingMethod(id);
   }
 
+  // Tags - Delegated to tags storage
+  async getTags(): Promise<Tag[]> {
+    return tagsStorage.getTags();
+  }
 
+  async getTag(id: number): Promise<Tag | undefined> {
+    return tagsStorage.getTag(id);
+  }
+
+  async createTag(data: InsertTag): Promise<Tag> {
+    return tagsStorage.createTag(data);
+  }
+
+  async updateTag(id: number, data: Partial<InsertTag>): Promise<Tag | undefined> {
+    return tagsStorage.updateTag(id, data);
+  }
+
+  async deleteTag(id: number): Promise<boolean> {
+    return tagsStorage.deleteTag(id);
+  }
+
+  async searchTags(query: string): Promise<Tag[]> {
+    return tagsStorage.searchTags(query);
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -73,6 +73,7 @@ import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
+import { registerTagsRoutes } from './api/tags';
 import { registerPaymentMethodsRoutes } from './api/payments';
 import { registerMarketsRoutes } from './api/markets';
 import { registerActivitiesRoutes } from './api/activities';
@@ -123,6 +124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerSpecsRoutes(app);
   registerShippingRoutes(app);
   registerAuthRoutes(app);
+  registerTagsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -191,49 +193,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // (Cart routes moved to shop API module)
 
-  // Tag routes
-  app.get("/api/tags", async (req: Request, res: Response) => {
-    try {
-      const tags = await storage.getTags();
-      res.json(tags);
-    } catch (error) {
-      console.error("Error fetching tags:", error);
-      res.status(500).json({ message: "Failed to fetch tags" });
-    }
-  });
-
-  app.post("/api/tags", async (req: Request, res: Response) => {
-    try {
-      const tagData = insertTagSchema.parse(req.body);
-      const tag = await storage.createTag(tagData);
-      res.status(201).json(tag);
-    } catch (error) {
-      if (error instanceof ZodError) {
-        return handleZodError(error, res);
-      }
-      console.error("Error creating tag:", error);
-      res.status(500).json({ message: "Failed to create tag" });
-    }
-  });
-
-  app.get("/api/tags/search", async (req: Request, res: Response) => {
-    try {
-      const query = req.query.q as string;
-      if (!query) {
-        return res.json([]);
-      }
-      
-      const allTags = await storage.getTags();
-      const filteredTags = allTags.filter(tag => 
-        tag.name.toLowerCase().includes(query.toLowerCase())
-      );
-      
-      res.json(filteredTags);
-    } catch (error) {
-      console.error("Error searching tags:", error);
-      res.status(500).json({ message: "Failed to search tags" });
-    }
-  });
+  // (Tag routes moved to tags API module)
 
 
 
