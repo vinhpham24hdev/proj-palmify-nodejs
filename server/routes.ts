@@ -39,7 +39,7 @@ import {
 } from "@shared/schema";
 import { ZodError } from "zod";
 import { z } from "zod";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { db } from "./db";
 import { orders, orderItems, cartItems as cartItemsTable, activities } from "@shared/schema";
 import { getCountriesWithNames } from "./utils/countries";
@@ -2335,6 +2335,44 @@ Full OpenAPI JSON specification available at: /api/spec
     } catch (error) {
       console.error("Error fetching brand:", error);
       res.status(500).json({ message: "Failed to fetch brand" });
+    }
+  });
+
+  // Mobile API: Get categories for a specific brand
+  app.get("/api/brands/:brandId/categories", async (req: Request, res: Response) => {
+    try {
+      const brandId = parseInt(req.params.brandId);
+      
+      // Verify brand exists
+      const brand = await storage.getBrand(brandId);
+      if (!brand) {
+        return res.status(404).json({ message: "Brand not found" });
+      }
+      
+      // Get categories using direct SQL query for better performance
+      const brandCategories = await db.execute(sql`
+        SELECT DISTINCT c.id, c.name, c.description, c.image_url, c.is_active, c.created_at
+        FROM categories c
+        JOIN product_categories pc ON c.id = pc.category_id
+        JOIN products p ON p.id = pc.product_id
+        WHERE p.brand_id = ${brandId}
+        ORDER BY c.name
+      `);
+      
+      // Transform database field names to camelCase for mobile app compatibility
+      const formattedCategories = brandCategories.rows.map((category: any) => ({
+        id: category.id,
+        name: category.name,
+        description: category.description,
+        imageUrl: category.image_url,
+        isActive: category.is_active,
+        createdAt: category.created_at
+      }));
+      
+      res.json(formattedCategories);
+    } catch (error) {
+      console.error("Error fetching brand categories:", error);
+      res.status(500).json({ message: "Failed to fetch brand categories" });
     }
   });
 
