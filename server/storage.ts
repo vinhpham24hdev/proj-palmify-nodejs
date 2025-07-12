@@ -45,13 +45,14 @@ import { customersStorage, ICustomersStorage } from "./storage/customers";
 import { collectionsStorage, ICollectionsStorage } from "./storage/collections";
 import { shopStorage, IShopStorage } from "./storage/shop";
 import { discountsStorage, IDiscountsStorage } from "./storage/discounts";
+import { brandsStorage, IBrandsStorage } from "./storage/brands";
 import { db, pool } from "./db";
 import { eq, and, sql, inArray, isNotNull, or, isNull, lte, gt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import bcrypt from "bcrypt";
 
 // Storage interface with CRUD methods
-export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage {
+export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStorage, ICustomersStorage, ICollectionsStorage, IShopStorage, IDiscountsStorage, IBrandsStorage {
   // Profiles (Supabase Auth)
   getProfiles(): Promise<Profile[]>;
   getProfile(id: string): Promise<Profile | undefined>;
@@ -106,12 +107,7 @@ export interface IStorage extends IStripeStorage, IOrdersStorage, IProductsStora
   createProductCategories(productId: number, categoryIds: number[]): Promise<void>;
   clearProductCategories(productId: number): Promise<void>;
 
-  // Brands
-  getBrands(): Promise<Brand[]>;
-  getBrand(id: number): Promise<Brand | undefined>;
-  createBrand(brand: InsertBrand): Promise<Brand>;
-  updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined>;
-  deleteBrand(id: number): Promise<boolean>;
+
 
 
 
@@ -895,6 +891,27 @@ export class MemStorage implements IStorage {
     });
     
     keysToDelete.forEach(key => this.productCategories.delete(key));
+  }
+
+  // Brands - Delegated to brands storage
+  async getBrands(): Promise<Brand[]> {
+    return brandsStorage.getBrands();
+  }
+
+  async getBrand(id: number): Promise<Brand | undefined> {
+    return brandsStorage.getBrand(id);
+  }
+
+  async createBrand(brandData: InsertBrand): Promise<Brand> {
+    return brandsStorage.createBrand(brandData);
+  }
+
+  async updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined> {
+    return brandsStorage.updateBrand(id, brandData);
+  }
+
+  async deleteBrand(id: number): Promise<boolean> {
+    return brandsStorage.deleteBrand(id);
   }
 
   // Shipping Methods
@@ -1798,33 +1815,25 @@ export class DatabaseStorage implements IStorage {
     await pool.query('DELETE FROM product_categories WHERE product_id = $1', [productId]);
   }
 
-  // Brands
+  // Brands - Delegated to brands storage
   async getBrands(): Promise<Brand[]> {
-    return await db.select().from(brands);
+    return brandsStorage.getBrands();
   }
 
   async getBrand(id: number): Promise<Brand | undefined> {
-    const [brand] = await db.select().from(brands).where(eq(brands.id, id));
-    return brand || undefined;
+    return brandsStorage.getBrand(id);
   }
 
   async createBrand(brandData: InsertBrand): Promise<Brand> {
-    const [brand] = await db.insert(brands).values(brandData).returning();
-    return brand;
+    return brandsStorage.createBrand(brandData);
   }
 
   async updateBrand(id: number, brandData: Partial<InsertBrand>): Promise<Brand | undefined> {
-    const [brand] = await db
-      .update(brands)
-      .set(brandData)
-      .where(eq(brands.id, id))
-      .returning();
-    return brand || undefined;
+    return brandsStorage.updateBrand(id, brandData);
   }
 
   async deleteBrand(id: number): Promise<boolean> {
-    const result = await db.delete(brands).where(eq(brands.id, id));
-    return result.rowCount > 0;
+    return brandsStorage.deleteBrand(id);
   }
 
   // Collections - Delegated to collections storage
