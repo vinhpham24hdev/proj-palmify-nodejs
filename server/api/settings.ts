@@ -2,12 +2,13 @@ import { Express, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { settingsStorage } from '../storage/settings';
 import { adminAuth, requireAuth } from '../middleware/auth';
+import { activitiesStorage } from '../storage/activities';
 import { 
   insertMembershipSettingsSchema,
   insertReferralSettingsSchema,
   insertSystemSettingsSchema 
 } from '../../shared/schema';
-import { storage } from '../storage';
+// Removed centralized storage import - using dedicated storage modules
 
 function handleZodError(error: ZodError, res: Response) {
   return res.status(400).json({
@@ -37,7 +38,7 @@ export function registerSettingsRoutes(app: Express): void {
       const settings = await settingsStorage.updateMembershipSettings(settingsData);
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_settings_updated",
         description: `Updated membership settings: reset type ${settingsData.resetType}`,
         entityType: "membership_settings"
@@ -87,7 +88,7 @@ export function registerSettingsRoutes(app: Express): void {
       await storage.recalculateAllMembershipLevels();
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_levels_reset",
         description: "Manually reset all membership levels",
         entityType: "membership_levels"
@@ -123,7 +124,7 @@ export function registerSettingsRoutes(app: Express): void {
       const settings = await settingsStorage.createRewardPointsSettings(settingsData);
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "reward_points_settings_created",
         description: "Created new reward points settings",
         entityId: settings.id,

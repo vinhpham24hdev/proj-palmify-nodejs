@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { storage } from '../storage';
+// Removed centralized storage import - using direct database calls
 import { adminAuth } from '../middleware/auth';
 import { insertPushNotificationSchema } from '../../shared/schema';
 import { ZodError } from 'zod';

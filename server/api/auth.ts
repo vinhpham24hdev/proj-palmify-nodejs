@@ -1,6 +1,6 @@
 import { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
-import { storage } from '../storage';
+// Removed centralized storage import - using direct database calls
 import { supabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth } from '../middleware/auth';
 

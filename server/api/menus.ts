@@ -1,18 +1,21 @@
 import { Request, Response } from "express";
-import { storage } from "../storage";
+import { db } from "../db";
+import { menus, menuItems } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import { insertMenuSchema, insertMenuItemSchema } from "@shared/schema";
 import { fromZodError } from "zod-validation-error";
 import { requireAuth } from "../middleware/auth";
+import { activitiesStorage } from '../storage/activities';
 
 // Get all menus
 export async function getAllMenus(req: Request, res: Response) {
   try {
-    const menus = await storage.getMenus();
+    const allMenus = await db.select().from(menus);
     
     // Get menu items for each menu
     const menusWithItems = await Promise.all(
-      menus.map(async (menu) => {
-        const items = await storage.getMenuItems(menu.id);
+      allMenus.map(async (menu) => {
+        const items = await db.select().from(menuItems).where(eq(menuItems.menuId, menu.id));
         return {
           ...menu,
           items: items
@@ -38,12 +41,12 @@ export async function getSingleMenu(req: Request, res: Response) {
       return res.status(400).json({ message: "Invalid menu ID" });
     }
 
-    const menu = await storage.getMenu(id);
-    if (!menu) {
+    const menu = await db.select().from(menus).where(eq(menus.id, id)).limit(1);
+    if (menu.length === 0) {
       return res.status(404).json({ message: "Menu not found" });
     }
 
-    res.json(menu);
+    res.json(menu[0]);
   } catch (error) {
     console.error("Error fetching menu:", error);
     res.status(500).json({ 
@@ -64,7 +67,7 @@ export async function createMenu(req: Request, res: Response) {
       });
     }
 
-    const menu = await storage.createMenu(validation.data);
+    const [menu] = await db.insert(menus).values(validation.data).returning();
     res.status(201).json(menu);
   } catch (error) {
     console.error("Error creating menu:", error);
@@ -91,7 +94,7 @@ export async function updateMenu(req: Request, res: Response) {
       });
     }
 
-    const menu = await storage.updateMenu(id, validation.data);
+    const [menu] = await db.update(menus).set(validation.data).where(eq(menus.id, id)).returning();
     if (!menu) {
       return res.status(404).json({ message: "Menu not found" });
     }
@@ -114,8 +117,8 @@ export async function deleteMenu(req: Request, res: Response) {
       return res.status(400).json({ message: "Invalid menu ID" });
     }
 
-    const success = await storage.deleteMenu(id);
-    if (!success) {
+    const result = await db.delete(menus).where(eq(menus.id, id));
+    if (result.rowCount === 0) {
       return res.status(404).json({ message: "Menu not found" });
     }
 
@@ -137,7 +140,7 @@ export async function getMenuItemsForMenu(req: Request, res: Response) {
       return res.status(400).json({ message: "Invalid menu ID" });
     }
 
-    const items = await storage.getMenuItems(menuId);
+    const items = await db.select().from(menuItems).where(eq(menuItems.menuId, menuId));
     res.json(items);
   } catch (error) {
     console.error("Error fetching menu items:", error);
@@ -164,10 +167,10 @@ export async function createMenuItem(req: Request, res: Response) {
       });
     }
 
-    const menuItem = await storage.createMenuItem(validation.data);
+    const [menuItem] = await db.insert(menuItems).values(validation.data).returning();
     
     // Log activity
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "menu_item_created",
       description: `Created menu item: ${validation.data.name}`,
       entityType: "menu_item",
@@ -197,13 +200,13 @@ export async function updateMenuItem(req: Request, res: Response) {
       });
     }
 
-    const menuItem = await storage.updateMenuItem(id, validation.data);
+    const [menuItem] = await db.update(menuItems).set(validation.data).where(eq(menuItems.id, id)).returning();
     if (!menuItem) {
       return res.status(404).json({ message: "Menu item not found" });
     }
 
     // Log activity
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "menu_item_updated",
       description: `Updated menu item with ID: ${id}`,
       entityType: "menu_item",
@@ -225,13 +228,13 @@ export async function deleteMenuItem(req: Request, res: Response) {
       return res.status(400).json({ message: "Invalid menu item ID" });
     }
 
-    const success = await storage.deleteMenuItem(id);
-    if (!success) {
+    const result = await db.delete(menuItems).where(eq(menuItems.id, id));
+    if (result.rowCount === 0) {
       return res.status(404).json({ message: "Menu item not found" });
     }
 
     // Log activity
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "menu_item_deleted",
       description: `Deleted menu item with ID: ${id}`,
       entityType: "menu_item",

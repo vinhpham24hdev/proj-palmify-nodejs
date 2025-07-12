@@ -1,16 +1,17 @@
 import { Request, Response, Express } from 'express';
 import { adminAuth } from '../middleware/auth';
-import { storage } from '../storage';
+import { dashboardStorage } from '../storage/dashboard';
+// Removed centralized storage import - using dedicated dashboardStorage
 
 export function registerDashboardRoutes(app: Express): void {
 
   // Dashboard - Get overall statistics
   app.get("/api/dashboard/stats", adminAuth, async (req: Request, res: Response) => {
     try {
-      const totalSales = await storage.getTotalSales();
-      const ordersCount = await storage.getTotalOrdersCount();
-      const customersCount = await storage.getTotalCustomersCount();
-      const productsCount = await storage.getTotalProductsCount();
+      const totalSales = await dashboardStorage.getTotalSales();
+      const ordersCount = await dashboardStorage.getTotalOrdersCount();
+      const customersCount = await dashboardStorage.getTotalCustomersCount();
+      const productsCount = await dashboardStorage.getTotalProductsCount();
 
       res.json({
         totalSales: totalSales.toString(),
@@ -27,7 +28,7 @@ export function registerDashboardRoutes(app: Express): void {
   // Dashboard - Get recent orders
   app.get("/api/dashboard/recent-orders", adminAuth, async (req: Request, res: Response) => {
     try {
-      const orders = await storage.getRecentOrdersWithCustomers(5);
+      const orders = await dashboardStorage.getRecentOrdersWithCustomers(5);
       res.json(orders);
     } catch (error) {
       console.error('Error fetching recent orders:', error);
@@ -38,7 +39,7 @@ export function registerDashboardRoutes(app: Express): void {
   // Dashboard - Get top products
   app.get("/api/dashboard/top-products", adminAuth, async (req: Request, res: Response) => {
     try {
-      const products = await storage.getTopProducts(5);
+      const products = await dashboardStorage.getTopProducts(5);
       res.json(products);
     } catch (error) {
       console.error('Error fetching top products:', error);
@@ -49,7 +50,7 @@ export function registerDashboardRoutes(app: Express): void {
   // Dashboard - Get low stock products
   app.get("/api/dashboard/low-stock", adminAuth, async (req: Request, res: Response) => {
     try {
-      const products = await storage.getLowStockProducts(10);
+      const products = await dashboardStorage.getLowStockProducts(10);
       res.json(products);
     } catch (error) {
       console.error('Error fetching low stock products:', error);

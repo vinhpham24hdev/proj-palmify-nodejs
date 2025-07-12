@@ -1,9 +1,12 @@
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import { ZodError } from "zod";
-import { storage } from "../storage";
+// Removed centralized storage import - using dedicated collectionsStorage
 import { adminAuth, requireAuth } from "../middleware/auth";
 import { insertCollectionSchema } from "../../shared/schema";
+import { productsStorage } from '../storage/products';
+import { collectionsStorage } from '../storage/collections';
+import { brandsStorage } from '../storage/brands';
 
 /**
  * Handle Zod validation errors
@@ -27,17 +30,17 @@ export function registerCollectionRoutes(app: Express): void {
   // Get all collections
   app.get("/api/collections", async (req: Request, res: Response) => {
     try {
-      const collections = await storage.getCollections();
+      const collections = await collectionsStorage.getCollections();
       
       // Add product count and brand info for each collection
       const collectionsWithCounts = await Promise.all(
         collections.map(async (collection) => {
-          const products = await storage.getProductsInCollection(collection.id);
+          const products = await productsStorage.getProductsInCollection(collection.id);
           let brandName = null;
           
           // Get brand name if brandId exists
           if (collection.brandId) {
-            const brand = await storage.getBrand(collection.brandId);
+            const brand = await brandsStorage.getBrand(collection.brandId);
             brandName = brand?.name || null;
           }
           
@@ -60,7 +63,7 @@ export function registerCollectionRoutes(app: Express): void {
   app.get("/api/collections/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const collection = await storage.getCollection(id);
+      const collection = await collectionsStorage.getCollection(id);
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
@@ -78,7 +81,7 @@ export function registerCollectionRoutes(app: Express): void {
       if (!result.success) {
         return handleZodError(result.error, res);
       }
-      const collection = await storage.createCollection(result.data);
+      const collection = await collectionsStorage.createCollection(result.data);
       res.status(201).json(collection);
     } catch (error) {
       console.error("Error creating collection:", error);
@@ -97,7 +100,7 @@ export function registerCollectionRoutes(app: Express): void {
       if (!result.success) {
         return handleZodError(result.error, res);
       }
-      const collection = await storage.updateCollection(id, result.data);
+      const collection = await collectionsStorage.updateCollection(id, result.data);
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
@@ -119,7 +122,7 @@ export function registerCollectionRoutes(app: Express): void {
       if (!result.success) {
         return handleZodError(result.error, res);
       }
-      const collection = await storage.updateCollection(id, result.data);
+      const collection = await collectionsStorage.updateCollection(id, result.data);
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
@@ -137,7 +140,7 @@ export function registerCollectionRoutes(app: Express): void {
   app.get("/api/collections/:id/products", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const products = await storage.getProductsInCollection(id);
+      const products = await productsStorage.getProductsInCollection(id);
       res.json(products);
     } catch (error) {
       console.error("Error fetching collection products:", error);
@@ -149,7 +152,7 @@ export function registerCollectionRoutes(app: Express): void {
   app.delete("/api/collections/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const deleted = await storage.deleteCollection(id);
+      const deleted = await collectionsStorage.deleteCollection(id);
       if (!deleted) {
         return res.status(404).json({ message: "Collection not found" });
       }

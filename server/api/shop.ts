@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { shopStorage } from '../storage/shop';
-import { storage } from '../storage';
+// Removed centralized storage import - using dedicated storage modules
 import { customersStorage } from '../storage/customers';
 import { supabase, supabaseAdmin } from '../supabase';
 import { 
@@ -10,6 +10,11 @@ import {
 import { insertCartItemSchema } from '../../shared/schema';
 import { z } from 'zod';
 import { calculateOrderTotal } from '../priceCalculation';
+import { ordersStorage } from '../storage/orders';
+import { productsStorage } from '../storage/products';
+import { marketsStorage } from '../storage/markets';
+import { activitiesStorage } from '../storage/activities';
+import { discountsStorage } from '../storage/discounts';
 
 // Shop API Registration Function
 export function registerShopRoutes(app: Express): void {
@@ -34,7 +39,7 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get customer data from database using auth user ID
-      const customer = await storage.getCustomerById(authData.user.id);
+      const customer = await customersStorage.getCustomerById(authData.user.id);
       
       if (!customer) {
         return res.status(404).json({ message: "Customer profile not found" });
@@ -207,7 +212,7 @@ export function registerShopRoutes(app: Express): void {
       // Get product details for each cart item
       const cartWithProducts = [];
       for (const item of cartItems) {
-        const product = await storage.getProduct(item.productId);
+        const product = await productsStorage.getProduct(item.productId);
         if (product) {
           cartWithProducts.push({
             ...item,
@@ -306,7 +311,7 @@ export function registerShopRoutes(app: Express): void {
       }
       
       // Get discount from storage
-      const discount = await storage.getDiscountByCode(discountCode);
+      const discount = await discountsStorage.getDiscountByCode(discountCode);
       
       if (!discount) {
         return res.status(404).json({ message: "Invalid discount code" });
@@ -389,7 +394,7 @@ export function registerShopRoutes(app: Express): void {
       // Enrich cart items with full product data
       const enrichedCartItems = await Promise.all(
         frontendCartItems.map(async (item: any) => {
-          const product = await storage.getProduct(item.productId);
+          const product = await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
           }
@@ -815,7 +820,7 @@ export function registerShopRoutes(app: Express): void {
       const cartItems = await Promise.all(
         userCartItems.map(async (item) => {
           // Get complete product data if not already available
-          const product = item.product || await storage.getProduct(item.productId);
+          const product = item.product || await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
           }
@@ -836,12 +841,12 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get or create customer
-      let customer = await storage.getCustomerById(customerId);
+      let customer = await customersStorage.getCustomerById(customerId);
       
       if (!customer) {
         // Create customer from auth user data
         const { email, user_metadata } = req.user;
-        customer = await storage.createCustomer({
+        customer = await customersStorage.createCustomer({
           id: customerId,
           email: email || '',
           firstName: shippingAddress.firstName || user_metadata?.first_name || '',
@@ -861,7 +866,7 @@ export function registerShopRoutes(app: Express): void {
       );
 
       // Create order
-      const order = await storage.createOrder({
+      const order = await ordersStorage.createOrder({
         customerId: customer.id,
         orderNumber: `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
         status: 'pending',
@@ -894,9 +899,9 @@ export function registerShopRoutes(app: Express): void {
 
       // Create order items
       for (const item of cartItems) {
-        const product = item.product || await storage.getProduct(item.productId);
+        const product = item.product || await productsStorage.getProduct(item.productId);
         if (product) {
-          await storage.createOrderItem({
+          await ordersStorage.createOrderItem({
             orderId: order.id,
             productId: item.productId,
             variantId: item.variantId || null,
@@ -1001,7 +1006,7 @@ export function registerShopRoutes(app: Express): void {
       // Enrich cart items with full product data for calculation
       const enrichedCartItems = await Promise.all(
         cartItems.map(async (item: any) => {
-          const product = await storage.getProduct(item.productId);
+          const product = await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
           }
@@ -1032,7 +1037,7 @@ export function registerShopRoutes(app: Express): void {
       
       if (userEmail) {
         try {
-          existingCustomer = await storage.getCustomerByEmail(userEmail);
+          existingCustomer = await customersStorage.getCustomerByEmail(userEmail);
         } catch (error) {
           console.log("No existing customer found for email:", userEmail);
         }
@@ -1081,7 +1086,7 @@ export function registerShopRoutes(app: Express): void {
       let shippingMethodId;
       try {
         if (shippingMethod) {
-          const marketMethods = await storage.getMarketShippingMethods();
+          const marketMethods = await marketsStorage.getMarketShippingMethods();
           const foundMethod = marketMethods.find((m: any) => {
             // Handle numeric shipping method IDs (most common case)
             if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
@@ -1133,13 +1138,13 @@ export function registerShopRoutes(app: Express): void {
       console.log("Creating guest order with data:", orderData);
       
       // Create the order
-      const order = await storage.createOrder(orderData);
+      const order = await ordersStorage.createOrder(orderData);
       console.log("Guest order created successfully:", order.id);
 
       
       // Create order items from enriched cart items
       for (const cartItem of enrichedCartItems) {
-        await storage.createOrderItem({
+        await ordersStorage.createOrderItem({
           orderId: order.id,
           productId: cartItem.productId,
           quantity: cartItem.quantity,
@@ -1150,7 +1155,7 @@ export function registerShopRoutes(app: Express): void {
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "order_created",
         description: `Guest order ${order.orderNumber} created with ${enrichedCartItems.length} items`,
         entityId: order.id,

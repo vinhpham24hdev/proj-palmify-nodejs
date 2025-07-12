@@ -1,7 +1,10 @@
 import { Request, Response, Express } from 'express';
 import { adminAuth, requireAuth } from '../middleware/auth';
-import { storage } from '../storage';
+// Removed centralized storage import - using dedicated storage modules
 import { ZodError } from 'zod';
+import { customersStorage } from '../storage/customers';
+import { activitiesStorage } from '../storage/activities';
+import { membershipsStorage } from '../storage/memberships';
 import { 
   insertMembershipLevelSchema,
   insertCustomerMembershipSchema 
@@ -20,7 +23,7 @@ export function registerMembershipsRoutes(app: Express): void {
   // Membership Levels Management (Admin)
   app.get("/api/membership-levels", adminAuth, async (req: Request, res: Response) => {
     try {
-      const levels = await storage.getMembershipLevels();
+      const levels = await membershipsStorage.getMembershipLevels();
       res.json(levels);
     } catch (error) {
       console.error('Error fetching membership levels:', error);
@@ -31,7 +34,7 @@ export function registerMembershipsRoutes(app: Express): void {
   app.get("/api/membership-levels/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const level = await storage.getMembershipLevel(id);
+      const level = await membershipsStorage.getMembershipLevel(id);
       
       if (!level) {
         return res.status(404).json({ error: 'Membership level not found' });
@@ -47,10 +50,10 @@ export function registerMembershipsRoutes(app: Express): void {
   app.post("/api/membership-levels", adminAuth, async (req: Request, res: Response) => {
     try {
       const validatedData = insertMembershipLevelSchema.parse(req.body);
-      const level = await storage.createMembershipLevel(validatedData);
+      const level = await membershipsStorage.createMembershipLevel(validatedData);
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_level_created",
         description: `Created membership level: ${level.name}`,
         entityId: level.id,
@@ -71,14 +74,14 @@ export function registerMembershipsRoutes(app: Express): void {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertMembershipLevelSchema.partial().parse(req.body);
-      const level = await storage.updateMembershipLevel(id, validatedData);
+      const level = await membershipsStorage.updateMembershipLevel(id, validatedData);
       
       if (!level) {
         return res.status(404).json({ error: 'Membership level not found' });
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_level_updated",
         description: `Updated membership level: ${level.name}`,
         entityId: level.id,
@@ -98,14 +101,14 @@ export function registerMembershipsRoutes(app: Express): void {
   app.delete("/api/membership-levels/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const deleted = await storage.deleteMembershipLevel(id);
+      const deleted = await membershipsStorage.deleteMembershipLevel(id);
       
       if (!deleted) {
         return res.status(404).json({ error: 'Membership level not found' });
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_level_deleted",
         description: `Deleted membership level ID: ${id}`,
         entityId: id,
@@ -122,7 +125,7 @@ export function registerMembershipsRoutes(app: Express): void {
   // Customer Memberships Management
   app.get("/api/customer-memberships", adminAuth, async (req: Request, res: Response) => {
     try {
-      const memberships = await storage.getCustomerMemberships();
+      const memberships = await customersStorage.getCustomerMemberships();
       res.json(memberships);
     } catch (error) {
       console.error('Error fetching customer memberships:', error);
@@ -133,7 +136,7 @@ export function registerMembershipsRoutes(app: Express): void {
   app.get("/api/customer-memberships/:customerId", requireAuth, async (req: Request, res: Response) => {
     try {
       const customerId = req.params.customerId;
-      const membership = await storage.getCustomerMembershipWithLevel(customerId);
+      const membership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       res.json(membership);
     } catch (error) {
       console.error('Error fetching customer membership:', error);
@@ -144,10 +147,10 @@ export function registerMembershipsRoutes(app: Express): void {
   app.post("/api/customer-memberships", adminAuth, async (req: Request, res: Response) => {
     try {
       const validatedData = insertCustomerMembershipSchema.parse(req.body);
-      const membership = await storage.createCustomerMembership(validatedData);
+      const membership = await customersStorage.createCustomerMembership(validatedData);
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "customer_membership_created",
         description: `Created customer membership for: ${membership.customerId}`,
         entityId: membership.id,
@@ -168,14 +171,14 @@ export function registerMembershipsRoutes(app: Express): void {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertCustomerMembershipSchema.partial().parse(req.body);
-      const membership = await storage.updateCustomerMembership(id, validatedData);
+      const membership = await customersStorage.updateCustomerMembership(id, validatedData);
       
       if (!membership) {
         return res.status(404).json({ error: 'Customer membership not found' });
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "customer_membership_updated",
         description: `Updated customer membership for: ${membership.customerId}`,
         entityId: membership.id,
@@ -195,14 +198,14 @@ export function registerMembershipsRoutes(app: Express): void {
   app.delete("/api/customer-memberships/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const deleted = await storage.deleteCustomerMembership(id);
+      const deleted = await customersStorage.deleteCustomerMembership(id);
       
       if (!deleted) {
         return res.status(404).json({ error: 'Customer membership not found' });
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "customer_membership_deleted",
         description: `Deleted customer membership ID: ${id}`,
         entityId: id,
@@ -219,10 +222,10 @@ export function registerMembershipsRoutes(app: Express): void {
   // Membership Level Reset (Admin utility)
   app.post("/api/membership-levels/reset", adminAuth, async (req: Request, res: Response) => {
     try {
-      const resetResult = await storage.resetMembershipLevels();
+      const resetResult = await membershipsStorage.resetMembershipLevels();
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "membership_levels_reset",
         description: "Reset all membership levels to default",
         entityId: null,

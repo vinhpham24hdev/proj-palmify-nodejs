@@ -1,10 +1,11 @@
 import express from "express";
 import { db } from "../db";
 import { sql } from "drizzle-orm";
-import { storage } from "../storage";
+// Removed centralized storage import - using dedicated brandsStorage
 import { insertBrandSchema } from "@shared/schema";
 import { ZodError } from "zod";
 import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS } from "../supabase";
+import { brandsStorage } from '../storage/brands';
 
 const router = express.Router();
 
@@ -20,7 +21,7 @@ function handleZodError(error: ZodError, res: any) {
 // GET /api/brands - Get all brands
 router.get("/", async (req, res) => {
   try {
-    const brands = await storage.getBrands();
+    const brands = await brandsStorage.getBrands();
     res.json(brands);
   } catch (error) {
     console.error("Error fetching brands:", error);
@@ -32,7 +33,7 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const brand = await storage.getBrand(id);
+    const brand = await brandsStorage.getBrand(id);
     
     if (!brand) {
       return res.status(404).json({ message: "Brand not found" });
@@ -51,7 +52,7 @@ router.post("/", async (req, res) => {
     console.log("Brand creation request body:", req.body);
     const validatedData = insertBrandSchema.parse(req.body);
     console.log("Validated data:", validatedData);
-    const brand = await storage.createBrand(validatedData);
+    const brand = await brandsStorage.createBrand(validatedData);
     
     res.status(201).json(brand);
   } catch (error) {
@@ -70,7 +71,7 @@ router.patch("/:id", async (req, res) => {
     const validatedData = insertBrandSchema.partial().parse(req.body);
     
     // Get current brand to check for existing image
-    const currentBrand = await storage.getBrand(id);
+    const currentBrand = await brandsStorage.getBrand(id);
     if (!currentBrand) {
       return res.status(404).json({ message: "Brand not found" });
     }
@@ -90,7 +91,7 @@ router.patch("/:id", async (req, res) => {
       }
     }
     
-    const brand = await storage.updateBrand(id, validatedData);
+    const brand = await brandsStorage.updateBrand(id, validatedData);
     res.json(brand);
   } catch (error) {
     if (error instanceof ZodError) {
@@ -105,7 +106,7 @@ router.patch("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const brand = await storage.getBrand(id);
+    const brand = await brandsStorage.getBrand(id);
     
     if (!brand) {
       return res.status(404).json({ message: "Brand not found" });
@@ -125,7 +126,7 @@ router.delete("/:id", async (req, res) => {
       }
     }
     
-    await storage.deleteBrand(id);
+    await brandsStorage.deleteBrand(id);
     
     res.json({ message: "Brand deleted successfully" });
   } catch (error) {

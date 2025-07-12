@@ -2,6 +2,8 @@ import { Request, Response, Router } from 'express';
 import { ZodError } from 'zod';
 import { insertProductSchema } from '@shared/schema';
 import { adminAuth, requireResourcePermission, auditLog, AuthenticatedRequest } from '../middleware/auth';
+import { productsStorage } from '../storage/products';
+import { activitiesStorage } from '../storage/activities';
 // handleZodError function (inline)
 function handleZodError(error: ZodError, res: Response) {
   const errors = error.errors.map(err => ({
@@ -62,12 +64,12 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
 
       // Handle legacy collection filtering
       if (collectionId) {
-        const products = await storage.getProductsByCollection(parseInt(collectionId as string));
+        const products = await productsStorage.getProductsByCollection(parseInt(collectionId as string));
         return res.json(products);
       }
 
       // Get filtered and paginated products
-      const result = await storage.getProductsWithPagination({
+      const result = await productsStorage.getProductsWithPagination({
         page: pageNumber,
         limit: limitNumber,
         search: search as string,
@@ -89,7 +91,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
   app.get("/api/products/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const product = await storage.getProduct(id);
+      const product = await productsStorage.getProduct(id);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -110,15 +112,15 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       
       // Validate main product data (excluding selectedCategories)
       const validatedProductData = insertProductSchema.parse(productData);
-      const product = await storage.createProduct(validatedProductData);
+      const product = await productsStorage.createProduct(validatedProductData);
       
       // Handle category relationships
       if (selectedCategories && Array.isArray(selectedCategories) && selectedCategories.length > 0) {
-        await storage.createProductCategories(product.id, selectedCategories);
+        await productsStorage.createProductCategories(product.id, selectedCategories);
       }
       
       // Create activity for new product
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "product_created",
         description: `New product added: ${validatedProductData.name} by ${req.user?.email}`,
         entityId: product.id,
@@ -154,7 +156,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       const validatedProductData = insertProductSchema.partial().parse(productData);
       
       // Get current product to check for existing image
-      const currentProduct = await storage.getProduct(id);
+      const currentProduct = await productsStorage.getProduct(id);
       if (!currentProduct) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -173,19 +175,19 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         }
       }
       
-      const product = await storage.updateProduct(id, validatedProductData);
+      const product = await productsStorage.updateProduct(id, validatedProductData);
       
       // Handle category relationships if provided
       if (selectedCategories !== undefined && Array.isArray(selectedCategories)) {
         // Clear existing categories and add new ones
         await storage.clearProductCategories(id);
         if (selectedCategories.length > 0) {
-          await storage.createProductCategories(id, selectedCategories);
+          await productsStorage.createProductCategories(id, selectedCategories);
         }
       }
       
       // Create activity for product update
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "product_updated",
         description: `Product updated: ${currentProduct.name} by ${req.user?.email}`,
         entityId: id,
@@ -214,7 +216,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       const id = parseInt(req.params.id);
       
       // Get product to check for existing image before deletion
-      const product = await storage.getProduct(id);
+      const product = await productsStorage.getProduct(id);
       if (!product) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -232,7 +234,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         }
       }
       
-      const deleted = await storage.deleteProduct(id);
+      const deleted = await productsStorage.deleteProduct(id);
       if (!deleted) {
         return res.status(404).json({ message: "Product not found" });
       }
@@ -246,7 +248,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
   // GET /api/shop/products - Public products endpoint
   app.get("/api/shop/products", async (req: Request, res: Response) => {
     try {
-      const products = await storage.getProducts();
+      const products = await productsStorage.getProducts();
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -258,7 +260,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
   app.get("/api/shop/products/:id", async (req: Request, res: Response) => {
     try {
       const productId = parseInt(req.params.id);
-      const product = await storage.getProduct(productId);
+      const product = await productsStorage.getProduct(productId);
       
       if (!product) {
         return res.status(404).json({ message: "Product not found" });

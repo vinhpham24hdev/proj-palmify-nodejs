@@ -1,6 +1,9 @@
 import { Express } from 'express';
 import { ordersStorage } from '../storage/orders';
-import { storage } from '../storage';
+import { productsStorage } from '../storage/products';
+import { paymentMethodsStorage } from '../storage/payments';
+import { marketsStorage } from '../storage/markets';
+// Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
@@ -12,7 +15,7 @@ export function registerOrdersRoutes(app: Express) {
       const status = req.query.status as string;
       const fulfillmentStatus = req.query.fulfillmentStatus as string;
       
-      const orders = await storage.getOrders({
+      const orders = await ordersStorage.getOrders({
         page,
         limit,
         search,
@@ -31,16 +34,16 @@ export function registerOrdersRoutes(app: Express) {
   app.get("/api/orders/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const order = await storage.getOrder(id);
+      const order = await ordersStorage.getOrder(id);
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
       }
       
       // Get order items with product information
-      const orderItems = await storage.getOrderItems(id);
+      const orderItems = await ordersStorage.getOrderItems(id);
       const orderItemsWithProducts = await Promise.all(
         orderItems.map(async (item) => {
-          const product = await storage.getProduct(item.productId);
+          const product = await productsStorage.getProduct(item.productId);
           return { 
             ...item, 
             product,
@@ -54,18 +57,18 @@ export function registerOrdersRoutes(app: Express) {
       // Get payment method information
       let paymentMethod = null;
       if (order.paymentMethodId) {
-        paymentMethod = await storage.getPaymentMethod(order.paymentMethodId);
+        paymentMethod = await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId);
       }
 
       // Get shipping method information - check both regular and market shipping methods
       let shippingMethod = null;
       if (order.shippingMethodId) {
         // First try regular shipping methods
-        shippingMethod = await storage.getShippingMethod(order.shippingMethodId);
+        shippingMethod = await marketsStorage.getShippingMethod(order.shippingMethodId);
         
         // If not found, check market shipping methods
         if (!shippingMethod) {
-          const marketMethods = await storage.getMarketShippingMethods();
+          const marketMethods = await marketsStorage.getMarketShippingMethods();
           shippingMethod = marketMethods.find((method: any) => method.id === order.shippingMethodId);
         }
       }
@@ -159,7 +162,7 @@ export function registerOrdersRoutes(app: Express) {
     try {
       const id = parseInt(req.params.id);
       const orderData = req.body;
-      const order = await storage.updateOrder(id, orderData);
+      const order = await ordersStorage.updateOrder(id, orderData);
       if (!order) {
         return res.status(404).json({ message: "Order not found" });
       }
@@ -174,7 +177,7 @@ export function registerOrdersRoutes(app: Express) {
   app.delete("/api/orders/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.deleteOrder(id);
+      const success = await ordersStorage.deleteOrder(id);
       if (!success) {
         return res.status(404).json({ message: "Order not found" });
       }

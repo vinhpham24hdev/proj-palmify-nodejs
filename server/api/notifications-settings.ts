@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { storage } from '../storage';
+// Removed centralized storage import - using direct database calls
 import { requireAuth } from '../middleware/auth';
 import { z } from 'zod';
 

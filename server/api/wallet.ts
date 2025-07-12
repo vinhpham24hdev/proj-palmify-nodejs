@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { PKPass } from "passkit-generator";
-import { storage } from '../storage';
+// Removed centralized storage import - using customers/database directly
 import { customersStorage } from '../storage/customers';
 import { 
   customerAuth,
@@ -246,7 +246,7 @@ export function registerWalletRoutes(app: Express): void {
       }
 
       // Get customer membership
-      const customerMembership = await storage.getCustomerMembershipWithLevel(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       if (!customerMembership) {
         return res.status(404).json({ message: "No membership found for customer" });
       }
@@ -301,7 +301,7 @@ export function registerWalletRoutes(app: Express): void {
       }
 
       // Get customer membership
-      const customerMembership = await storage.getCustomerMembershipWithLevel(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       if (!customerMembership) {
         return res.status(404).json({ message: "No membership found for customer" });
       }
@@ -379,7 +379,7 @@ export function registerWalletRoutes(app: Express): void {
         return res.status(404).json({ message: "Customer not found" });
       }
 
-      const customerMembership = await storage.getCustomerMembershipWithLevel(walletPass.customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(walletPass.customerId);
       if (!customerMembership) {
         return res.status(404).json({ message: "Customer membership not found" });
       }
@@ -465,7 +465,7 @@ export function registerWalletRoutes(app: Express): void {
       
       // Get updated customer data
       const customer = await customersStorage.getCustomer(customerId);
-      const customerMembership = await storage.getCustomerMembershipWithLevel(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       
       if (!customer || !customerMembership) {
         return res.status(404).json({ message: "Customer or membership not found" });
@@ -495,7 +495,7 @@ export function registerWalletRoutes(app: Express): void {
       }
 
       const customer = await customersStorage.getCustomer(customerId);
-      const customerMembership = await storage.getCustomerMembershipWithLevel(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
       
       if (!customer) {

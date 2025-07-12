@@ -1,14 +1,18 @@
 import { Request, Response } from 'express';
-import { storage } from '../storage';
+// Removed centralized storage import - using dedicated storage modules
 import { customerAuth, type AuthenticatedRequest } from '../middleware/auth';
 import { calculateOrderTotal } from '../priceCalculation';
+import { categoriesStorage } from '../storage/categories';
+import { paymentMethodsStorage } from '../storage/payments';
+import { discountsStorage } from '../storage/discounts';
+import { shopStorage } from '../storage/shop';
 
 export function registerShopAdditionalRoutes(app: any) {
   
   // Shop categories endpoint (public)
   app.get("/api/shop/categories", async (req: Request, res: Response) => {
     try {
-      const categories = await storage.getCategories();
+      const categories = await categoriesStorage.getCategories();
       
       // Format for mobile with camelCase fields
       const formattedCategories = categories.map(cat => ({
@@ -39,7 +43,7 @@ export function registerShopAdditionalRoutes(app: any) {
         });
       }
       
-      const discount = await storage.getDiscountByCode(code);
+      const discount = await discountsStorage.getDiscountByCode(code);
       
       if (!discount) {
         return res.status(404).json({ 
@@ -82,7 +86,7 @@ export function registerShopAdditionalRoutes(app: any) {
       }
       
       // Get all active automatic discounts
-      const allDiscounts = await storage.getDiscounts();
+      const allDiscounts = await discountsStorage.getDiscounts();
       const automaticDiscounts = allDiscounts.filter(d => 
         d.isActive && 
         d.isAutomatic && 
@@ -167,7 +171,7 @@ export function registerShopAdditionalRoutes(app: any) {
   app.get("/api/shop/wishlist", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user.id;
-      const wishlistItems = await storage.getWishlistItems(customerId);
+      const wishlistItems = await shopStorage.getWishlistItems(customerId);
       res.json(wishlistItems);
     } catch (error) {
       console.error("Error fetching wishlist:", error);
@@ -180,7 +184,7 @@ export function registerShopAdditionalRoutes(app: any) {
     try {
       const customerId = req.user.id;
       const { productId } = req.body;
-      const wishlistItem = await storage.addToWishlist({
+      const wishlistItem = await shopStorage.addToWishlist({
         customerId,
         productId
       });
@@ -195,7 +199,7 @@ export function registerShopAdditionalRoutes(app: any) {
   app.delete("/api/shop/wishlist/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user.id;
-      const success = await storage.clearWishlist(customerId);
+      const success = await shopStorage.clearWishlist(customerId);
       res.json({ success });
     } catch (error) {
       console.error("Error clearing wishlist:", error);
@@ -213,7 +217,7 @@ export function registerShopAdditionalRoutes(app: any) {
         return res.status(400).json({ message: "Invalid wishlist item ID" });
       }
       
-      const success = await storage.removeFromWishlist(id);
+      const success = await shopStorage.removeFromWishlist(id);
       
       if (!success) {
         return res.status(404).json({ message: "Wishlist item not found" });
@@ -231,7 +235,7 @@ export function registerShopAdditionalRoutes(app: any) {
     try {
       const customerId = req.user.id;
       const productId = parseInt(req.params.productId);
-      const isInWishlist = await storage.isInWishlist(customerId, productId);
+      const isInWishlist = await shopStorage.isInWishlist(customerId, productId);
       res.json({ isInWishlist });
     } catch (error) {
       console.error("Error checking wishlist:", error);
@@ -243,7 +247,7 @@ export function registerShopAdditionalRoutes(app: any) {
   app.post("/api/wishlist", async (req: Request, res: Response) => {
     try {
       const wishlistData = req.body;
-      const wishlistItem = await storage.addToWishlist(wishlistData);
+      const wishlistItem = await shopStorage.addToWishlist(wishlistData);
       res.json(wishlistItem);
     } catch (error) {
       console.error("Error adding to wishlist:", error);
@@ -254,7 +258,7 @@ export function registerShopAdditionalRoutes(app: any) {
   app.delete("/api/wishlist/:id", async (req: Request, res: Response) => {
     try {
       const id = parseInt(req.params.id);
-      const success = await storage.removeFromWishlist(id);
+      const success = await shopStorage.removeFromWishlist(id);
       
       if (!success) {
         return res.status(404).json({ message: "Wishlist item not found" });
@@ -270,7 +274,7 @@ export function registerShopAdditionalRoutes(app: any) {
   // Shop payment methods endpoint (public)
   app.get("/api/shop/payment-methods", async (req: Request, res: Response) => {
     try {
-      const paymentMethods = await storage.getPaymentMethods();
+      const paymentMethods = await paymentMethodsStorage.getPaymentMethods();
       // Filter only active payment methods for public endpoint
       const activePaymentMethods = paymentMethods.filter(method => method.isActive);
       res.json(activePaymentMethods);

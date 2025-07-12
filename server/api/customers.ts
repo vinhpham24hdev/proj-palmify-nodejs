@@ -3,7 +3,10 @@ import { ZodError } from 'zod';
 import { 
   insertCustomerSchema
 } from '@shared/schema';
-import { storage } from '../storage';
+import { customersStorage } from '../storage/customers';
+import { referralsStorage } from '../storage/referrals';
+import { activitiesStorage } from '../storage/activities';
+// Removed centralized storage import - using dedicated customersStorage
 import { 
   adminAuth, 
   auditLog,
@@ -32,7 +35,7 @@ router.get("/", adminAuth, async (req: Request, res: Response) => {
     const offset = (page - 1) * limit;
     
     // Get all customers first to maintain existing functionality
-    const allCustomers = await storage.getCustomers();
+    const allCustomers = await customersStorage.getCustomers();
     
     // Calculate pagination info
     const totalCustomers = allCustomers.length;
@@ -62,7 +65,7 @@ router.get("/", adminAuth, async (req: Request, res: Response) => {
 router.get("/:id", adminAuth, async (req: Request, res: Response) => {
   try {
     const id = req.params.id; // Customer ID is UUID string
-    const customer = await storage.getCustomer(id);
+    const customer = await customersStorage.getCustomer(id);
     if (!customer) {
       return res.status(404).json({ message: "Customer not found" });
     }
@@ -76,10 +79,10 @@ router.get("/:id", adminAuth, async (req: Request, res: Response) => {
 router.post("/", adminAuth, auditLog, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const customerData = insertCustomerSchema.parse(req.body);
-    const customer = await storage.createCustomer(customerData);
+    const customer = await customersStorage.createCustomer(customerData);
     
     // Create activity for new customer
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "customer_created",
       description: "New customer registered",
       entityId: customer.id,
@@ -101,13 +104,13 @@ router.patch("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res:
   try {
     const id = req.params.id; // Customer ID is UUID string
     const customerData = insertCustomerSchema.partial().parse(req.body);
-    const customer = await storage.updateCustomer(id, customerData);
+    const customer = await customersStorage.updateCustomer(id, customerData);
     if (!customer) {
       return res.status(404).json({ message: "Customer not found" });
     }
     
     // Create activity for customer update
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "customer_updated",
       description: "Customer information updated",
       entityId: customer.id,
@@ -128,13 +131,13 @@ router.patch("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res:
 router.delete("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const id = req.params.id; // Customer ID is UUID string
-    const success = await storage.deleteCustomer(id);
+    const success = await customersStorage.deleteCustomer(id);
     if (!success) {
       return res.status(404).json({ message: "Customer not found" });
     }
     
     // Create activity for customer deletion
-    await storage.createActivity({
+    await activitiesStorage.createActivity({
       type: "customer_deleted",
       description: "Customer deleted",
       entityId: id,
@@ -153,7 +156,7 @@ router.delete("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res
 router.get("/:id/reward-points", adminAuth, async (req: Request, res: Response) => {
   try {
     const customerId = req.params.id;
-    const result = await storage.getCustomerRewardPoints(customerId);
+    const result = await customersStorage.getCustomerRewardPoints(customerId);
     res.json(result);
   } catch (error) {
     console.error("Error fetching customer reward points:", error);
@@ -165,7 +168,7 @@ router.get("/:id/reward-points", adminAuth, async (req: Request, res: Response) 
 router.get("/:id/tags", adminAuth, async (req: Request, res: Response) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
-    const tags = await storage.getCustomerTags(customerId);
+    const tags = await customersStorage.getCustomerTags(customerId);
     res.json(tags);
   } catch (error) {
     console.error("Error fetching customer tags:", error);
@@ -182,7 +185,7 @@ router.post("/:id/tags", adminAuth, async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Tag ID is required" });
     }
     
-    const customerTag = await storage.addTagToCustomer(customerId, tagId);
+    const customerTag = await customersStorage.addTagToCustomer(customerId, tagId);
     res.status(201).json(customerTag);
   } catch (error) {
     console.error("Error adding tag to customer:", error);
@@ -195,7 +198,7 @@ router.delete("/:id/tags/:tagId", adminAuth, async (req: Request, res: Response)
     const customerId = req.params.id; // Customer ID is UUID string
     const tagId = parseInt(req.params.tagId);
     
-    const success = await storage.removeTagFromCustomer(customerId, tagId);
+    const success = await customersStorage.removeTagFromCustomer(customerId, tagId);
     
     if (!success) {
       return res.status(404).json({ message: "Customer tag association not found" });
@@ -212,7 +215,7 @@ router.delete("/:id/tags/:tagId", adminAuth, async (req: Request, res: Response)
 router.get("/:id/membership-discount", adminAuth, async (req: Request, res: Response) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
-    const membership = await storage.getCustomerMembershipWithLevel(customerId);
+    const membership = await customersStorage.getCustomerMembershipWithLevel(customerId);
     
     if (!membership || !membership.isActive) {
       return res.json({ discountPercentage: 0, membershipLevel: null });
@@ -232,12 +235,12 @@ router.get("/:id/membership-discount", adminAuth, async (req: Request, res: Resp
 router.get("/:id/referral-code", adminAuth, async (req: Request, res: Response) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
-    let code = await storage.getReferralCodeByCustomer(customerId);
+    let code = await customersStorage.getReferralCodeByCustomer(customerId);
     
     if (!code) {
       // Generate a referral code for the customer if they don't have one
-      const generatedCode = await storage.generateReferralCode(customerId);
-      code = await storage.getReferralCodeByCode(generatedCode);
+      const generatedCode = await customersStorage.generateReferralCode(customerId);
+      code = await customersStorage.getReferralCodeByCode(generatedCode);
     }
     
     res.json(code);
@@ -250,7 +253,7 @@ router.get("/:id/referral-code", adminAuth, async (req: Request, res: Response) 
 router.get("/:id/referrals", adminAuth, async (req: Request, res: Response) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
-    const referrals = await storage.getReferralsByReferrer(customerId);
+    const referrals = await referralsStorage.getReferralsByReferrer(customerId);
     res.json(referrals);
   } catch (error) {
     console.error("Error fetching customer referrals:", error);

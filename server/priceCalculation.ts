@@ -1,4 +1,6 @@
-import { storage } from "./storage";
+import { discountsStorage } from "./storage/discounts";
+import { marketsStorage } from "./storage/markets";
+import { productsStorage } from "./storage/products";
 
 export interface CartItemWithProduct {
   id: number;
@@ -290,8 +292,8 @@ export async function calculateShippingCost(
     }
 
     // Get markets and their shipping methods
-    const markets = await storage.getMarkets();
-    const allShippingMethods = await storage.getMarketShippingMethods();
+    const markets = await marketsStorage.getMarkets();
+    const allShippingMethods = await marketsStorage.getMarketShippingMethods();
 
     // Find market by marketId
     const market = markets.find(
@@ -577,7 +579,7 @@ function checkDiscountQualification(
 export async function getAvailableAutomaticDiscounts(
   cartItems: CartItemWithProduct[],
 ): Promise<AutomaticDiscountResult[]> {
-  const automaticDiscounts = await storage.getActiveAutomaticDiscounts();
+  const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
   const availableDiscounts: AutomaticDiscountResult[] = [];
 
   for (const discount of automaticDiscounts) {
@@ -691,7 +693,7 @@ export async function calculateOrderTotal(
   const enrichedCartItems = await Promise.all(
     cartItems.map(async (item) => {
       if (!item.product) {
-        const product = await storage.getProduct(item.productId);
+        const product = await productsStorage.getProduct(item.productId);
         return { ...item, product };
       }
       return item;
@@ -708,7 +710,7 @@ export async function calculateOrderTotal(
   // Get selected automatic discounts (if any selected)
   let selectedAutomaticDiscounts: any[] = [];
   if (selectedAutomaticDiscountIds.length > 0) {
-    const automaticDiscounts = await storage.getActiveAutomaticDiscounts();
+    const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
     selectedAutomaticDiscounts = automaticDiscounts.filter((discount) =>
       selectedAutomaticDiscountIds.includes(discount.id),
     );
@@ -720,7 +722,7 @@ export async function calculateOrderTotal(
   // Get promo code discounts (if any promo codes provided)
   let promoCodeDiscounts: any[] = [];
   if (promoCodes.length > 0) {
-    const allDiscounts = await storage.getDiscounts();
+    const allDiscounts = await discountsStorage.getDiscounts();
     promoCodeDiscounts = allDiscounts.filter(
       (discount) =>
         discount.isActive &&
@@ -840,8 +842,8 @@ export async function calculateOrderTotal(
 
   if (subtotal > 0 && marketId) {
     try {
-      const markets = await storage.getMarkets();
-      const marketMethods = await storage.getMarketShippingMethods();
+      const markets = await marketsStorage.getMarkets();
+      const marketMethods = await marketsStorage.getMarketShippingMethods();
 
       // Find market by marketId
       const market = markets.find(
@@ -881,7 +883,7 @@ export async function calculateOrderTotal(
   let currencySymbol = "HK$"; // default
   if (marketId) {
     try {
-      const markets = await storage.getMarkets();
+      const markets = await marketsStorage.getMarkets();
       const market = markets.find(
         (m: any) => m.id.toString() === marketId.toString(),
       );

@@ -3,8 +3,9 @@ import { bannersStorage } from '../storage/banners';
 import { insertBannerSlideSchema } from '@shared/schema';
 import { ZodError } from 'zod';
 import { requireAuth } from '../middleware/auth';
-import { storage } from '../storage';
+// Removed centralized storage import - using dedicated bannersStorage
 import { extractFilePathFromUrl, deleteFile, STORAGE_BUCKETS } from '../supabase';
+import { activitiesStorage } from '../storage/activities';
 
 // Helper function for Zod error handling
 function handleZodError(error: ZodError, res: Response) {
@@ -55,7 +56,7 @@ export function registerBannersRoutes(app: Express) {
       const slide = await bannersStorage.createBannerSlide(slideData);
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "banner_slide_created",
         description: `Created banner slide: ${slideData.title}`,
         entityId: slide.id,
@@ -119,7 +120,7 @@ export function registerBannersRoutes(app: Express) {
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "banner_slide_updated",
         description: `Updated banner slide: ${slide.title}`,
         entityId: slide.id,
@@ -178,7 +179,7 @@ export function registerBannersRoutes(app: Express) {
       }
       
       // Log activity
-      await storage.createActivity({
+      await activitiesStorage.createActivity({
         type: "banner_slide_deleted",
         description: `Deleted banner slide: ${slide.title}`,
         entityId: id,
