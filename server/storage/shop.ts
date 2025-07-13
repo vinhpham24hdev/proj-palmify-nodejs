@@ -506,37 +506,39 @@ export class MemoryShopStorage implements IShopStorage {
       .some(item => item.customerId === customerId && item.productId === productId);
   }
 
-  // Public data access - delegate to main storage
+  // Public data access - use direct database access
   async getShopCategories(): Promise<Category[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getCategories();
+    const { categoriesStorage } = await import('./categories');
+    return categoriesStorage.getCategories();
   }
 
   async getActivePaymentMethods(): Promise<PaymentMethod[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getPaymentMethods().then(methods => 
-      methods.filter(method => method.isActive)
-    );
+    // Use direct database access
+    const { paymentsStorage } = await import('./payments');
+    const methods = await paymentsStorage.getPaymentMethods();
+    return methods.filter(method => method.isActive);
   }
 
-  // Customer profile and membership - delegate to main storage
+  // Customer profile and membership - use direct database access
   async getCustomerProfile(customerId: string): Promise<Profile | null> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    const profile = await storage.getProfile(customerId);
-    return profile || null;
+    const { db } = await import('../db');
+    const { profiles } = await import('@shared/schema');
+    const { eq } = await import('drizzle-orm');
+    
+    const result = await db.select().from(profiles).where(eq(profiles.id, customerId));
+    return result[0] || null;
   }
 
   async getCustomerMembership(customerId: string): Promise<MembershipLevel | null> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    const customer = await storage.getCustomer(customerId);
+    // Use direct database access
+    const { customersStorage } = await import('./customers');
+    const { membershipsStorage } = await import('./memberships');
+    
+    const customer = await customersStorage.getCustomer(customerId);
     if (!customer || !customer.membershipLevelId) {
       return null;
     }
-    return storage.getMembershipLevel(customer.membershipLevelId);
+    return membershipsStorage.getMembershipLevel(customer.membershipLevelId);
   }
 
   async getMembershipSummary(customerId: string): Promise<{
@@ -546,13 +548,14 @@ export class MemoryShopStorage implements IShopStorage {
     remainingSpend: number;
     progress: number;
   }> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
+    // Use direct modular storage access
+    const { customersStorage } = await import('./customers');
+    const { membershipsStorage } = await import('./memberships');
     
-    const customer = await storage.getCustomer(customerId);
+    const customer = await customersStorage.getCustomer(customerId);
     const totalSpent = customer?.totalSpent || 0;
     
-    const allLevels = await storage.getMembershipLevels();
+    const allLevels = await membershipsStorage.getMembershipLevels();
     const sortedLevels = allLevels.sort((a, b) => a.spendingRequirement - b.spendingRequirement);
 
     let currentTier: MembershipLevel | null = null;
@@ -598,52 +601,51 @@ export class MemoryShopStorage implements IShopStorage {
   }
 
   async getCustomerReferralCode(customerId: string): Promise<ReferralCode | null> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getReferralCodeByCustomer(customerId);
+    // Use direct modular storage access
+    const { referralsStorage } = await import('./referrals');
+    return referralsStorage.getReferralCodeByCustomer(customerId);
   }
 
   async getCustomerReferrals(customerId: string): Promise<Referral[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getReferralsByReferrer(customerId);
+    // Use direct modular storage access
+    const { referralsStorage } = await import('./referrals');
+    return referralsStorage.getReferralsByReferrer(customerId);
   }
 
-  // Customer management - delegate to main storage
+  // Customer management - use direct modular storage access
   async getCustomer(customerId: string): Promise<Customer | null> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getCustomer(customerId);
+    const { customersStorage } = await import('./customers');
+    return customersStorage.getCustomer(customerId);
   }
 
   async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getCustomerMembershipWithLevel(customerId);
+    // Use direct modular storage access
+    const { customersStorage } = await import('./customers');
+    return customersStorage.getCustomerMembershipWithLevel(customerId);
   }
 
   async getMembershipLevels(): Promise<MembershipLevel[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getMembershipLevels();
+    // Use direct modular storage access
+    const { membershipsStorage } = await import('./memberships');
+    return membershipsStorage.getMembershipLevels();
   }
 
   async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getOrdersByCustomerId(customerId);
+    // Use direct modular storage access
+    const { ordersStorage } = await import('./orders');
+    return ordersStorage.getOrdersByCustomerId(customerId);
   }
 
   async getOrderItems(orderId: number): Promise<OrderItem[]> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getOrderItems(orderId);
+    // Use direct modular storage access
+    const { ordersStorage } = await import('./orders');
+    return ordersStorage.getOrderItems(orderId);
   }
 
   async getProduct(productId: number): Promise<Product | null> {
-    // Import storage to avoid circular dependency
-    const { storage } = await import('../storage');
-    return storage.getProduct(productId);
+    // Use direct modular storage access
+    const { productsStorage } = await import('./products');
+    return productsStorage.getProduct(productId);
   }
 }
 
