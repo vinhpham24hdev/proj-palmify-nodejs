@@ -118,8 +118,12 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
         combineWithOrderDiscounts: discount.combinable || false,
         combineWithShippingDiscounts: discount.combinable || false,
         salesChannelAccess: discount.isActive !== false,
-        startsAt: discount.startsAt ? new Date(discount.startsAt).toISOString().slice(0, 16) : new Date().toISOString().split('T')[0] + 'T00:00',
-        expiresAt: discount.expiresAt ? new Date(discount.expiresAt).toISOString().slice(0, 16) : undefined,
+        startsAt: discount.startsAt ? 
+          new Date(new Date(discount.startsAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
+          new Date().toISOString().split('T')[0] + 'T00:00',
+        expiresAt: discount.expiresAt ? 
+          new Date(new Date(discount.expiresAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
+          undefined,
       });
     }
   }, [discount, form, mode]);

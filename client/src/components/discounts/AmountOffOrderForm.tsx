@@ -148,8 +148,12 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         combineWithOrderDiscounts: false,
         combineWithShippingDiscounts: false,
         salesChannelAccess: true,
-        startsAt: startDate.toISOString().split('T')[0] + 'T' + startDate.toTimeString().split(' ')[0].substring(0, 5),
-        endsAt: endDate ? endDate.toISOString().split('T')[0] + 'T' + endDate.toTimeString().split(' ')[0].substring(0, 5) : undefined,
+        startsAt: discount.startsAt ? 
+          new Date(new Date(discount.startsAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
+          new Date().toISOString().split('T')[0] + 'T00:00',
+        endsAt: discount.expiresAt ? 
+          new Date(new Date(discount.expiresAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
+          undefined,
         setEndDate: !!discount.expiresAt,
       });
     }
