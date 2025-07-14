@@ -23,8 +23,7 @@ import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
 import FulfillOrder from "@/pages/orders/fulfill";
 import DiscountsPage from "@/pages/discounts";
-import AddDiscount from "@/pages/discounts/add";
-import DiscountDetail from "@/pages/discounts/detail";
+
 import AmountOffProductsPage from "@/pages/discounts/amount-off-products";
 import BuyXGetYPage from "@/pages/discounts/buy-x-get-y";
 import AmountOffOrderPage from "@/pages/discounts/amount-off-order";
@@ -155,8 +154,7 @@ function AdminRoutes() {
         <Route path="/admin/discounts/buy-x-get-y" component={BuyXGetYPage} />
         <Route path="/admin/discounts/amount-off-order" component={AmountOffOrderPage} />
         <Route path="/admin/discounts/free-shipping" component={FreeShippingPage} />
-        <Route path="/admin/discounts/add" component={AddDiscount} />
-        <Route path="/admin/discounts/:id" component={DiscountDetail} />
+
         <Route path="/admin/discounts" component={DiscountsPage} />
         
         {/* Banner slides - specific routes first */}
