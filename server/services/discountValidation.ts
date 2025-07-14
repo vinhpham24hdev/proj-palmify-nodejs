@@ -345,11 +345,19 @@ export class DiscountValidationService {
   }
   
   private static async validateBuyXGetYLogic(discount: Discount, context: ValidationContext): Promise<boolean> {
-    // Check minimum quantity
-    if (discount.customerBuysValue) {
-      const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
-      if (totalQuantity < discount.customerBuysValue) {
-        return false;
+    // Check customer buys requirement (quantity or amount)
+    if (discount.customerBuysValue && discount.customerBuys) {
+      if (discount.customerBuys === "minimum_quantity") {
+        // Check minimum quantity
+        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        if (totalQuantity < discount.customerBuysValue) {
+          return false;
+        }
+      } else if (discount.customerBuys === "minimum_amount") {
+        // Check minimum purchase amount
+        if (context.cartTotal < discount.customerBuysValue) {
+          return false;
+        }
       }
     }
     
@@ -506,17 +514,27 @@ export class DiscountValidationService {
     
     const requirements: string[] = [];
 
-    // Check minimum quantity requirement
-    if (discount.customerBuys === 'minimum_quantity' && discount.customerBuysValue) {
-      const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
-      
-      if (totalQuantity < discount.customerBuysValue) {
-        return this.createErrorResult(
-          `You need to buy at least ${discount.customerBuysValue} items to use this discount`
-        );
-      }
+    // Check customer buys requirement (quantity or amount)
+    if (discount.customerBuys && discount.customerBuysValue) {
+      if (discount.customerBuys === 'minimum_quantity') {
+        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        
+        if (totalQuantity < discount.customerBuysValue) {
+          return this.createErrorResult(
+            `You need to buy at least ${discount.customerBuysValue} items to use this discount`
+          );
+        }
 
-      requirements.push(`Buy minimum ${discount.customerBuysValue} items`);
+        requirements.push(`Buy minimum ${discount.customerBuysValue} items`);
+      } else if (discount.customerBuys === 'minimum_amount') {
+        if (context.cartTotal < discount.customerBuysValue) {
+          return this.createErrorResult(
+            `You need to spend at least $${discount.customerBuysValue.toFixed(2)} to use this discount`
+          );
+        }
+
+        requirements.push(`Minimum purchase: $${discount.customerBuysValue.toFixed(2)}`);
+      }
     }
 
     // Check target product availability

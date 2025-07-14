@@ -36,7 +36,7 @@ const buyXGetYSchema = z.object({
   code: z.string().optional(),
   title: z.string().optional(),
   description: z.string().optional(),
-  customerBuysType: z.enum(["minimum_quantity", "minimum_purchase_amount"]).default("minimum_quantity"),
+  customerBuysType: z.enum(["minimum_quantity", "minimum_amount"]).default("minimum_quantity"),
   customerBuysQuantity: z.number().min(1),
   customerBuysAmount: z.number().optional(),
   customerBuysAppliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
@@ -158,9 +158,9 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         description: discount.description || "",
         
         // Map customerBuys and customerBuysValue
-        customerBuysType: discountData.customerBuys === "minimum_purchase_amount" ? "minimum_purchase_amount" : "minimum_quantity",
+        customerBuysType: discountData.customerBuys === "minimum_amount" ? "minimum_amount" : "minimum_quantity",
         customerBuysQuantity: discountData.customerBuys === "minimum_quantity" ? discountData.customerBuysValue || 1 : 1,
-        customerBuysAmount: discountData.customerBuys === "minimum_purchase_amount" ? discountData.customerBuysValue : undefined,
+        customerBuysAmount: discountData.customerBuys === "minimum_amount" ? discountData.customerBuysValue : undefined,
         customerBuysAppliesTo: "specific_products", // Default to products
         customerBuysProducts: discountData.eligibleProductIds || [],
         customerBuysCollections: [],
@@ -469,13 +469,13 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                           <div className="flex items-center space-x-2">
                             <input
                               type="radio"
-                              id="minimum_purchase_amount"
-                              value="minimum_purchase_amount"
-                              checked={field.value === "minimum_purchase_amount"}
-                              onChange={() => field.onChange("minimum_purchase_amount")}
+                              id="minimum_amount"
+                              value="minimum_amount"
+                              checked={field.value === "minimum_amount"}
+                              onChange={() => field.onChange("minimum_amount")}
                               className="h-4 w-4 text-blue-600"
                             />
-                            <label htmlFor="minimum_purchase_amount" className="text-sm font-medium cursor-pointer">
+                            <label htmlFor="minimum_amount" className="text-sm font-medium cursor-pointer">
                               Minimum purchase amount
                             </label>
                           </div>
