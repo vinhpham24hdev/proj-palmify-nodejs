@@ -91,7 +91,7 @@ export function registerShopAdditionalRoutes(app: any) {
         originalTotal: calculation.subtotal,
         discountAmount: calculation.productDiscount + calculation.promoDiscount,
         finalTotal: calculation.finalTotal,
-        appliedDiscounts: calculation.appliedDiscounts || []
+        validatedDiscounts: calculation.validatedDiscounts
       });
     } catch (error) {
       console.error("Error applying discounts:", error);

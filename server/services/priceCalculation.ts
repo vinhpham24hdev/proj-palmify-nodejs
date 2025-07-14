@@ -16,7 +16,6 @@ export interface PriceCalculationResult {
   productDiscount: number;
   salesDiscount: number; // Added dedicated sales discount tracking
   promoDiscount: number;
-  buyXGetYDiscount: number; // Buy X Get Y discount amount
   totalDiscount: number;
   subtotal: number;
   shippingCost: number;
@@ -28,26 +27,11 @@ export interface PriceCalculationResult {
     totalSavings: number;
     averageDiscountPercentage: number;
   };
-  // Applied discounts for individual products
-  appliedDiscounts: ProductDiscountResult[];
-  // Available automatic discounts for user selection
-  availableAutomaticDiscounts?: AutomaticDiscountResult[];
-  // Discount validation results
-  validatedDiscounts?: DiscountValidationResult;
+  // All discount information moved to validatedDiscounts
+  validatedDiscounts: DiscountValidationResult;
 }
 
-export interface AutomaticDiscountResult {
-  id: number;
-  title: string;
-  code?: string;
-  category: string;
-  type: string;
-  value: number;
-  discountAmount: number;
-  description: string;
-  qualifies: boolean;
-  requirements?: string[];
-}
+// Interface removed - discount information now handled by validatedDiscounts
 
 export interface ShippingZone {
   id: number;
@@ -73,27 +57,9 @@ export interface PromoCode {
   minimumAmount?: number;
 }
 
-export interface BuyXGetYDiscount {
-  id: number;
-  code: string;
-  category: string;
-  customerBuys?: string;
-  customerBuysValue?: number;
-  customerGets?: string;
-  customerGetsValue?: number;
-  customerGetsProductIds?: number[];
-  maxUsesPerOrder?: number;
-  isActive: boolean;
-}
+// Interface removed - discount information now handled by validatedDiscounts
 
-export interface ProductDiscountResult {
-  productId: number;
-  originalPrice: number;
-  discountedPrice: number;
-  discountAmount: number;
-  discountType: "sale" | "buy_x_get_y" | "promo";
-  discountName?: string;
-}
+// Interface removed - discount information now handled by validatedDiscounts
 
 /**
  * Calculate total items value using original prices (compare prices when available)
@@ -124,78 +90,7 @@ export function calculateProductDiscount(
   }, 0);
 }
 
-/**
- * Calculate Buy X Get Y discount for cart items
- */
-export function calculateBuyXGetYDiscount(
-  cartItems: CartItemWithProduct[],
-  buyXGetYDiscounts: BuyXGetYDiscount[],
-): { discountAmount: number; appliedDiscounts: ProductDiscountResult[] } {
-  let totalDiscountAmount = 0;
-  const appliedDiscounts: ProductDiscountResult[] = [];
-
-  for (const discount of buyXGetYDiscounts) {
-    if (!discount.isActive) continue;
-
-    // Check if customer meets the "buys" requirement
-    let qualifiesForDiscount = false;
-
-    if (discount.customerBuys === "minimum_quantity") {
-      const totalQuantity = cartItems.reduce(
-        (sum, item) => sum + item.quantity,
-        0,
-      );
-      qualifiesForDiscount = totalQuantity >= (discount.customerBuysValue || 0);
-    } else if (discount.customerBuys === "minimum_amount") {
-      const totalValue = calculateTotalItemsValue(cartItems);
-      qualifiesForDiscount = totalValue >= (discount.customerBuysValue || 0);
-    }
-
-    if (!qualifiesForDiscount) continue;
-
-    // Apply discount to "customer gets" products
-    const targetProductIds = discount.customerGetsProductIds || [];
-
-    for (const item of cartItems) {
-      if (!item.product) continue;
-
-      // Check if this product is eligible for the discount
-      const isEligibleProduct =
-        targetProductIds.length === 0 ||
-        targetProductIds.includes(item.productId);
-      if (!isEligibleProduct) continue;
-
-      let discountPerItem = 0;
-
-      if (discount.customerGets === "percentage_off") {
-        discountPerItem =
-          item.product.price * ((discount.customerGetsValue || 0) / 100);
-      } else if (discount.customerGets === "amount_off") {
-        discountPerItem = Math.min(
-          discount.customerGetsValue || 0,
-          item.product.price,
-        );
-      } else if (discount.customerGets === "free") {
-        // Free = 100% discount
-        discountPerItem = item.product.price;
-      }
-
-      const itemDiscountAmount = discountPerItem * item.quantity;
-      totalDiscountAmount += itemDiscountAmount;
-
-      appliedDiscounts.push({
-        productId: item.productId,
-        originalPrice: item.product.price,
-        discountedPrice: item.product.price - discountPerItem,
-        discountAmount: discountPerItem,
-        discountType: "buy_x_get_y",
-        discountName: discount.code,
-      });
-    }
-  }
-
-  return { discountAmount: totalDiscountAmount, appliedDiscounts };
-}
+// Function removed - now handled by discount validation service
 
 /**
  * Calculate detailed sales discount information
@@ -423,111 +318,7 @@ function checkDiscountQualification(
   return { qualifies, requirements };
 }
 
-/**
- * Get available automatic discounts for user selection
- */
-export async function getAvailableAutomaticDiscounts(
-  cartItems: CartItemWithProduct[],
-): Promise<AutomaticDiscountResult[]> {
-  const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
-  const availableDiscounts: AutomaticDiscountResult[] = [];
-
-  for (const discount of automaticDiscounts) {
-    const { qualifies, requirements } = checkDiscountQualification(
-      cartItems,
-      discount,
-    );
-
-    // Calculate potential discount amount
-    let discountAmount = 0;
-    let description = "";
-
-    if (discount.category === "amount_off_products") {
-      const applicableItems = cartItems.filter((item) => {
-        if (discount.appliesTo === "all_products") return true;
-        if (discount.appliesTo === "specific_products") {
-          if (!discount.productIds) return false;
-
-          let productIds: number[] = [];
-          try {
-            if (Array.isArray(discount.productIds)) {
-              productIds = discount.productIds;
-            } else if (
-              discount.productIds &&
-              typeof discount.productIds === "object"
-            ) {
-              productIds = Object.values(discount.productIds);
-            }
-          } catch (e) {
-            console.error(
-              "Error processing productIds for discount",
-              discount.id,
-              ":",
-              e,
-            );
-            return false;
-          }
-
-          return productIds.includes(item.productId);
-        }
-        return false;
-      });
-
-      for (const item of applicableItems) {
-        const itemSubtotal = item.product.price * item.quantity;
-        if (discount.type === "fixed_amount") {
-          discountAmount += Math.min(discount.value, itemSubtotal);
-        } else if (discount.type === "percentage") {
-          discountAmount += itemSubtotal * (discount.value / 100);
-        }
-      }
-
-      description =
-        discount.type === "percentage"
-          ? `${discount.value}% off products`
-          : `HK$${discount.value} off products`;
-    } else if (discount.category === "amount_off_order") {
-      const orderSubtotal = cartItems.reduce(
-        (sum, item) => sum + item.product.price * item.quantity,
-        0,
-      );
-
-      if (discount.type === "fixed_amount") {
-        discountAmount = Math.min(discount.value, orderSubtotal);
-      } else if (discount.type === "percentage") {
-        discountAmount = orderSubtotal * (discount.value / 100);
-      }
-
-      description =
-        discount.type === "percentage"
-          ? `${discount.value}% off order`
-          : `HK$${discount.value} off order`;
-    } else if (discount.category === "buy_x_get_y") {
-      // Simplified Buy X Get Y calculation for display
-      description = `Buy ${discount.customerBuysValue} get ${discount.customerGetsValue} free`;
-      // Calculate actual discount would require more complex logic
-      discountAmount = 0; // Placeholder for now
-    } else if (discount.category === "free_shipping") {
-      description = "Free shipping";
-      discountAmount = 0; // Affects shipping, not order total
-    }
-
-    availableDiscounts.push({
-      id: discount.id,
-      title: discount.title || discount.code || `${discount.category} discount`,
-      code: discount.code,
-      category: discount.category,
-      type: discount.type,
-      value: discount.value,
-      discountAmount: Math.round(discountAmount * 100) / 100,
-      description,
-      qualifies,
-      requirements,
-    });
-  }
-
-  return availableDiscounts;
-}
+// Function removed - automatic discount handling moved to discount validation service
 
 
 
@@ -556,92 +347,11 @@ export async function calculateOrderTotal(
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
   const salesDiscount = productDiscount; // Sales discount is same as product discount
-  // Process promo codes as strings
-  const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
+  
+  // All promo code and automatic discount processing is now handled by discount validation service
+  const promoDiscount = 0; // Simplified - now handled by validatedDiscounts
 
-  // Get selected automatic discounts (if any selected)
-  let selectedAutomaticDiscounts: any[] = [];
-  if (selectedAutomaticDiscountIds.length > 0) {
-    const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
-    selectedAutomaticDiscounts = automaticDiscounts.filter((discount) =>
-      selectedAutomaticDiscountIds.includes(discount.id),
-    );
-    console.log(
-      `Found ${selectedAutomaticDiscounts.length} selected automatic discounts`,
-    );
-  }
-
-  // Get promo code discounts (if any promo codes provided)
-  let promoCodeDiscounts: any[] = [];
-  if (promoCodes.length > 0) {
-    const allDiscounts = await discountsStorage.getDiscounts();
-    promoCodeDiscounts = allDiscounts.filter(
-      (discount) =>
-        discount.isActive &&
-        discount.code && // promo code discounts have a code
-        promoCodes.includes(discount.code),
-    );
-  }
-
-  console.log(
-    `Found ${promoCodeDiscounts.length} promo code discounts, ${selectedAutomaticDiscounts.length} selected automatic discounts`,
-  );
-
-  // Combine selected automatic and promo code discounts
-  const allActiveDiscounts = [
-    ...selectedAutomaticDiscounts,
-    ...promoCodeDiscounts,
-  ];
-
-  // Only calculate discounts when explicitly requested
-  let buyXGetYDiscount = 0;
-  let appliedDiscounts: ProductDiscountResult[] = [];
-  let automaticAmountOffProductsDiscount = 0;
-  let automaticAmountOffOrderDiscount = 0;
-  let automaticFreeShippingDiscount = 0;
-
-  // Process discounts only if explicitly selected or promo codes provided
-  if (allActiveDiscounts.length > 0) {
-    // Process Buy X Get Y discounts
-    const buyXGetYDiscounts = allActiveDiscounts
-      .filter((discount) => discount.category === "buy_x_get_y")
-      .map((discount) => ({
-        id: discount.id,
-        code: discount.code || "",
-        category: discount.category,
-        customerBuys: discount.customerBuys || "",
-        customerBuysValue: discount.customerBuysValue || 0,
-        customerGets: discount.customerGets || "",
-        customerGetsValue: discount.customerGetsValue || 0,
-        customerGetsProductIds: Array.isArray(discount.customerGetsProductIds)
-          ? discount.customerGetsProductIds
-          : discount.customerGetsProductIds
-            ? Object.values(discount.customerGetsProductIds)
-            : [],
-        maxUsesPerOrder: discount.maxUsesPerOrder || 0,
-        isActive: discount.isActive || false,
-      }));
-
-    if (buyXGetYDiscounts.length > 0) {
-      const result = calculateBuyXGetYDiscount(enrichedCartItems, buyXGetYDiscounts);
-      buyXGetYDiscount = result.discountAmount;
-      appliedDiscounts = result.appliedDiscounts;
-    }
-
-    // Automatic discounts are now handled by the discount validation service
-    // These values are kept for backward compatibility but will be zero
-    automaticAmountOffProductsDiscount = 0;
-    automaticAmountOffOrderDiscount = 0;
-    automaticFreeShippingDiscount = 0;
-  }
-
-  const totalDiscount =
-    productDiscount +
-    promoDiscount +
-    buyXGetYDiscount +
-    automaticAmountOffProductsDiscount +
-    automaticAmountOffOrderDiscount +
-    automaticFreeShippingDiscount;
+  const totalDiscount = productDiscount + promoDiscount;
   const subtotal = totalItemsValue - totalDiscount;
 
   // Calculate shipping cost using marketId and shippingMethodId
@@ -654,19 +364,14 @@ export async function calculateOrderTotal(
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
-  // Process discount validation if context is provided
-  let validatedDiscounts: DiscountValidationResult | undefined;
+  // Process discount validation - always process to get proper discount information
+  let validatedDiscounts: DiscountValidationResult;
   if (validationContext) {
     try {
-      // Extract promo codes from different formats
-      const promoCodeStrings = promoCodes.map(p => 
-        typeof p === 'string' ? p : (p as PromoCode).code || ''
-      ).filter(Boolean);
-      
       const { processDiscountValidation } = await import('./discountValidation');
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
-        promoCodeStrings,
+        promoCodes,
         validationContext
       );
     } catch (discountError) {
@@ -676,21 +381,12 @@ export async function calculateOrderTotal(
         ignoredDiscounts: []
       };
     }
-  }
-
-  // Get available automatic discounts for user selection (only if no automatic discounts selected)
-  let availableAutomaticDiscounts: AutomaticDiscountResult[] = [];
-  if (selectedAutomaticDiscountIds.length === 0) {
-    try {
-      availableAutomaticDiscounts =
-        await getAvailableAutomaticDiscounts(enrichedCartItems);
-    } catch (discountError) {
-      console.error(
-        "Error fetching available automatic discounts:",
-        discountError,
-      );
-      availableAutomaticDiscounts = [];
-    }
+  } else {
+    // Default empty validation result when no context provided
+    validatedDiscounts = {
+      appliedDiscounts: [],
+      ignoredDiscounts: []
+    };
   }
 
   // Calculate free shipping qualification using market-based configuration
@@ -758,15 +454,12 @@ export async function calculateOrderTotal(
     productDiscount,
     salesDiscount,
     promoDiscount,
-    buyXGetYDiscount,
     totalDiscount,
     subtotal,
     shippingCost,
     taxAmount,
     finalTotal,
     salesDiscountDetails,
-    appliedDiscounts,
-    availableAutomaticDiscounts,
     validatedDiscounts,
     currency: currencySymbol,
     breakdown: {
@@ -774,7 +467,6 @@ export async function calculateOrderTotal(
       productDiscount,
       salesDiscount,
       promoDiscount,
-      buyXGetYDiscount,
       totalDiscount,
       subtotal,
       shippingCost,
@@ -792,10 +484,6 @@ export async function calculateOrderTotal(
       productDiscount:
         productDiscount > 0
           ? `-${currencySymbol}${productDiscount.toFixed(2)}`
-          : null,
-      buyXGetYDiscount:
-        buyXGetYDiscount > 0
-          ? `-${currencySymbol}${buyXGetYDiscount.toFixed(2)}`
           : null,
       promoDiscount:
         promoDiscount > 0

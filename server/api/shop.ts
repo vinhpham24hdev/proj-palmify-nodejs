@@ -668,7 +668,6 @@ export function registerShopRoutes(app: Express): void {
           totalItemsValue: calculation.totalItemsValue,
           productDiscount: calculation.productDiscount,
           promoDiscount: calculation.promoDiscount,
-          buyXGetYDiscount: calculation.buyXGetYDiscount,
           totalDiscount: calculation.totalDiscount,
           subtotal: calculation.subtotal,
           shippingCost: calculation.shippingCost,
@@ -681,7 +680,6 @@ export function registerShopRoutes(app: Express): void {
           totalItemsValue: `${currencySymbol}${calculation.totalItemsValue.toFixed(2)}`,
           productDiscount: calculation.productDiscount > 0 ? `-${currencySymbol}${calculation.productDiscount.toFixed(2)}` : null,
           promoDiscount: calculation.promoDiscount > 0 ? `-${currencySymbol}${calculation.promoDiscount.toFixed(2)}` : null,
-          buyXGetYDiscount: calculation.buyXGetYDiscount > 0 ? `-${currencySymbol}${calculation.buyXGetYDiscount.toFixed(2)}` : null,
           totalDiscount: calculation.totalDiscount > 0 ? `-${currencySymbol}${calculation.totalDiscount.toFixed(2)}` : null,
           subtotal: `${currencySymbol}${calculation.subtotal.toFixed(2)}`,
           shippingCost: calculation.shippingCost === 0 ? 'Free' : `${currencySymbol}${calculation.shippingCost.toFixed(2)}`,
@@ -689,8 +687,8 @@ export function registerShopRoutes(app: Express): void {
           finalTotal: `${currencySymbol}${calculation.finalTotal.toFixed(2)}`
         },
         
-        // Applied product discounts for individual items
-        appliedDiscounts: calculation.appliedDiscounts || [],
+        // All discount information now in validatedDiscounts
+        validatedDiscounts: calculation.validatedDiscounts,
         
         // Shipping information (enhanced with market-based data)
         shipping: calculation.shipping || {
@@ -702,16 +700,6 @@ export function registerShopRoutes(app: Express): void {
           qualifiesForFreeShipping: false,
           freeShippingSupported: false
         },
-        
-        // Applied promotions
-        promotions: promoCodes.map((promo: any) => ({
-          code: promo.code,
-          discount: promo.type === 'percentage' ? `${promo.discount}%` : `${currencySymbol}${promo.discount}`,
-          description: promo.description || `Save ${promo.type === 'percentage' ? promo.discount + '%' : currencySymbol + promo.discount}`
-        })),
-        
-        // Available automatic discounts for user selection
-        availableAutomaticDiscounts: calculation.availableAutomaticDiscounts || [],
         
         // Summary for checkout
         checkout: {
