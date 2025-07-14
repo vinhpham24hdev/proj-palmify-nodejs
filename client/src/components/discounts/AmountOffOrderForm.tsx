@@ -115,9 +115,11 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   });
 
   // Data queries
-  const { data: customers = [] } = useQuery<any[]>({
+  const { data: customersResponse } = useQuery({
     queryKey: ["/api/customers"],
   });
+  
+  const customers = customersResponse?.customers || [];
 
   // Populate form with existing discount data in edit mode
   useEffect(() => {
@@ -207,9 +209,9 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   });
 
   const watchedValues = form.watch();
-  const selectedCustomersList = customers.filter((customer) =>
+  const selectedCustomersList = customers && Array.isArray(customers) ? customers.filter((customer) =>
     watchedValues.selectedCustomers?.includes(customer.id)
-  );
+  ) : [];
 
   const getProductTypeCategory = (category: string) => {
     switch (category) {
@@ -1016,7 +1018,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
             )}
 
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              {customers
+              {customers && Array.isArray(customers) ? customers
                 .filter((customer) =>
                   `${customer.firstName} ${customer.lastName} ${customer.email}`
                     .toLowerCase()
@@ -1049,10 +1051,20 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                       </div>
                     </div>
                   </div>
-                ))}
+                )) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Users className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    No customers available
+                  </h3>
+                  <p className="text-gray-500 max-w-sm">
+                    Customers data is not available or there was an error loading the data.
+                  </p>
+                </div>
+              )}
             </div>
 
-            {customers.filter((customer) =>
+            {customers && Array.isArray(customers) && customers.filter((customer) =>
               `${customer.firstName} ${customer.lastName} ${customer.email}`
                 .toLowerCase()
                 .includes(customerSearchTerm.toLowerCase())

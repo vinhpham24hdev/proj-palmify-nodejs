@@ -90,9 +90,11 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
   });
 
   // Data queries
-  const { data: customers = [] } = useQuery<any[]>({
+  const { data: customersResponse } = useQuery({
     queryKey: ["/api/customers"],
   });
+  
+  const customers = customersResponse?.customers || [];
 
   // Populate form with existing data in edit mode
   useEffect(() => {
@@ -123,6 +125,9 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
   }, [discount, form, mode]);
 
   const watchedValues = form.watch();
+  const selectedCustomersList = customers && Array.isArray(customers) ? customers.filter((customer) =>
+    watchedValues.selectedCustomers?.includes(customer.id)
+  ) : [];
 
   // Create/Update mutation
   const createMutation = useMutation({
@@ -922,7 +927,7 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
             )}
 
             <div className="space-y-2 max-h-64 overflow-y-auto">
-              {customers
+              {customers && Array.isArray(customers) ? customers
                 .filter((customer) =>
                   `${customer.firstName} ${customer.lastName} ${customer.email}`
                     .toLowerCase()
@@ -955,10 +960,20 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                       </div>
                     </div>
                   </div>
-                ))}
+                )) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Users className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    No customers available
+                  </h3>
+                  <p className="text-gray-500 max-w-sm">
+                    Customers data is not available or there was an error loading the data.
+                  </p>
+                </div>
+              )}
             </div>
 
-            {customers.filter((customer) =>
+            {customers && Array.isArray(customers) && customers.filter((customer) =>
               `${customer.firstName} ${customer.lastName} ${customer.email}`
                 .toLowerCase()
                 .includes(customerSearchTerm.toLowerCase())

@@ -143,9 +143,11 @@ export default function DiscountForm({ mode, discountType, discount, onSuccess, 
   });
 
   // Fetch customers
-  const { data: customers = [] } = useQuery({
+  const { data: customersResponse } = useQuery({
     queryKey: ['/api/customers'],
   });
+  
+  const customers = customersResponse?.customers || [];
 
   const form = useForm<ExtendedDiscountForm>({
     resolver: zodResolver(extendedDiscountSchema),
@@ -328,10 +330,10 @@ export default function DiscountForm({ mode, discountType, discount, onSuccess, 
   );
 
   // Filter customers based on search
-  const filteredCustomers = customers.filter((customer: any) =>
+  const filteredCustomers = customers && Array.isArray(customers) ? customers.filter((customer: any) =>
     customer.name.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
     customer.email.toLowerCase().includes(customerSearchTerm.toLowerCase())
-  );
+  ) : [];
 
   // Handle opening collection browser
   const handleOpenCollectionBrowser = () => {
