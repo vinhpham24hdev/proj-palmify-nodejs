@@ -328,46 +328,47 @@ export function registerShopRoutes(app: Express): void {
         shippingCountry
       };
 
-      // Use batch validation approach
-      const batchResult = await DiscountValidationService.validateDiscountsBatch(
-        codes,
-        automaticDiscountIds,
-        validationContext
-      );
+      // Use batch validation approach - now throws errors if invalid
+      try {
+        const batchResult = await DiscountValidationService.validateDiscountsBatch(
+          codes,
+          automaticDiscountIds,
+          validationContext
+        );
 
-      // Transform to maintain backward compatibility with existing API response format
-      const response = {
-        valid: batchResult.valid,
-        validDiscounts: batchResult.applicableDiscounts
-          .filter(discount => discount.code && discount.code !== '')
-          .map(discount => ({
-            code: discount.code,
-            discount: {
-              id: discount.id,
+        // Transform to maintain backward compatibility with existing API response format
+        const response = {
+          valid: batchResult.valid,
+          validDiscounts: batchResult.applicableDiscounts
+            .filter(discount => discount.code && discount.code !== '')
+            .map(discount => ({
               code: discount.code,
-              type: discount.type,
-              value: discount.value,
-              appliesTo: discount.appliesTo,
-              category: discount.category
-            },
-            requirements: [] // TODO: Add requirements from individual validation
-          })),
-        invalidDiscounts: batchResult.invalidDiscounts,
-        automaticDiscounts: batchResult.applicableDiscounts
-          .filter(discount => !discount.code || discount.code === '')
-          .map(discount => ({
-            id: discount.id,
-            discount: {
+              discount: {
+                id: discount.id,
+                code: discount.code,
+                type: discount.type,
+                value: discount.value,
+                appliesTo: discount.appliesTo,
+                category: discount.category
+              },
+              requirements: [] // TODO: Add requirements from individual validation
+            })),
+          invalidDiscounts: batchResult.invalidDiscounts,
+          automaticDiscounts: batchResult.applicableDiscounts
+            .filter(discount => !discount.code || discount.code === '')
+            .map(discount => ({
               id: discount.id,
-              code: discount.code || '',
-              type: discount.type,
-              value: discount.value,
-              appliesTo: discount.appliesTo,
-              category: discount.category
-            },
-            requirements: [] // TODO: Add requirements from individual validation
-          })),
-        totalValidCount: batchResult.applicableDiscounts.length,
+              discount: {
+                id: discount.id,
+                code: discount.code || '',
+                type: discount.type,
+                value: discount.value,
+                appliesTo: discount.appliesTo,
+                category: discount.category
+              },
+              requirements: [] // TODO: Add requirements from individual validation
+            })),
+          totalValidCount: batchResult.applicableDiscounts.length,
         combinabilityRules: batchResult.combinabilityRules,
         conflictingDiscounts: batchResult.conflictingDiscounts.map(discount => ({
           id: discount.id,
@@ -377,6 +378,18 @@ export function registerShopRoutes(app: Express): void {
       };
 
       res.json(response);
+
+      } catch (validationError) {
+        // Handle discount validation errors with clear messages
+        return res.status(400).json({
+          valid: false,
+          error: validationError instanceof Error ? validationError.message : 'Discount validation failed',
+          validDiscounts: [],
+          invalidDiscounts: [],
+          automaticDiscounts: [],
+          totalValidCount: 0
+        });
+      }
 
     } catch (error) {
       console.error("Error validating discount:", error);

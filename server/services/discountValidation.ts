@@ -52,21 +52,26 @@ export class DiscountValidationService {
    * Main batch validation entry point
    * Step 1: Get all discounts from codes and automatic IDs
    * Step 2: Validate all discounts together considering combinability rules
+   * Throws error if validation fails
    */
   static async validateDiscountsBatch(
     discountCodes: string[],
     automaticDiscountIds: number[],
     context: ValidationContext
   ): Promise<BatchValidationResult> {
-    
-    // Step 1: Get all discounts first
-    const allDiscounts = await this.getAllDiscounts(discountCodes, automaticDiscountIds);
-    
-    // Step 2: Get discount settings for combinability rules based on actual discounts
-    const combinabilityRules = await this.getCombinabilityRules(allDiscounts.validDiscounts);
-    
-    // Step 3: Validate all discounts together
-    return this.validateDiscountCombination(allDiscounts, combinabilityRules, context);
+    try {
+      // Step 1: Get all discounts first
+      const allDiscounts = await this.getAllDiscounts(discountCodes, automaticDiscountIds);
+      
+      // Step 2: Get discount settings for combinability rules based on actual discounts
+      const combinabilityRules = await this.getCombinabilityRules(allDiscounts.validDiscounts);
+      
+      // Step 3: Validate all discounts together - throws error if invalid
+      return this.validateDiscountCombination(allDiscounts, combinabilityRules, context);
+    } catch (error) {
+      // Re-throw with clear error message
+      throw new Error(error instanceof Error ? error.message : 'Discount validation failed');
+    }
   }
   
   /**
@@ -127,6 +132,7 @@ export class DiscountValidationService {
   /**
    * Validate discount combination based on individual discount settings
    * Rule: Maximum one discount per category (4 total max)
+   * Throws error if conditions not met
    */
   private static async validateDiscountCombination(
     allDiscounts: { validDiscounts: Discount[]; invalidCodes: { code: string; message: string }[] },
@@ -134,8 +140,11 @@ export class DiscountValidationService {
     context: ValidationContext
   ): Promise<BatchValidationResult> {
     const { validDiscounts, invalidCodes } = allDiscounts;
-    const applicableDiscounts: Discount[] = [];
-    const conflictingDiscounts: Discount[] = [];
+    
+    // Throw error if any invalid codes
+    if (invalidCodes.length > 0) {
+      throw new Error(`Invalid discount codes: ${invalidCodes.map(c => c.code).join(', ')}`);
+    }
     
     // Track one discount per category (max 4 total)
     const categorySlots = {
@@ -145,47 +154,43 @@ export class DiscountValidationService {
       free_shipping: null as Discount | null
     };
     
+    const applicableDiscounts: Discount[] = [];
+    
     // Process each discount
     for (const discount of validDiscounts) {
       const category = discount.category as keyof typeof categorySlots;
       
       // Check if this category slot is already filled
       if (categorySlots[category] !== null) {
-        // Category slot taken - this discount conflicts
-        conflictingDiscounts.push(discount);
-        continue;
+        throw new Error(`Only one ${category.replace(/_/g, ' ')} discount allowed per order`);
       }
       
       // Individual discount validation (includes customer usage limit check)
       const isValid = await this.validateIndividualDiscount(discount, context);
       if (!isValid) {
-        conflictingDiscounts.push(discount);
-        continue;
+        throw new Error(`Discount ${discount.code || discount.name} validation failed`);
       }
       
       // Check if this discount can combine with others already selected
-      let canCombineWithSelected = true;
       for (const selectedDiscount of applicableDiscounts) {
         if (!this.canDiscountsCombine(discount, selectedDiscount)) {
-          canCombineWithSelected = false;
-          break;
+          throw new Error(`Discount ${discount.code || discount.name} cannot be combined with ${selectedDiscount.code || selectedDiscount.name}`);
         }
       }
       
-      if (canCombineWithSelected) {
-        // Fill the category slot
-        categorySlots[category] = discount;
-        applicableDiscounts.push(discount);
-      } else {
-        conflictingDiscounts.push(discount);
-      }
+      // All validations passed - add to applicable discounts
+      categorySlots[category] = discount;
+      applicableDiscounts.push(discount);
     }
     
+    // Empty discount array is valid (no discounts applied)
+    // Only throw errors for actual validation failures
+    
     return {
-      valid: applicableDiscounts.length > 0,
+      valid: true,
       applicableDiscounts,
-      conflictingDiscounts,
-      invalidDiscounts: invalidCodes,
+      conflictingDiscounts: [],
+      invalidDiscounts: [],
       combinabilityRules: rules
     };
   }
