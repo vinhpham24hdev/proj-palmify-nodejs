@@ -144,9 +144,9 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         totalUsageLimit: discount.usageLimit || undefined,
         limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
         combineWithOtherDiscounts: discount.combinable || false,
-        combineWithProductDiscounts: false,
-        combineWithOrderDiscounts: false,
-        combineWithShippingDiscounts: false,
+        combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
+        combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
+        combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
         salesChannelAccess: true,
         startsAt: discount.startsAt ? 
           new Date(new Date(discount.startsAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
@@ -184,7 +184,10 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         appliesTo: "specific_products",
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
-        combinable: data.combineWithOtherDiscounts,
+        combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
+        combineWithProductDiscounts: data.combineWithProductDiscounts,
+        combineWithOrderDiscounts: data.combineWithOrderDiscounts,
+        combineWithShippingDiscounts: data.combineWithShippingDiscounts,
       };
 
       if (mode === 'edit' && discountId) {

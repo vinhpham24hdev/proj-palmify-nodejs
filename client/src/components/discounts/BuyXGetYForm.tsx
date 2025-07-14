@@ -186,9 +186,9 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
         limitUsesPerOrder: !!discount.maxUsesPerOrder,
         maxUsesPerOrder: discount.maxUsesPerOrder || undefined,
-        combineWithProductDiscounts: discount.combinable || false,
-        combineWithOrderDiscounts: discount.combinable || false,
-        combineWithShippingDiscounts: discount.combinable || false,
+        combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
+        combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
+        combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
         salesChannelAccess: discount.isActive !== false,
         startsAt: discount.startsAt ? 
           new Date(new Date(discount.startsAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
@@ -232,6 +232,9 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
+        combineWithProductDiscounts: data.combineWithProductDiscounts,
+        combineWithOrderDiscounts: data.combineWithOrderDiscounts,
+        combineWithShippingDiscounts: data.combineWithShippingDiscounts,
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
         // Buy X Get Y specific fields using existing schema
