@@ -803,23 +803,25 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                   <CardTitle>Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="limitTotalUses"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <label className="font-medium">Limit number of times this discount can be used in total</label>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="limitTotalUses"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value || false}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                            Limit number of times this discount can be used in total
+                          </FormLabel>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                   
                   {watchedValues.limitTotalUses && (
                     <FormField
@@ -843,23 +845,25 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     />
                   )}
 
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="limitOnePerCustomer"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <label className="font-medium">Limit to one use per customer</label>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="limitOnePerCustomer"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            checked={field.value || false}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                            Limit to one use per customer
+                          </FormLabel>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
 
