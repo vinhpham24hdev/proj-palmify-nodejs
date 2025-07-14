@@ -23,7 +23,19 @@ export function registerDiscountsRoutes(app: Express): void {
   app.get("/api/discounts", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const discounts = await discountsStorage.getDiscounts();
-      res.json(discounts);
+      
+      // Calculate actual usedCount from discount_usages table for each discount
+      const discountsWithUsageCount = await Promise.all(
+        discounts.map(async (discount) => {
+          const usedCount = await discountsStorage.getTotalDiscountUsageCount(discount.id);
+          return {
+            ...discount,
+            usedCount
+          };
+        })
+      );
+      
+      res.json(discountsWithUsageCount);
     } catch (error) {
       console.error('Error fetching discounts:', error);
       res.status(500).json({ message: "Failed to fetch discounts" });
@@ -54,7 +66,13 @@ export function registerDiscountsRoutes(app: Express): void {
         return res.status(404).json({ message: "Discount not found" });
       }
 
-      res.json(discount);
+      // Calculate actual usedCount from discount_usages table
+      const usedCount = await discountsStorage.getTotalDiscountUsageCount(id);
+      
+      res.json({
+        ...discount,
+        usedCount
+      });
     } catch (error) {
       console.error('Error fetching discount:', error);
       res.status(500).json({ message: "Failed to fetch discount" });
