@@ -235,6 +235,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      if (mode === 'edit' && discountId) {
+        queryClient.invalidateQueries({ queryKey: [`/api/discounts/${discountId}`] });
+      }
       toast({
         title: `Discount ${mode === 'edit' ? 'updated' : 'created'}`,
         description: `Amount off products discount has been ${mode === 'edit' ? 'updated' : 'created'} successfully.`,
