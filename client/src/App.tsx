@@ -146,6 +146,7 @@ function AdminRoutes() {
         <Route path="/admin/products" component={ProductListing} />
         
         {/* Discounts - edit routes first, then create routes, then general routes */}
+        {/* Discount routes - specific routes must come first */}
         <Route path="/admin/discounts/amount-off-products/:id" component={EditAmountOffProductsPage} />
         <Route path="/admin/discounts/buy-x-get-y/:id" component={EditBuyXGetYPage} />
         <Route path="/admin/discounts/amount-off-order/:id" component={EditAmountOffOrderPage} />
