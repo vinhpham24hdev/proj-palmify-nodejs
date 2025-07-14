@@ -165,13 +165,13 @@ interface ValidationContext {
 
 ## 🧪 **Testing Examples**
 
-### **Multi-Code Validation**
+### **Multi-Code Validation (Clean Structure)**
 ```bash
 curl -X POST /api/shop/validate-discount \
   -H "Content-Type: application/json" \
   -d '{
-    "code": ["1231", "ABC"],
-    "includeAutomatic": true,
+    "codes": ["1231", "ABC"],
+    "automaticDiscountIds": [22, 24],
     "cartTotal": 75.99,
     "cartItems": [{"productId": 8, "quantity": 2, "price": 37.99}]
   }'
@@ -183,9 +183,15 @@ curl -X POST /api/shop/validate-discount \
   -H "Content-Type: application/json" \
   -d '{
     "codes": ["SAVE20", "INVALID99"],
+    "automaticDiscountIds": [],
     "cartTotal": 50.00,
     "cartItems": [{"productId": 8, "quantity": 1, "price": 50.00}]
   }'
+```
+
+### **Get Available Automatic Discounts**
+```bash
+curl -X GET /api/shop/automatic-discounts
 ```
 
 ### **Comprehensive Test (Valid + Invalid + Automatic)**
@@ -193,9 +199,8 @@ curl -X POST /api/shop/validate-discount \
 curl -X POST /api/shop/validate-discount \
   -H "Content-Type: application/json" \
   -d '{
-    "code": "1231",
-    "codes": ["ABC", "EXPIRED"],
-    "includeAutomatic": true,
+    "codes": ["1231", "INVALID"],
+    "automaticDiscountIds": [22, 24],
     "cartTotal": 100.00,
     "cartItems": [{"productId": 8, "quantity": 3, "price": 33.33}]
   }'

@@ -304,21 +304,15 @@ export function registerShopRoutes(app: Express): void {
   // Discount and Pricing
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
-      const { code, codes, cartItems = [], cartTotal = 0, customerId, shippingCountry, includeAutomatic = false } = req.body;
+      const { 
+        codes = [], 
+        automaticDiscountIds = [],
+        cartItems = [], 
+        cartTotal = 0, 
+        customerId, 
+        shippingCountry 
+      } = req.body;
       
-      // Handle both single code and multiple codes
-      let codesToValidate: string[] = [];
-      if (code) {
-        codesToValidate = Array.isArray(code) ? code : [code];
-      }
-      if (codes) {
-        codesToValidate = [...codesToValidate, ...codes];
-      }
-      
-      if (codesToValidate.length === 0 && !includeAutomatic) {
-        return res.status(400).json({ message: "At least one discount code is required" });
-      }
-
       // Import validation service
       const { DiscountValidationService } = await import('../services/discountValidation');
       
@@ -340,9 +334,10 @@ export function registerShopRoutes(app: Express): void {
         automaticDiscounts: []
       };
 
-      // Validate manual discount codes
-      for (const discountCode of codesToValidate) {
-        // Ensure discountCode is a string
+      // Validate user input discount codes
+      for (const discountCode of codes) {
+        if (!discountCode) continue;
+        
         const codeString = typeof discountCode === 'string' ? discountCode : String(discountCode);
         const validation = await DiscountValidationService.validateDiscount(
           codeString, 
@@ -353,35 +348,34 @@ export function registerShopRoutes(app: Express): void {
           results.validDiscounts.push({
             code: codeString,
             discount: validation.discount,
-            requirements: validation.requirements
+            requirements: validation.requirements || []
           });
         } else {
           results.invalidDiscounts.push({
             code: codeString,
-            message: validation.message
+            message: validation.message || 'Invalid discount code'
           });
         }
       }
 
-      // Include automatic discounts if requested
-      if (includeAutomatic) {
-        try {
-          const automaticDiscounts = await shopStorage.getAutomaticDiscounts();
-          for (const autoDiscount of automaticDiscounts) {
-            const validation = await DiscountValidationService.validateDiscount(
-              autoDiscount.code,
-              validationContext
-            );
-            if (validation.valid) {
-              results.automaticDiscounts.push({
-                code: autoDiscount.code,
-                discount: validation.discount,
-                requirements: validation.requirements
-              });
-            }
-          }
-        } catch (error) {
-          console.error("Error fetching automatic discounts:", error);
+      // Process automatic discounts by ID
+      for (const discountId of automaticDiscountIds) {
+        if (!discountId) continue;
+        
+        // Generate temporary code for validation
+        const tempCode = `AUTO_${discountId}`;
+        
+        const validation = await DiscountValidationService.validateDiscount(
+          tempCode,
+          validationContext
+        );
+
+        if (validation.valid) {
+          results.automaticDiscounts.push({
+            id: discountId,
+            discount: validation.discount,
+            requirements: validation.requirements || []
+          });
         }
       }
 
@@ -396,7 +390,38 @@ export function registerShopRoutes(app: Express): void {
 
     } catch (error) {
       console.error("Error validating discount:", error);
-      res.status(500).json({ message: "Failed to validate discount" });
+      res.status(500).json({ 
+        error: 'Internal server error',
+        valid: false,
+        validDiscounts: [],
+        invalidDiscounts: [],
+        automaticDiscounts: [],
+        totalValidCount: 0
+      });
+    }
+  });
+
+  // Get available automatic discounts
+  app.get("/api/shop/automatic-discounts", async (req: Request, res: Response) => {
+    try {
+      const automaticDiscounts = await shopStorage.getAutomaticDiscounts();
+      
+      // Return the discounts with their IDs for client use
+      const discountsWithIds = automaticDiscounts.map(discount => ({
+        id: discount.id,
+        name: discount.name,
+        type: discount.type,
+        value: discount.value,
+        category: discount.category,
+        description: discount.description,
+        minimumAmount: discount.minimumAmount,
+        isActive: discount.isActive
+      }));
+      
+      res.json(discountsWithIds);
+    } catch (error) {
+      console.error("Error fetching automatic discounts:", error);
+      res.status(500).json({ error: "Failed to fetch automatic discounts" });
     }
   });
 
