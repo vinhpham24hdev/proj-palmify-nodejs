@@ -46,7 +46,7 @@ export default function DiscountDetailPage() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen">
         <h1 className="text-2xl font-bold mb-4">Discount not found</h1>
-        <Button onClick={() => setLocation("/discounts")}>
+        <Button onClick={() => setLocation("/admin/discounts")}>
           Back to Discounts
         </Button>
       </div>
@@ -133,7 +133,7 @@ export default function DiscountDetailPage() {
         <Button 
           variant="ghost" 
           size="sm" 
-          onClick={() => setLocation("/discounts")}
+          onClick={() => setLocation("/admin/discounts")}
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -152,7 +152,20 @@ export default function DiscountDetailPage() {
           </div>
         </div>
         <Button 
-          onClick={() => setLocation(`/discounts/${id}/edit`)}
+          onClick={() => {
+            if (!discount) return;
+            
+            // Map discount category to the correct edit path
+            const categoryMapping = {
+              'amount_off_products': 'amount-off-products',
+              'buy_x_get_y': 'buy-x-get-y', 
+              'amount_off_order': 'amount-off-order',
+              'free_shipping': 'free-shipping'
+            };
+            
+            const discountType = categoryMapping[discount.category] || 'amount-off-products';
+            setLocation(`/admin/discounts/${discountType}/${discount.id}`);
+          }}
           className="flex items-center gap-2"
         >
           <Edit className="h-4 w-4" />
