@@ -2,6 +2,38 @@ import { discountsStorage } from "./storage/discounts";
 import { marketsStorage } from "./storage/markets";
 import { productsStorage } from "./storage/products";
 
+// Discount validation interfaces
+export interface DiscountValidationContext {
+  customerId?: string;
+  cartItems: Array<{
+    productId: number;
+    quantity: number;
+    price: number;
+  }>;
+  cartTotal: number;
+  shippingCountry?: string;
+}
+
+export interface AppliedDiscount {
+  id?: number;
+  code: string;
+  type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+  value: number;
+  combinable: boolean;
+  description: string;
+  discountAmount?: number;
+}
+
+export interface IgnoredDiscount {
+  code: string;
+  reason: string;
+}
+
+export interface DiscountValidationResult {
+  appliedDiscounts: AppliedDiscount[];
+  ignoredDiscounts: IgnoredDiscount[];
+}
+
 export interface CartItemWithProduct {
   id: number;
   customerId: string;
@@ -36,6 +68,8 @@ export interface PriceCalculationResult {
   appliedDiscounts: ProductDiscountResult[];
   // Available automatic discounts for user selection
   availableAutomaticDiscounts?: AutomaticDiscountResult[];
+  // Discount validation results
+  validatedDiscounts?: DiscountValidationResult;
 }
 
 export interface AutomaticDiscountResult {
@@ -680,14 +714,84 @@ export async function getAvailableAutomaticDiscounts(
 }
 
 /**
+ * Process and validate discount codes with automatic discount detection
+ */
+export async function processDiscountValidation(
+  cartItems: CartItemWithProduct[],
+  promoCodes: string[] = [],
+  validationContext: DiscountValidationContext
+): Promise<DiscountValidationResult> {
+  let appliedDiscounts: AppliedDiscount[] = [];
+  let ignoredDiscounts: IgnoredDiscount[] = [];
+
+  // Process promo codes
+  if (promoCodes.length > 0) {
+    const promoCodeStrings = promoCodes.filter(Boolean);
+
+    if (promoCodeStrings.length > 0) {
+      const { NewDiscountValidationService } = await import('./services/newDiscountValidation');
+      const promoResult = await NewDiscountValidationService.validateDiscounts(
+        promoCodeStrings, 
+        validationContext
+      );
+
+      appliedDiscounts = [...appliedDiscounts, ...promoResult.appliedDiscounts];
+      ignoredDiscounts = [...ignoredDiscounts, ...promoResult.ignoredDiscounts];
+    }
+  }
+
+  // Find and process automatic discounts
+  const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
+  const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
+    // Check if discount applies to current cart
+    if (discount.category === 'amount_off_products') {
+      const appliesTo = discount.appliesTo || 'all_products';
+      if (appliesTo === 'all_products') return true;
+      if (appliesTo === 'specific_products' && discount.productIds) {
+        const productIds = Array.isArray(discount.productIds) 
+          ? discount.productIds 
+          : Object.values(discount.productIds || {});
+        return cartItems.some(item => productIds.includes(item.productId));
+      }
+    }
+    return discount.category === 'amount_off_order' || 
+           discount.category === 'free_shipping' || 
+           discount.category === 'buy_x_get_y';
+  });
+
+  // Process automatic discounts
+  if (eligibleAutomaticDiscounts.length > 0) {
+    const automaticCodes = eligibleAutomaticDiscounts.map(d => d.code).filter(Boolean);
+    
+    if (automaticCodes.length > 0) {
+      const { NewDiscountValidationService } = await import('./services/newDiscountValidation');
+      const automaticResult = await NewDiscountValidationService.validateDiscounts(
+        automaticCodes, 
+        validationContext
+      );
+
+      // Merge automatic discounts with promo code discounts
+      appliedDiscounts = [...appliedDiscounts, ...automaticResult.appliedDiscounts];
+      ignoredDiscounts = [...ignoredDiscounts, ...automaticResult.ignoredDiscounts];
+    }
+  }
+
+  return {
+    appliedDiscounts,
+    ignoredDiscounts
+  };
+}
+
+/**
  * Main function to calculate complete order pricing
  */
 export async function calculateOrderTotal(
   cartItems: CartItemWithProduct[],
-  promoCodes: PromoCode[] = [],
+  promoCodes: PromoCode[] | string[] = [],
   shippingMethodId?: string | number,
   marketId?: string | number,
   selectedAutomaticDiscountIds: number[] = [],
+  validationContext?: DiscountValidationContext
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -820,6 +924,29 @@ export async function calculateOrderTotal(
   const finalTotal = subtotal + shippingCost + taxAmount;
   const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
+  // Process discount validation if context is provided
+  let validatedDiscounts: DiscountValidationResult | undefined;
+  if (validationContext) {
+    try {
+      // Extract promo codes from different formats
+      const promoCodeStrings = promoCodes.map(p => 
+        typeof p === 'string' ? p : (p as PromoCode).code || ''
+      ).filter(Boolean);
+      
+      validatedDiscounts = await processDiscountValidation(
+        enrichedCartItems,
+        promoCodeStrings,
+        validationContext
+      );
+    } catch (discountError) {
+      console.error("Error processing discount validation:", discountError);
+      validatedDiscounts = {
+        appliedDiscounts: [],
+        ignoredDiscounts: []
+      };
+    }
+  }
+
   // Get available automatic discounts for user selection (only if no automatic discounts selected)
   let availableAutomaticDiscounts: AutomaticDiscountResult[] = [];
   if (selectedAutomaticDiscountIds.length === 0) {
@@ -909,6 +1036,7 @@ export async function calculateOrderTotal(
     salesDiscountDetails,
     appliedDiscounts,
     availableAutomaticDiscounts,
+    validatedDiscounts,
     currency: currencySymbol,
     breakdown: {
       totalItemsValue,
