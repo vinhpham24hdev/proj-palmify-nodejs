@@ -76,7 +76,7 @@ The enhanced discount validation system provides comprehensive, type-specific va
 
 ## 🔌 **API Usage**
 
-### **Enhanced Validation Endpoint**
+### **Enhanced Multi-Code Validation Endpoint**
 ```
 POST /api/shop/validate-discount
 ```
@@ -84,7 +84,9 @@ POST /api/shop/validate-discount
 **Request Body:**
 ```json
 {
-  "code": "DISCOUNT123",
+  "code": "DISCOUNT123",              // Single code (string or array)
+  "codes": ["SAVE10", "FREE20"],      // Multiple codes (array)
+  "includeAutomatic": true,           // Include automatic discounts
   "cartItems": [
     {"productId": 8, "quantity": 2, "price": 25.99}
   ],
@@ -98,26 +100,43 @@ POST /api/shop/validate-discount
 ```json
 {
   "valid": true,
-  "discount": {
-    "id": 10,
-    "code": "DISCOUNT123",
-    "type": "percentage",
-    "value": 20,
-    "appliesTo": "specific_products",
-    "category": "amount_off_products"
-  },
-  "requirements": [
-    "Applies to 5 specific products",
-    "Minimum order: $50"
+  "totalValidCount": 3,
+  "validDiscounts": [
+    {
+      "code": "DISCOUNT123",
+      "discount": {
+        "id": 10,
+        "code": "DISCOUNT123",
+        "type": "percentage",
+        "value": 20,
+        "appliesTo": "specific_products",
+        "category": "amount_off_products"
+      },
+      "requirements": [
+        "Applies to 5 specific products",
+        "Minimum order: $50"
+      ]
+    }
+  ],
+  "invalidDiscounts": [
+    {
+      "code": "EXPIRED123",
+      "message": "This discount code has expired"
+    }
+  ],
+  "automaticDiscounts": [
+    {
+      "code": "AUTO_SUMMER",
+      "discount": {
+        "id": 15,
+        "code": "AUTO_SUMMER",
+        "type": "percentage",
+        "value": 10,
+        "category": "amount_off_order"
+      },
+      "requirements": ["Minimum order: $30"]
+    }
   ]
-}
-```
-
-**Error Response:**
-```json
-{
-  "valid": false,
-  "message": "Minimum order of $50 required for this discount"
 }
 ```
 
@@ -146,22 +165,40 @@ interface ValidationContext {
 
 ## 🧪 **Testing Examples**
 
-### **Valid Discount**
+### **Multi-Code Validation**
 ```bash
 curl -X POST /api/shop/validate-discount \
-  -d '{"code": "SAVE20", "cartTotal": 75.99, "cartItems": [...]}'
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": ["1231", "ABC"],
+    "includeAutomatic": true,
+    "cartTotal": 75.99,
+    "cartItems": [{"productId": 8, "quantity": 2, "price": 37.99}]
+  }'
 ```
 
-### **Invalid Minimum Amount**
+### **Mixed Valid/Invalid Codes**
 ```bash
 curl -X POST /api/shop/validate-discount \
-  -d '{"code": "SAVE20", "cartTotal": 25.99, "cartItems": [...]}'
+  -H "Content-Type: application/json" \
+  -d '{
+    "codes": ["SAVE20", "INVALID99"],
+    "cartTotal": 50.00,
+    "cartItems": [{"productId": 8, "quantity": 1, "price": 50.00}]
+  }'
 ```
 
-### **Expired Discount**
+### **Comprehensive Test (Valid + Invalid + Automatic)**
 ```bash
 curl -X POST /api/shop/validate-discount \
-  -d '{"code": "EXPIRED123", "cartTotal": 50.00, "cartItems": [...]}'
+  -H "Content-Type: application/json" \
+  -d '{
+    "code": "1231",
+    "codes": ["ABC", "EXPIRED"],
+    "includeAutomatic": true,
+    "cartTotal": 100.00,
+    "cartItems": [{"productId": 8, "quantity": 3, "price": 33.33}]
+  }'
 ```
 
 ## 🚀 **Benefits**

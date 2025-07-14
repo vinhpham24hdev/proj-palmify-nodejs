@@ -72,6 +72,9 @@ export interface IShopStorage {
   getCustomerReferralCode(customerId: string): Promise<ReferralCode | null>;
   getCustomerReferrals(customerId: string): Promise<Referral[]>;
 
+  // Discount management
+  getAutomaticDiscounts(): Promise<any[]>;
+
   // Order management for shop API
   getOrdersByCustomerId(customerId: string): Promise<Order[]>;
   getOrderItems(orderId: number): Promise<OrderItem[]>;
@@ -350,6 +353,31 @@ export class DatabaseShopStorage implements IShopStorage {
       .orderBy(desc(referrals.createdAt));
   }
 
+  // Discount management
+  async getAutomaticDiscounts(): Promise<any[]> {
+    const { discounts } = await import('../../shared/schema');
+    
+    // Get automatic discounts (ones without manual codes)
+    // For validation, we'll generate temporary codes for processing
+    const automaticDiscounts = await db.select()
+      .from(discounts)
+      .where(
+        and(
+          eq(discounts.isActive, true),
+          sql`${discounts.code} IS NULL`, // Automatic discounts have no manual code
+          sql`COALESCE(${discounts.startsAt}, NOW()) <= NOW()`,
+          sql`COALESCE(${discounts.expiresAt}, NOW() + INTERVAL '1 day') > NOW()`
+        )
+      )
+      .orderBy(discounts.name);
+    
+    // Add generated codes for validation processing
+    return automaticDiscounts.map(discount => ({
+      ...discount,
+      code: `AUTO_${discount.id}` // Generate temporary code for validation
+    }));
+  }
+
   async getOrdersByCustomerId(customerId: string): Promise<Order[]> {
     const orderResults = await db.select()
       .from(orders)
@@ -610,6 +638,27 @@ export class MemoryShopStorage implements IShopStorage {
     // Use direct modular storage access
     const { referralsStorage } = await import('./referrals');
     return referralsStorage.getReferralsByReferrer(customerId);
+  }
+
+  // Discount management
+  async getAutomaticDiscounts(): Promise<any[]> {
+    // Use direct modular storage access for memory implementation
+    const { discountsStorage } = await import('./discounts');
+    const allDiscounts = await discountsStorage.getDiscounts();
+    
+    // Filter for automatic discounts (ones without manual codes)
+    const automaticDiscounts = allDiscounts.filter(discount => 
+      discount.isActive && 
+      !discount.code &&
+      (!discount.startsAt || new Date(discount.startsAt) <= new Date()) &&
+      (!discount.expiresAt || new Date(discount.expiresAt) > new Date())
+    );
+    
+    // Add generated codes for validation processing
+    return automaticDiscounts.map(discount => ({
+      ...discount,
+      code: `AUTO_${discount.id}` // Generate temporary code for validation
+    }));
   }
 
   // Customer management - use direct modular storage access

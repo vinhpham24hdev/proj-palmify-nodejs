@@ -304,11 +304,19 @@ export function registerShopRoutes(app: Express): void {
   // Discount and Pricing
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
-      const { discountCode, code, cartItems = [], cartTotal = 0, customerId, shippingCountry } = req.body;
-      const discountCodeToUse = discountCode || code;
+      const { code, codes, cartItems = [], cartTotal = 0, customerId, shippingCountry, includeAutomatic = false } = req.body;
       
-      if (!discountCodeToUse) {
-        return res.status(400).json({ message: "Discount code is required" });
+      // Handle both single code and multiple codes
+      let codesToValidate: string[] = [];
+      if (code) {
+        codesToValidate = Array.isArray(code) ? code : [code];
+      }
+      if (codes) {
+        codesToValidate = [...codesToValidate, ...codes];
+      }
+      
+      if (codesToValidate.length === 0 && !includeAutomatic) {
+        return res.status(400).json({ message: "At least one discount code is required" });
       }
 
       // Import validation service
@@ -326,23 +334,64 @@ export function registerShopRoutes(app: Express): void {
         shippingCountry
       };
 
-      // Perform comprehensive validation
-      const validation = await DiscountValidationService.validateDiscount(
-        discountCodeToUse, 
-        validationContext
-      );
+      const results = {
+        validDiscounts: [],
+        invalidDiscounts: [],
+        automaticDiscounts: []
+      };
 
-      if (!validation.valid) {
-        return res.status(400).json({ 
-          valid: false,
-          message: validation.message 
-        });
+      // Validate manual discount codes
+      for (const discountCode of codesToValidate) {
+        // Ensure discountCode is a string
+        const codeString = typeof discountCode === 'string' ? discountCode : String(discountCode);
+        const validation = await DiscountValidationService.validateDiscount(
+          codeString, 
+          validationContext
+        );
+
+        if (validation.valid) {
+          results.validDiscounts.push({
+            code: codeString,
+            discount: validation.discount,
+            requirements: validation.requirements
+          });
+        } else {
+          results.invalidDiscounts.push({
+            code: codeString,
+            message: validation.message
+          });
+        }
       }
 
+      // Include automatic discounts if requested
+      if (includeAutomatic) {
+        try {
+          const automaticDiscounts = await shopStorage.getAutomaticDiscounts();
+          for (const autoDiscount of automaticDiscounts) {
+            const validation = await DiscountValidationService.validateDiscount(
+              autoDiscount.code,
+              validationContext
+            );
+            if (validation.valid) {
+              results.automaticDiscounts.push({
+                code: autoDiscount.code,
+                discount: validation.discount,
+                requirements: validation.requirements
+              });
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching automatic discounts:", error);
+        }
+      }
+
+      // Return comprehensive results
       res.json({
-        valid: true,
-        discount: validation.discount,
-        requirements: validation.requirements
+        valid: results.validDiscounts.length > 0 || results.automaticDiscounts.length > 0,
+        validDiscounts: results.validDiscounts,
+        invalidDiscounts: results.invalidDiscounts,
+        automaticDiscounts: results.automaticDiscounts,
+        totalValidCount: results.validDiscounts.length + results.automaticDiscounts.length
       });
 
     } catch (error) {

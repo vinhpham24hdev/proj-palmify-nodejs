@@ -78,6 +78,24 @@ export class DiscountValidationService {
       return this.createErrorResult("Discount code is required");
     }
 
+    // Handle automatic discount codes (generated temporarily)
+    if (discountCode.startsWith('AUTO_')) {
+      const discountId = parseInt(discountCode.replace('AUTO_', ''));
+      if (isNaN(discountId)) {
+        return this.createErrorResult("Invalid automatic discount code");
+      }
+      
+      // Find the automatic discount by ID
+      const { discountsStorage } = await import('../storage/discounts');
+      const discount = await discountsStorage.getDiscount(discountId);
+      
+      if (!discount || !discount.isActive || discount.code !== null) {
+        return this.createErrorResult("Invalid automatic discount");
+      }
+      
+      return this.createSuccessResult(discount);
+    }
+
     const discount = await discountsStorage.getDiscountByCode(discountCode);
     if (!discount) {
       return this.createErrorResult("Invalid discount code");
