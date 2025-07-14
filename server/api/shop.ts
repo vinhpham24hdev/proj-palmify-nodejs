@@ -304,14 +304,15 @@ export function registerShopRoutes(app: Express): void {
   // Discount and Pricing
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
-      const { discountCode, cartItems } = req.body;
+      const { discountCode, code, cartItems } = req.body;
+      const discountCodeToUse = discountCode || code;
       
-      if (!discountCode) {
+      if (!discountCodeToUse) {
         return res.status(400).json({ message: "Discount code is required" });
       }
       
       // Get discount from storage
-      const discount = await discountsStorage.getDiscountByCode(discountCode);
+      const discount = await discountsStorage.getDiscountByCode(discountCodeToUse);
       
       if (!discount) {
         return res.status(404).json({ message: "Invalid discount code" });

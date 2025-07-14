@@ -31,50 +31,7 @@ export function registerShopAdditionalRoutes(app: any) {
     }
   });
 
-  // Shop discount validation endpoint
-  app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
-    try {
-      const { code, cartTotal } = req.body;
-      
-      if (!code) {
-        return res.status(400).json({ 
-          message: "Discount code is required",
-          valid: false 
-        });
-      }
-      
-      const discount = await discountsStorage.getDiscountByCode(code);
-      
-      if (!discount) {
-        return res.status(404).json({ 
-          message: "Invalid discount code",
-          valid: false 
-        });
-      }
-      
-      if (!discount.isActive) {
-        return res.status(400).json({ 
-          message: "This discount code is no longer active",
-          valid: false 
-        });
-      }
-      
-      res.json({ 
-        valid: true,
-        discount: {
-          id: discount.id,
-          code: discount.code,
-          name: discount.name,
-          type: discount.type,
-          value: discount.value,
-          minimumAmount: discount.minimumAmount
-        }
-      });
-    } catch (error) {
-      console.error("Error validating discount:", error);
-      res.status(500).json({ message: "Failed to validate discount" });
-    }
-  });
+
 
   // Shop available discounts endpoint
   app.post("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
