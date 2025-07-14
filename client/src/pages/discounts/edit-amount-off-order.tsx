@@ -6,10 +6,12 @@ export default function EditAmountOffOrderPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <AmountOffOrderForm 
-      mode="edit" 
-      discountId={id}
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <AmountOffOrderForm 
+        mode="edit" 
+        discountId={id}
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }

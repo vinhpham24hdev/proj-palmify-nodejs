@@ -6,10 +6,12 @@ export default function EditBuyXGetYPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <BuyXGetYForm 
-      mode="edit" 
-      discountId={id}
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <BuyXGetYForm 
+        mode="edit" 
+        discountId={id}
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }

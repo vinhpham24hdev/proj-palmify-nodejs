@@ -6,10 +6,12 @@ export default function EditFreeShippingPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <FreeShippingForm 
-      mode="edit" 
-      discountId={id}
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <FreeShippingForm 
+        mode="edit" 
+        discountId={id}
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }
