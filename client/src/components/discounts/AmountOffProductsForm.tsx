@@ -171,6 +171,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   }, [discount, form, mode]);
 
   const watchedValues = form.watch();
+  const limitTotalUses = form.watch("limitTotalUses");
 
   // Create/Update mutation
   const createMutation = useMutation({
@@ -827,8 +828,8 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     )}
                   />
                   
-                  {watchedValues.limitTotalUses === true && (
-                    <div className="ml-6">
+                  {limitTotalUses && (
+                    <div className="ml-6 mt-3">
                       <FormField
                         control={form.control}
                         name="totalUsageLimit"
@@ -850,6 +851,13 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           </FormItem>
                         )}
                       />
+                    </div>
+                  )}
+
+                  {/* Debug - Remove this after testing */}
+                  {process.env.NODE_ENV === 'development' && (
+                    <div className="text-xs text-gray-400 mt-2">
+                      Debug: limitTotalUses = {String(limitTotalUses)} (type: {typeof limitTotalUses})
                     </div>
                   )}
 
