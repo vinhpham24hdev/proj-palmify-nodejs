@@ -70,6 +70,10 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  
+  // Get user's timezone
+  const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timezoneAbbr = new Date().toLocaleString('en', {timeZoneName:'short'}).split(' ').pop() || 'Local';
 
   // Browser states
   const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
@@ -1005,7 +1009,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                       name="startsAt"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Start time (CDT)</FormLabel>
+                          <FormLabel>Start time ({timezoneAbbr})</FormLabel>
                           <FormControl>
                             <Input
                               type="time"
@@ -1071,7 +1075,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                         name="expiresAt"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>End time (CDT)</FormLabel>
+                            <FormLabel>End time ({timezoneAbbr})</FormLabel>
                             <FormControl>
                               <Input
                                 type="time"
