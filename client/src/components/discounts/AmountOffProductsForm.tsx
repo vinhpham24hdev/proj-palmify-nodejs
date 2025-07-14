@@ -529,6 +529,38 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           </span>
                         )}
                       </div>
+                      
+                      {/* Display selected products */}
+                      {(watchedValues.selectedProducts?.length || 0) > 0 && (
+                        <div className="bg-gray-50 border rounded-lg p-3 space-y-2">
+                          <h4 className="text-sm font-medium text-gray-700">Selected Products:</h4>
+                          <div className="space-y-1">
+                            {watchedValues.selectedProducts?.map((productId) => {
+                              const product = products.find(p => p.id === productId);
+                              return product ? (
+                                <div key={productId} className="flex items-center justify-between text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <Package className="h-4 w-4 text-gray-500" />
+                                    <span>{product.name}</span>
+                                    <span className="text-gray-500">#{product.id}</span>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const current = form.getValues('selectedProducts') || [];
+                                      form.setValue('selectedProducts', current.filter(id => id !== productId));
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -549,6 +581,38 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           </span>
                         )}
                       </div>
+                      
+                      {/* Display selected collections */}
+                      {(watchedValues.selectedCollections?.length || 0) > 0 && (
+                        <div className="bg-gray-50 border rounded-lg p-3 space-y-2">
+                          <h4 className="text-sm font-medium text-gray-700">Selected Collections:</h4>
+                          <div className="space-y-1">
+                            {watchedValues.selectedCollections?.map((collectionId) => {
+                              const collection = collections.find(c => c.id === collectionId);
+                              return collection ? (
+                                <div key={collectionId} className="flex items-center justify-between text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <Filter className="h-4 w-4 text-gray-500" />
+                                    <span>{collection.name}</span>
+                                    <span className="text-gray-500">#{collection.id}</span>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                      const current = form.getValues('selectedCollections') || [];
+                                      form.setValue('selectedCollections', current.filter(id => id !== collectionId));
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
