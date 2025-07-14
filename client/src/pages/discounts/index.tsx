@@ -326,11 +326,12 @@ export default function DiscountsPage() {
                     <TableCell>
                       <div>
                         <div className="flex items-center gap-2">
-                          <Link href={`/admin/discounts/${discount.id}`}>
-                            <span className="font-medium hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
-                              {discount.name}
-                            </span>
-                          </Link>
+                          <span 
+                            className="font-medium hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                            onClick={() => setLocation(getEditUrl(discount))}
+                          >
+                            {discount.name}
+                          </span>
                           <Button
                             variant="ghost"
                             size="sm"
