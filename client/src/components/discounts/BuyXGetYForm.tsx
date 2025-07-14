@@ -175,7 +175,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
 
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
-        limitOnePerCustomer: false,
+        limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
         customerUsageLimit: undefined,
         combineWithProductDiscounts: discount.combinable || false,
         combineWithOrderDiscounts: discount.combinable || false,

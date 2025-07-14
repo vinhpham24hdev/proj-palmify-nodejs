@@ -142,7 +142,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         selectedSegments: [],
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
-        limitOnePerCustomer: false,
+        limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
         combineWithOtherDiscounts: discount.combinable || false,
         combineWithProductDiscounts: false,
         combineWithOrderDiscounts: false,
