@@ -139,10 +139,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     mode: 'onChange',
   });
 
-  // Debug form state
-  console.log("Form errors:", form.formState.errors);
-  console.log("Form isDirty:", form.formState.isDirty);
-  console.log("Form isValid:", form.formState.isValid);
+  // Form state monitoring
 
   // Data queries
   const { data: productsData } = useQuery<{ products: any[] }>({
@@ -199,8 +196,6 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
-      console.log("Form submission data:", data);
-      
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
         throw new Error("Discount code is required");
@@ -216,7 +211,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         category: "amount_off_products",
         type: data.type,
         value: data.value,
-        appliesTo: data.appliesTo as "specific_products" | "specific_collections",
+        appliesTo: data.appliesTo as "all_products" | "specific_products" | "specific_collections",
         eligibleProductIds: data.appliesTo === "specific_products" ? data.selectedProducts : undefined,
         eligibleCollectionIds: data.appliesTo === "specific_collections" ? data.selectedCollections : undefined,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
@@ -232,13 +227,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
       };
 
-      console.log("Prepared discount data:", discountData);
-      
       if (mode === 'edit' && discountId) {
-        console.log("Making PUT request to update discount:", discountId);
         return apiRequest(`/api/discounts/${discountId}`, "PUT", discountData);
       } else {
-        console.log("Making POST request to create discount");
         return apiRequest("/api/discounts", "POST", discountData);
       }
     },
@@ -316,15 +307,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         {/* Main Form */}
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(
-              (data) => {
-                console.log("Form handleSubmit called with valid data:", data);
-                createMutation.mutate(data);
-              },
-              (errors) => {
-                console.log("Form handleSubmit called with validation errors:", errors);
-              }
-            )} className="space-y-6">
+            <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-6">
               {/* Method */}
               <Card>
                 <CardHeader>
@@ -1139,22 +1122,6 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                 <Button
                   type="submit"
                   disabled={createMutation.isPending}
-                  onClick={(e) => {
-                    console.log("Save button clicked!");
-                    console.log("Form errors:", form.formState.errors);
-                    console.log("Form is valid:", form.formState.isValid);
-                    console.log("Form values:", form.getValues());
-                    
-                    // Simple manual test
-                    const currentValues = form.getValues();
-                    console.log("Manual test - code:", currentValues.code);
-                    console.log("Manual test - value:", currentValues.value);
-                    
-                    // Try to trigger validation manually
-                    form.trigger().then(isValid => {
-                      console.log("Manual validation result:", isValid);
-                    });
-                  }}
                 >
                   {createMutation.isPending ? "Saving..." : mode === 'edit' ? "Update discount" : "Save discount"}
                 </Button>

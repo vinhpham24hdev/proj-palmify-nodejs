@@ -434,7 +434,7 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
 }).extend({
   category: z.enum(["amount_off_products", "buy_x_get_y", "amount_off_order", "free_shipping"]).default("amount_off_products"),
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
-  appliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
+  appliesTo: z.enum(["all_products", "specific_products", "specific_collections"]).default("specific_products"),
   customerEligibility: z.enum(["all", "specific_customers", "customer_groups", "first_time_registration"]).default("all"),
   startsAt: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   expiresAt: z.string().or(z.date()).transform((val) => new Date(val)).nullable().optional(),
