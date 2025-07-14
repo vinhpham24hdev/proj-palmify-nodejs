@@ -172,6 +172,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
 
   const watchedValues = form.watch();
   const limitTotalUses = form.watch("limitTotalUses");
+  const limitOnePerCustomer = form.watch("limitOnePerCustomer");
 
   // Create/Update mutation
   const createMutation = useMutation({
@@ -196,7 +197,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         eligibleCollectionIds: data.appliesTo === "specific_collections" ? data.selectedCollections : undefined,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
 
-        usageLimit: data.limitTotalUses ? data.totalUsageLimit : (data.limitOnePerCustomer ? 1 : undefined),
+        usageLimit: data.limitOnePerCustomer ? 1 : (data.limitTotalUses ? data.totalUsageLimit : undefined),
 
         isActive: true,
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
@@ -813,14 +814,19 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           <Checkbox
                             id="limitTotalUses"
                             checked={field.value === true}
+                            disabled={limitOnePerCustomer === true}
                             onCheckedChange={(checked) => {
                               field.onChange(checked === true);
+                              // When checking total uses, clear one per customer
+                              if (checked === true) {
+                                form.setValue("limitOnePerCustomer", false);
+                              }
                             }}
                           />
                         </FormControl>
                         <FormLabel 
                           htmlFor="limitTotalUses"
-                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                          className={`text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 ${limitOnePerCustomer ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                         >
                           Limit number of times this discount can be used in total
                         </FormLabel>
@@ -857,7 +863,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                   {/* Debug - Remove this after testing */}
                   {process.env.NODE_ENV === 'development' && (
                     <div className="text-xs text-gray-400 mt-2">
-                      Debug: limitTotalUses = {String(limitTotalUses)} (type: {typeof limitTotalUses})
+                      Debug: limitTotalUses = {String(limitTotalUses)}, limitOnePerCustomer = {String(limitOnePerCustomer)}
                     </div>
                   )}
 
@@ -872,6 +878,11 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                             checked={field.value === true}
                             onCheckedChange={(checked) => {
                               field.onChange(checked === true);
+                              // When checking "one per customer", clear total usage limit
+                              if (checked === true) {
+                                form.setValue("limitTotalUses", false);
+                                form.setValue("totalUsageLimit", undefined);
+                              }
                             }}
                           />
                         </FormControl>
@@ -879,7 +890,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           htmlFor="limitOnePerCustomer"
                           className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                         >
-                          Limit to one use per customer
+                          Limit to one use per customer {limitOnePerCustomer && <span className="text-green-600 text-xs">(✓ Active - Usage limited to 1 per customer)</span>}
                         </FormLabel>
                       </FormItem>
                     )}
