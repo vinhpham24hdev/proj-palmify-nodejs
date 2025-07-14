@@ -263,14 +263,14 @@ export class DiscountValidationService {
     if (discount.expiresAt && new Date(discount.expiresAt) < now) return false;
     
     // Customer usage limit validation
-    if (context.customerId && discount.usageLimit) {
+    if (context.customerId && discount.usageLimitPerCustomer) {
       const { discountsStorage } = await import('../storage/discounts');
       const customerUsageCount = await discountsStorage.getCustomerDiscountUsageCount(
         discount.id, 
         context.customerId
       );
-      if (customerUsageCount >= discount.usageLimit) {
-        return false; // Customer has already used this discount the maximum allowed times
+      if (customerUsageCount >= discount.usageLimitPerCustomer) {
+        return false; // Customer has already used this discount the maximum allowed times per customer
       }
     }
     

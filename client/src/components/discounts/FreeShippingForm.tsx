@@ -150,6 +150,7 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
         appliesTo: "specific_products" as const,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
+        usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
         isActive: true,
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,

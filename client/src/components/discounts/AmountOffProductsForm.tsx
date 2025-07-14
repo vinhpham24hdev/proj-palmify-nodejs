@@ -216,8 +216,8 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         eligibleCollectionIds: data.appliesTo === "specific_collections" ? data.selectedCollections : undefined,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
 
-        usageLimit: data.limitOnePerCustomer ? 1 : (data.limitTotalUses ? data.totalUsageLimit : undefined),
-        // limitOnePerCustomer takes priority: sets usageLimit to 1 for backend per-customer enforcement
+        usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
+        usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
 
         isActive: true,
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",

@@ -398,7 +398,8 @@ export const discounts = pgTable("discounts", {
   value: doublePrecision("value").notNull(), // percentage (0-100) or fixed amount
   minimumOrderAmount: doublePrecision("minimum_order_amount"),
   maximumDiscountAmount: doublePrecision("maximum_discount_amount"),
-  usageLimit: integer("usage_limit"), // null = unlimited
+  usageLimit: integer("usage_limit"), // null = unlimited total uses
+  usageLimitPerCustomer: integer("usage_limit_per_customer"), // null = no per-customer limit
   usedCount: integer("used_count").default(0),
   isActive: boolean("is_active").default(true),
   startsAt: timestamp("starts_at"),
