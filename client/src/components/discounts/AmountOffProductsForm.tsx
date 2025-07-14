@@ -30,32 +30,44 @@ import type { InsertDiscount, Collection, Discount } from "@shared/schema";
 import { ArrowLeft, Search, X, Package, Filter, Users, Copy, Globe, ShoppingCart } from "lucide-react";
 import { z } from "zod";
 
-// Schema for Amount off products discount
+// Schema for Amount off products discount with refined validation
 const amountOffProductsSchema = z.object({
   method: z.enum(["discount_code", "automatic_discount"]),
-  code: z.string().min(1, "Discount code is required").optional(),
-  title: z.string().min(1, "Title is required").optional(),
+  code: z.string().optional(),
+  title: z.string().optional(),
   description: z.string().optional(),
   type: z.enum(["percentage", "fixed_amount"]),
   value: z.number().min(0),
   appliesTo: z.enum(["all_products", "specific_products", "specific_collections"]),
-  selectedProducts: z.array(z.number()).optional(),
-  selectedCollections: z.array(z.number()).optional(),
+  selectedProducts: z.array(z.number()).default([]),
+  selectedCollections: z.array(z.number()).default([]),
   eligibility: z.enum(["all_customers", "specific_customers", "specific_customer_segments", "first_time_registration"]),
-  selectedCustomers: z.array(z.string()).optional(),
-  selectedSegments: z.array(z.string()).optional(),
+  selectedCustomers: z.array(z.string()).default([]),
+  selectedSegments: z.array(z.string()).default([]),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
-  limitTotalUses: z.boolean(),
+  limitTotalUses: z.boolean().default(false),
   totalUsageLimit: z.number().optional(),
-  limitOnePerCustomer: z.boolean(),
-  combineWithProductDiscounts: z.boolean(),
-  combineWithOrderDiscounts: z.boolean(),  
-  combineWithShippingDiscounts: z.boolean(),
-  salesChannelAccess: z.boolean(),
+  limitOnePerCustomer: z.boolean().default(false),
+  combineWithProductDiscounts: z.boolean().default(false),
+  combineWithOrderDiscounts: z.boolean().default(false),
+  combineWithShippingDiscounts: z.boolean().default(false),
+  salesChannelAccess: z.boolean().default(true),
   startsAt: z.string(),
   expiresAt: z.string().optional(),
+}).refine((data) => {
+  // Custom validation for method-specific required fields
+  if (data.method === "discount_code" && !data.code?.trim()) {
+    return false;
+  }
+  if (data.method === "automatic_discount" && !data.title?.trim()) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Code is required for discount codes, title is required for automatic discounts",
+  path: ["code"] // This will be overridden in the form
 });
 
 type AmountOffProductsForm = z.infer<typeof amountOffProductsSchema>;
@@ -95,7 +107,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     enabled: mode === 'edit' && !!discountId,
   });
 
-  // Form setup
+  // Form setup with debugging
   const form = useForm<AmountOffProductsForm>({
     resolver: zodResolver(amountOffProductsSchema),
     defaultValues: {
@@ -104,13 +116,13 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       title: "",
       description: "",
       type: "percentage",
-      value: 0,
+      value: 10,
       appliesTo: "all_products",
-      selectedProducts: [] as number[],
-      selectedCollections: [] as number[],
+      selectedProducts: [],
+      selectedCollections: [],
       eligibility: "all_customers",
-      selectedCustomers: [] as string[],
-      selectedSegments: [] as string[],
+      selectedCustomers: [],
+      selectedSegments: [],
       minimumRequirement: "no_minimum",
       minimumAmount: 0,
       minimumQuantity: 0,
@@ -124,7 +136,13 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       startsAt: new Date().toISOString().split('T')[0] + 'T00:00',
       expiresAt: "",
     },
+    mode: 'onChange',
   });
+
+  // Debug form state
+  console.log("Form errors:", form.formState.errors);
+  console.log("Form isDirty:", form.formState.isDirty);
+  console.log("Form isValid:", form.formState.isValid);
 
   // Data queries
   const { data: productsData } = useQuery<{ products: any[] }>({
@@ -298,7 +316,15 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         {/* Main Form */}
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-6">
+            <form onSubmit={form.handleSubmit(
+              (data) => {
+                console.log("Form handleSubmit called with valid data:", data);
+                createMutation.mutate(data);
+              },
+              (errors) => {
+                console.log("Form handleSubmit called with validation errors:", errors);
+              }
+            )} className="space-y-6">
               {/* Method */}
               <Card>
                 <CardHeader>
@@ -1113,6 +1139,22 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                 <Button
                   type="submit"
                   disabled={createMutation.isPending}
+                  onClick={(e) => {
+                    console.log("Save button clicked!");
+                    console.log("Form errors:", form.formState.errors);
+                    console.log("Form is valid:", form.formState.isValid);
+                    console.log("Form values:", form.getValues());
+                    
+                    // Simple manual test
+                    const currentValues = form.getValues();
+                    console.log("Manual test - code:", currentValues.code);
+                    console.log("Manual test - value:", currentValues.value);
+                    
+                    // Try to trigger validation manually
+                    form.trigger().then(isValid => {
+                      console.log("Manual validation result:", isValid);
+                    });
+                  }}
                 >
                   {createMutation.isPending ? "Saving..." : mode === 'edit' ? "Update discount" : "Save discount"}
                 </Button>
