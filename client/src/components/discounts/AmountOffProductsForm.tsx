@@ -827,26 +827,30 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     )}
                   />
                   
-                  {watchedValues.limitTotalUses && (
-                    <FormField
-                      control={form.control}
-                      name="totalUsageLimit"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min="1"
-                              className="w-[150px]"
-                              {...field}
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  {watchedValues.limitTotalUses === true && (
+                    <div className="ml-6">
+                      <FormField
+                        control={form.control}
+                        name="totalUsageLimit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm text-gray-600">Number of uses</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                placeholder="Enter number of uses"
+                                className="w-[200px]"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   )}
 
                   <FormField
