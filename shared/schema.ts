@@ -927,29 +927,7 @@ export const insertStripeSettingsSchema = createInsertSchema(stripeSettings).omi
 export type StripeSettings = typeof stripeSettings.$inferSelect;
 export type InsertStripeSettings = z.infer<typeof insertStripeSettingsSchema>;
 
-// Discount Settings Schema (for discount combinability rules)
-export const discountSettings = pgTable("discount_settings", {
-  id: serial("id").primaryKey(),
-  maxDiscountsPerOrder: integer("max_discounts_per_order").default(3),
-  allowMultipleAmountOff: boolean("allow_multiple_amount_off").default(false),
-  allowMultipleBuyXGetY: boolean("allow_multiple_buy_x_get_y").default(false),
-  allowMultipleFreeShipping: boolean("allow_multiple_free_shipping").default(false),
-  allowAutomaticDiscounts: boolean("allow_automatic_discounts").default(true),
-  allowManualDiscounts: boolean("allow_manual_discounts").default(true),
-  requireMinimumOrder: boolean("require_minimum_order").default(false),
-  minimumOrderAmount: doublePrecision("minimum_order_amount").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
 
-export const insertDiscountSettingsSchema = createInsertSchema(discountSettings).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export type DiscountSettings = typeof discountSettings.$inferSelect;
-export type InsertDiscountSettings = z.infer<typeof insertDiscountSettingsSchema>;
 
 // Apple Wallet Pass Tracking Schema
 export const walletPasses = pgTable("wallet_passes", {
