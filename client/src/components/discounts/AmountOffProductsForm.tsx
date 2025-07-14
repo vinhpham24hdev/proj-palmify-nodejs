@@ -55,6 +55,7 @@ const amountOffProductsSchema = z.object({
   combineWithShippingDiscounts: z.boolean().default(false),
   salesChannelAccess: z.boolean().default(true),
   startsAt: z.string(),
+  setEndDate: z.boolean().default(false),
   expiresAt: z.string().optional(),
 }).refine((data) => {
   // Custom validation for method-specific required fields
@@ -83,9 +84,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   const queryClient = useQueryClient();
   const { toast } = useToast();
   
-  // Get user's timezone
-  const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const timezoneAbbr = new Date().toLocaleString('en', {timeZoneName:'short'}).split(' ').pop() || 'Local';
+
 
   // Browser states
   const [isProductBrowserOpen, setIsProductBrowserOpen] = useState(false);
@@ -134,6 +133,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       combineWithShippingDiscounts: false,
       salesChannelAccess: true,
       startsAt: new Date().toISOString().split('T')[0] + 'T00:00',
+      setEndDate: false,
       expiresAt: "",
     },
     mode: 'onChange',
@@ -1003,117 +1003,67 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                   <CardTitle>Active dates</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="startsAt"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start date and time</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="datetime-local"
+                            {...field}
+                            className="w-auto"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="setEndDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center space-x-2">
+                          <FormControl>
+                            <Checkbox
+                              id="setEndDate"
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel 
+                            htmlFor="setEndDate"
+                            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                          >
+                            Set end date
+                          </FormLabel>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {watchedValues.setEndDate && (
                     <FormField
                       control={form.control}
-                      name="startsAt"
+                      name="expiresAt"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Start date</FormLabel>
+                          <FormLabel>End date and time</FormLabel>
                           <FormControl>
                             <Input
-                              type="date"
+                              type="datetime-local"
                               {...field}
-                              value={field.value ? field.value.split('T')[0] : ''}
-                              onChange={(e) => {
-                                const timeValue = field.value ? field.value.split('T')[1] || '00:00' : '00:00';
-                                field.onChange(e.target.value + 'T' + timeValue);
-                              }}
+                              className="w-auto"
                             />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-
-                    <FormField
-                      control={form.control}
-                      name="startsAt"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Start time ({timezoneAbbr})</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="time"
-                              {...field}
-                              value={field.value ? field.value.split('T')[1]?.substring(0, 5) || '00:00' : '00:00'}
-                              onChange={(e) => {
-                                const dateValue = field.value ? field.value.split('T')[0] : new Date().toISOString().split('T')[0];
-                                field.onChange(dateValue + 'T' + e.target.value);
-                              }}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="setEndDate"
-                      checked={!!watchedValues.expiresAt}
-                      onCheckedChange={(checked) => {
-                        if (checked) {
-                          const today = new Date();
-                          today.setDate(today.getDate() + 1);
-                          form.setValue('expiresAt', today.toISOString().split('T')[0] + 'T23:59');
-                        } else {
-                          form.setValue('expiresAt', undefined);
-                        }
-                      }}
-                    />
-                    <label htmlFor="setEndDate" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                      Set end date
-                    </label>
-                  </div>
-
-                  {watchedValues.expiresAt && (
-                    <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="expiresAt"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>End date</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="date"
-                                {...field}
-                                value={field.value ? field.value.split('T')[0] : ''}
-                                onChange={(e) => {
-                                  const timeValue = field.value ? field.value.split('T')[1] || '23:59' : '23:59';
-                                  field.onChange(e.target.value + 'T' + timeValue);
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="expiresAt"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>End time ({timezoneAbbr})</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="time"
-                                {...field}
-                                value={field.value ? field.value.split('T')[1]?.substring(0, 5) || '23:59' : '23:59'}
-                                onChange={(e) => {
-                                  const dateValue = field.value ? field.value.split('T')[0] : new Date().toISOString().split('T')[0];
-                                  field.onChange(dateValue + 'T' + e.target.value);
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
                   )}
                 </CardContent>
               </Card>
