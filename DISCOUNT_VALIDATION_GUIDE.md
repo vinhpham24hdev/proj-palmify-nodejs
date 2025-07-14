@@ -25,11 +25,12 @@ The enhanced discount validation system provides comprehensive, type-specific va
    ├── Check combineWithOrderDiscounts settings
    └── Check combineWithShippingDiscounts settings
 
-3. Validate All Discounts Together
-   ├── Apply combinability rules
-   ├── Check category conflicts
-   ├── Individual discount validation
-   └── Return applicable vs conflicting discounts
+3. Validate All Discounts Together (One Per Category Rule)
+   ├── Maximum 4 discounts total (one from each category)
+   ├── Categories: amount_off_products, buy_x_get_y, amount_off_order, free_shipping
+   ├── Check individual discount combination settings
+   ├── Perform individual validation for cart compatibility
+   └── Return applicable/conflicting discounts
 ```
 
 ## 🛡️ **Validation Rules by Type**

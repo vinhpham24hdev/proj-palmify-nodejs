@@ -107,36 +107,26 @@ export class DiscountValidationService {
   
   /**
    * Get combinability rules based on individual discount settings
+   * Rule: Maximum one discount per category (4 total max)
    */
   private static async getCombinabilityRules(discounts: Discount[]) {
-    // Analyze individual discount combination settings
+    // Fixed rules: one discount per category
     const rules = {
-      maxDiscountsPerOrder: 10, // Allow more for individual settings approach
-      allowMultipleAmountOff: false,
-      allowMultipleBuyXGetY: false,
-      allowMultipleFreeShipping: false,
+      maxDiscountsPerOrder: 4, // One from each category maximum
+      allowMultipleAmountOff: false, // Only one amount_off_products
+      allowMultipleBuyXGetY: false, // Only one buy_x_get_y
+      allowMultipleFreeShipping: false, // Only one free_shipping
+      allowMultipleAmountOffOrder: false // Only one amount_off_order
     };
 
-    // Check if any discounts allow combining with their category
-    for (const discount of discounts) {
-      if (discount.category === 'amount_off_products' || discount.category === 'amount_off_order') {
-        if (discount.combineWithProductDiscounts || discount.combineWithOrderDiscounts) {
-          rules.allowMultipleAmountOff = true;
-        }
-      }
-      if (discount.category === 'buy_x_get_y' && discount.combineWithProductDiscounts) {
-        rules.allowMultipleBuyXGetY = true;
-      }
-      if (discount.category === 'free_shipping' && discount.combineWithShippingDiscounts) {
-        rules.allowMultipleFreeShipping = true;
-      }
-    }
-
+    // Note: Individual combination settings determine if different categories can combine
+    // but within each category, only one discount is allowed
     return rules;
   }
   
   /**
    * Validate discount combination based on individual discount settings
+   * Rule: Maximum one discount per category (4 total max)
    */
   private static async validateDiscountCombination(
     allDiscounts: { validDiscounts: Discount[]; invalidCodes: { code: string; message: string }[] },
@@ -147,26 +137,45 @@ export class DiscountValidationService {
     const applicableDiscounts: Discount[] = [];
     const conflictingDiscounts: Discount[] = [];
     
-    // Check if discounts are combinable with each other
+    // Track one discount per category (max 4 total)
+    const categorySlots = {
+      amount_off_products: null as Discount | null,
+      buy_x_get_y: null as Discount | null,
+      amount_off_order: null as Discount | null,
+      free_shipping: null as Discount | null
+    };
+    
+    // Process each discount
     for (const discount of validDiscounts) {
-      let canCombine = true;
+      const category = discount.category as keyof typeof categorySlots;
+      
+      // Check if this category slot is already filled
+      if (categorySlots[category] !== null) {
+        // Category slot taken - this discount conflicts
+        conflictingDiscounts.push(discount);
+        continue;
+      }
+      
+      // Individual discount validation
+      const isValid = await this.validateIndividualDiscount(discount, context);
+      if (!isValid) {
+        conflictingDiscounts.push(discount);
+        continue;
+      }
       
       // Check if this discount can combine with others already selected
-      for (const existingDiscount of applicableDiscounts) {
-        if (!this.canDiscountsCombine(discount, existingDiscount)) {
-          canCombine = false;
+      let canCombineWithSelected = true;
+      for (const selectedDiscount of applicableDiscounts) {
+        if (!this.canDiscountsCombine(discount, selectedDiscount)) {
+          canCombineWithSelected = false;
           break;
         }
       }
       
-      if (canCombine) {
-        // Individual discount validation
-        const isValid = await this.validateIndividualDiscount(discount, context);
-        if (isValid) {
-          applicableDiscounts.push(discount);
-        } else {
-          conflictingDiscounts.push(discount);
-        }
+      if (canCombineWithSelected) {
+        // Fill the category slot
+        categorySlots[category] = discount;
+        applicableDiscounts.push(discount);
       } else {
         conflictingDiscounts.push(discount);
       }
