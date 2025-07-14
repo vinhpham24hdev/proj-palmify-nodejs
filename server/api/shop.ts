@@ -301,7 +301,7 @@ export function registerShopRoutes(app: Express): void {
     }
   });
 
-  // Discount and Pricing
+  // Discount and Pricing - Batch validation approach
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
       const { 
@@ -328,65 +328,55 @@ export function registerShopRoutes(app: Express): void {
         shippingCountry
       };
 
-      const results = {
-        validDiscounts: [],
-        invalidDiscounts: [],
-        automaticDiscounts: []
+      // Use batch validation approach
+      const batchResult = await DiscountValidationService.validateDiscountsBatch(
+        codes,
+        automaticDiscountIds,
+        validationContext
+      );
+
+      // Transform to maintain backward compatibility with existing API response format
+      const response = {
+        valid: batchResult.valid,
+        validDiscounts: batchResult.applicableDiscounts
+          .filter(discount => discount.code && discount.code !== '')
+          .map(discount => ({
+            code: discount.code,
+            discount: {
+              id: discount.id,
+              code: discount.code,
+              type: discount.type,
+              value: discount.value,
+              appliesTo: discount.appliesTo,
+              category: discount.category
+            },
+            requirements: [] // TODO: Add requirements from individual validation
+          })),
+        invalidDiscounts: batchResult.invalidDiscounts,
+        automaticDiscounts: batchResult.applicableDiscounts
+          .filter(discount => !discount.code || discount.code === '')
+          .map(discount => ({
+            id: discount.id,
+            discount: {
+              id: discount.id,
+              code: discount.code || '',
+              type: discount.type,
+              value: discount.value,
+              appliesTo: discount.appliesTo,
+              category: discount.category
+            },
+            requirements: [] // TODO: Add requirements from individual validation
+          })),
+        totalValidCount: batchResult.applicableDiscounts.length,
+        combinabilityRules: batchResult.combinabilityRules,
+        conflictingDiscounts: batchResult.conflictingDiscounts.map(discount => ({
+          id: discount.id,
+          code: discount.code,
+          message: "Discount conflicts with combinability rules"
+        }))
       };
 
-      // Validate user input discount codes
-      for (const discountCode of codes) {
-        if (!discountCode) continue;
-        
-        const codeString = typeof discountCode === 'string' ? discountCode : String(discountCode);
-        const validation = await DiscountValidationService.validateDiscount(
-          codeString, 
-          validationContext
-        );
-
-        if (validation.valid) {
-          results.validDiscounts.push({
-            code: codeString,
-            discount: validation.discount,
-            requirements: validation.requirements || []
-          });
-        } else {
-          results.invalidDiscounts.push({
-            code: codeString,
-            message: validation.message || 'Invalid discount code'
-          });
-        }
-      }
-
-      // Process automatic discounts by ID
-      for (const discountId of automaticDiscountIds) {
-        if (!discountId) continue;
-        
-        // Generate temporary code for validation
-        const tempCode = `AUTO_${discountId}`;
-        
-        const validation = await DiscountValidationService.validateDiscount(
-          tempCode,
-          validationContext
-        );
-
-        if (validation.valid) {
-          results.automaticDiscounts.push({
-            id: discountId,
-            discount: validation.discount,
-            requirements: validation.requirements || []
-          });
-        }
-      }
-
-      // Return comprehensive results
-      res.json({
-        valid: results.validDiscounts.length > 0 || results.automaticDiscounts.length > 0,
-        validDiscounts: results.validDiscounts,
-        invalidDiscounts: results.invalidDiscounts,
-        automaticDiscounts: results.automaticDiscounts,
-        totalValidCount: results.validDiscounts.length + results.automaticDiscounts.length
-      });
+      res.json(response);
 
     } catch (error) {
       console.error("Error validating discount:", error);

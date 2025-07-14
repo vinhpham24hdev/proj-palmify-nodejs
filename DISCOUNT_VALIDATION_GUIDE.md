@@ -7,24 +7,29 @@ The enhanced discount validation system provides comprehensive, type-specific va
 ## Architecture
 
 ### 📁 **Core Files**
-- `server/services/discountValidation.ts` - Main validation service
+- `server/services/discountValidation.ts` - Batch validation service
 - `server/api/shop.ts` - Enhanced validation endpoint
-- Clean separation of concerns with easy-to-read validation logic
+- Clean separation of concerns with batch validation logic
 
-### 🎯 **Validation Flow**
+### 🎯 **Batch Validation Flow**
 
 ```
-1. Basic Validation (All Types)
-   ├── Code exists and not empty
-   ├── Discount exists in database  
-   ├── isActive = true
-   └── Date range validation (startsAt/expiresAt)
+1. Get All Discounts First
+   ├── Fetch discounts from manual codes
+   ├── Fetch automatic discounts by IDs
+   └── Separate valid/invalid discounts
 
-2. Type-Specific Validation
-   ├── Amount Off Products
-   ├── Buy X Get Y
-   ├── Amount Off Order
-   └── Free Shipping
+2. Get Combinability Rules
+   ├── Max discounts per order
+   ├── Allow multiple amount off discounts
+   ├── Allow multiple buy X get Y discounts
+   └── Allow multiple free shipping discounts
+
+3. Validate All Discounts Together
+   ├── Apply combinability rules
+   ├── Check category conflicts
+   ├── Individual discount validation
+   └── Return applicable vs conflicting discounts
 ```
 
 ## 🛡️ **Validation Rules by Type**

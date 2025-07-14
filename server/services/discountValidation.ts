@@ -29,14 +29,198 @@ export interface ValidationResult {
   requirements?: string[];
 }
 
+export interface BatchValidationResult {
+  valid: boolean;
+  applicableDiscounts: Discount[];
+  conflictingDiscounts: Discount[];
+  invalidDiscounts: { code: string; message: string }[];
+  combinabilityRules: {
+    maxDiscountsPerOrder: number;
+    allowMultipleAmountOff: boolean;
+    allowMultipleBuyXGetY: boolean;
+    allowMultipleFreeShipping: boolean;
+  };
+}
+
 /**
  * Comprehensive discount validation service
- * Validates discount codes based on their specific type and requirements
+ * Batch validation approach for multi-discount system
  */
 export class DiscountValidationService {
   
   /**
-   * Main validation entry point
+   * Main batch validation entry point
+   * Step 1: Get all discounts from codes and automatic IDs
+   * Step 2: Validate all discounts together considering combinability rules
+   */
+  static async validateDiscountsBatch(
+    discountCodes: string[],
+    automaticDiscountIds: number[],
+    context: ValidationContext
+  ): Promise<BatchValidationResult> {
+    
+    // Step 1: Get all discounts first
+    const allDiscounts = await this.getAllDiscounts(discountCodes, automaticDiscountIds);
+    
+    // Step 2: Get discount settings for combinability rules
+    const combinabilityRules = await this.getCombinabilityRules();
+    
+    // Step 3: Validate all discounts together
+    return this.validateDiscountCombination(allDiscounts, combinabilityRules, context);
+  }
+  
+  /**
+   * Get all discounts from codes and automatic IDs
+   */
+  private static async getAllDiscounts(
+    codes: string[],
+    automaticIds: number[]
+  ): Promise<{
+    validDiscounts: Discount[];
+    invalidCodes: { code: string; message: string }[];
+  }> {
+    const validDiscounts: Discount[] = [];
+    const invalidCodes: { code: string; message: string }[] = [];
+    
+    // Get discounts from codes
+    for (const code of codes) {
+      const discount = await discountsStorage.getDiscountByCode(code);
+      if (discount && discount.isActive) {
+        validDiscounts.push(discount);
+      } else {
+        invalidCodes.push({ code, message: "Invalid or inactive discount code" });
+      }
+    }
+    
+    // Get automatic discounts by IDs
+    for (const id of automaticIds) {
+      const discount = await discountsStorage.getDiscount(id);
+      if (discount && discount.isActive && (!discount.code || discount.code === '')) {
+        validDiscounts.push(discount);
+      } else {
+        invalidCodes.push({ code: `AUTO_${id}`, message: "Invalid automatic discount" });
+      }
+    }
+    
+    return { validDiscounts, invalidCodes };
+  }
+  
+  /**
+   * Get combinability rules from discount settings
+   */
+  private static async getCombinabilityRules() {
+    // TODO: Get from settings table - for now use defaults
+    return {
+      maxDiscountsPerOrder: 3,
+      allowMultipleAmountOff: false,
+      allowMultipleBuyXGetY: false,
+      allowMultipleFreeShipping: false,
+    };
+  }
+  
+  /**
+   * Validate discount combination based on rules
+   */
+  private static async validateDiscountCombination(
+    allDiscounts: { validDiscounts: Discount[]; invalidCodes: { code: string; message: string }[] },
+    rules: any,
+    context: ValidationContext
+  ): Promise<BatchValidationResult> {
+    const { validDiscounts, invalidCodes } = allDiscounts;
+    const applicableDiscounts: Discount[] = [];
+    const conflictingDiscounts: Discount[] = [];
+    
+    // Check max discounts per order
+    if (validDiscounts.length > rules.maxDiscountsPerOrder) {
+      // Apply priority-based selection (newest first for now)
+      const prioritizedDiscounts = validDiscounts.sort((a, b) => b.id - a.id);
+      applicableDiscounts.push(...prioritizedDiscounts.slice(0, rules.maxDiscountsPerOrder));
+      conflictingDiscounts.push(...prioritizedDiscounts.slice(rules.maxDiscountsPerOrder));
+    } else {
+      // Check category conflicts
+      const categoryCount = {
+        amount_off_products: 0,
+        buy_x_get_y: 0,
+        amount_off_order: 0,
+        free_shipping: 0
+      };
+      
+      for (const discount of validDiscounts) {
+        const category = discount.category as keyof typeof categoryCount;
+        categoryCount[category]++;
+        
+        // Check if this category allows multiple discounts
+        const allowMultiple = this.allowsMultipleForCategory(category, rules);
+        
+        if (categoryCount[category] === 1 || allowMultiple) {
+          // Individual discount validation
+          const isValid = await this.validateIndividualDiscount(discount, context);
+          if (isValid) {
+            applicableDiscounts.push(discount);
+          } else {
+            conflictingDiscounts.push(discount);
+          }
+        } else {
+          conflictingDiscounts.push(discount);
+        }
+      }
+    }
+    
+    return {
+      valid: applicableDiscounts.length > 0,
+      applicableDiscounts,
+      conflictingDiscounts,
+      invalidDiscounts: invalidCodes,
+      combinabilityRules: rules
+    };
+  }
+  
+  /**
+   * Check if category allows multiple discounts
+   */
+  private static allowsMultipleForCategory(category: string, rules: any): boolean {
+    switch (category) {
+      case 'amount_off_products':
+      case 'amount_off_order':
+        return rules.allowMultipleAmountOff;
+      case 'buy_x_get_y':
+        return rules.allowMultipleBuyXGetY;
+      case 'free_shipping':
+        return rules.allowMultipleFreeShipping;
+      default:
+        return false;
+    }
+  }
+  
+  /**
+   * Validate individual discount against context
+   */
+  private static async validateIndividualDiscount(
+    discount: Discount,
+    context: ValidationContext
+  ): Promise<boolean> {
+    // Basic date validation
+    const now = new Date();
+    if (discount.startsAt && new Date(discount.startsAt) > now) return false;
+    if (discount.expiresAt && new Date(discount.expiresAt) < now) return false;
+    
+    // Type-specific validation
+    switch (discount.category) {
+      case 'amount_off_products':
+        return this.validateAmountOffProductsLogic(discount, context);
+      case 'buy_x_get_y':
+        return this.validateBuyXGetYLogic(discount, context);
+      case 'amount_off_order':
+        return this.validateAmountOffOrderLogic(discount, context);
+      case 'free_shipping':
+        return this.validateFreeShippingLogic(discount, context);
+      default:
+        return true;
+    }
+  }
+  
+  /**
+   * Legacy single discount validation (for backward compatibility)
    */
   static async validateDiscount(
     discountCode: string, 
@@ -68,6 +252,71 @@ export class DiscountValidationService {
       default:
         return this.createSuccessResult(discount);
     }
+  }
+
+  /**
+   * Validation logic methods for different discount types
+   */
+  private static async validateAmountOffProductsLogic(discount: Discount, context: ValidationContext): Promise<boolean> {
+    // Check minimum purchase amount
+    if (discount.minimumPurchaseAmount && context.cartTotal < discount.minimumPurchaseAmount) {
+      return false;
+    }
+    
+    // Check specific products if appliesTo is "specific_products"
+    if (discount.appliesTo === 'specific_products' && discount.specificProducts?.length) {
+      const hasValidProduct = context.cartItems.some(item => 
+        discount.specificProducts?.includes(item.productId)
+      );
+      if (!hasValidProduct) return false;
+    }
+    
+    return true;
+  }
+  
+  private static async validateBuyXGetYLogic(discount: Discount, context: ValidationContext): Promise<boolean> {
+    // Check minimum quantity
+    if (discount.customerBuysValue) {
+      const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+      if (totalQuantity < discount.customerBuysValue) {
+        return false;
+      }
+    }
+    
+    // Check target products
+    if (discount.customerGetsProducts?.length) {
+      const hasTargetProduct = context.cartItems.some(item => 
+        discount.customerGetsProducts?.includes(item.productId)
+      );
+      if (!hasTargetProduct) return false;
+    }
+    
+    return true;
+  }
+  
+  private static async validateAmountOffOrderLogic(discount: Discount, context: ValidationContext): Promise<boolean> {
+    // Check minimum order amount
+    if (discount.minimumPurchaseAmount && context.cartTotal < discount.minimumPurchaseAmount) {
+      return false;
+    }
+    
+    return true;
+  }
+  
+  private static async validateFreeShippingLogic(discount: Discount, context: ValidationContext): Promise<boolean> {
+    // Check minimum order amount
+    if (discount.minimumPurchaseAmount && context.cartTotal < discount.minimumPurchaseAmount) {
+      return false;
+    }
+    
+    // Check shipping country restrictions
+    if (discount.shippingCountries?.length && context.shippingCountry) {
+      if (!discount.shippingCountries.includes(context.shippingCountry)) {
+        return false;
+      }
+    }
+    
+    return true;
   }
 
   /**
