@@ -181,6 +181,8 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
+      console.log("Form submission data:", data);
+      
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
         throw new Error("Discount code is required");
@@ -212,9 +214,13 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
       };
 
+      console.log("Prepared discount data:", discountData);
+      
       if (mode === 'edit' && discountId) {
+        console.log("Making PUT request to update discount:", discountId);
         return apiRequest(`/api/discounts/${discountId}`, "PUT", discountData);
       } else {
+        console.log("Making POST request to create discount");
         return apiRequest("/api/discounts", "POST", discountData);
       }
     },
