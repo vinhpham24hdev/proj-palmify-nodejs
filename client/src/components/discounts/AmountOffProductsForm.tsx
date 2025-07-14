@@ -876,7 +876,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           htmlFor="limitOnePerCustomer"
                           className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                         >
-                          Limit to one use per customer {limitOnePerCustomer && <span className="text-green-600 text-xs">(✓ Active)</span>}
+                          Limit to one use per customer
                         </FormLabel>
                       </FormItem>
                     )}
