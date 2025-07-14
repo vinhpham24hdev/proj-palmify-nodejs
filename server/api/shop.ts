@@ -304,47 +304,106 @@ export function registerShopRoutes(app: Express): void {
   // Discount and Pricing
   app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
     try {
-      const { discountCode, code, cartItems } = req.body;
+      const { discountCode, code, cartItems = [], cartTotal = 0, customerId, shippingCountry } = req.body;
       const discountCodeToUse = discountCode || code;
       
       if (!discountCodeToUse) {
         return res.status(400).json({ message: "Discount code is required" });
       }
+
+      // Import validation service
+      const { DiscountValidationService } = await import('../services/discountValidation');
       
-      // Get discount from storage
-      const discount = await discountsStorage.getDiscountByCode(discountCodeToUse);
-      
-      if (!discount) {
-        return res.status(404).json({ message: "Invalid discount code" });
+      // Prepare validation context
+      const validationContext = {
+        customerId,
+        cartItems: cartItems.map((item: any) => ({
+          productId: item.productId || item.id,
+          quantity: item.quantity || 1,
+          price: item.price
+        })),
+        cartTotal,
+        shippingCountry
+      };
+
+      // Perform comprehensive validation
+      const validation = await DiscountValidationService.validateDiscount(
+        discountCodeToUse, 
+        validationContext
+      );
+
+      if (!validation.valid) {
+        return res.status(400).json({ 
+          valid: false,
+          message: validation.message 
+        });
       }
-      
-      if (!discount.isActive) {
-        return res.status(400).json({ message: "Discount code is not active" });
-      }
-      
-      // Check if discount is within valid date range
-      const now = new Date();
-      if (discount.startsAt && new Date(discount.startsAt) > now) {
-        return res.status(400).json({ message: "Discount code is not yet active" });
-      }
-      
-      if (discount.expiresAt && new Date(discount.expiresAt) < now) {
-        return res.status(400).json({ message: "Discount code has expired" });
-      }
-      
-      res.json({ 
-        valid: true, 
-        discount: {
-          id: discount.id,
-          code: discount.code,
-          type: discount.type,
-          value: discount.value,
-          appliesTo: discount.appliesTo
-        }
+
+      res.json({
+        valid: true,
+        discount: validation.discount,
+        requirements: validation.requirements
       });
+
     } catch (error) {
       console.error("Error validating discount:", error);
       res.status(500).json({ message: "Failed to validate discount" });
+    }
+  });
+
+  // Test endpoint to demonstrate comprehensive validation
+  app.get("/api/shop/test-validation", async (req: Request, res: Response) => {
+    try {
+      const { DiscountValidationService } = await import('../services/discountValidation');
+      
+      const testScenarios = [
+        {
+          name: "Valid discount with requirements",
+          code: "1231",
+          context: {
+            cartItems: [{ productId: 8, quantity: 2, price: 25.99 }],
+            cartTotal: 51.98
+          }
+        },
+        {
+          name: "Invalid discount code",
+          code: "NONEXISTENT",
+          context: {
+            cartItems: [{ productId: 8, quantity: 1, price: 25.99 }],
+            cartTotal: 25.99
+          }
+        },
+        {
+          name: "Valid discount (ABC)",
+          code: "ABC",
+          context: {
+            cartItems: [{ productId: 8, quantity: 1, price: 25.99 }],
+            cartTotal: 25.99
+          }
+        }
+      ];
+
+      const results = [];
+      for (const scenario of testScenarios) {
+        const result = await DiscountValidationService.validateDiscount(
+          scenario.code,
+          scenario.context
+        );
+        results.push({
+          scenario: scenario.name,
+          code: scenario.code,
+          ...result
+        });
+      }
+
+      res.json({
+        message: "Enhanced discount validation test results",
+        results
+      });
+
+    } catch (error) {
+      console.error("Error testing validation:", error);
+      res.status(500).json({ message: "Failed to test validation" });
     }
   });
 
