@@ -36,7 +36,9 @@ const buyXGetYSchema = z.object({
   code: z.string().optional(),
   title: z.string().optional(),
   description: z.string().optional(),
+  customerBuysType: z.enum(["minimum_quantity", "minimum_purchase_amount"]).default("minimum_quantity"),
   customerBuysQuantity: z.number().min(1),
+  customerBuysAmount: z.number().optional(),
   customerBuysAppliesTo: z.enum(["specific_products", "specific_collections"]).default("specific_products"),
   customerBuysProducts: z.array(z.number()).optional(),
   customerBuysCollections: z.array(z.number()).optional(),
@@ -99,7 +101,9 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
     resolver: zodResolver(buyXGetYSchema),
     defaultValues: {
       method: "discount_code",
+      customerBuysType: "minimum_quantity",
       customerBuysQuantity: 1,
+      customerBuysAmount: undefined,
       customerBuysAppliesTo: "specific_products",
       customerBuysProducts: [] as number[],
       customerBuysCollections: [] as number[],
@@ -153,8 +157,10 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         title: discount.name || "",
         description: discount.description || "",
         
-        // Map customerBuysValue to customerBuysQuantity
-        customerBuysQuantity: discountData.customerBuysValue || 1,
+        // Map customerBuys and customerBuysValue
+        customerBuysType: discountData.customerBuys === "minimum_purchase_amount" ? "minimum_purchase_amount" : "minimum_quantity",
+        customerBuysQuantity: discountData.customerBuys === "minimum_quantity" ? discountData.customerBuysValue || 1 : 1,
+        customerBuysAmount: discountData.customerBuys === "minimum_purchase_amount" ? discountData.customerBuysValue : undefined,
         customerBuysAppliesTo: "specific_products", // Default to products
         customerBuysProducts: discountData.eligibleProductIds || [],
         customerBuysCollections: [],
@@ -192,6 +198,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
   }, [discount, form, mode]);
 
   const watchedValues = form.watch();
+  const customerBuysType = form.watch("customerBuysType");
   const limitTotalUses = form.watch("limitTotalUses");
   const limitOnePerCustomer = form.watch("limitOnePerCustomer");
 
@@ -224,8 +231,8 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
         // Buy X Get Y specific fields using existing schema
-        customerBuys: "minimum_quantity",
-        customerBuysValue: data.customerBuysQuantity,
+        customerBuys: data.customerBuysType,
+        customerBuysValue: data.customerBuysType === "minimum_quantity" ? data.customerBuysQuantity : data.customerBuysAmount,
         customerGets: data.getValueType === "percentage" ? "percentage_off" : data.getValueType === "amount_off" ? "amount_off" : "free",
         customerGetsValue: data.getValueAmount,
         customerGetsProductIds: data.customerGetsAppliesTo === "specific_products" ? data.customerGetsProducts : undefined,
@@ -439,30 +446,92 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                   <CardTitle>Customer buys</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-
-
-                  {/* Quantity and Any items from */}
-                  <div className="flex gap-4 items-end">
-                    <FormField
-                      control={form.control}
-                      name="customerBuysQuantity"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Quantity</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min="1"
-                              className="w-32"
-                              {...field}
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
+                  {/* Customer buys type selection */}
+                  <FormField
+                    control={form.control}
+                    name="customerBuysType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="space-y-3">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="minimum_quantity"
+                              value="minimum_quantity"
+                              checked={field.value === "minimum_quantity"}
+                              onChange={() => field.onChange("minimum_quantity")}
+                              className="h-4 w-4 text-blue-600"
                             />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                            <label htmlFor="minimum_quantity" className="text-sm font-medium cursor-pointer">
+                              Minimum quantity of items
+                            </label>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="radio"
+                              id="minimum_purchase_amount"
+                              value="minimum_purchase_amount"
+                              checked={field.value === "minimum_purchase_amount"}
+                              onChange={() => field.onChange("minimum_purchase_amount")}
+                              className="h-4 w-4 text-blue-600"
+                            />
+                            <label htmlFor="minimum_purchase_amount" className="text-sm font-medium cursor-pointer">
+                              Minimum purchase amount
+                            </label>
+                          </div>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  {/* Quantity/Amount and Any items from */}
+                  <div className="flex gap-4 items-end">
+                    {watchedValues.customerBuysType === "minimum_quantity" ? (
+                      <FormField
+                        control={form.control}
+                        name="customerBuysQuantity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Quantity</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                className="w-32"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ) : (
+                      <FormField
+                        control={form.control}
+                        name="customerBuysAmount"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Amount</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                className="w-32"
+                                placeholder="0.00"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(Number(e.target.value))}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
                     <div className="flex-1">
                       <label className="text-sm font-medium mb-2 block">Any items from</label>
                       <FormField
