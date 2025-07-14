@@ -856,12 +856,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     </div>
                   )}
 
-                  {/* Debug - Remove this after testing */}
-                  {process.env.NODE_ENV === 'development' && (
-                    <div className="text-xs text-gray-400 mt-2">
-                      Debug: limitTotalUses = {String(limitTotalUses)}, limitOnePerCustomer = {String(limitOnePerCustomer)}
-                    </div>
-                  )}
+
 
                   <FormField
                     control={form.control}
