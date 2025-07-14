@@ -129,6 +129,8 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
   }, [discount, form, mode]);
 
   const watchedValues = form.watch();
+  const limitTotalUses = form.watch("limitTotalUses");
+  const limitOnePerCustomer = form.watch("limitOnePerCustomer");
   const selectedCustomersList = customers && Array.isArray(customers) ? customers.filter((customer) =>
     watchedValues.selectedCustomers?.includes(customer.id)
   ) : [];
@@ -597,63 +599,79 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                   <CardTitle>Maximum discount uses</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="limitTotalUses"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <label className="font-medium">Limit number of times this discount can be used in total</label>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="limitTotalUses"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            id="limitTotalUses"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel 
+                          htmlFor="limitTotalUses"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit number of times this discount can be used in total
+                        </FormLabel>
+                      </FormItem>
+                    )}
+                  />
                   
                   {watchedValues.limitTotalUses && (
-                    <FormField
-                      control={form.control}
-                      name="totalUsageLimit"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min="1"
-                              className="w-[150px]"
-                              {...field}
-                              value={field.value || ""}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="ml-6 mt-3">
+                      <FormField
+                        control={form.control}
+                        name="totalUsageLimit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm text-gray-600">Number of uses</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                placeholder="Enter number of uses"
+                                className="w-[200px]"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   )}
 
-                  <div className="flex items-center space-x-2">
-                    <FormField
-                      control={form.control}
-                      name="limitOnePerCustomer"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                    <label className="font-medium">Limit to one use per customer</label>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="limitOnePerCustomer"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            id="limitOnePerCustomer"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel 
+                          htmlFor="limitOnePerCustomer"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit to one use per customer
+                        </FormLabel>
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
 

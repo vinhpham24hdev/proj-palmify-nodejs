@@ -214,6 +214,8 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   });
 
   const watchedValues = form.watch();
+  const limitTotalUses = form.watch("limitTotalUses");
+  const limitOnePerCustomer = form.watch("limitOnePerCustomer");
   const selectedCustomersList = customers && Array.isArray(customers) ? customers.filter((customer) =>
     watchedValues.selectedCustomers?.includes(customer.id)
   ) : [];
@@ -664,65 +666,77 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                 <CardHeader>
                   <CardTitle>Maximum discount uses</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3">
                   <FormField
                     control={form.control}
                     name="limitTotalUses"
                     render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm font-medium">
-                            Limit number of times this discount can be used in total
-                          </FormLabel>
-                        </div>
-                        <FormMessage />
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            id="limitTotalUses"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel 
+                          htmlFor="limitTotalUses"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit number of times this discount can be used in total
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
-
+                  
                   {watchedValues.limitTotalUses && (
-                    <FormField
-                      control={form.control}
-                      name="totalUsageLimit"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
-                              className="w-[150px]"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="ml-6 mt-3">
+                      <FormField
+                        control={form.control}
+                        name="totalUsageLimit"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm text-gray-600">Number of uses</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                min="1"
+                                placeholder="Enter number of uses"
+                                className="w-[200px]"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   )}
 
                   <FormField
                     control={form.control}
                     name="limitOnePerCustomer"
                     render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center space-x-2">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm font-medium">
-                            Limit to one use per customer
-                          </FormLabel>
-                        </div>
-                        <FormMessage />
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                        <FormControl>
+                          <Checkbox
+                            id="limitOnePerCustomer"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
+                          />
+                        </FormControl>
+                        <FormLabel 
+                          htmlFor="limitOnePerCustomer"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit to one use per customer
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
