@@ -5,9 +5,11 @@ export default function AmountOffProductsPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <AmountOffProductsForm 
-      mode="create" 
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <AmountOffProductsForm 
+        mode="create" 
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }

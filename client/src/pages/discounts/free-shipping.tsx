@@ -5,9 +5,11 @@ export default function FreeShippingPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <FreeShippingForm 
-      mode="create" 
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <FreeShippingForm 
+        mode="create" 
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }

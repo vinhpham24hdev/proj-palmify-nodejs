@@ -5,9 +5,11 @@ export default function BuyXGetYPage() {
   const [, setLocation] = useLocation();
 
   return (
-    <BuyXGetYForm 
-      mode="create" 
-      onCancel={() => setLocation("/admin/discounts")} 
-    />
+    <div className="container mx-auto px-6 py-6">
+      <BuyXGetYForm 
+        mode="create" 
+        onCancel={() => setLocation("/admin/discounts")} 
+      />
+    </div>
   );
 }
