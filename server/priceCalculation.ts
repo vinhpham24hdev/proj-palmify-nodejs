@@ -275,36 +275,12 @@ export function calculateSalesDiscountDetails(
  */
 export function calculatePromoDiscount(
   cartItems: CartItemWithProduct[],
-  promoCodes: PromoCode[] = [],
+  promoCodes: string[] = [],
 ): number {
-  const subtotal =
-    calculateTotalItemsValue(cartItems) - calculateProductDiscount(cartItems);
-
-  // Ensure promoCodes is an array
-  if (!promoCodes) {
-    return 0;
-  }
-
-  const codesArray = Array.isArray(promoCodes) ? promoCodes : [];
-
-  if (codesArray.length === 0) {
-    return 0;
-  }
-
-  return codesArray.reduce((total, promo) => {
-    if (!promo.isActive) return total;
-
-    // Check minimum amount requirement
-    if (promo.minimumAmount && subtotal < promo.minimumAmount) {
-      return total;
-    }
-
-    if (promo.type === "percentage") {
-      return total + (subtotal * promo.discount) / 100;
-    } else {
-      return total + promo.discount;
-    }
-  }, 0);
+  // For now, return 0 as promo code calculation is handled in the new validation system
+  // This function is kept for backward compatibility but actual discount calculation
+  // is done through the processDiscountValidation function
+  return 0;
 }
 
 /**
@@ -787,7 +763,7 @@ export async function processDiscountValidation(
  */
 export async function calculateOrderTotal(
   cartItems: CartItemWithProduct[],
-  promoCodes: PromoCode[] | string[] = [],
+  promoCodes: string[] = [],
   shippingMethodId?: string | number,
   marketId?: string | number,
   selectedAutomaticDiscountIds: number[] = [],
@@ -807,9 +783,8 @@ export async function calculateOrderTotal(
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
   const salesDiscount = productDiscount; // Sales discount is same as product discount
-  // Ensure promoCodes is properly handled
-  const codesArray = Array.isArray(promoCodes) ? promoCodes : [];
-  const promoDiscount = calculatePromoDiscount(enrichedCartItems, codesArray);
+  // Process promo codes as strings
+  const promoDiscount = calculatePromoDiscount(enrichedCartItems, promoCodes);
 
   // Get selected automatic discounts (if any selected)
   let selectedAutomaticDiscounts: any[] = [];
@@ -831,7 +806,7 @@ export async function calculateOrderTotal(
       (discount) =>
         discount.isActive &&
         discount.code && // promo code discounts have a code
-        promoCodes.some((promo) => promo.code === discount.code),
+        promoCodes.includes(discount.code),
     );
   }
 
