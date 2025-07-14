@@ -96,6 +96,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     resolver: zodResolver(amountOffProductsSchema),
     defaultValues: {
       method: "discount_code",
+      code: "",
+      title: "",
+      description: "",
       type: "percentage",
       value: 0,
       appliesTo: "all_products",
@@ -105,13 +108,17 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       selectedCustomers: [] as string[],
       selectedSegments: [] as string[],
       minimumRequirement: "no_minimum",
+      minimumAmount: 0,
+      minimumQuantity: 0,
       limitTotalUses: false,
+      totalUsageLimit: 0,
       limitOnePerCustomer: false,
       combineWithProductDiscounts: false,
       combineWithOrderDiscounts: false,
       combineWithShippingDiscounts: false,
       salesChannelAccess: true,
       startsAt: new Date().toISOString().split('T')[0] + 'T00:00',
+      expiresAt: "",
     },
   });
 
@@ -188,7 +195,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         eligibleCollectionIds: data.appliesTo === "specific_collections" ? data.selectedCollections : undefined,
         minimumOrderAmount: data.minimumRequirement === "minimum_purchase_amount" ? data.minimumAmount : undefined,
 
-        usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
+        usageLimit: data.limitTotalUses ? data.totalUsageLimit : (data.limitOnePerCustomer ? 1 : undefined),
 
         isActive: true,
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
