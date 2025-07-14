@@ -54,7 +54,8 @@ const buyXGetYSchema = z.object({
   limitTotalUses: z.boolean(),
   totalUsageLimit: z.number().optional(),
   limitOnePerCustomer: z.boolean(),
-  customerUsageLimit: z.number().optional(),
+  limitUsesPerOrder: z.boolean(),
+  maxUsesPerOrder: z.number().optional(),
   combineWithProductDiscounts: z.boolean(),
   combineWithOrderDiscounts: z.boolean(),
   combineWithShippingDiscounts: z.boolean(),
@@ -118,7 +119,8 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
 
       limitTotalUses: false,
       limitOnePerCustomer: false,
-      customerUsageLimit: undefined,
+      limitUsesPerOrder: false,
+      maxUsesPerOrder: undefined,
       combineWithProductDiscounts: false,
       combineWithOrderDiscounts: false,
       combineWithShippingDiscounts: false,
@@ -182,7 +184,8 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
         limitOnePerCustomer: !!(discount as any).usageLimitPerCustomer,
-        customerUsageLimit: undefined,
+        limitUsesPerOrder: !!discount.maxUsesPerOrder,
+        maxUsesPerOrder: discount.maxUsesPerOrder || undefined,
         combineWithProductDiscounts: discount.combinable || false,
         combineWithOrderDiscounts: discount.combinable || false,
         combineWithShippingDiscounts: discount.combinable || false,
@@ -201,6 +204,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
   const customerBuysType = form.watch("customerBuysType");
   const limitTotalUses = form.watch("limitTotalUses");
   const limitOnePerCustomer = form.watch("limitOnePerCustomer");
+  const limitUsesPerOrder = form.watch("limitUsesPerOrder");
 
   // Create/Update mutation
   const createMutation = useMutation({
@@ -236,7 +240,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         customerGets: data.getValueType === "percentage" ? "percentage_off" : data.getValueType === "amount_off" ? "amount_off" : "free",
         customerGetsValue: data.getValueAmount,
         customerGetsProductIds: data.customerGetsAppliesTo === "specific_products" ? data.customerGetsProducts : undefined,
-        maxUsesPerOrder: data.limitOnePerCustomer ? data.customerUsageLimit : undefined,
+        maxUsesPerOrder: data.limitUsesPerOrder ? data.maxUsesPerOrder : undefined,
         eligibleProductIds: data.customerBuysAppliesTo === "specific_products" ? data.customerBuysProducts : undefined,
         eligibleCollectionIds: data.customerBuysAppliesTo === "specific_collections" ? data.customerBuysCollections : 
                                data.customerGetsAppliesTo === "specific_collections" ? data.customerGetsCollections : undefined,
@@ -885,7 +889,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                     <div className="flex items-center space-x-2">
                       <FormField
                         control={form.control}
-                        name="limitOnePerCustomer"
+                        name="limitUsesPerOrder"
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
@@ -901,11 +905,11 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                       />
                       <label className="text-sm font-medium">Set a maximum number of uses per order</label>
                     </div>
-                    {watchedValues.limitOnePerCustomer && (
+                    {limitUsesPerOrder && (
                       <div className="ml-6">
                         <FormField
                           control={form.control}
-                          name="customerUsageLimit"
+                          name="maxUsesPerOrder"
                           render={({ field }) => (
                             <FormItem>
                               <FormControl>
