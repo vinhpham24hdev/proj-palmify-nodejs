@@ -149,26 +149,10 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         combineWithShippingDiscounts: false,
         salesChannelAccess: true,
         startsAt: discount.startsAt ? 
-          (() => {
-            const date = new Date(discount.startsAt);
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            const hours = String(date.getHours()).padStart(2, '0');
-            const minutes = String(date.getMinutes()).padStart(2, '0');
-            return `${year}-${month}-${day}T${hours}:${minutes}`;
-          })() : 
+          new Date(new Date(discount.startsAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
           new Date().toISOString().split('T')[0] + 'T00:00',
         endsAt: discount.expiresAt ? 
-          (() => {
-            const date = new Date(discount.expiresAt);
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            const hours = String(date.getHours()).padStart(2, '0');
-            const minutes = String(date.getMinutes()).padStart(2, '0');
-            return `${year}-${month}-${day}T${hours}:${minutes}`;
-          })() : 
+          new Date(new Date(discount.expiresAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : 
           undefined,
         setEndDate: !!discount.expiresAt,
       });
