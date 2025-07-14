@@ -705,8 +705,8 @@ export async function processDiscountValidation(
     const promoCodeStrings = promoCodes.filter(Boolean);
 
     if (promoCodeStrings.length > 0) {
-      const { NewDiscountValidationService } = await import('./services/newDiscountValidation');
-      const promoResult = await NewDiscountValidationService.validateDiscounts(
+      const { DiscountValidationService } = await import('./services/discountValidation');
+      const promoResult = await DiscountValidationService.validateDiscounts(
         promoCodeStrings, 
         validationContext
       );
@@ -740,8 +740,8 @@ export async function processDiscountValidation(
     const automaticCodes = eligibleAutomaticDiscounts.map(d => d.code).filter(Boolean);
     
     if (automaticCodes.length > 0) {
-      const { NewDiscountValidationService } = await import('./services/newDiscountValidation');
-      const automaticResult = await NewDiscountValidationService.validateDiscounts(
+      const { DiscountValidationService } = await import('./services/discountValidation');
+      const automaticResult = await DiscountValidationService.validateDiscounts(
         automaticCodes, 
         validationContext
       );
