@@ -129,18 +129,7 @@ export function calculateSalesDiscountDetails(
   };
 }
 
-/**
- * Calculate promo code discounts
- */
-export function calculatePromoDiscount(
-  cartItems: CartItemWithProduct[],
-  promoCodes: string[] = [],
-): number {
-  // For now, return 0 as promo code calculation is handled in the new validation system
-  // This function is kept for backward compatibility but actual discount calculation
-  // is done through the processDiscountValidation function
-  return 0;
-}
+// Function removed - promo code calculation now handled by discount validation service
 
 /**
  * Calculate shipping cost based on market shipping methods
