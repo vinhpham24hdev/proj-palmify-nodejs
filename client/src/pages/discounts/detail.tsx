@@ -146,9 +146,11 @@ export default function DiscountDetailPage() {
   
   const products = productsResponse?.products || [];
 
-  const { data: customers = [] } = useQuery({
+  const { data: customersResponse } = useQuery({
     queryKey: ["/api/customers"],
   });
+  
+  const customers = customersResponse?.customers || [];
 
   // Fetch discount data for editing
   const { data: discount, isLoading: isLoadingDiscount } = useQuery({
@@ -1639,7 +1641,7 @@ export default function DiscountDetailPage() {
             {/* Customers List */}
             <div className="flex-1 overflow-y-auto">
               <div className="grid grid-cols-1 gap-2 p-2">
-                {customers
+                {customers && Array.isArray(customers) ? customers
                   .filter((customer: any) =>
                     customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
                     customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
@@ -1695,10 +1697,20 @@ export default function DiscountDetailPage() {
                         </div>
                       </div>
                     );
-                  })}
+                  }) : (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <Users className="h-12 w-12 text-gray-400 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
+                    No customers available
+                  </h3>
+                  <p className="text-gray-500 dark:text-gray-400 max-w-sm">
+                    Customers data is not available or there was an error loading the data.
+                  </p>
+                </div>
+              )}
               </div>
 
-              {customers.filter((customer: any) =>
+              {customers && Array.isArray(customers) && customers.filter((customer: any) =>
                 customer.name?.toLowerCase().includes(customerSearchTerm.toLowerCase()) ||
                 customer.email?.toLowerCase().includes(customerSearchTerm.toLowerCase())
               ).length === 0 && (
