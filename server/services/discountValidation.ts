@@ -62,8 +62,8 @@ export class DiscountValidationService {
     // Step 1: Get all discounts first
     const allDiscounts = await this.getAllDiscounts(discountCodes, automaticDiscountIds);
     
-    // Step 2: Get discount settings for combinability rules
-    const combinabilityRules = await this.getCombinabilityRules();
+    // Step 2: Get discount settings for combinability rules based on actual discounts
+    const combinabilityRules = await this.getCombinabilityRules(allDiscounts.validDiscounts);
     
     // Step 3: Validate all discounts together
     return this.validateDiscountCombination(allDiscounts, combinabilityRules, context);
@@ -106,20 +106,37 @@ export class DiscountValidationService {
   }
   
   /**
-   * Get combinability rules from discount settings
+   * Get combinability rules based on individual discount settings
    */
-  private static async getCombinabilityRules() {
-    // TODO: Get from settings table - for now use defaults
-    return {
-      maxDiscountsPerOrder: 3,
+  private static async getCombinabilityRules(discounts: Discount[]) {
+    // Analyze individual discount combination settings
+    const rules = {
+      maxDiscountsPerOrder: 10, // Allow more for individual settings approach
       allowMultipleAmountOff: false,
       allowMultipleBuyXGetY: false,
       allowMultipleFreeShipping: false,
     };
+
+    // Check if any discounts allow combining with their category
+    for (const discount of discounts) {
+      if (discount.category === 'amount_off_products' || discount.category === 'amount_off_order') {
+        if (discount.combineWithProductDiscounts || discount.combineWithOrderDiscounts) {
+          rules.allowMultipleAmountOff = true;
+        }
+      }
+      if (discount.category === 'buy_x_get_y' && discount.combineWithProductDiscounts) {
+        rules.allowMultipleBuyXGetY = true;
+      }
+      if (discount.category === 'free_shipping' && discount.combineWithShippingDiscounts) {
+        rules.allowMultipleFreeShipping = true;
+      }
+    }
+
+    return rules;
   }
   
   /**
-   * Validate discount combination based on rules
+   * Validate discount combination based on individual discount settings
    */
   private static async validateDiscountCombination(
     allDiscounts: { validDiscounts: Discount[]; invalidCodes: { code: string; message: string }[] },
@@ -130,39 +147,28 @@ export class DiscountValidationService {
     const applicableDiscounts: Discount[] = [];
     const conflictingDiscounts: Discount[] = [];
     
-    // Check max discounts per order
-    if (validDiscounts.length > rules.maxDiscountsPerOrder) {
-      // Apply priority-based selection (newest first for now)
-      const prioritizedDiscounts = validDiscounts.sort((a, b) => b.id - a.id);
-      applicableDiscounts.push(...prioritizedDiscounts.slice(0, rules.maxDiscountsPerOrder));
-      conflictingDiscounts.push(...prioritizedDiscounts.slice(rules.maxDiscountsPerOrder));
-    } else {
-      // Check category conflicts
-      const categoryCount = {
-        amount_off_products: 0,
-        buy_x_get_y: 0,
-        amount_off_order: 0,
-        free_shipping: 0
-      };
+    // Check if discounts are combinable with each other
+    for (const discount of validDiscounts) {
+      let canCombine = true;
       
-      for (const discount of validDiscounts) {
-        const category = discount.category as keyof typeof categoryCount;
-        categoryCount[category]++;
-        
-        // Check if this category allows multiple discounts
-        const allowMultiple = this.allowsMultipleForCategory(category, rules);
-        
-        if (categoryCount[category] === 1 || allowMultiple) {
-          // Individual discount validation
-          const isValid = await this.validateIndividualDiscount(discount, context);
-          if (isValid) {
-            applicableDiscounts.push(discount);
-          } else {
-            conflictingDiscounts.push(discount);
-          }
+      // Check if this discount can combine with others already selected
+      for (const existingDiscount of applicableDiscounts) {
+        if (!this.canDiscountsCombine(discount, existingDiscount)) {
+          canCombine = false;
+          break;
+        }
+      }
+      
+      if (canCombine) {
+        // Individual discount validation
+        const isValid = await this.validateIndividualDiscount(discount, context);
+        if (isValid) {
+          applicableDiscounts.push(discount);
         } else {
           conflictingDiscounts.push(discount);
         }
+      } else {
+        conflictingDiscounts.push(discount);
       }
     }
     
@@ -173,6 +179,49 @@ export class DiscountValidationService {
       invalidDiscounts: invalidCodes,
       combinabilityRules: rules
     };
+  }
+  
+  /**
+   * Check if two discounts can combine based on their individual settings
+   */
+  private static canDiscountsCombine(discount1: Discount, discount2: Discount): boolean {
+    // If either discount is not combinable, they can't combine
+    if (!discount1.combinable || !discount2.combinable) {
+      return false;
+    }
+    
+    // Check specific combination rules based on categories
+    const canCombine = this.checkCategoryCombination(discount1, discount2) && 
+                      this.checkCategoryCombination(discount2, discount1);
+    
+    return canCombine;
+  }
+  
+  /**
+   * Check if discount1 can combine with discount2 based on discount1's settings
+   */
+  private static checkCategoryCombination(discount1: Discount, discount2: Discount): boolean {
+    // Product discounts (amount_off_products) can combine if combineWithProductDiscounts is true
+    if (discount2.category === 'amount_off_products' && !discount1.combineWithProductDiscounts) {
+      return false;
+    }
+    
+    // Order discounts (amount_off_order) can combine if combineWithOrderDiscounts is true
+    if (discount2.category === 'amount_off_order' && !discount1.combineWithOrderDiscounts) {
+      return false;
+    }
+    
+    // Shipping discounts (free_shipping) can combine if combineWithShippingDiscounts is true
+    if (discount2.category === 'free_shipping' && !discount1.combineWithShippingDiscounts) {
+      return false;
+    }
+    
+    // Buy X Get Y discounts can combine if combineWithProductDiscounts is true
+    if (discount2.category === 'buy_x_get_y' && !discount1.combineWithProductDiscounts) {
+      return false;
+    }
+    
+    return true;
   }
   
   /**

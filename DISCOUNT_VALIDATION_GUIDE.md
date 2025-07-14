@@ -19,11 +19,11 @@ The enhanced discount validation system provides comprehensive, type-specific va
    ├── Fetch automatic discounts by IDs
    └── Separate valid/invalid discounts
 
-2. Get Combinability Rules
-   ├── Max discounts per order
-   ├── Allow multiple amount off discounts
-   ├── Allow multiple buy X get Y discounts
-   └── Allow multiple free shipping discounts
+2. Get Combinability Rules (Individual Discount Settings)
+   ├── Check each discount's combinable flag
+   ├── Check combineWithProductDiscounts settings
+   ├── Check combineWithOrderDiscounts settings
+   └── Check combineWithShippingDiscounts settings
 
 3. Validate All Discounts Together
    ├── Apply combinability rules

@@ -410,6 +410,9 @@ export const discounts = pgTable("discounts", {
   eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
   isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
   combinable: boolean("combinable").default(false), // can be combined with other discounts
+  combineWithProductDiscounts: boolean("combine_with_product_discounts").default(false),
+  combineWithOrderDiscounts: boolean("combine_with_order_discounts").default(false),
+  combineWithShippingDiscounts: boolean("combine_with_shipping_discounts").default(false),
   
   // Buy X Get Y specific fields
   customerBuys: text("customer_buys"), // "minimum_quantity", "minimum_amount"
