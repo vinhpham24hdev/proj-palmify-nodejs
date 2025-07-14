@@ -23,6 +23,7 @@ export interface IDiscountsStorage {
   // Discount usage tracking
   getDiscountUsages(): Promise<DiscountUsage[]>;
   getDiscountUsage(id: number): Promise<DiscountUsage | undefined>;
+  getCustomerDiscountUsageCount(discountId: number, customerId: string): Promise<number>;
   createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage>;
   updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined>;
   deleteDiscountUsage(id: number): Promise<boolean>;
@@ -92,6 +93,17 @@ export class DatabaseDiscountsStorage implements IDiscountsStorage {
   async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
     const [usage] = await db.select().from(discountUsages).where(eq(discountUsages.id, id));
     return usage;
+  }
+
+  async getCustomerDiscountUsageCount(discountId: number, customerId: string): Promise<number> {
+    const [result] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(discountUsages)
+      .where(and(
+        eq(discountUsages.discountId, discountId),
+        eq(discountUsages.customerId, customerId)
+      ));
+    return result?.count || 0;
   }
 
   async createDiscountUsage(usageData: InsertDiscountUsage): Promise<DiscountUsage> {
@@ -176,6 +188,12 @@ export class MemoryDiscountsStorage implements IDiscountsStorage {
 
   async getDiscountUsage(id: number): Promise<DiscountUsage | undefined> {
     return this.discountUsages.get(id);
+  }
+
+  async getCustomerDiscountUsageCount(discountId: number, customerId: string): Promise<number> {
+    return Array.from(this.discountUsages.values())
+      .filter(usage => usage.discountId === discountId && usage.customerId === customerId)
+      .length;
   }
 
   async createDiscountUsage(usageData: InsertDiscountUsage): Promise<DiscountUsage> {

@@ -156,7 +156,7 @@ export class DiscountValidationService {
         continue;
       }
       
-      // Individual discount validation
+      // Individual discount validation (includes customer usage limit check)
       const isValid = await this.validateIndividualDiscount(discount, context);
       if (!isValid) {
         conflictingDiscounts.push(discount);
@@ -261,6 +261,18 @@ export class DiscountValidationService {
     const now = new Date();
     if (discount.startsAt && new Date(discount.startsAt) > now) return false;
     if (discount.expiresAt && new Date(discount.expiresAt) < now) return false;
+    
+    // Customer usage limit validation
+    if (context.customerId && discount.usageLimit) {
+      const { discountsStorage } = await import('../storage/discounts');
+      const customerUsageCount = await discountsStorage.getCustomerDiscountUsageCount(
+        discount.id, 
+        context.customerId
+      );
+      if (customerUsageCount >= discount.usageLimit) {
+        return false; // Customer has already used this discount the maximum allowed times
+      }
+    }
     
     // Type-specific validation
     switch (discount.category) {

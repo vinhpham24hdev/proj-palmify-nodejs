@@ -28,10 +28,28 @@ The enhanced discount validation system provides comprehensive, type-specific va
 3. Validate All Discounts Together (One Per Category Rule)
    ├── Maximum 4 discounts total (one from each category)
    ├── Categories: amount_off_products, buy_x_get_y, amount_off_order, free_shipping
+   ├── Check customer usage limits per discount (NEW)
    ├── Check individual discount combination settings
    ├── Perform individual validation for cart compatibility
    └── Return applicable/conflicting discounts
 ```
+
+## 🔒 **Customer Usage Limit Validation**
+
+**Per-Customer Usage Tracking**: The system tracks how many times each customer has used a specific discount and enforces individual usage limits.
+
+✅ **Validates:**
+- Customer ID against discount usage history
+- Current usage count vs. discount.usageLimit
+- Prevents customers from exceeding individual discount limits
+- Works across all discount categories
+
+📝 **Example Scenarios:**
+- Customer used discount "SAVE20" 2 times, limit is 3: ✅ Valid
+- Customer used discount "SAVE20" 3 times, limit is 3: ❌ Conflicted
+- New customer never used discount: ✅ Valid
+
+**Database Tracking**: Uses `discount_usages` table with `customerId`, `discountId`, and `usedAt` tracking.
 
 ## 🛡️ **Validation Rules by Type**
 
