@@ -9,7 +9,7 @@ import {
 } from '../middleware/auth';
 import { insertCartItemSchema } from '../../shared/schema';
 import { z } from 'zod';
-import { calculateOrderTotal } from '../priceCalculation';
+import { calculateOrderTotal } from '../services/priceCalculation';
 import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { marketsStorage } from '../storage/markets';
@@ -345,7 +345,7 @@ export function registerShopRoutes(app: Express): void {
       };
 
       // Use consolidated priceCalculation discount validation
-      const { processDiscountValidation } = await import('../priceCalculation');
+      const { processDiscountValidation } = await import('../services/discountValidation');
       const result = await processDiscountValidation(
         validationContext.cartItems.map(item => ({
           id: item.productId,
@@ -543,7 +543,7 @@ export function registerShopRoutes(app: Express): void {
       ).filter(Boolean);
 
       // Calculate order total using price calculation service with discount validation
-      const { calculateOrderTotal } = await import('../priceCalculation');
+      const { calculateOrderTotal } = await import('../services/priceCalculation');
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodeStrings, // Pass promo codes as strings for processing
@@ -626,7 +626,7 @@ export function registerShopRoutes(app: Express): void {
       }
       
       // Import price calculation functions
-      const { calculateOrderTotal } = await import('../priceCalculation');
+      const { calculateOrderTotal } = await import('../services/priceCalculation');
       
       // Prepare cart items for price calculation (need simpler structure for calculation)
       const calculationCartItems = enrichedCartItems.map(item => ({
@@ -1001,7 +1001,7 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Calculate order totals
-      const { calculateOrderTotal } = await import('../priceCalculation');
+      const { calculateOrderTotal } = await import('../services/priceCalculation');
       const calculation = await calculateOrderTotal(
         cartItems,
         promoCodes,

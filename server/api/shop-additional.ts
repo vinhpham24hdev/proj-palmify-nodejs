@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 // Removed centralized storage import - using dedicated storage modules
 import { customerAuth, type AuthenticatedRequest } from '../middleware/auth';
-import { calculateOrderTotal } from '../priceCalculation';
+import { calculateOrderTotal } from '../services/priceCalculation';
 import { categoriesStorage } from '../storage/categories';
 import { paymentMethodsStorage } from '../storage/payments';
 import { discountsStorage } from '../storage/discounts';

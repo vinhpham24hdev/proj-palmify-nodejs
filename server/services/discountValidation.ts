@@ -1,4 +1,6 @@
 import { discountsStorage } from '../storage/discounts';
+import { marketsStorage } from '../storage/markets';
+import { productsStorage } from '../storage/products';
 
 export interface CartItem {
   productId: number;
@@ -13,6 +15,51 @@ export interface ValidationContext {
   shippingCountry?: string;
 }
 
+// Enhanced discount validation interfaces
+export interface DiscountValidationContext {
+  customerId?: string;
+  cartItems: Array<{
+    productId: number;
+    quantity: number;
+    price: number;
+  }>;
+  cartTotal: number;
+  shippingCountry?: string;
+}
+
+export interface AppliedDiscount {
+  id?: number;
+  code: string;
+  type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+  value: number;
+  combinable: boolean;
+  description: string;
+  discountAmount?: number;
+}
+
+export interface IgnoredDiscount {
+  code: string;
+  reason: string;
+}
+
+export interface DiscountValidationResult {
+  appliedDiscounts: AppliedDiscount[];
+  ignoredDiscounts: IgnoredDiscount[];
+}
+
+export interface CartItemWithProduct {
+  id: number;
+  customerId: string;
+  productId: number;
+  quantity: number;
+  product?: {
+    id: number;
+    name: string;
+    price: number;
+    comparePrice?: number | null;
+  };
+}
+
 interface ValidatedDiscount {
   id: number;
   code: string;
@@ -23,6 +70,156 @@ interface ValidatedDiscount {
   discountAmount: number; // Calculated discount value for this cart
   appliesTo?: string;
   category: string;
+}
+
+/**
+ * Process and validate discount codes with automatic discount detection
+ */
+// Simple automatic discount calculation functions
+export function calculateAutomaticAmountOffProductsDiscount(
+  cartItems: CartItemWithProduct[],
+  discounts: any[]
+): number {
+  let totalDiscount = 0;
+  for (const discount of discounts) {
+    if (discount.category !== 'amount_off_products') continue;
+    
+    const appliesTo = discount.appliesTo || 'all_products';
+    if (appliesTo === 'all_products') {
+      if (discount.type === 'percentage') {
+        totalDiscount += cartItems.reduce((sum, item) => {
+          const price = item.product?.price || 0;
+          return sum + (price * item.quantity * (discount.value / 100));
+        }, 0);
+      } else {
+        totalDiscount += discount.value;
+      }
+    } else if (appliesTo === 'specific_products' && discount.productIds) {
+      const productIds = Array.isArray(discount.productIds) 
+        ? discount.productIds 
+        : Object.values(discount.productIds || {});
+      
+      for (const item of cartItems) {
+        if (productIds.includes(item.productId)) {
+          const price = item.product?.price || 0;
+          if (discount.type === 'percentage') {
+            totalDiscount += price * item.quantity * (discount.value / 100);
+          } else {
+            totalDiscount += discount.value;
+          }
+        }
+      }
+    }
+  }
+  return totalDiscount;
+}
+
+export function calculateAutomaticAmountOffOrderDiscount(
+  cartItems: CartItemWithProduct[],
+  discounts: any[]
+): number {
+  let totalDiscount = 0;
+  const subtotal = cartItems.reduce((sum, item) => {
+    const price = item.product?.price || 0;
+    return sum + (price * item.quantity);
+  }, 0);
+  
+  for (const discount of discounts) {
+    if (discount.category !== 'amount_off_order') continue;
+    
+    const minimumAmount = discount.minimumAmount || 0;
+    if (subtotal >= minimumAmount) {
+      if (discount.type === 'percentage') {
+        totalDiscount += subtotal * (discount.value / 100);
+      } else {
+        totalDiscount += discount.value;
+      }
+    }
+  }
+  return totalDiscount;
+}
+
+export function calculateAutomaticFreeShippingDiscount(
+  cartItems: CartItemWithProduct[],
+  discounts: any[]
+): number {
+  const subtotal = cartItems.reduce((sum, item) => {
+    const price = item.product?.price || 0;
+    return sum + (price * item.quantity);
+  }, 0);
+  
+  for (const discount of discounts) {
+    if (discount.category !== 'free_shipping') continue;
+    
+    const minimumAmount = discount.minimumAmount || 0;
+    if (subtotal >= minimumAmount) {
+      return 0; // Free shipping is handled elsewhere
+    }
+  }
+  return 0;
+}
+
+export async function processDiscountValidation(
+  cartItems: CartItemWithProduct[],
+  promoCodes: string[] = [],
+  validationContext: DiscountValidationContext
+): Promise<DiscountValidationResult> {
+  let appliedDiscounts: AppliedDiscount[] = [];
+  let ignoredDiscounts: IgnoredDiscount[] = [];
+
+  // Process promo codes
+  if (promoCodes.length > 0) {
+    const promoCodeStrings = promoCodes.filter(Boolean);
+
+    if (promoCodeStrings.length > 0) {
+      const promoResult = await DiscountValidationService.validateDiscounts(
+        promoCodeStrings, 
+        validationContext
+      );
+
+      appliedDiscounts = [...appliedDiscounts, ...promoResult.appliedDiscounts];
+      ignoredDiscounts = [...ignoredDiscounts, ...promoResult.ignoredDiscounts];
+    }
+  }
+
+  // Find and process automatic discounts
+  const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
+  const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
+    // Check if discount applies to current cart
+    if (discount.category === 'amount_off_products') {
+      const appliesTo = discount.appliesTo || 'all_products';
+      if (appliesTo === 'all_products') return true;
+      if (appliesTo === 'specific_products' && discount.productIds) {
+        const productIds = Array.isArray(discount.productIds) 
+          ? discount.productIds 
+          : Object.values(discount.productIds || {});
+        return cartItems.some(item => productIds.includes(item.productId));
+      }
+    }
+    return discount.category === 'amount_off_order' || 
+           discount.category === 'free_shipping' || 
+           discount.category === 'buy_x_get_y';
+  });
+
+  // Process automatic discounts
+  if (eligibleAutomaticDiscounts.length > 0) {
+    const automaticCodes = eligibleAutomaticDiscounts.map(d => d.code).filter(Boolean);
+    
+    if (automaticCodes.length > 0) {
+      const automaticResult = await DiscountValidationService.validateDiscounts(
+        automaticCodes, 
+        validationContext
+      );
+
+      appliedDiscounts = [...appliedDiscounts, ...automaticResult.appliedDiscounts];
+      ignoredDiscounts = [...ignoredDiscounts, ...automaticResult.ignoredDiscounts];
+    }
+  }
+
+  return {
+    appliedDiscounts,
+    ignoredDiscounts
+  };
 }
 
 /**

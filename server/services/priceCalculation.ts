@@ -1,51 +1,15 @@
-import { discountsStorage } from "./storage/discounts";
-import { marketsStorage } from "./storage/markets";
-import { productsStorage } from "./storage/products";
+import { discountsStorage } from "../storage/discounts";
+import { marketsStorage } from "../storage/markets";
+import { productsStorage } from "../storage/products";
 
-// Discount validation interfaces
-export interface DiscountValidationContext {
-  customerId?: string;
-  cartItems: Array<{
-    productId: number;
-    quantity: number;
-    price: number;
-  }>;
-  cartTotal: number;
-  shippingCountry?: string;
-}
-
-export interface AppliedDiscount {
-  id?: number;
-  code: string;
-  type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
-  value: number;
-  combinable: boolean;
-  description: string;
-  discountAmount?: number;
-}
-
-export interface IgnoredDiscount {
-  code: string;
-  reason: string;
-}
-
-export interface DiscountValidationResult {
-  appliedDiscounts: AppliedDiscount[];
-  ignoredDiscounts: IgnoredDiscount[];
-}
-
-export interface CartItemWithProduct {
-  id: number;
-  customerId: string;
-  productId: number;
-  quantity: number;
-  product?: {
-    id: number;
-    name: string;
-    price: number;
-    comparePrice?: number | null;
-  };
-}
+// Import discount validation interfaces from discountValidation service
+import type { 
+  DiscountValidationContext, 
+  AppliedDiscount, 
+  IgnoredDiscount, 
+  DiscountValidationResult, 
+  CartItemWithProduct 
+} from './discountValidation';
 
 export interface PriceCalculationResult {
   totalItemsValue: number;
@@ -393,135 +357,11 @@ export function calculateTaxAmount(
   return 0;
 }
 
-/**
- * Calculate automatic amount off products discount
- */
-function calculateAutomaticAmountOffProductsDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[],
-): number {
-  if (!discounts.length) return 0;
+// Function removed - now handled by discount validation service
 
-  let totalDiscount = 0;
+// Function removed - now handled by discount validation service
 
-  for (const discount of discounts) {
-    // Check if discount applies to products in cart
-    const appliesTo = discount.appliesTo || "all_products";
-    const applicableItems = cartItems.filter((item) => {
-      if (appliesTo === "all_products") return true;
-      if (appliesTo === "specific_products") {
-        const productIds = Array.isArray(discount.productIds)
-          ? discount.productIds
-          : discount.productIds
-            ? Object.values(discount.productIds)
-            : [];
-        return productIds.includes(item.productId);
-      }
-      if (appliesTo === "specific_collections") {
-        const collections = Array.isArray(discount.collectionIds)
-          ? discount.collectionIds
-          : discount.collectionIds
-            ? Object.values(discount.collectionIds)
-            : [];
-        return collections.some((collection: any) =>
-          item.product?.collections?.includes(collection),
-        );
-      }
-      return false;
-    });
-
-    if (applicableItems.length === 0) continue;
-
-    // Calculate discount value
-    const discountType = discount.type || "fixed_amount";
-    const discountValue = discount.value || 0;
-
-    for (const item of applicableItems) {
-      const itemSubtotal = item.product.price * item.quantity;
-      let itemDiscount = 0;
-
-      if (discountType === "fixed_amount") {
-        itemDiscount = Math.min(discountValue, itemSubtotal);
-      } else if (discountType === "percentage") {
-        itemDiscount = itemSubtotal * (discountValue / 100);
-      }
-
-      totalDiscount += itemDiscount;
-    }
-  }
-
-  return totalDiscount;
-}
-
-/**
- * Calculate automatic amount off order discount
- */
-function calculateAutomaticAmountOffOrderDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[],
-): number {
-  if (!discounts.length) return 0;
-
-  let totalDiscount = 0;
-  const orderSubtotal = cartItems.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0,
-  );
-
-  for (const discount of discounts) {
-    // Check minimum requirements
-    const minimumRequirement = discount.minimumRequirement;
-    const minimumAmount = discount.minimumAmount || 0;
-    const minimumQuantity = discount.minimumQuantity || 0;
-
-    let qualifies = true;
-
-    if (
-      minimumRequirement === "minimum_purchase_amount" &&
-      orderSubtotal < minimumAmount
-    ) {
-      qualifies = false;
-    }
-
-    if (
-      minimumRequirement === "minimum_quantity" &&
-      cartItems.reduce((sum, item) => sum + item.quantity, 0) < minimumQuantity
-    ) {
-      qualifies = false;
-    }
-
-    if (!qualifies) continue;
-
-    // Calculate discount value
-    const discountType = discount.type || "fixed_amount";
-    const discountValue = discount.value || 0;
-
-    let orderDiscount = 0;
-
-    if (discountType === "fixed_amount") {
-      orderDiscount = Math.min(discountValue, orderSubtotal);
-    } else if (discountType === "percentage") {
-      orderDiscount = orderSubtotal * (discountValue / 100);
-    }
-
-    totalDiscount += orderDiscount;
-  }
-
-  return totalDiscount;
-}
-
-/**
- * Calculate automatic free shipping discount
- */
-function calculateAutomaticFreeShippingDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[],
-): number {
-  // Free shipping discounts don't directly reduce the order total
-  // They affect shipping calculation, which is handled elsewhere
-  // For now, return 0 as this affects shipping cost calculation
-  return 0;
-}
+// Function removed - now handled by discount validation service
 
 /**
  * Check if a discount qualifies for the current cart
@@ -689,74 +529,7 @@ export async function getAvailableAutomaticDiscounts(
   return availableDiscounts;
 }
 
-/**
- * Process and validate discount codes with automatic discount detection
- */
-export async function processDiscountValidation(
-  cartItems: CartItemWithProduct[],
-  promoCodes: string[] = [],
-  validationContext: DiscountValidationContext
-): Promise<DiscountValidationResult> {
-  let appliedDiscounts: AppliedDiscount[] = [];
-  let ignoredDiscounts: IgnoredDiscount[] = [];
 
-  // Process promo codes
-  if (promoCodes.length > 0) {
-    const promoCodeStrings = promoCodes.filter(Boolean);
-
-    if (promoCodeStrings.length > 0) {
-      const { DiscountValidationService } = await import('./services/discountValidation');
-      const promoResult = await DiscountValidationService.validateDiscounts(
-        promoCodeStrings, 
-        validationContext
-      );
-
-      appliedDiscounts = [...appliedDiscounts, ...promoResult.appliedDiscounts];
-      ignoredDiscounts = [...ignoredDiscounts, ...promoResult.ignoredDiscounts];
-    }
-  }
-
-  // Find and process automatic discounts
-  const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
-  const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
-    // Check if discount applies to current cart
-    if (discount.category === 'amount_off_products') {
-      const appliesTo = discount.appliesTo || 'all_products';
-      if (appliesTo === 'all_products') return true;
-      if (appliesTo === 'specific_products' && discount.productIds) {
-        const productIds = Array.isArray(discount.productIds) 
-          ? discount.productIds 
-          : Object.values(discount.productIds || {});
-        return cartItems.some(item => productIds.includes(item.productId));
-      }
-    }
-    return discount.category === 'amount_off_order' || 
-           discount.category === 'free_shipping' || 
-           discount.category === 'buy_x_get_y';
-  });
-
-  // Process automatic discounts
-  if (eligibleAutomaticDiscounts.length > 0) {
-    const automaticCodes = eligibleAutomaticDiscounts.map(d => d.code).filter(Boolean);
-    
-    if (automaticCodes.length > 0) {
-      const { DiscountValidationService } = await import('./services/discountValidation');
-      const automaticResult = await DiscountValidationService.validateDiscounts(
-        automaticCodes, 
-        validationContext
-      );
-
-      // Merge automatic discounts with promo code discounts
-      appliedDiscounts = [...appliedDiscounts, ...automaticResult.appliedDiscounts];
-      ignoredDiscounts = [...ignoredDiscounts, ...automaticResult.ignoredDiscounts];
-    }
-  }
-
-  return {
-    appliedDiscounts,
-    ignoredDiscounts
-  };
-}
 
 /**
  * Main function to calculate complete order pricing
@@ -855,29 +628,11 @@ export async function calculateOrderTotal(
       appliedDiscounts = result.appliedDiscounts;
     }
 
-    // Process other discount categories
-    const automaticAmountOffProducts = allActiveDiscounts.filter(
-      (discount) => discount.category === "amount_off_products",
-    );
-    const automaticAmountOffOrder = allActiveDiscounts.filter(
-      (discount) => discount.category === "amount_off_order",
-    );
-    const automaticFreeShipping = allActiveDiscounts.filter(
-      (discount) => discount.category === "free_shipping",
-    );
-
-    automaticAmountOffProductsDiscount = calculateAutomaticAmountOffProductsDiscount(
-      enrichedCartItems,
-      automaticAmountOffProducts,
-    );
-    automaticAmountOffOrderDiscount = calculateAutomaticAmountOffOrderDiscount(
-      enrichedCartItems,
-      automaticAmountOffOrder,
-    );
-    automaticFreeShippingDiscount = calculateAutomaticFreeShippingDiscount(
-      enrichedCartItems,
-      automaticFreeShipping,
-    );
+    // Automatic discounts are now handled by the discount validation service
+    // These values are kept for backward compatibility but will be zero
+    automaticAmountOffProductsDiscount = 0;
+    automaticAmountOffOrderDiscount = 0;
+    automaticFreeShippingDiscount = 0;
   }
 
   const totalDiscount =
@@ -908,6 +663,7 @@ export async function calculateOrderTotal(
         typeof p === 'string' ? p : (p as PromoCode).code || ''
       ).filter(Boolean);
       
+      const { processDiscountValidation } = await import('./discountValidation');
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
         promoCodeStrings,
