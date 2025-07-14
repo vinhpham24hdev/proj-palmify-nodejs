@@ -807,18 +807,22 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     control={form.control}
                     name="limitTotalUses"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
                         <FormControl>
                           <Checkbox
-                            checked={field.value || false}
-                            onCheckedChange={field.onChange}
+                            id="limitTotalUses"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
                           />
                         </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            Limit number of times this discount can be used in total
-                          </FormLabel>
-                        </div>
+                        <FormLabel 
+                          htmlFor="limitTotalUses"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit number of times this discount can be used in total
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
@@ -849,18 +853,22 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                     control={form.control}
                     name="limitOnePerCustomer"
                     render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
                         <FormControl>
                           <Checkbox
-                            checked={field.value || false}
-                            onCheckedChange={field.onChange}
+                            id="limitOnePerCustomer"
+                            checked={field.value === true}
+                            onCheckedChange={(checked) => {
+                              field.onChange(checked === true);
+                            }}
                           />
                         </FormControl>
-                        <div className="space-y-1 leading-none">
-                          <FormLabel className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                            Limit to one use per customer
-                          </FormLabel>
-                        </div>
+                        <FormLabel 
+                          htmlFor="limitOnePerCustomer"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                        >
+                          Limit to one use per customer
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
