@@ -368,7 +368,7 @@ export function registerStripeRoutes(app: Express) {
     let event;
 
     try {
-      // Get webhook secret from stripe settings
+      // Get Stripe settings including webhook secret
       const stripeSettings = await stripeStorage.getStripeSettings();
       const endpointSecret = stripeSettings?.webhookSecret;
 
@@ -376,6 +376,14 @@ export function registerStripeRoutes(app: Express) {
         console.error('Stripe webhook secret not configured');
         return res.status(400).send('Webhook secret not configured');
       }
+
+      // Initialize Stripe with secret key for webhook verification
+      if (!stripeSettings?.secretKey) {
+        console.error('Stripe secret key not configured');
+        return res.status(400).send('Stripe secret key not configured');
+      }
+
+      const stripe = new Stripe(stripeSettings.secretKey);
 
       // Verify webhook signature
       event = stripe.webhooks.constructEvent(req.body, sig!, endpointSecret);
