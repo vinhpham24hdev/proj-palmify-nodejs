@@ -746,10 +746,15 @@ export default function Checkout() {
     enabled: cartItems.length > 0
   });
 
-  // Sync applied promos with order summary response
+  // Sync applied promos with order summary response (only manual promo codes, not automatic discounts)
   useEffect(() => {
     if (orderSummary?.validatedDiscounts?.appliedDiscounts) {
-      const syncedPromos = orderSummary.validatedDiscounts.appliedDiscounts.map((discount: any) => ({
+      // Filter only discounts with codes (manual promo codes), exclude automatic discounts
+      const manualDiscounts = orderSummary.validatedDiscounts.appliedDiscounts.filter((discount: any) => 
+        discount.code && discount.code !== null
+      );
+      
+      const syncedPromos = manualDiscounts.map((discount: any) => ({
         id: discount.code,
         name: discount.description || discount.code,
         discount: discount.discountAmount || 0,
@@ -953,19 +958,21 @@ export default function Checkout() {
       );
       
       if (newPromoApplied) {
-        // Update UI state to reflect ALL applied discounts from API response
-        const allAppliedPromos = appliedDiscounts.map((discount: any) => ({
+        // Update UI state to reflect only MANUAL PROMO CODES (exclude automatic discounts)
+        const manualPromos = appliedDiscounts.filter((discount: any) => 
+          discount.code && discount.code !== null
+        ).map((discount: any) => ({
           id: discount.code,
           name: discount.description || discount.code,
           discount: discount.discountAmount || 0,
           type: discount.type || 'fixed'
         }));
         
-        setAppliedPromosState(allAppliedPromos);
+        setAppliedPromosState(manualPromos);
         setPromoCode("");
         
-        // Save complete applied discounts to localStorage
-        localStorage.setItem("appliedPromos", JSON.stringify(allAppliedPromos));
+        // Save only manual promo codes to localStorage
+        localStorage.setItem("appliedPromos", JSON.stringify(manualPromos));
         
         // Refresh order summary with new promo codes
         refetchOrderSummary();
