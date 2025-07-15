@@ -4,6 +4,11 @@ import { setupVite, serveStatic, log } from "./vite";
 import { initializeTimeoutService } from "./lib/database";
 
 const app = express();
+
+// Special handling for Stripe webhooks - raw body needed for signature verification
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+
+// Default JSON parsing for all other routes
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: false, limit: '50mb' }));
 
