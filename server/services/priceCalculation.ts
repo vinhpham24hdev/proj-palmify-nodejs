@@ -48,14 +48,7 @@ export interface ShippingZone {
   }>;
 }
 
-export interface PromoCode {
-  id: number;
-  code: string;
-  type: "percentage" | "fixed";
-  discount: number;
-  isActive: boolean;
-  minimumAmount?: number;
-}
+// Interface removed - using string arrays for promo codes with discount validation service
 
 // Interface removed - discount information now handled by validatedDiscounts
 
@@ -250,62 +243,7 @@ export function calculateTaxAmount(
 /**
  * Check if a discount qualifies for the current cart
  */
-function checkDiscountQualification(
-  cartItems: CartItemWithProduct[],
-  discount: any,
-): { qualifies: boolean; requirements: string[] } {
-  const requirements: string[] = [];
-  let qualifies = true;
-
-  // Check minimum requirements
-  const minimumRequirement = discount.minimumRequirement;
-  const minimumAmount = discount.minimumAmount || 0;
-  const minimumQuantity = discount.minimumQuantity || 0;
-
-  const orderSubtotal = cartItems.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
-    0,
-  );
-  const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-
-  if (minimumRequirement === "minimum_purchase_amount" && minimumAmount > 0) {
-    requirements.push(`Minimum purchase amount: HK$${minimumAmount}`);
-    if (orderSubtotal < minimumAmount) {
-      qualifies = false;
-    }
-  }
-
-  if (minimumRequirement === "minimum_quantity" && minimumQuantity > 0) {
-    requirements.push(`Minimum quantity: ${minimumQuantity} items`);
-    if (totalQuantity < minimumQuantity) {
-      qualifies = false;
-    }
-  }
-
-  // Check product/collection requirements
-  if (discount.appliesTo === "specific_products" && discount.productIds) {
-    const productIds = Array.isArray(discount.productIds)
-      ? discount.productIds
-      : Object.values(discount.productIds || {});
-    const hasApplicableProducts = cartItems.some((item) =>
-      productIds.includes(item.productId),
-    );
-    if (!hasApplicableProducts) {
-      qualifies = false;
-      requirements.push("Applies to specific products only");
-    }
-  }
-
-  if (discount.appliesTo === "specific_collections" && discount.collectionIds) {
-    const collectionIds = Array.isArray(discount.collectionIds)
-      ? discount.collectionIds
-      : Object.values(discount.collectionIds || {});
-    // This would need product collection data to properly check
-    requirements.push("Applies to specific collections only");
-  }
-
-  return { qualifies, requirements };
-}
+// Function removed - discount qualification checking moved to discount validation service
 
 // Function removed - automatic discount handling moved to discount validation service
 
@@ -319,7 +257,6 @@ export async function calculateOrderTotal(
   promoCodes: string[] = [],
   shippingMethodId?: string | number,
   marketId?: string | number,
-  selectedAutomaticDiscountIds: number[] = [],
   validationContext?: DiscountValidationContext
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
@@ -493,87 +430,4 @@ export async function calculateOrderTotal(
   };
 }
 
-/**
- * Validate frontend calculation against server calculation
- */
-export async function validatePriceCalculation(
-  cartItems: CartItemWithProduct[],
-  country: string,
-  clientCalculation: {
-    totalAmount: number;
-    subtotalAmount: number;
-    shippingAmount: number;
-    discountAmount: number;
-    taxAmount?: number;
-  },
-  promoCodes: PromoCode[] = [],
-  shippingMethodId?: string,
-  selectedRegion?: string,
-  regionId?: string | number,
-  tolerance: number = 0.01,
-): Promise<{
-  isValid: boolean;
-  serverCalculation: PriceCalculationResult;
-  clientCalculation: typeof clientCalculation;
-  differences?: {
-    totalAmount?: number;
-    subtotalAmount?: number;
-    shippingAmount?: number;
-    discountAmount?: number;
-  };
-}> {
-  const serverCalculation = await calculateOrderTotal(
-    cartItems,
-    country,
-    promoCodes,
-    shippingMethodId,
-    selectedRegion,
-    regionId,
-  );
-
-  const differences: any = {};
-  let isValid = true;
-
-  // Check total amount
-  const totalDiff = Math.abs(
-    serverCalculation.finalTotal - clientCalculation.totalAmount,
-  );
-  if (totalDiff > tolerance) {
-    differences.totalAmount = totalDiff;
-    isValid = false;
-  }
-
-  // Check subtotal
-  const subtotalDiff = Math.abs(
-    serverCalculation.subtotal - clientCalculation.subtotalAmount,
-  );
-  if (subtotalDiff > tolerance) {
-    differences.subtotalAmount = subtotalDiff;
-    isValid = false;
-  }
-
-  // Check shipping
-  const shippingDiff = Math.abs(
-    serverCalculation.shippingCost - clientCalculation.shippingAmount,
-  );
-  if (shippingDiff > tolerance) {
-    differences.shippingAmount = shippingDiff;
-    isValid = false;
-  }
-
-  // Check discount
-  const discountDiff = Math.abs(
-    serverCalculation.totalDiscount - clientCalculation.discountAmount,
-  );
-  if (discountDiff > tolerance) {
-    differences.discountAmount = discountDiff;
-    isValid = false;
-  }
-
-  return {
-    isValid,
-    serverCalculation,
-    clientCalculation,
-    ...(Object.keys(differences).length > 0 && { differences }),
-  };
-}
+// Function removed - frontend validation not needed with consolidated discount validation
