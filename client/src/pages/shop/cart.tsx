@@ -229,7 +229,9 @@ export default function ShopCart() {
 
   // Guest cart functions
   const getGuestCart = () => {
-    return JSON.parse(localStorage.getItem("guestCart") || "[]");
+    const cart = JSON.parse(localStorage.getItem("guestCart") || "[]");
+    console.log("Retrieved guest cart:", cart);
+    return cart;
   };
 
   const setGuestCart = (cart: any[]) => {
@@ -237,34 +239,37 @@ export default function ShopCart() {
   };
 
   // Fetch products for guest cart - always fetch for proper loading
-  const { data: productsResponse, isLoading: productsLoading } = useQuery<{products: Product[]}>({
+  const { data: allProducts = [], isLoading: productsLoading } = useQuery<Product[]>({
     queryKey: ["/api/shop/products"],
     enabled: true, // Always fetch products so guest cart can work
   });
-  
-  // Extract products array from response
-  const allProducts = productsResponse?.products || [];
 
   // Load guest cart items with product details
   useEffect(() => {
-    if (!customer && !productsLoading && allProducts.length > 0) {
-      setIsLoadingGuest(true);
-      const guestCart = getGuestCart();
-      const cartWithProducts = guestCart
-        .map((item: any) => {
-          const product = allProducts.find(p => p.id === item.productId);
-          return product ? { ...item, product } : null;
-        })
-        .filter(Boolean);
-      
-      setGuestCartItems(cartWithProducts);
-      setIsLoadingGuest(false);
-    } else if (!customer && !productsLoading && allProducts.length === 0) {
-      // Products loaded but empty - set guest items to empty
-      setGuestCartItems([]);
-      setIsLoadingGuest(false);
-    }
-  }, []); // Run only once on mount
+    const loadGuestCart = () => {
+      if (!customer && !productsLoading && allProducts.length > 0) {
+        setIsLoadingGuest(true);
+        const guestCart = getGuestCart();
+        console.log("Guest cart from localStorage:", guestCart);
+        const cartWithProducts = guestCart
+          .map((item: any) => {
+            const product = allProducts.find(p => p.id === item.productId);
+            return product ? { ...item, product } : null;
+          })
+          .filter(Boolean);
+        
+        console.log("Guest cart with products:", cartWithProducts);
+        setGuestCartItems(cartWithProducts);
+        setIsLoadingGuest(false);
+      } else if (!customer && !productsLoading && allProducts.length === 0) {
+        // Products loaded but empty - set guest items to empty
+        setGuestCartItems([]);
+        setIsLoadingGuest(false);
+      }
+    };
+    
+    loadGuestCart();
+  }, [customer, productsLoading, allProducts]); // Need these dependencies for proper loading
 
   // Authenticated user cart query
   const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
