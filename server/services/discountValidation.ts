@@ -184,9 +184,15 @@ export async function processDiscountValidation(
     }
   }
 
-  // Find and process automatic discounts
+  // Find and process ONLY truly automatic discounts (no code)
   const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
   const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
+    // CRITICAL FIX: Only include discounts that have NO code (truly automatic)
+    // This prevents double-processing of promo codes like SAVE10
+    if (discount.code && discount.code.trim() !== '') {
+      return false; // Skip discounts with codes - they should only be applied via promo codes
+    }
+    
     // Check if discount applies to current cart
     if (discount.category === 'amount_off_products') {
       const appliesTo = discount.appliesTo || 'all_products';
@@ -203,9 +209,13 @@ export async function processDiscountValidation(
            discount.category === 'buy_x_get_y';
   });
 
-  // Process automatic discounts
+  // Process automatic discounts that have no code
   if (eligibleAutomaticDiscounts.length > 0) {
-    const automaticCodes = eligibleAutomaticDiscounts.map(d => d.code).filter(Boolean);
+    // For truly automatic discounts without codes, we need to process them differently
+    // Since they have no code, we'll use their IDs as identifiers
+    const automaticCodes = eligibleAutomaticDiscounts
+      .filter(d => !d.code || d.code.trim() === '') // Double-check no codes
+      .map(d => d.name || `AUTO_${d.id}`); // Use name or AUTO_ID as identifier
     
     if (automaticCodes.length > 0) {
       const automaticResult = await DiscountValidationService.validateDiscounts(
