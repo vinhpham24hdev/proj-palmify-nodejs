@@ -915,15 +915,15 @@ export default function Checkout() {
       const data = await response.json();
       
       // Check if the new promo code was successfully applied
-      const validatedDiscounts = data.validatedDiscounts || [];
-      const newPromoApplied = validatedDiscounts.find((discount: any) => 
-        discount.code === promoCode && discount.applied
+      const appliedDiscounts = data.validatedDiscounts?.appliedDiscounts || [];
+      const newPromoApplied = appliedDiscounts.find((discount: any) => 
+        discount.code === promoCode
       );
       
       if (newPromoApplied) {
         const newPromo = {
           id: promoCode,
-          name: newPromoApplied.name || promoCode,
+          name: newPromoApplied.description || promoCode,
           discount: newPromoApplied.discountAmount || 0,
           type: newPromoApplied.type || 'fixed'
         };
@@ -939,7 +939,7 @@ export default function Checkout() {
         refetchOrderSummary();
       } else {
         // Check if there's an error message in ignored discounts
-        const ignoredDiscounts = data.ignoredDiscounts || [];
+        const ignoredDiscounts = data.validatedDiscounts?.ignoredDiscounts || [];
         const ignoredPromo = ignoredDiscounts.find((discount: any) => 
           discount.code === promoCode
         );
