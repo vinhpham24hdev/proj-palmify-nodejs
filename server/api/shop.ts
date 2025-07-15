@@ -527,7 +527,7 @@ export function registerShopRoutes(app: Express): void {
 
       // Prepare validation context for discount processing
       const validationContext = {
-        customerId: email,
+        customerEmail: email || '',
         cartItems: enrichedCartItems.map((item: any) => ({
           productId: item.productId,
           quantity: item.quantity,

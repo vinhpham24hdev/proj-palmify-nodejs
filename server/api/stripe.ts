@@ -428,7 +428,7 @@ export function registerStripeRoutes(app: Express) {
           
           for (const discount of appliedDiscounts) {
             if (discount.id) {
-              await discountsStorage.recordDiscountUsage({
+              await discountsStorage.createDiscountUsage({
                 discountId: discount.id,
                 customerId: order.customerId,
                 orderId: parseInt(orderId),
