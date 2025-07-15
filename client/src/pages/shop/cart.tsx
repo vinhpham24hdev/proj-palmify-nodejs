@@ -551,10 +551,10 @@ export default function ShopCart() {
       if (cartItems.length !== orderSummary.itemCount && customer.id) {
         console.log('Cart data mismatch detected, forcing refresh...');
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
-        refetchOrderSummary();
+        queryClient.invalidateQueries({ queryKey: ["/api/shop/order-summary", customer?.id || "guest"] });
       }
     }
-  }, [customer, orderSummary, cartItems, authCartItems, queryClient, refetchOrderSummary]);
+  }, [customer, orderSummary, cartItems, authCartItems, queryClient]);
 
   // Legacy calculation functions for backward compatibility (fallback)
   const calculateTotalItems = () => {
