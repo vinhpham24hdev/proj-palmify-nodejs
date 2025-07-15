@@ -1025,7 +1025,18 @@ export default function ShopCart() {
                         </div>
                       )}
                       
-                      {/* Applied Discounts */}
+                      {/* Product Sale Discounts (compare prices) */}
+                      {orderSummary.display?.productDiscount && (
+                        <div className="flex justify-between text-green-600 text-sm ml-4">
+                          <span className="flex items-center gap-1">
+                            <Tag className="h-3 w-3" />
+                            Sale
+                          </span>
+                          <span>{orderSummary.display.productDiscount}</span>
+                        </div>
+                      )}
+                      
+                      {/* Applied Promotional Discounts */}
                       {orderSummary.validatedDiscounts?.appliedDiscounts?.map((discount, index) => {
                         const getCategoryIcon = (category: string) => {
                           switch (category) {
@@ -1053,16 +1064,9 @@ export default function ShopCart() {
                         );
                       })}
                       
-                      {/* Fallback to old display format if validatedDiscounts not available */}
+                      {/* Fallback for old promotional discount format */}
                       {(!orderSummary.validatedDiscounts || orderSummary.validatedDiscounts.appliedDiscounts.length === 0) && (
                         <>
-                          {orderSummary.display?.productDiscount && (
-                            <div className="flex justify-between text-green-600 text-sm ml-4">
-                              <span>• Sale</span>
-                              <span>{orderSummary.display.productDiscount}</span>
-                            </div>
-                          )}
-                          
                           {orderSummary.display?.buyXGetYDiscount && (
                             <div className="flex justify-between text-blue-600 text-sm ml-4">
                               <span>• Buy X Get Y</span>
