@@ -624,23 +624,39 @@ export function registerShopRoutes(app: Express): void {
         }
       }
       
-      // Import price calculation functions
+      // Import price calculation and discount validation functions
       const { calculateOrderTotal } = await import('../services/priceCalculation');
+      const { processDiscountValidation } = await import('../services/discountValidation');
       
       // Prepare cart items for price calculation (need simpler structure for calculation)
       const calculationCartItems = enrichedCartItems.map(item => ({
         id: item.id,
         productId: item.productId,
         quantity: item.quantity,
+        customerId: customerId, // Add customerId for discount validation
         product: item.product
       }));
       
       // Calculate total using enriched cart items with product details
+      // Create validation context for discount processing
+      const cartTotal = calculationCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+      
+      const validationContext = {
+        cartItems: calculationCartItems,
+        cartTotal: cartTotal,
+        customerId: customerId,
+        shippingCountry: country,
+        shippingCost: 0 // Will be updated during calculation
+      };
+      
       const calculation = await calculateOrderTotal(
         calculationCartItems,
         promoCodes,
         shippingMethodId,
-        marketId
+        marketId,
+        validationContext
       );
       
       // Format currency based on country
