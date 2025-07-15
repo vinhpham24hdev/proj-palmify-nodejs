@@ -746,6 +746,27 @@ export default function Checkout() {
     enabled: cartItems.length > 0
   });
 
+  // Sync applied promos with order summary response
+  useEffect(() => {
+    if (orderSummary?.validatedDiscounts?.appliedDiscounts) {
+      const syncedPromos = orderSummary.validatedDiscounts.appliedDiscounts.map((discount: any) => ({
+        id: discount.code,
+        name: discount.description || discount.code,
+        discount: discount.discountAmount || 0,
+        type: discount.type || 'fixed'
+      }));
+      
+      // Only update if there's a difference to avoid infinite re-renders
+      const currentPromoIds = appliedPromosState.map(p => p.id).sort();
+      const newPromoIds = syncedPromos.map((p: any) => p.id).sort();
+      
+      if (JSON.stringify(currentPromoIds) !== JSON.stringify(newPromoIds)) {
+        setAppliedPromosState(syncedPromos);
+        localStorage.setItem("appliedPromos", JSON.stringify(syncedPromos));
+      }
+    }
+  }, [orderSummary?.validatedDiscounts?.appliedDiscounts]);
+
   // Debug cart data - removed to prevent performance issues
 
   // Fetch markets
@@ -932,19 +953,19 @@ export default function Checkout() {
       );
       
       if (newPromoApplied) {
-        const newPromo = {
-          id: promoCode,
-          name: newPromoApplied.description || promoCode,
-          discount: newPromoApplied.discountAmount || 0,
-          type: newPromoApplied.type || 'fixed'
-        };
+        // Update UI state to reflect ALL applied discounts from API response
+        const allAppliedPromos = appliedDiscounts.map((discount: any) => ({
+          id: discount.code,
+          name: discount.description || discount.code,
+          discount: discount.discountAmount || 0,
+          type: discount.type || 'fixed'
+        }));
         
-        setAppliedPromosState(prev => [...prev, newPromo]);
+        setAppliedPromosState(allAppliedPromos);
         setPromoCode("");
         
-        // Save to localStorage 
-        const updatedPromos = [...appliedPromosState, newPromo];
-        localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
+        // Save complete applied discounts to localStorage
+        localStorage.setItem("appliedPromos", JSON.stringify(allAppliedPromos));
         
         // Refresh order summary with new promo codes
         refetchOrderSummary();
