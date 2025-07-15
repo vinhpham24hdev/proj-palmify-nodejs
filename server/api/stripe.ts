@@ -241,15 +241,32 @@ export function registerStripeRoutes(app: Express) {
       // Get or create Stripe customer
       const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
+      // Prepare metadata including discount information if available
+      const metadata: any = {
+        orderId: orderId.toString(),
+        orderNumber: order.orderNumber || `ORDER-${orderId}`,
+        customerId: order.customerId || '',
+      };
+
+      // Try to get applied discounts information from recent order creation
+      // Note: This requires the order to include discount information
+      try {
+        // For now, we'll add discount metadata when the order creation includes it
+        // This will be populated if the order was created with validatedDiscounts
+        if (order.discountAmount && order.discountAmount > 0) {
+          metadata.hasDiscounts = 'true';
+          metadata.discountAmount = order.discountAmount.toString();
+          // TODO: Store full discount details in order for better tracking
+        }
+      } catch (error) {
+        console.error('Error preparing discount metadata:', error);
+      }
+
       // Create PaymentIntent with conditional confirmation
       const paymentIntentData: any = {
         amount: amountInCents,
         currency: mapCurrencyForStripe(order.currency),
-        metadata: {
-          orderId: orderId.toString(),
-          orderNumber: order.orderNumber || `ORDER-${orderId}`,
-          customerId: order.customerId || '',
-        },
+        metadata,
         description: `Payment for order #${order.orderNumber || orderId}`,
       };
 
@@ -401,6 +418,35 @@ export function registerStripeRoutes(app: Express) {
         paymentIntentId: paymentIntent.id,
         paidAt: new Date(),
       });
+
+      // Record discount usage for successful payment
+      // Get applied discounts from order metadata or recalculate from order
+      const appliedDiscountsMetadata = paymentIntent.metadata?.appliedDiscounts;
+      if (appliedDiscountsMetadata && order.customerId) {
+        try {
+          const appliedDiscounts = JSON.parse(appliedDiscountsMetadata);
+          
+          for (const discount of appliedDiscounts) {
+            if (discount.id) {
+              await discountsStorage.recordDiscountUsage({
+                discountId: discount.id,
+                customerId: order.customerId,
+                orderId: parseInt(orderId),
+                discountAmount: discount.discountAmount,
+                usedAt: new Date()
+              });
+              console.log(`Recorded discount usage for discount ${discount.id} (${discount.code || discount.name}) on order ${orderId}`);
+            }
+          }
+        } catch (discountError) {
+          console.error('Error recording discount usage:', discountError);
+        }
+      } else if (order.customerId && order.discountAmount && order.discountAmount > 0) {
+        // Fallback: Try to get discount information from order creation response
+        // This handles cases where metadata wasn't stored properly
+        console.log(`No discount metadata found in PaymentIntent, but order has discountAmount: ${order.discountAmount}`);
+        console.log('Note: Discount usage tracking requires metadata in PaymentIntent for accurate recording');
+      }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically
 

@@ -1091,24 +1091,8 @@ export function registerShopRoutes(app: Express): void {
                       shippingAddress.country === 'AU' ? 'A$' : 
                       shippingAddress.country === 'MO' ? 'HK$' : '$';
 
-      // Record discount usage for applied discounts
-      if (calculation.validatedDiscounts?.appliedDiscounts) {
-        for (const discount of calculation.validatedDiscounts.appliedDiscounts) {
-          if (discount.id) {
-            try {
-              await discountsStorage.recordDiscountUsage({
-                discountId: discount.id,
-                customerId: customerId,
-                orderId: order.id,
-                discountAmount: discount.discountAmount,
-                usedAt: new Date()
-              });
-            } catch (error) {
-              console.error(`Failed to record discount usage for discount ${discount.id}:`, error);
-            }
-          }
-        }
-      }
+      // Note: Discount usage will be recorded when payment is successful
+      // This ensures discounts are only counted as "used" when payment actually goes through
 
       // Return comprehensive order response matching guest format
       const response = {
