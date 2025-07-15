@@ -422,7 +422,7 @@ export function registerStripeRoutes(app: Express) {
       // Record discount usage for successful payment
       // Get applied discounts from order metadata or recalculate from order
       const appliedDiscountsMetadata = paymentIntent.metadata?.appliedDiscounts;
-      if (appliedDiscountsMetadata && order.customerId) {
+      if (appliedDiscountsMetadata && order.customerEmail) {
         try {
           const appliedDiscounts = JSON.parse(appliedDiscountsMetadata);
           
@@ -430,7 +430,7 @@ export function registerStripeRoutes(app: Express) {
             if (discount.id) {
               await discountsStorage.createDiscountUsage({
                 discountId: discount.id,
-                customerId: order.customerId,
+                customerEmail: order.customerEmail,
                 orderId: parseInt(orderId),
                 discountAmount: discount.discountAmount,
                 usedAt: new Date()
@@ -441,7 +441,7 @@ export function registerStripeRoutes(app: Express) {
         } catch (discountError) {
           console.error('Error recording discount usage:', discountError);
         }
-      } else if (order.customerId && order.discountAmount && order.discountAmount > 0) {
+      } else if (order.customerEmail && order.discountAmount && order.discountAmount > 0) {
         // Fallback: Try to get discount information from order creation response
         // This handles cases where metadata wasn't stored properly
         console.log(`No discount metadata found in PaymentIntent, but order has discountAmount: ${order.discountAmount}`);

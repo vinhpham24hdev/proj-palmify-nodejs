@@ -449,7 +449,7 @@ export const discountUsages = pgTable("discount_usages", {
   id: serial("id").primaryKey(),
   discountId: integer("discount_id").references(() => discounts.id, { onDelete: "cascade" }),
   orderId: integer("order_id").references(() => orders.id, { onDelete: "cascade" }),
-  customerId: text("customer_id").references(() => customers.id),
+  customerEmail: text("customer_email").notNull(),
   discountAmount: doublePrecision("discount_amount").notNull(),
   usedAt: timestamp("used_at").defaultNow(),
 });
