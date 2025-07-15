@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,7 @@ export default function ShopCart() {
     // Invalidate order summary cache to force fresh data fetch
     queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
     queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
-  }, [queryClient]);
+  }, []); // Remove queryClient dependency to prevent infinite loop
 
   // Helper function to get country flags (defined before use)
   const getCountryFlag = (countryName: string) => {
@@ -180,31 +180,33 @@ export default function ShopCart() {
     );
   };
 
-  // Transform markets into selectable regions with fallback
-  const regions = markets && markets.length > 0 ? markets.map((market: any) => {
-    // Get the first country from the market's countries array for the flag
-    const firstCountry = market.countries?.[0] || market.name;
-    const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
-    
-    return {
-      code: market.name.toLowerCase().replace(/\s+/g, '-'),
-      name: market.name,
-      flag: getCountryFlag(firstCountry),
-      currency: market.currency || "HK$",
-      freeShippingThreshold: freeShippingThreshold,
-      hasFreeShipping: marketHasFreeShipping(market.name)
-    };
-  }) : [
-    // Fallback region if no markets configured
-    {
-      code: "hong-kong",
-      name: "Hong Kong",
-      flag: "🇭🇰",
-      currency: "HK$",
-      freeShippingThreshold: null,
-      hasFreeShipping: false
-    }
-  ];
+  // Transform markets into selectable regions with fallback - memoized to prevent infinite loops
+  const regions = useMemo(() => {
+    return markets && markets.length > 0 ? markets.map((market: any) => {
+      // Get the first country from the market's countries array for the flag
+      const firstCountry = market.countries?.[0] || market.name;
+      const freeShippingThreshold = getMarketFreeShippingThreshold(market.name);
+      
+      return {
+        code: market.name.toLowerCase().replace(/\s+/g, '-'),
+        name: market.name,
+        flag: getCountryFlag(firstCountry),
+        currency: market.currency || "HK$",
+        freeShippingThreshold: freeShippingThreshold,
+        hasFreeShipping: marketHasFreeShipping(market.name)
+      };
+    }) : [
+      // Fallback region if no markets configured
+      {
+        code: "hong-kong",
+        name: "Hong Kong",
+        flag: "🇭🇰",
+        currency: "HK$",
+        freeShippingThreshold: null,
+        hasFreeShipping: false
+      }
+    ];
+  }, [markets, marketMethods]); // Memoize based on markets and marketMethods
   
   // Set default region if none selected and regions are available
   useEffect(() => {
