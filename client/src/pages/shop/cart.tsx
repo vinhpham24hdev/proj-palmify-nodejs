@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -226,17 +226,39 @@ export default function ShopCart() {
     hasFreeShipping: false
   };
   
-  // Get customer from localStorage (now properly synchronized with Supabase auth)
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
+  // Get customer from localStorage (now properly synchronized with Supabase auth) - memoized to prevent infinite loops
+  const [customer, setCustomer] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("customer") || "null");
+    } catch {
+      return null;
+    }
+  });
 
-  // Guest cart functions
-  const getGuestCart = () => {
+  // Watch for customer changes in localStorage
+  useEffect(() => {
+    const handleStorageChange = () => {
+      try {
+        const newCustomer = JSON.parse(localStorage.getItem("customer") || "null");
+        setCustomer(newCustomer);
+      } catch {
+        setCustomer(null);
+      }
+    };
+
+    // Listen for storage changes
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  // Guest cart functions - memoized to prevent infinite loops
+  const getGuestCart = useCallback(() => {
     return JSON.parse(localStorage.getItem("guestCart") || "[]");
-  };
+  }, []);
 
-  const setGuestCart = (cart: any[]) => {
+  const setGuestCart = useCallback((cart: any[]) => {
     localStorage.setItem("guestCart", JSON.stringify(cart));
-  };
+  }, []);
 
   // Fetch products for guest cart - always fetch for proper loading
   const { data: productsResponse, isLoading: productsLoading } = useQuery<{products: Product[]}>({
@@ -266,7 +288,7 @@ export default function ShopCart() {
       setGuestCartItems([]);
       setIsLoadingGuest(false);
     }
-  }, [customer, allProducts, productsLoading]);
+  }, [customer, allProducts, productsLoading, getGuestCart]);
 
   // Authenticated user cart query
   const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
