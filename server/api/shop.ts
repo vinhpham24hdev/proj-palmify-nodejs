@@ -182,6 +182,191 @@ export function registerShopRoutes(app: Express): void {
     }
   });
 
+  // Customer Registration Endpoint
+  app.post("/api/shop/register", async (req: Request, res: Response) => {
+    try {
+      const {
+        firstName,
+        lastName,
+        email,
+        password,
+        ageGroup,
+        languagePreference,
+        birthMonth,
+        birthDay,
+        gender,
+        referrer,
+        termsAccepted,
+        privacyPolicyAccepted,
+        dataCollectionConsent,
+        marketingConsent,
+        emailNotifications,
+        mobileAppPush
+      } = req.body;
+
+      // Validate required fields
+      if (!firstName || !lastName || !email || !password) {
+        return res.status(400).json({ 
+          message: "Missing required fields: firstName, lastName, email, password"
+        });
+      }
+
+      if (!termsAccepted) {
+        return res.status(400).json({ 
+          message: "Terms and conditions must be accepted" 
+        });
+      }
+
+      // Check if customer already exists in database
+      const existingCustomer = await customersStorage.getCustomerByEmail(email);
+      if (existingCustomer) {
+        return res.status(409).json({ 
+          message: "Customer with this email already exists" 
+        });
+      }
+
+      // Create user in Supabase Auth
+      if (!supabaseAdmin) {
+        return res.status(500).json({ 
+          message: "Authentication service unavailable - Supabase configuration error"
+        });
+      }
+
+      // Database check is sufficient - Supabase will handle auth user conflicts
+
+      // Create Supabase Auth user
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        email: email.toLowerCase().trim(),
+        password,
+        email_confirm: true,
+        user_metadata: {
+          firstName,
+          lastName,
+          role: 'customer'
+        }
+      });
+
+      if (authError || !authData.user) {
+        console.error("Supabase user creation failed:", authError);
+        return res.status(500).json({ 
+          message: "Registration failed - user creation error"
+        });
+      }
+
+      // Create customer record in database
+      const customerData = {
+        id: authData.user.id, // Use Supabase Auth user ID
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        name: `${firstName.trim()} ${lastName.trim()}`,
+        email: email.toLowerCase().trim(),
+        ageGroup: ageGroup || '25-34',
+        languagePreference: languagePreference || 'English',
+        birthMonth: birthMonth ? parseInt(birthMonth) : null,
+        birthDay: birthDay ? parseInt(birthDay) : null,
+        gender: gender || '',
+        referrer: referrer || '',
+        termsAccepted: termsAccepted || false,
+        privacyPolicyAccepted: privacyPolicyAccepted || false,
+        dataCollectionConsent: dataCollectionConsent || false,
+        marketingConsent: marketingConsent || false,
+        emailNotifications: emailNotifications || false,
+        mobileAppPush: mobileAppPush || false,
+        totalSpent: 0,
+        isActive: true,
+        isGuest: false
+      };
+
+      const customer = await customersStorage.createCustomer(customerData);
+
+      // Generate session token for immediate login
+      const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.admin.generateLink({
+        type: 'signup',
+        email: email.toLowerCase().trim(),
+      });
+
+      if (sessionError) {
+        console.error("Session generation failed:", sessionError);
+        // Still return success but without automatic login
+        return res.status(201).json({
+          message: "Registration successful. Please login to continue.",
+          customer: {
+            id: customer.id,
+            firstName: customer.firstName,
+            lastName: customer.lastName,
+            name: customer.name,
+            email: customer.email
+          }
+        });
+      }
+
+      // Create session for immediate login
+      const { data: loginData, error: loginError } = await supabaseAdmin.auth.signInWithPassword({
+        email: email.toLowerCase().trim(),
+        password
+      });
+
+      if (loginError || !loginData.session) {
+        // Registration successful but auto-login failed
+        return res.status(201).json({
+          message: "Registration successful. Please login to continue.",
+          customer: {
+            id: customer.id,
+            firstName: customer.firstName,
+            lastName: customer.lastName,
+            name: customer.name,
+            email: customer.email
+          }
+        });
+      }
+
+      // Return success with session data for immediate login
+      res.status(201).json({
+        message: "Registration successful",
+        customer: {
+          id: customer.id,
+          firstName: customer.firstName,
+          lastName: customer.lastName,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          address: customer.address,
+          city: customer.city,
+          state: customer.state,
+          country: customer.country,
+          zipCode: customer.zipCode,
+          birthMonth: customer.birthMonth,
+          birthDay: customer.birthDay,
+          birthYear: customer.birthYear,
+          ageGroup: customer.ageGroup,
+          gender: customer.gender,
+          languagePreference: customer.languagePreference,
+          referrer: customer.referrer,
+          marketingConsent: customer.marketingConsent,
+          termsAccepted: customer.termsAccepted,
+          privacyPolicyAccepted: customer.privacyPolicyAccepted,
+          dataCollectionConsent: customer.dataCollectionConsent,
+          emailNotifications: customer.emailNotifications,
+          mobileAppPush: customer.mobileAppPush,
+          totalSpent: customer.totalSpent,
+          isActive: customer.isActive,
+          createdAt: customer.createdAt
+        },
+        session: {
+          access_token: loginData.session.access_token,
+          refresh_token: loginData.session.refresh_token,
+          expires_at: loginData.session.expires_at,
+          expires_in: loginData.session.expires_in,
+          token_type: loginData.session.token_type
+        }
+      });
+
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Registration failed due to internal error" });
+    }
+  });
+
   // Public Data Endpoints
   app.get("/api/shop/categories", async (req: Request, res: Response) => {
     try {
