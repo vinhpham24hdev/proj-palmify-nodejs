@@ -295,10 +295,15 @@ export async function calculateOrderTotal(
   if (validationContext) {
     try {
       const { processDiscountValidation } = await import('./discountValidation');
+      // Enhance validation context with calculated shipping cost for accurate free shipping discounts
+      const enhancedValidationContext = {
+        ...validationContext,
+        shippingCost: shippingCost
+      };
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
         promoCodes,
-        validationContext
+        enhancedValidationContext
       );
     } catch (discountError) {
       console.error("Error processing discount validation:", discountError);

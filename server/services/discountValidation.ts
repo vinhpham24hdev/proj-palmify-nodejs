@@ -13,6 +13,7 @@ export interface ValidationContext {
   cartItems: CartItem[];
   cartTotal: number;
   shippingCountry?: string;
+  shippingCost?: number; // Add shipping cost for free shipping discount calculation
 }
 
 // Enhanced discount validation interfaces
@@ -25,6 +26,7 @@ export interface DiscountValidationContext {
   }>;
   cartTotal: number;
   shippingCountry?: string;
+  shippingCost?: number; // Add shipping cost for free shipping discount calculation
 }
 
 export interface AppliedDiscount {
@@ -519,15 +521,90 @@ export class DiscountValidationService {
         }
         
       case 'free_shipping':
-        // Return estimated shipping cost as discount value
-        return 10; // Simplified - could be calculated based on shipping method
+        // Use actual shipping cost from context instead of hardcoded value
+        const shippingDiscount = context.shippingCost || 0;
+        console.log(`Free shipping discount calculation: shippingCost=${context.shippingCost}, discount=${shippingDiscount}`);
+        return shippingDiscount;
         
       case 'buy_x_get_y':
-        // Simplified BOGO calculation
-        return discount.value || 0;
+        // Calculate proper Buy X Get Y discount
+        return this.calculateBuyXGetYDiscount(discount, context);
         
       default:
         return 0;
+    }
+  }
+
+  /**
+   * Calculate Buy X Get Y discount amount
+   */
+  private static calculateBuyXGetYDiscount(
+    discount: any,
+    context: ValidationContext
+  ): number {
+    try {
+      const customerBuys = typeof discount.customerBuys === 'string' 
+        ? JSON.parse(discount.customerBuys) 
+        : discount.customerBuys;
+      
+      const customerGets = typeof discount.customerGets === 'string' 
+        ? JSON.parse(discount.customerGets) 
+        : discount.customerGets;
+
+      console.log(`Buy X Get Y calculation for discount ${discount.code}:`, {
+        customerBuys,
+        customerGets,
+        cartTotal: context.cartTotal,
+        cartItems: context.cartItems.length
+      });
+
+      if (!customerBuys || !customerGets) {
+        console.log('Missing customerBuys or customerGets data');
+        return 0;
+      }
+
+      // Check if customer buys requirement is met
+      let qualifiesForDiscount = false;
+      
+      if (customerBuys.type === 'minimum_quantity') {
+        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        qualifiesForDiscount = totalQuantity >= customerBuys.value;
+        console.log(`Quantity check: ${totalQuantity} >= ${customerBuys.value} = ${qualifiesForDiscount}`);
+      } else if (customerBuys.type === 'minimum_amount') {
+        qualifiesForDiscount = context.cartTotal >= customerBuys.value;
+        console.log(`Amount check: ${context.cartTotal} >= ${customerBuys.value} = ${qualifiesForDiscount}`);
+      }
+
+      if (!qualifiesForDiscount) {
+        console.log('Does not qualify for Buy X Get Y discount');
+        return 0;
+      }
+
+      // Calculate discount based on what customer gets
+      let discountAmount = 0;
+      if (customerGets.type === 'percentage') {
+        // Apply percentage discount to cart total
+        discountAmount = context.cartTotal * (customerGets.value / 100);
+        console.log(`Percentage discount: ${context.cartTotal} * ${customerGets.value}% = ${discountAmount}`);
+      } else if (customerGets.type === 'fixed_amount') {
+        // Apply fixed amount discount
+        discountAmount = Math.min(customerGets.value, context.cartTotal);
+        console.log(`Fixed amount discount: min(${customerGets.value}, ${context.cartTotal}) = ${discountAmount}`);
+      } else if (customerGets.type === 'free_products') {
+        // For free products, calculate the value of free items
+        // This would need product pricing data to calculate properly
+        // For now, return a reasonable estimate based on average cart item value
+        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        const averageItemValue = context.cartTotal / Math.max(1, totalQuantity);
+        discountAmount = averageItemValue * (customerGets.quantity || 1);
+        console.log(`Free products discount: avgValue(${averageItemValue}) * qty(${customerGets.quantity || 1}) = ${discountAmount}`);
+      }
+
+      console.log(`Final Buy X Get Y discount amount: ${discountAmount}`);
+      return discountAmount;
+    } catch (error) {
+      console.error('Error calculating Buy X Get Y discount:', error);
+      return 0;
     }
   }
 }
