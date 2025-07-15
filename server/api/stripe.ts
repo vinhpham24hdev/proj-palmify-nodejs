@@ -5,6 +5,7 @@ import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
+import { discountsStorage } from '../storage/discounts';
 import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
 import { sql } from 'drizzle-orm';
 import { db } from '../db';
