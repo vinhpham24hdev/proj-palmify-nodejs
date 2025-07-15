@@ -67,30 +67,9 @@ export default function DiscountsPage() {
   }, [searchTerm]);
 
   const { data: discountsResponse, isLoading } = useQuery({
-    queryKey: ["/api/discounts", { 
-      page, 
-      limit: pageSize, 
-      search: debouncedSearchTerm, 
-      status: activeTab, 
-      sortBy, 
-      sortOrder 
-    }],
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        page: page.toString(),
-        limit: pageSize.toString(),
-        search: debouncedSearchTerm,
-        status: activeTab,
-        sortBy,
-        sortOrder
-      });
-      
-      const response = await fetch(`/api/discounts?${params}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch discounts');
-      }
-      return response.json();
-    },
+    queryKey: [
+      `/api/discounts?page=${page}&limit=${pageSize}&search=${encodeURIComponent(debouncedSearchTerm)}&status=${activeTab}&sortBy=${sortBy}&sortOrder=${sortOrder}`
+    ],
   });
 
   const discounts = discountsResponse?.discounts || [];
