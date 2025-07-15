@@ -104,6 +104,7 @@ export default function ShopCart() {
 
   // Force refresh order summary on component mount to get latest data
   useEffect(() => {
+    console.log('🔄 useEffect #1 (Component Mount) - Invalidating queries on mount');
     // Invalidate order summary cache to force fresh data fetch
     queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
     queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
@@ -208,7 +209,9 @@ export default function ShopCart() {
   
   // Set default region if none selected and regions are available
   useEffect(() => {
+    console.log('🌍 useEffect #2 (Region Setup) - regions.length:', regions.length, 'selectedRegion:', selectedRegion);
     if (regions.length > 0 && !selectedRegion) {
+      console.log('🌍 useEffect #2 - Setting default region');
       const defaultRegion = regions.find(r => r.name.toLowerCase().includes('hong kong')) || regions[0];
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
@@ -247,7 +250,9 @@ export default function ShopCart() {
 
   // Load guest cart items with product details
   useEffect(() => {
+    console.log('🛒 useEffect #3 (Guest Cart) - customer:', !!customer, 'productsLoading:', productsLoading, 'allProducts.length:', allProducts.length);
     if (!customer && !productsLoading && allProducts.length > 0) {
+      console.log('🛒 useEffect #3 - Loading guest cart items');
       setIsLoadingGuest(true);
       const guestCart = getGuestCart();
       const cartWithProducts = guestCart
@@ -260,6 +265,7 @@ export default function ShopCart() {
       setGuestCartItems(cartWithProducts);
       setIsLoadingGuest(false);
     } else if (!customer && !productsLoading && allProducts.length === 0) {
+      console.log('🛒 useEffect #3 - Products loaded but empty, clearing guest items');
       // Products loaded but empty - set guest items to empty
       setGuestCartItems([]);
       setIsLoadingGuest(false);
@@ -538,6 +544,16 @@ export default function ShopCart() {
 
   // Debug cart data synchronization and fix customer ID mismatch
   useEffect(() => {
+    console.log('🚨 useEffect #4 (Cart Debug) - POTENTIAL INFINITE LOOP TRIGGER');
+    console.log('🚨 useEffect #4 - Dependencies:', {
+      customer: !!customer,
+      orderSummary: !!orderSummary,
+      'cartItems.length': cartItems.length,
+      'authCartItems.length': authCartItems.length,
+      queryClient: !!queryClient,
+      refetchOrderSummary: typeof refetchOrderSummary
+    });
+    
     if (customer && orderSummary) {
       console.log('=== CART DATA DEBUG ===');
       console.log('Frontend cartItems:', cartItems.length);
@@ -549,7 +565,7 @@ export default function ShopCart() {
       
       // Check if there's a customer ID mismatch and force cart refresh
       if (cartItems.length !== orderSummary.itemCount && customer.id) {
-        console.log('Cart data mismatch detected, forcing refresh...');
+        console.log('🚨 Cart data mismatch detected, forcing refresh... THIS MIGHT CAUSE INFINITE LOOP!');
         queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
         refetchOrderSummary();
       }
