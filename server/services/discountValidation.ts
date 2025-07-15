@@ -500,15 +500,10 @@ export class DiscountValidationService {
   }
 
   /**
-   * Step 2: Combine or Not?
-   * If any code has combinable: false:
-   * - Only one code can be applied
-   * - Select the one with the highest discount amount
-   * 
-   * If all codes are combinable: true:
-   * - Group codes by type
-   * - Apply only the best (highest value) per type
-   * - Allow combining different types if they don't conflict
+   * Step 2: Apply Combinability Rules with Specific Combination Settings
+   * Select the best combination of discounts based on:
+   * - One discount per category (category slot system)
+   * - Individual combination settings (combineWithProductDiscounts, combineWithOrderDiscounts, combineWithShippingDiscounts)
    */
   private static selectBestDiscounts(
     validatedDiscounts: ValidatedDiscount[]
@@ -528,8 +523,14 @@ export class DiscountValidationService {
   } {
     console.log(`selectBestDiscounts input:`, validatedDiscounts.map(d => ({ 
       code: d.code, 
-      discountAmount: d.discountAmount 
+      category: d.category,
+      discountAmount: d.discountAmount,
+      combinable: d.combinable,
+      combineWithProductDiscounts: d.combineWithProductDiscounts,
+      combineWithOrderDiscounts: d.combineWithOrderDiscounts,
+      combineWithShippingDiscounts: d.combineWithShippingDiscounts
     })));
+
     const appliedDiscounts: Array<{
       code: string;
       type: string;
@@ -548,77 +549,138 @@ export class DiscountValidationService {
       return { appliedDiscounts, ignoredDiscounts };
     }
 
-    // Check if any discount is non-combinable
-    const hasNonCombinable = validatedDiscounts.some(d => !d.combinable);
+    // Category slot system - one discount per category
+    const categorySlots: Record<string, ValidatedDiscount | null> = {
+      'amount_off_products': null,
+      'buy_x_get_y': null,
+      'amount_off_order': null,
+      'free_shipping': null
+    };
 
-    if (hasNonCombinable) {
-      // Only one code can be applied - select the best one
-      const bestDiscount = validatedDiscounts.reduce((best, current) => 
-        current.discountAmount > best.discountAmount ? current : best
-      );
+    // Sort by discount amount descending to prioritize higher value discounts
+    const sortedDiscounts = [...validatedDiscounts].sort((a, b) => 
+      (b.discountAmount || 0) - (a.discountAmount || 0)
+    );
 
-      appliedDiscounts.push({
-        code: bestDiscount.code,
-        type: bestDiscount.type,
-        value: bestDiscount.value,
-        combinable: bestDiscount.combinable,
-        description: bestDiscount.description,
-        discountAmount: isNaN(bestDiscount.discountAmount) ? 0 : bestDiscount.discountAmount
-      });
-
-      // All others are ignored
-      validatedDiscounts.forEach(discount => {
-        if (discount.id !== bestDiscount.id) {
-          const reason = discount.combinable 
-            ? `Non-combinable. Less discount than ${bestDiscount.code}`
-            : `Non-combinable. Less discount than ${bestDiscount.code}`;
-          
+    // Process each discount for category slot allocation
+    for (const discount of sortedDiscounts) {
+      const category = discount.category;
+      
+      if (categorySlots[category] === null) {
+        // Slot is available - check combination rules with already assigned discounts
+        const assignedDiscounts = Object.values(categorySlots).filter(Boolean) as ValidatedDiscount[];
+        const canCombine = this.validateDiscountCombination(discount, assignedDiscounts);
+        
+        if (canCombine.allowed) {
+          categorySlots[category] = discount;
+          console.log(`Assigned discount ${discount.code} to category ${category} slot`);
+        } else {
           ignoredDiscounts.push({
             code: discount.code,
-            reason
+            reason: canCombine.reason || 'Cannot combine with other discounts'
           });
+          console.log(`Rejected discount ${discount.code}: ${canCombine.reason}`);
         }
-      });
-
-    } else {
-      // All codes are combinable - group by type and select best per type
-      const groupedByType = validatedDiscounts.reduce((groups, discount) => {
-        const type = discount.type;
-        if (!groups[type]) {
-          groups[type] = [];
-        }
-        groups[type].push(discount);
-        return groups;
-      }, {} as Record<string, ValidatedDiscount[]>);
-
-      // For each type, select the best discount
-      Object.values(groupedByType).forEach(typeGroup => {
-        const bestInType = typeGroup.reduce((best, current) =>
-          current.discountAmount > best.discountAmount ? current : best
-        );
-
-        appliedDiscounts.push({
-          code: bestInType.code,
-          type: bestInType.type,
-          value: bestInType.value,
-          combinable: bestInType.combinable,
-          description: bestInType.description,
-          discountAmount: isNaN(bestInType.discountAmount) ? 0 : bestInType.discountAmount
+      } else {
+        // Slot already occupied
+        ignoredDiscounts.push({
+          code: discount.code,
+          reason: `Only one ${category} discount allowed per order`
         });
-
-        // Others in this type are ignored
-        typeGroup.forEach(discount => {
-          if (discount.id !== bestInType.id) {
-            ignoredDiscounts.push({
-              code: discount.code,
-              reason: `Lower value than ${bestInType.code} for ${bestInType.type} type`
-            });
-          }
-        });
-      });
+        console.log(`Rejected discount ${discount.code}: category slot already occupied`);
+      }
     }
 
+    // Convert assigned discounts to applied discounts
+    Object.values(categorySlots).forEach(discount => {
+      if (discount) {
+        appliedDiscounts.push({
+          code: discount.code,
+          type: discount.type,
+          value: discount.value,
+          combinable: discount.combinable,
+          description: discount.description,
+          discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount
+        });
+      }
+    });
+
+    console.log('Final applied discounts:', appliedDiscounts.map(d => ({ code: d.code, discountAmount: d.discountAmount })));
+    console.log('Final ignored discounts:', ignoredDiscounts.map(d => ({ code: d.code, reason: d.reason })));
+
     return { appliedDiscounts, ignoredDiscounts };
+  }
+
+  /**
+   * Validate discount combination based on specific combination settings
+   */
+  private static validateDiscountCombination(
+    newDiscount: ValidatedDiscount,
+    existingDiscounts: ValidatedDiscount[]
+  ): { allowed: boolean; reason?: string } {
+    
+    // If no existing discounts, always allow
+    if (existingDiscounts.length === 0) {
+      return { allowed: true };
+    }
+
+    // Check if the new discount allows combination with existing discount categories
+    for (const existingDiscount of existingDiscounts) {
+      const existingCategory = existingDiscount.category;
+      
+      // Check if new discount can combine with this existing category
+      let canCombineWithExisting = false;
+      
+      switch (existingCategory) {
+        case 'amount_off_products':
+        case 'buy_x_get_y':
+          canCombineWithExisting = newDiscount.combineWithProductDiscounts === true;
+          break;
+        case 'amount_off_order':
+          canCombineWithExisting = newDiscount.combineWithOrderDiscounts === true;
+          break;
+        case 'free_shipping':
+          canCombineWithExisting = newDiscount.combineWithShippingDiscounts === true;
+          break;
+        default:
+          canCombineWithExisting = newDiscount.combinable === true;
+      }
+
+      if (!canCombineWithExisting) {
+        return { 
+          allowed: false, 
+          reason: `${newDiscount.code} cannot combine with ${existingCategory} discounts (${existingDiscount.code})` 
+        };
+      }
+
+      // Also check if existing discount allows combination with new discount category
+      const newCategory = newDiscount.category;
+      let existingCanCombineWithNew = false;
+      
+      switch (newCategory) {
+        case 'amount_off_products':
+        case 'buy_x_get_y':
+          existingCanCombineWithNew = existingDiscount.combineWithProductDiscounts === true;
+          break;
+        case 'amount_off_order':
+          existingCanCombineWithNew = existingDiscount.combineWithOrderDiscounts === true;
+          break;
+        case 'free_shipping':
+          existingCanCombineWithNew = existingDiscount.combineWithShippingDiscounts === true;
+          break;
+        default:
+          existingCanCombineWithNew = existingDiscount.combinable === true;
+      }
+
+      if (!existingCanCombineWithNew) {
+        return { 
+          allowed: false, 
+          reason: `${existingDiscount.code} does not allow combination with ${newCategory} discounts` 
+        };
+      }
+    }
+
+    return { allowed: true };
   }
 
   /**
