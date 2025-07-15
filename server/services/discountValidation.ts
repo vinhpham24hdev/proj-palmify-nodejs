@@ -166,29 +166,21 @@ export async function processDiscountValidation(
   promoCodes: string[] = [],
   validationContext: DiscountValidationContext
 ): Promise<DiscountValidationResult> {
-  let appliedDiscounts: AppliedDiscount[] = [];
-  let ignoredDiscounts: IgnoredDiscount[] = [];
-
-  // Process promo codes
+  // CRITICAL FIX: Collect ALL applicable discount codes first, then process once
+  // This ensures proper combination checking across all discounts
+  
+  const allDiscountCodes: string[] = [];
+  
+  // 1. Add promo codes provided by user
   if (promoCodes.length > 0) {
     const promoCodeStrings = promoCodes.filter(Boolean);
-
-    if (promoCodeStrings.length > 0) {
-      const promoResult = await DiscountValidationService.validateDiscounts(
-        promoCodeStrings, 
-        validationContext
-      );
-
-      appliedDiscounts = [...appliedDiscounts, ...promoResult.appliedDiscounts];
-      ignoredDiscounts = [...ignoredDiscounts, ...promoResult.ignoredDiscounts];
-    }
+    allDiscountCodes.push(...promoCodeStrings);
   }
 
-  // Find and process ONLY truly automatic discounts (no code)
+  // 2. Find and add automatic discounts (only those without codes - truly automatic)
   const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
   const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
-    // CRITICAL FIX: Only include discounts that have NO code (truly automatic)
-    // This prevents double-processing of promo codes like SAVE10
+    // Only include discounts that have NO code (truly automatic)
     if (discount.code && discount.code.trim() !== '') {
       return false; // Skip discounts with codes - they should only be applied via promo codes
     }
@@ -209,28 +201,28 @@ export async function processDiscountValidation(
            discount.category === 'buy_x_get_y';
   });
 
-  // Process automatic discounts that have no code
+  // Add automatic discount identifiers
   if (eligibleAutomaticDiscounts.length > 0) {
-    // For truly automatic discounts without codes, we need to process them differently
-    // Since they have no code, we'll use their IDs as identifiers
     const automaticCodes = eligibleAutomaticDiscounts
       .filter(d => !d.code || d.code.trim() === '') // Double-check no codes
       .map(d => d.name || `AUTO_${d.id}`); // Use name or AUTO_ID as identifier
-    
-    if (automaticCodes.length > 0) {
-      const automaticResult = await DiscountValidationService.validateDiscounts(
-        automaticCodes, 
-        validationContext
-      );
-
-      appliedDiscounts = [...appliedDiscounts, ...automaticResult.appliedDiscounts];
-      ignoredDiscounts = [...ignoredDiscounts, ...automaticResult.ignoredDiscounts];
-    }
+    allDiscountCodes.push(...automaticCodes);
   }
 
+  // 3. Process ALL discounts together in a single validation pass
+  // This ensures proper combination checking and prevents double processing
+  if (allDiscountCodes.length > 0) {
+    console.log('Processing all discount codes together:', allDiscountCodes);
+    return await DiscountValidationService.validateDiscounts(
+      allDiscountCodes, 
+      validationContext
+    );
+  }
+
+  // No discounts to process
   return {
-    appliedDiscounts,
-    ignoredDiscounts
+    appliedDiscounts: [],
+    ignoredDiscounts: []
   };
 }
 
@@ -289,7 +281,24 @@ export class DiscountValidationService {
     for (const code of codes) {
       try {
         // Check if discount exists and is active
-        const discount = await discountsStorage.getDiscountByCode(code);
+        // Handle both regular codes and automatic discount identifiers (AUTO_ID or names)
+        let discount;
+        if (code.startsWith('AUTO_')) {
+          // Extract ID from AUTO_ID format
+          const id = parseInt(code.replace('AUTO_', ''));
+          if (!isNaN(id)) {
+            discount = await discountsStorage.getDiscount(id);
+          }
+        } else {
+          // Try to find by code first
+          discount = await discountsStorage.getDiscountByCode(code);
+          // If not found by code, try to find by name (for automatic discounts)
+          if (!discount) {
+            const allDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
+            discount = allDiscounts.find(d => d.name === code);
+          }
+        }
+        
         if (!discount) {
           continue; // Skip invalid codes
         }
