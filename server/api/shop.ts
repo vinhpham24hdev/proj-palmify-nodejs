@@ -1003,13 +1003,32 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
-      // Calculate order totals
+      // Calculate order totals with discount validation
       const { calculateOrderTotal } = await import('../services/priceCalculation');
+      
+      // Create validation context for discount processing
+      const cartTotal = cartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+      
+      // Get shipping country from marketId for discount validation
+      const market = marketId ? await marketsStorage.getMarket(marketId) : null;
+      const country = market?.countries?.[0] || 'HK';
+      
+      const validationContext = {
+        cartItems: cartItems,
+        cartTotal: cartTotal,
+        customerId: customerId,
+        shippingCountry: country,
+        shippingCost: 0 // Will be updated during calculation
+      };
+      
       const calculation = await calculateOrderTotal(
         cartItems,
         promoCodes,
         shippingMethod?.id || shippingMethod,
-        marketId
+        marketId,
+        validationContext
       );
 
       // Create order
@@ -1072,6 +1091,25 @@ export function registerShopRoutes(app: Express): void {
                       shippingAddress.country === 'AU' ? 'A$' : 
                       shippingAddress.country === 'MO' ? 'HK$' : '$';
 
+      // Record discount usage for applied discounts
+      if (calculation.validatedDiscounts?.appliedDiscounts) {
+        for (const discount of calculation.validatedDiscounts.appliedDiscounts) {
+          if (discount.id) {
+            try {
+              await discountsStorage.recordDiscountUsage({
+                discountId: discount.id,
+                customerId: customerId,
+                orderId: order.id,
+                discountAmount: discount.discountAmount,
+                usedAt: new Date()
+              });
+            } catch (error) {
+              console.error(`Failed to record discount usage for discount ${discount.id}:`, error);
+            }
+          }
+        }
+      }
+
       // Return comprehensive order response matching guest format
       const response = {
         success: true,
@@ -1095,6 +1133,8 @@ export function registerShopRoutes(app: Express): void {
           taxAmount: calculation.taxAmount,
           finalTotal: calculation.finalTotal
         },
+        // Include validated discounts information
+        validatedDiscounts: calculation.validatedDiscounts,
         items: cartItems.map(item => ({
           productId: item.productId,
           productName: item.product?.name,
