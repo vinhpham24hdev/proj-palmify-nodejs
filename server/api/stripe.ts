@@ -253,7 +253,12 @@ export function registerStripeRoutes(app: Express) {
       try {
         if (order.appliedDiscounts && Array.isArray(order.appliedDiscounts) && order.appliedDiscounts.length > 0) {
           metadata.hasDiscounts = 'true';
-          metadata.discountAmount = order.discountAmount?.toString() || '0';
+          
+          // Calculate total discount amount from applied discounts
+          const totalDiscountAmount = order.appliedDiscounts.reduce((sum, discount) => 
+            sum + (discount.discountAmount || 0), 0);
+          metadata.discountAmount = totalDiscountAmount.toString();
+          
           metadata.appliedDiscountsCount = order.appliedDiscounts.length.toString();
           
           // Store applied discounts for webhook processing
@@ -264,10 +269,6 @@ export function registerStripeRoutes(app: Express) {
           if (discountCodes.length > 0) {
             metadata.discountCodes = discountCodes.join(', ');
           }
-        } else if (order.discountAmount && order.discountAmount > 0) {
-          // Fallback for orders without detailed discount information
-          metadata.hasDiscounts = 'true';
-          metadata.discountAmount = order.discountAmount.toString();
         }
       } catch (error) {
         console.error('Error preparing discount metadata:', error);
@@ -448,10 +449,9 @@ export function registerStripeRoutes(app: Express) {
         } catch (discountError) {
           console.error('Error recording discount usage:', discountError);
         }
-      } else if (order.customerEmail && order.discountAmount && order.discountAmount > 0) {
-        // Fallback: Handle orders created before enhanced discount tracking
-        console.log(`Order ${orderId} has discountAmount: ${order.discountAmount} but no detailed discount information`);
-        console.log('Note: Enhanced discount tracking stores complete discount details in appliedDiscounts field');
+      } else if (order.customerEmail) {
+        // Log for orders without any discount information
+        console.log(`Order ${orderId} has no applied discounts`);
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically

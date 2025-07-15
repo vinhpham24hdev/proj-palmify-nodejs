@@ -1043,7 +1043,6 @@ export function registerShopRoutes(app: Express): void {
         
         // Pricing from calculation
         subtotalAmount: calculation.subtotal || 0,
-        discountAmount: calculation.totalDiscount || 0,
         shippingAmount: calculation.shippingCost || 0,
         taxAmount: calculation.taxAmount || 0,
         totalAmount: calculation.finalTotal || 0,
@@ -1052,8 +1051,6 @@ export function registerShopRoutes(app: Express): void {
         // Enhanced discount tracking with complete details
         appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
         ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
-        discountCode: calculation.validatedDiscounts?.appliedDiscounts?.length > 0 ? 
-          calculation.validatedDiscounts.appliedDiscounts.map(d => d.code).filter(Boolean).join(', ') : null,
         
         // Contact information
         email: customer.email,
@@ -1306,7 +1303,6 @@ export function registerShopRoutes(app: Express): void {
         finalTotal: calculation.finalTotal, // Add finalTotal field for payment processing
         subtotalAmount: calculation.subtotal,
         shippingAmount: calculation.shippingCost,
-        discountAmount: calculation.totalDiscount,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
         paymentMethod: finalPaymentMethod,
@@ -1316,8 +1312,6 @@ export function registerShopRoutes(app: Express): void {
         // Enhanced discount tracking with complete details
         appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
         ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
-        discountCode: calculation.validatedDiscounts?.appliedDiscounts?.length > 0 ? 
-          calculation.validatedDiscounts.appliedDiscounts.map(d => d.code).filter(Boolean).join(', ') : null,
         email: customerInfo.email || shippingAddress.email
       };
       

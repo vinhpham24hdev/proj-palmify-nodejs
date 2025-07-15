@@ -193,8 +193,6 @@ export const orders = pgTable("orders", {
   status: text("status").notNull().default("pending"), // pending, paid, processing, shipped, completed, cancelled, payment_failed
   fulfillmentStatus: text("fulfillment_status").notNull().default("unfulfilled"),
   subtotalAmount: doublePrecision("subtotal_amount"),
-  discountAmount: doublePrecision("discount_amount").default(0),
-  discountCode: text("discount_code"),
   // Enhanced discount tracking with full discount details
   appliedDiscounts: jsonb("applied_discounts"), // Complete discount details for tracking
   ignoredDiscounts: jsonb("ignored_discounts"), // Discounts that were considered but not applied
