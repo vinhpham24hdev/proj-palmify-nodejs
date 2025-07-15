@@ -32,19 +32,13 @@ export default function ShopCart() {
   const [guestCartItems, setGuestCartItems] = useState<CartItemWithProduct[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
   const [promoCode, setPromoCode] = useState("");
-  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
-    return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
-  });
+  const [appliedPromos, setAppliedPromos] = useState<Array<{id: string, name: string, discount: number, type: string}>>([]);
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
-  const [selectedRegion, setSelectedRegion] = useState(() => {
-    return localStorage.getItem("selectedRegion") || "";
-  });
+  const [selectedRegion, setSelectedRegion] = useState("");
   const [showRegionSelector, setShowRegionSelector] = useState(false);
   
   // Currency state and conversion functionality
-  const [selectedCurrency, setSelectedCurrency] = useState(() => {
-    return localStorage.getItem("selectedCurrency") || "HKD";
-  });
+  const [selectedCurrency, setSelectedCurrency] = useState("HKD");
 
   const [showCurrencySelector, setShowCurrencySelector] = useState(false);
 
@@ -235,8 +229,22 @@ export default function ShopCart() {
     }
   });
 
-  // Watch for customer changes in localStorage
+  // Initialize localStorage-based state and watch for changes
   useEffect(() => {
+    // Initialize all localStorage-based state
+    try {
+      const storedPromos = JSON.parse(localStorage.getItem("appliedPromos") || "[]");
+      setAppliedPromos(storedPromos);
+    } catch {
+      setAppliedPromos([]);
+    }
+
+    const storedRegion = localStorage.getItem("selectedRegion") || "";
+    setSelectedRegion(storedRegion);
+
+    const storedCurrency = localStorage.getItem("selectedCurrency") || "HKD";
+    setSelectedCurrency(storedCurrency);
+
     const handleStorageChange = () => {
       try {
         const newCustomer = JSON.parse(localStorage.getItem("customer") || "null");
