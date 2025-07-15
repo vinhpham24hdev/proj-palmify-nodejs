@@ -181,6 +181,8 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
         usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
         isActive: true,
+        startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : new Date().toISOString(),
+        expiresAt: data.setEndDate && data.endsAt ? new Date(data.endsAt).toISOString() : undefined,
         appliesTo: "specific_products",
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
