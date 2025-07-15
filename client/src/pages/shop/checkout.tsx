@@ -886,41 +886,58 @@ export default function Checkout() {
     
     setIsValidatingPromo(true);
     try {
-      const response = await fetch("/api/shop/validate-discount", {
+      // Test the promo code by including it in calculate-price call
+      const testPromoCodes = [...appliedPromosState.map(p => p.id), promoCode];
+      
+      const response = await fetch("/api/shop/calculate-price", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          code: promoCode,
-          cartItems: cartItems.map(item => ({
+        body: JSON.stringify({
+          customerId: customer?.id || "guest",
+          country: getCountryCode(),
+          regionCode: selectedRegion,
+          marketId: marketId,
+          promoCodes: testPromoCodes,
+          cartItems: !customer ? cartItems.map(item => ({
             productId: item.productId,
             quantity: item.quantity
-          })),
-          cartTotal: orderSummary?.subtotal || 0,
-          customerId: customer?.id || null
+          })) : undefined
         })
       });
       
       const data = await response.json();
       
-      if (data.success && data.discount) {
+      // Check if the new promo code was successfully applied
+      const validatedDiscounts = data.validatedDiscounts || [];
+      const newPromoApplied = validatedDiscounts.find((discount: any) => 
+        discount.code === promoCode && discount.applied
+      );
+      
+      if (newPromoApplied) {
         const newPromo = {
           id: promoCode,
-          name: data.discount.name || promoCode,
-          discount: data.discountAmount || 0,
-          type: data.discount.type || 'fixed'
+          name: newPromoApplied.name || promoCode,
+          discount: newPromoApplied.discountAmount || 0,
+          type: newPromoApplied.type || 'fixed'
         };
         
         setAppliedPromosState(prev => [...prev, newPromo]);
         setPromoCode("");
         
-        // Save to localStorage to sync with cart
+        // Save to localStorage 
         const updatedPromos = [...appliedPromosState, newPromo];
         localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
         
-        // Refresh order summary
+        // Refresh order summary with new promo codes
         refetchOrderSummary();
       } else {
-        alert(data.message || "Invalid promo code");
+        // Check if there's an error message in ignored discounts
+        const ignoredDiscounts = data.ignoredDiscounts || [];
+        const ignoredPromo = ignoredDiscounts.find((discount: any) => 
+          discount.code === promoCode
+        );
+        const errorMessage = ignoredPromo?.reason || "Invalid promo code or already applied";
+        alert(errorMessage);
       }
     } catch (error) {
       console.error("Error applying promo:", error);
@@ -934,6 +951,8 @@ export default function Checkout() {
     const updatedPromos = appliedPromosState.filter(p => p.id !== promoId);
     setAppliedPromosState(updatedPromos);
     localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
+    
+    // Refresh order summary with updated promo codes
     refetchOrderSummary();
   };
 
