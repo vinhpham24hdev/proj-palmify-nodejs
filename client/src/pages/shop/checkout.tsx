@@ -884,6 +884,13 @@ export default function Checkout() {
   const handleApplyPromo = async () => {
     if (!promoCode.trim()) return;
     
+    // Check if all required fields are completed
+    if (!canUsePromoCodes()) {
+      const missing = getPromoRequirements();
+      alert(`Please complete the following before applying promo codes:\n\n• ${missing.join('\n• ')}`);
+      return;
+    }
+    
     setIsValidatingPromo(true);
     try {
       // Test the promo code by including it in calculate-price call
@@ -959,6 +966,38 @@ export default function Checkout() {
   const validateForm = useCallback(() => {
     const requiredFields = ['firstName', 'lastName', 'address', 'city', 'selectedRegion', 'email'];
     return requiredFields.every(field => formData[field as keyof CheckoutFormData]);
+  }, [formData]);
+
+  // Check if user can use promo codes (all required fields + shipping method selected)
+  const canUsePromoCodes = useCallback(() => {
+    const isFormValid = validateForm();
+    const hasShippingMethod = !!formData.shippingMethod;
+    return isFormValid && hasShippingMethod;
+  }, [validateForm, formData.shippingMethod]);
+
+  // Get missing requirements for promo code usage
+  const getPromoRequirements = useCallback(() => {
+    const requirements = [];
+    const requiredFields = {
+      firstName: 'First Name',
+      lastName: 'Last Name', 
+      address: 'Address',
+      city: 'City',
+      selectedRegion: 'Country/Region',
+      email: 'Email'
+    };
+    
+    Object.entries(requiredFields).forEach(([field, label]) => {
+      if (!formData[field as keyof CheckoutFormData]) {
+        requirements.push(label);
+      }
+    });
+    
+    if (!formData.shippingMethod) {
+      requirements.push('Shipping Method');
+    }
+    
+    return requirements;
   }, [formData]);
 
   const handleSubmit = useCallback(async () => {
@@ -1323,20 +1362,35 @@ export default function Checkout() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Validation Notice */}
+                {!canUsePromoCodes() && (
+                  <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md">
+                    <p className="text-sm text-amber-800 dark:text-amber-200 mb-2">
+                      Complete your order details to apply promo codes:
+                    </p>
+                    <ul className="text-xs text-amber-700 dark:text-amber-300 space-y-1">
+                      {getPromoRequirements().map((requirement, index) => (
+                        <li key={index}>• {requirement}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
                 {/* Promo Code Input */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Promo Code</label>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Enter promo code"
+                      placeholder={canUsePromoCodes() ? "Enter promo code" : "Complete order details first"}
                       value={promoCode}
                       onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                      onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
+                      onKeyPress={(e) => e.key === 'Enter' && canUsePromoCodes() && handleApplyPromo()}
                       className="flex-1"
+                      disabled={!canUsePromoCodes()}
                     />
                     <Button 
                       onClick={handleApplyPromo}
-                      disabled={!promoCode.trim() || isValidatingPromo}
+                      disabled={!promoCode.trim() || isValidatingPromo || !canUsePromoCodes()}
                       size="sm"
                     >
                       {isValidatingPromo ? "..." : "Apply"}
