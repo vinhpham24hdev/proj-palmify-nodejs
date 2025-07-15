@@ -893,26 +893,37 @@ export default function Checkout() {
     
     setIsValidatingPromo(true);
     try {
-      // Test the promo code by including it in calculate-price call
+      // Test the promo code by including it in appropriate API call
       const testPromoCodes = [...appliedPromosState.map(p => p.id), promoCode];
       
-      const response = await fetch("/api/shop/calculate-price", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerId: customer?.id || "guest",
+      let data;
+      
+      if (customer) {
+        // Use order-summary for authenticated users with apiRequest
+        data = await apiRequest("/api/shop/order-summary", "POST", {
           marketId: marketId,
           shippingMethodId: formData.shippingMethod ? parseInt(formData.shippingMethod) : undefined,
-          promoCodes: testPromoCodes,
-          email: formData.email,
-          cartItems: !customer ? cartItems.map(item => ({
-            productId: item.productId,
-            quantity: item.quantity
-          })) : undefined
-        })
-      });
-      
-      const data = await response.json();
+          promoCodes: testPromoCodes
+        });
+      } else {
+        // Use calculate-price for guests with fetch
+        const response = await fetch("/api/shop/calculate-price", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            customerId: "guest",
+            marketId: marketId,
+            shippingMethodId: formData.shippingMethod ? parseInt(formData.shippingMethod) : undefined,
+            promoCodes: testPromoCodes,
+            email: formData.email,
+            cartItems: cartItems.map(item => ({
+              productId: item.productId,
+              quantity: item.quantity
+            }))
+          })
+        });
+        data = await response.json();
+      }
       
       // Check if the new promo code was successfully applied
       const appliedDiscounts = data.validatedDiscounts?.appliedDiscounts || [];
