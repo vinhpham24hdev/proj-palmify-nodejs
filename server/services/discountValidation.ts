@@ -166,18 +166,24 @@ export async function processDiscountValidation(
   promoCodes: string[] = [],
   validationContext: DiscountValidationContext
 ): Promise<DiscountValidationResult> {
-  // CRITICAL FIX: Collect ALL applicable discount codes first, then process once
+  // UNIFIED APPROACH: Collect ALL applicable Discount entities first, then process once
   // This ensures proper combination checking across all discounts
   
-  const allDiscountCodes: string[] = [];
+  const allDiscounts: any[] = [];
   
-  // 1. Add promo codes provided by user
+  // 1. Find Discount entities by promo codes
   if (promoCodes.length > 0) {
     const promoCodeStrings = promoCodes.filter(Boolean);
-    allDiscountCodes.push(...promoCodeStrings);
+    
+    for (const code of promoCodeStrings) {
+      const discount = await discountsStorage.getDiscountByCode(code);
+      if (discount) {
+        allDiscounts.push(discount);
+      }
+    }
   }
 
-  // 2. Find and add automatic discounts (only those without codes - truly automatic)
+  // 2. Find automatic discounts (only those without codes - truly automatic)
   const automaticDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
   const eligibleAutomaticDiscounts = automaticDiscounts.filter((discount) => {
     // Only include discounts that have NO code (truly automatic)
@@ -201,20 +207,14 @@ export async function processDiscountValidation(
            discount.category === 'buy_x_get_y';
   });
 
-  // Add automatic discount identifiers
-  if (eligibleAutomaticDiscounts.length > 0) {
-    const automaticCodes = eligibleAutomaticDiscounts
-      .filter(d => !d.code || d.code.trim() === '') // Double-check no codes
-      .map(d => d.name || `AUTO_${d.id}`); // Use name or AUTO_ID as identifier
-    allDiscountCodes.push(...automaticCodes);
-  }
+  // Add eligible automatic discounts to the collection
+  allDiscounts.push(...eligibleAutomaticDiscounts);
 
-  // 3. Process ALL discounts together in a single validation pass
-  // This ensures proper combination checking and prevents double processing
-  if (allDiscountCodes.length > 0) {
-    console.log('Processing all discount codes together:', allDiscountCodes);
-    return await DiscountValidationService.validateDiscounts(
-      allDiscountCodes, 
+  // 3. Process ALL discount entities together in a single validation pass
+  if (allDiscounts.length > 0) {
+    console.log('Processing all discount entities together:', allDiscounts.map(d => ({ id: d.id, code: d.code, name: d.name })));
+    return await DiscountValidationService.validateDiscountEntities(
+      allDiscounts, 
       validationContext
     );
   }
@@ -234,7 +234,36 @@ export async function processDiscountValidation(
 export class DiscountValidationService {
   
   /**
-   * Main validation entry point
+   * NEW: Main validation entry point for Discount entities
+   * Returns appliedDiscounts and ignoredDiscounts with reasons
+   */
+  static async validateDiscountEntities(
+    discounts: any[] = [],
+    context: ValidationContext | DiscountValidationContext
+  ): Promise<{
+    appliedDiscounts: Array<{
+      code: string;
+      type: string;
+      value: number;
+      combinable: boolean;
+      description: string;
+    }>;
+    ignoredDiscounts: Array<{
+      code: string;
+      reason: string;
+    }>;
+  }> {
+    // Step 1: Validate all discount entities
+    const validatedDiscounts = await this.validateDiscountEntities_Internal(discounts, context);
+    
+    // Step 2: Apply combinability rules and select best discounts
+    const result = this.selectBestDiscounts(validatedDiscounts);
+    
+    return result;
+  }
+
+  /**
+   * LEGACY: Main validation entry point for codes (kept for compatibility)
    * Returns appliedDiscounts and ignoredDiscounts with reasons
    */
   static async validateDiscounts(
@@ -253,8 +282,6 @@ export class DiscountValidationService {
       reason: string;
     }>;
   }> {
-
-    
     // Step 1: Validate all discount codes
     const validatedDiscounts = await this.validateDiscountCodes(codes, context);
     
@@ -265,7 +292,100 @@ export class DiscountValidationService {
   }
 
   /**
-   * Step 1: Validate Discount Codes
+   * NEW: Step 1: Validate Discount Entities
+   * For each discount entity:
+   * - Check if active and not expired
+   * - Check usage limits
+   * - Check if it applies to the current cart
+   */
+  private static async validateDiscountEntities_Internal(
+    discounts: any[],
+    context: ValidationContext | DiscountValidationContext
+  ): Promise<ValidatedDiscount[]> {
+    const validatedDiscounts: ValidatedDiscount[] = [];
+
+    for (const discount of discounts) {
+      try {
+        console.log(`Validating discount entity:`, {
+          id: discount.id,
+          code: discount.code,
+          type: discount.type,
+          value: discount.value,
+          category: discount.category
+        });
+
+        if (!discount.isActive) {
+          continue; // Skip inactive discounts
+        }
+
+        // Check if expired
+        const now = new Date();
+        if (discount.endsAt && new Date(discount.endsAt) < now) {
+          continue; // Skip expired discounts
+        }
+
+        if (discount.startsAt && new Date(discount.startsAt) > now) {
+          continue; // Skip not yet started discounts
+        }
+
+        // Check usage limits
+        if (discount.usageLimit) {
+          const usageCount = await discountsStorage.getTotalDiscountUsageCount(discount.id);
+          if (usageCount >= discount.usageLimit) {
+            continue; // Skip usage limit exceeded
+          }
+        }
+
+        // Check per-customer usage limits
+        if (discount.usageLimitPerCustomer && context.customerId) {
+          const customerUsage = await discountsStorage.getCustomerDiscountUsageCount(
+            context.customerId, 
+            discount.id
+          );
+          if (customerUsage >= discount.usageLimitPerCustomer) {
+            continue; // Skip customer usage limit exceeded
+          }
+        }
+
+        // Check if discount applies to current cart
+        const appliesTo = await this.checkDiscountApplies(discount, context);
+        if (!appliesTo.applies) {
+          continue; // Skip if doesn't apply to cart
+        }
+
+        // Calculate discount amount for this cart
+        const discountAmount = await this.calculateDiscountAmount(discount, context);
+        console.log(`Discount ${discount.code || discount.name} (${discount.category}): calculated amount = ${discountAmount}`);
+        if (discountAmount <= 0 || isNaN(discountAmount)) {
+          console.log(`Skipping discount ${discount.code || discount.name}: invalid amount ${discountAmount}`);
+          continue; // Skip if no discount value or NaN
+        }
+
+        validatedDiscounts.push({
+          id: discount.id,
+          code: discount.code || discount.name || `AUTO_${discount.id}`,
+          type: discount.type,
+          value: discount.value,
+          category: discount.category,
+          discountAmount: discountAmount,
+          combinable: discount.combinable || false,
+          combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
+          combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
+          combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
+          description: discount.description || discount.name || 'Discount'
+        });
+      } catch (error) {
+        console.error(`Error validating discount ${discount.id}:`, error);
+        continue; // Skip errors
+      }
+    }
+
+    console.log(`Validated ${validatedDiscounts.length} discounts from ${discounts.length} entities`);
+    return validatedDiscounts;
+  }
+
+  /**
+   * LEGACY: Step 1: Validate Discount Codes
    * For each submitted code:
    * - Check if it exists in database
    * - Check if active and not expired
