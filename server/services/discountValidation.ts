@@ -122,6 +122,15 @@ export async function processDiscountValidation(
       return false;
     }
     
+    // Skip free shipping discounts if shipping fee is 0 or null
+    if (discount.category === 'free_shipping') {
+      const shippingCost = validationContext.shippingCost;
+      if (!shippingCost || shippingCost === 0) {
+        console.log(`Skipping free shipping discount ${discount.name || discount.id}: shipping cost is ${shippingCost}`);
+        return false;
+      }
+    }
+    
     // Check if discount applies to current cart
     if (discount.category === 'amount_off_products') {
       const appliesTo = discount.appliesTo || 'all_products';
