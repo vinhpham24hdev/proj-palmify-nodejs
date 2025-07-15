@@ -60,6 +60,22 @@ export interface OrderSummaryData {
     discount: string;
     description: string;
   }>;
+  validatedDiscounts?: {
+    appliedDiscounts: Array<{
+      id?: number;
+      code: string;
+      type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
+      value: number;
+      combinable: boolean;
+      description: string;
+      discountAmount: number;
+      category: string;
+    }>;
+    ignoredDiscounts: Array<{
+      code: string;
+      reason: string;
+    }>;
+  };
   checkout: {
     canProceed: boolean;
     requiresShipping: boolean;

@@ -1531,26 +1531,58 @@ export default function Checkout() {
                           </div>
                         )}
                         
-                        {/* Individual Discount Lines */}
-                        {orderSummary.breakdown.productDiscount > 0 && (
-                          <div className="flex justify-between text-green-600 text-sm ml-4">
-                            <span>• Sale</span>
-                            <span>-{formatPrice(orderSummary.breakdown.productDiscount)}</span>
-                          </div>
-                        )}
+                        {/* Applied Discounts */}
+                        {orderSummary.validatedDiscounts?.appliedDiscounts?.map((discount, index) => {
+                          const getCategoryIcon = (category: string) => {
+                            switch (category) {
+                              case 'amount_off_products':
+                                return <Tag className="h-3 w-3" />;
+                              case 'amount_off_order':
+                                return <ShoppingCart className="h-3 w-3" />;
+                              case 'buy_x_get_y':
+                                return <Tag className="h-3 w-3" />;
+                              case 'free_shipping':
+                                return <Package className="h-3 w-3" />;
+                              default:
+                                return <Tag className="h-3 w-3" />;
+                            }
+                          };
+                          
+                          return (
+                            <div key={index} className="flex justify-between text-green-600 text-sm ml-4">
+                              <span className="flex items-center gap-1">
+                                {getCategoryIcon(discount.category)}
+                                {discount.description || discount.code}
+                              </span>
+                              <span>-{formatPrice(discount.discountAmount)}</span>
+                            </div>
+                          );
+                        })}
                         
-                        {orderSummary.breakdown.buyXGetYDiscount > 0 && (
-                          <div className="flex justify-between text-green-600 text-sm ml-4">
-                            <span>• {orderSummary.breakdown.buyXGetYCode || 'Buy X Get Y'}</span>
-                            <span>-{formatPrice(orderSummary.breakdown.buyXGetYDiscount)}</span>
-                          </div>
-                        )}
-                        
-                        {orderSummary.breakdown.promoDiscount > 0 && (
-                          <div className="flex justify-between text-green-600 text-sm ml-4">
-                            <span>• Coupon</span>
-                            <span>-{formatPrice(orderSummary.breakdown.promoDiscount)}</span>
-                          </div>
+                        {/* Fallback to old display format if validatedDiscounts not available */}
+                        {(!orderSummary.validatedDiscounts || orderSummary.validatedDiscounts.appliedDiscounts.length === 0) && (
+                          <>
+                            {orderSummary.breakdown.productDiscount > 0 && (
+                              <div className="flex justify-between text-green-600 text-sm ml-4">
+                                <span>• Sale</span>
+                                <span>-{formatPrice(orderSummary.breakdown.productDiscount)}</span>
+                              </div>
+                            )}
+                            
+                            {orderSummary.breakdown.buyXGetYDiscount > 0 && (
+                              <div className="flex justify-between text-green-600 text-sm ml-4">
+                                <span>• {orderSummary.breakdown.buyXGetYCode || 'Buy X Get Y'}</span>
+                                <span>-{formatPrice(orderSummary.breakdown.buyXGetYDiscount)}</span>
+                              </div>
+                            )}
+                            
+                            {orderSummary.breakdown.promoDiscount > 0 && (
+                              <div className="flex justify-between text-green-600 text-sm ml-4">
+                                <span>• Coupon</span>
+                                <span>-{formatPrice(orderSummary.breakdown.promoDiscount)}</span>
+                              </div>
+                            )}
+                          </>
                         )}
                         
                         <div className="flex justify-between">
