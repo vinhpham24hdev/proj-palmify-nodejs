@@ -72,94 +72,14 @@ interface ValidatedDiscount {
   discountAmount: number; // Calculated discount value for this cart
   appliesTo?: string;
   category: string;
+  combineWithProductDiscounts: boolean;
+  combineWithOrderDiscounts: boolean;
+  combineWithShippingDiscounts: boolean;
 }
 
 /**
  * Process and validate discount codes with automatic discount detection
  */
-// Simple automatic discount calculation functions
-export function calculateAutomaticAmountOffProductsDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[]
-): number {
-  let totalDiscount = 0;
-  for (const discount of discounts) {
-    if (discount.category !== 'amount_off_products') continue;
-    
-    const appliesTo = discount.appliesTo || 'all_products';
-    if (appliesTo === 'all_products') {
-      if (discount.type === 'percentage') {
-        totalDiscount += cartItems.reduce((sum, item) => {
-          const price = item.product?.price || 0;
-          return sum + (price * item.quantity * (discount.value / 100));
-        }, 0);
-      } else {
-        totalDiscount += discount.value;
-      }
-    } else if (appliesTo === 'specific_products' && discount.productIds) {
-      const productIds = Array.isArray(discount.productIds) 
-        ? discount.productIds 
-        : Object.values(discount.productIds || {});
-      
-      for (const item of cartItems) {
-        if (productIds.includes(item.productId)) {
-          const price = item.product?.price || 0;
-          if (discount.type === 'percentage') {
-            totalDiscount += price * item.quantity * (discount.value / 100);
-          } else {
-            totalDiscount += discount.value;
-          }
-        }
-      }
-    }
-  }
-  return totalDiscount;
-}
-
-export function calculateAutomaticAmountOffOrderDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[]
-): number {
-  let totalDiscount = 0;
-  const subtotal = cartItems.reduce((sum, item) => {
-    const price = item.product?.price || 0;
-    return sum + (price * item.quantity);
-  }, 0);
-  
-  for (const discount of discounts) {
-    if (discount.category !== 'amount_off_order') continue;
-    
-    const minimumAmount = discount.minimumAmount || 0;
-    if (subtotal >= minimumAmount) {
-      if (discount.type === 'percentage') {
-        totalDiscount += subtotal * (discount.value / 100);
-      } else {
-        totalDiscount += discount.value;
-      }
-    }
-  }
-  return totalDiscount;
-}
-
-export function calculateAutomaticFreeShippingDiscount(
-  cartItems: CartItemWithProduct[],
-  discounts: any[]
-): number {
-  const subtotal = cartItems.reduce((sum, item) => {
-    const price = item.product?.price || 0;
-    return sum + (price * item.quantity);
-  }, 0);
-  
-  for (const discount of discounts) {
-    if (discount.category !== 'free_shipping') continue;
-    
-    const minimumAmount = discount.minimumAmount || 0;
-    if (subtotal >= minimumAmount) {
-      return 0; // Free shipping is handled elsewhere
-    }
-  }
-  return 0;
-}
 
 export async function processDiscountValidation(
   cartItems: CartItemWithProduct[],
@@ -245,7 +165,7 @@ export async function processDiscountValidation(
 export class DiscountValidationService {
   
   /**
-   * NEW: Main validation entry point for Discount entities
+   * Main validation entry point for Discount entities
    * Returns appliedDiscounts and ignoredDiscounts with reasons
    */
   static async validateDiscountEntities(
@@ -273,34 +193,7 @@ export class DiscountValidationService {
     return result;
   }
 
-  /**
-   * LEGACY: Main validation entry point for codes (kept for compatibility)
-   * Returns appliedDiscounts and ignoredDiscounts with reasons
-   */
-  static async validateDiscounts(
-    codes: string[] = [],
-    context: ValidationContext | DiscountValidationContext
-  ): Promise<{
-    appliedDiscounts: Array<{
-      code: string;
-      type: string;
-      value: number;
-      combinable: boolean;
-      description: string;
-    }>;
-    ignoredDiscounts: Array<{
-      code: string;
-      reason: string;
-    }>;
-  }> {
-    // Step 1: Validate all discount codes
-    const validatedDiscounts = await this.validateDiscountCodes(codes, context);
-    
-    // Step 2: Apply combinability rules and select best discounts
-    const result = this.selectBestDiscounts(validatedDiscounts);
-    
-    return result;
-  }
+
 
   /**
    * NEW: Step 1: Validate Discount Entities
@@ -395,120 +288,7 @@ export class DiscountValidationService {
     return validatedDiscounts;
   }
 
-  /**
-   * LEGACY: Step 1: Validate Discount Codes
-   * For each submitted code:
-   * - Check if it exists in database
-   * - Check if active and not expired
-   * - Check usage limits
-   * - Check if it applies to the current cart
-   */
-  private static async validateDiscountCodes(
-    codes: string[],
-    context: ValidationContext | DiscountValidationContext
-  ): Promise<ValidatedDiscount[]> {
-    const validatedDiscounts: ValidatedDiscount[] = [];
 
-    for (const code of codes) {
-      try {
-        // Check if discount exists and is active
-        // Handle both regular codes and automatic discount identifiers (AUTO_ID or names)
-        let discount;
-        if (code.startsWith('AUTO_')) {
-          // Extract ID from AUTO_ID format
-          const id = parseInt(code.replace('AUTO_', ''));
-          if (!isNaN(id)) {
-            discount = await discountsStorage.getDiscount(id);
-          }
-        } else {
-          // Try to find by code first
-          discount = await discountsStorage.getDiscountByCode(code);
-          // If not found by code, try to find by name (for automatic discounts)
-          if (!discount) {
-            const allDiscounts = await discountsStorage.getActiveAutomaticDiscounts();
-            discount = allDiscounts.find(d => d.name === code);
-          }
-        }
-        
-        if (!discount) {
-          continue; // Skip invalid codes
-        }
-        
-        console.log(`Found discount ${code}:`, {
-          id: discount.id,
-          code: discount.code,
-          type: discount.type,
-          value: discount.value,
-          category: discount.category
-        });
-
-        if (!discount.isActive) {
-          continue; // Skip inactive discounts
-        }
-
-        // Check if expired
-        const now = new Date();
-        if (discount.endsAt && new Date(discount.endsAt) < now) {
-          continue; // Skip expired discounts
-        }
-
-        if (discount.startsAt && new Date(discount.startsAt) > now) {
-          continue; // Skip not yet started discounts
-        }
-
-        // Check usage limits
-        if (discount.usageLimit) {
-          const usageCount = await discountsStorage.getTotalDiscountUsageCount(discount.id);
-          if (usageCount >= discount.usageLimit) {
-            continue; // Skip usage limit exceeded
-          }
-        }
-
-        // Check per-customer usage limits
-        if (discount.usageLimitPerCustomer && context.customerId) {
-          const customerUsage = await discountsStorage.getCustomerDiscountUsageCount(
-            context.customerId, 
-            discount.id
-          );
-          if (customerUsage >= discount.usageLimitPerCustomer) {
-            continue; // Skip customer usage limit exceeded
-          }
-        }
-
-        // Check if discount applies to current cart
-        const appliesTo = await this.checkDiscountApplies(discount, context);
-        if (!appliesTo.applies) {
-          continue; // Skip if doesn't apply to cart
-        }
-
-        // Calculate discount amount for this cart
-        const discountAmount = await this.calculateDiscountAmount(discount, context);
-        console.log(`Discount ${discount.code} (${discount.category}): calculated amount = ${discountAmount}`);
-        if (discountAmount <= 0 || isNaN(discountAmount)) {
-          console.log(`Skipping discount ${discount.code}: invalid amount ${discountAmount}`);
-          continue; // Skip if no discount value or NaN
-        }
-
-        validatedDiscounts.push({
-          id: discount.id,
-          code: discount.code || '',
-          type: discount.type,
-          value: discount.value,
-          combinable: discount.combinable || false,
-          description: discount.description || discount.name,
-          discountAmount,
-          appliesTo: discount.appliesTo,
-          category: discount.category
-        });
-
-      } catch (error) {
-        // Skip invalid discounts silently
-        continue;
-      }
-    }
-
-    return validatedDiscounts;
-  }
 
   /**
    * Step 2: Apply Combinability Rules with Specific Combination Settings
