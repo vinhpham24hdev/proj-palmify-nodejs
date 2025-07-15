@@ -992,121 +992,10 @@ export default function ShopCart() {
               ))}
             </div>
 
-            {/* Promo & Offers and Order Summary */}
+            {/* Available Discounts and Order Summary */}
             <div className="lg:col-span-1 space-y-4">
               {/* Available Automatic Discounts */}
               <AvailableDiscounts onDiscountApplied={refetchOrderSummary} />
-              
-              {/* Promo & Offers Section */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center">
-                      <Tag className="h-4 w-4 mr-2" />
-                      Promo & Offers
-                    </CardTitle>
-                    <Button variant="ghost" size="sm">
-                      More
-                      <ChevronRight className="h-3 w-3 ml-1" />
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Promo Code Input */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Promo Code</label>
-                    <div className="flex gap-2">
-                      <Input
-                        placeholder="Enter promo code"
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                        onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
-                        className="flex-1"
-                      />
-                      <Button 
-                        onClick={handleApplyPromo}
-                        disabled={!promoCode.trim() || isValidatingPromo}
-                        size="sm"
-                      >
-                        {isValidatingPromo ? "..." : "Apply"}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {/* Applied Promos */}
-                  {appliedPromos.length > 0 && (
-                    <div className="space-y-2">
-                      {appliedPromos.map((promo) => (
-                        <div key={promo.id} className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
-                          <div className="flex items-center">
-                            <Badge variant="secondary" className="mr-2">
-                              {promo.name}
-                            </Badge>
-                            <span className="text-sm text-green-600 dark:text-green-400">
-                              -{promo.type === 'percentage' ? `${promo.discount}%` : formatPrice(promo.discount)}
-                            </span>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemovePromo(promo.id)}
-                            className="h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      ))}
-                      <p className="text-xs text-green-600 dark:text-green-400">
-                        Promo code has successfully applied!
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Available Offers */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <div>
-                        <div className="text-sm font-medium">Coupon</div>
-                        <div className="text-xs text-gray-500">No valid coupon</div>
-                      </div>
-                      <span className="text-sm">-$0.00</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <div>
-                        <div className="text-sm font-medium">Product</div>
-                        <div className="text-xs text-gray-500">No valid coupon</div>
-                      </div>
-                      <span className="text-sm">-$0.00</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <div>
-                        <div className="text-sm font-medium">Purchase</div>
-                        <div className="text-xs text-gray-500">No valid coupon</div>
-                      </div>
-                      <span className="text-sm">-$0.00</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded-md">
-                      <div>
-                        <div className="text-sm font-medium">Shipping</div>
-                        <div className="text-xs text-gray-500">No valid coupon</div>
-                      </div>
-                      <span className="text-sm">-$0.00</span>
-                    </div>
-                    
-                    <div className="flex items-center justify-between p-2 bg-blue-50 dark:bg-blue-900/20 rounded-md">
-                      <div>
-                        <div className="text-sm font-medium">Sale</div>
-                      </div>
-                      <span className="text-sm text-blue-600 dark:text-blue-400">
-                        {orderSummary?.display?.productDiscount || orderSummary?.display?.salesDiscount || '-$0.00'}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
 
               {/* Order Summary */}
               <Card className="sticky top-4">
@@ -1172,6 +1061,13 @@ export default function ShopCart() {
                       
                       <Separator />
                       
+                      {/* Notice about taxes, discounts and shipping */}
+                      <div className="text-center">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Taxes, discounts and shipping calculated at checkout.
+                        </p>
+                      </div>
+                      
                       <div className="flex justify-between text-lg font-semibold">
                         <span>Total</span>
                         <span>{orderSummary.display?.finalTotal || `HK$${(orderSummary.finalTotal || orderSummary.subtotal || 0).toFixed(2)}`}</span>
@@ -1192,6 +1088,13 @@ export default function ShopCart() {
                       </div>
                       
                       <Separator />
+                      
+                      {/* Notice about taxes, discounts and shipping */}
+                      <div className="text-center">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Taxes, discounts and shipping calculated at checkout.
+                        </p>
+                      </div>
                       
                       <div className="flex justify-between text-lg font-semibold">
                         <span>Total</span>

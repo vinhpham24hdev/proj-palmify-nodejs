@@ -9,7 +9,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut, Package } from "lucide-react";
+import { ArrowLeft, CreditCard, Shield, Lock, Search, ShoppingCart, LogOut, Package, Tag, ChevronRight, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import { useShopAuth } from "@/hooks/useShopAuth";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
@@ -561,6 +562,11 @@ export default function Checkout() {
   });
 
   const [showCurrencySelector, setShowCurrencySelector] = useState(false);
+  
+  // Promo code states
+  const [promoCode, setPromoCode] = useState("");
+  const [appliedPromosState, setAppliedPromosState] = useState<any[]>([]);
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
 
   const currencies = [
     { code: "HKD", name: "Hong Kong", symbol: "HK$", flag: "🇭🇰" },
@@ -706,10 +712,14 @@ export default function Checkout() {
   // Get marketId for enhanced API calls
   const marketId = getBestRegionId(selectedRegion, getCountryCode());
   
-  // Get applied promo codes from localStorage (applied in cart page)
-  const appliedPromos = useState<Array<{id: string, name: string, discount: number, type: string}>>(() => {
-    return JSON.parse(localStorage.getItem("appliedPromos") || "[]");
-  })[0];
+  // Initialize applied promos from localStorage
+  useEffect(() => {
+    const savedPromos = JSON.parse(localStorage.getItem("appliedPromos") || "[]");
+    setAppliedPromosState(savedPromos);
+  }, []);
+  
+  // Use appliedPromosState for API calls
+  const appliedPromos = appliedPromosState;
   
   // Convert applied promos to API format
   const promoCodesForAPI = appliedPromos.map(promo => ({
@@ -736,20 +746,7 @@ export default function Checkout() {
     enabled: cartItems.length > 0
   });
 
-  // Debug cart data
-  useEffect(() => {
-    console.log("=== CHECKOUT CART DEBUG ===");
-    console.log("isAuthenticated:", isAuthenticated);
-    console.log("customer:", customer);
-    console.log("authCartItems:", authCartItems);
-    console.log("guestCartItems:", guestCartItems);
-    console.log("final cartItems:", cartItems);
-    console.log("cartLoading:", cartLoading);
-    console.log("appliedPromos:", appliedPromos);
-    console.log("promoCodesForAPI:", promoCodesForAPI);
-    console.log("orderSummary:", orderSummary);
-    console.log("========================");
-  }, [isAuthenticated, customer, authCartItems, guestCartItems, cartItems, cartLoading, appliedPromos, promoCodesForAPI, orderSummary]);
+  // Debug cart data - removed to prevent performance issues
 
   // Fetch markets
   const { data: markets = [] } = useQuery({
@@ -774,7 +771,7 @@ export default function Checkout() {
         paymentMethod: paymentMethods[0].id.toString()
       }));
     }
-  }, [paymentMethods, formData.paymentMethod]);
+  }, []);
 
   // Function to get payment method icons
   const getPaymentIcon = (name: string) => {
@@ -838,7 +835,7 @@ export default function Checkout() {
         setFormData(prev => ({ ...prev, shippingMethod: freeShipping.id }));
       }
     }
-  }, [calculatedShippingMethods, subtotal, formData.shippingMethod]);
+  }, []);
 
   const updateFormData = useCallback((field: keyof CheckoutFormData, value: string | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -882,6 +879,63 @@ export default function Checkout() {
       // Add user-friendly error handling here
     },
   });
+
+  // Promo code handlers
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return;
+    
+    setIsValidatingPromo(true);
+    try {
+      const response = await fetch("/api/shop/validate-discount", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ 
+          code: promoCode,
+          cartItems: cartItems.map(item => ({
+            productId: item.productId,
+            quantity: item.quantity
+          })),
+          cartTotal: orderSummary?.subtotal || 0,
+          customerId: customer?.id || null
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success && data.discount) {
+        const newPromo = {
+          id: promoCode,
+          name: data.discount.name || promoCode,
+          discount: data.discountAmount || 0,
+          type: data.discount.type || 'fixed'
+        };
+        
+        setAppliedPromosState(prev => [...prev, newPromo]);
+        setPromoCode("");
+        
+        // Save to localStorage to sync with cart
+        const updatedPromos = [...appliedPromosState, newPromo];
+        localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
+        
+        // Refresh order summary
+        refetchOrderSummary();
+      } else {
+        alert(data.message || "Invalid promo code");
+      }
+    } catch (error) {
+      console.error("Error applying promo:", error);
+      alert("Error applying promo code");
+    } finally {
+      setIsValidatingPromo(false);
+    }
+  };
+
+  const handleRemovePromo = (promoId: string) => {
+    const updatedPromos = appliedPromosState.filter(p => p.id !== promoId);
+    setAppliedPromosState(updatedPromos);
+    localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
+    refetchOrderSummary();
+  };
 
   const validateForm = useCallback(() => {
     const requiredFields = ['firstName', 'lastName', 'address', 'city', 'selectedRegion', 'email'];
@@ -1233,6 +1287,75 @@ export default function Checkout() {
             </div>
           </div>
           */}
+
+          {/* Promo & Offers Section */}
+          <div>
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center">
+                    <Tag className="h-4 w-4 mr-2" />
+                    Promo & Offers
+                  </CardTitle>
+                  <Button variant="ghost" size="sm">
+                    More
+                    <ChevronRight className="h-3 w-3 ml-1" />
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Promo Code Input */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Promo Code</label>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Enter promo code"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                      onKeyPress={(e) => e.key === 'Enter' && handleApplyPromo()}
+                      className="flex-1"
+                    />
+                    <Button 
+                      onClick={handleApplyPromo}
+                      disabled={!promoCode.trim() || isValidatingPromo}
+                      size="sm"
+                    >
+                      {isValidatingPromo ? "..." : "Apply"}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Applied Promos */}
+                {appliedPromosState.length > 0 && (
+                  <div className="space-y-2">
+                    {appliedPromosState.map((promo) => (
+                      <div key={promo.id} className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
+                        <div className="flex items-center">
+                          <Badge variant="secondary" className="mr-2">
+                            {promo.name}
+                          </Badge>
+                          <span className="text-sm text-green-600 dark:text-green-400">
+                            -{promo.type === 'percentage' ? `${promo.discount}%` : formatPrice(promo.discount)}
+                          </span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemovePromo(promo.id)}
+                          className="h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                    <p className="text-xs text-green-600 dark:text-green-400">
+                      Promo code has successfully applied!
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
 
           {/* Credit Card Payment Section */}
           <div>
