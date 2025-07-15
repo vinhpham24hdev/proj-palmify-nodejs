@@ -8,6 +8,7 @@ import {
 } from '../../shared/schema';
 import { db } from '../db';
 import { eq, and, sql, isNotNull, isNull, lte, gte, or } from 'drizzle-orm';
+import { customersStorage } from './customers';
 
 // Discount Storage Interface
 export interface IDiscountsStorage {
@@ -25,6 +26,7 @@ export interface IDiscountsStorage {
   getDiscountUsage(id: number): Promise<DiscountUsage | undefined>;
   getTotalDiscountUsageCount(discountId: number): Promise<number>;
   getCustomerDiscountUsageCount(discountId: number, customerId: string): Promise<number>;
+  getCustomerDiscountUsageCountByEmail(customerEmail: string, discountId: number): Promise<number>;
   createDiscountUsage(usage: InsertDiscountUsage): Promise<DiscountUsage>;
   updateDiscountUsage(id: number, usageData: Partial<InsertDiscountUsage>): Promise<DiscountUsage | undefined>;
   deleteDiscountUsage(id: number): Promise<boolean>;
@@ -113,6 +115,17 @@ export class DatabaseDiscountsStorage implements IDiscountsStorage {
         eq(discountUsages.customerId, customerId)
       ));
     return result?.count || 0;
+  }
+
+  async getCustomerDiscountUsageCountByEmail(customerEmail: string, discountId: number): Promise<number> {
+    // Get customer ID from email first
+    const customer = await customersStorage.getCustomerByEmail(customerEmail);
+    if (!customer) {
+      return 0; // No customer found, no usage
+    }
+    
+    // Use existing method with customer ID
+    return this.getCustomerDiscountUsageCount(discountId, customer.id);
   }
 
   async createDiscountUsage(usageData: InsertDiscountUsage): Promise<DiscountUsage> {
@@ -209,6 +222,17 @@ export class MemoryDiscountsStorage implements IDiscountsStorage {
     return Array.from(this.discountUsages.values())
       .filter(usage => usage.discountId === discountId && usage.customerId === customerId)
       .length;
+  }
+
+  async getCustomerDiscountUsageCountByEmail(customerEmail: string, discountId: number): Promise<number> {
+    // Get customer ID from email first
+    const customer = await customersStorage.getCustomerByEmail(customerEmail);
+    if (!customer) {
+      return 0; // No customer found, no usage
+    }
+    
+    // Use existing method with customer ID
+    return this.getCustomerDiscountUsageCount(discountId, customer.id);
   }
 
   async createDiscountUsage(usageData: InsertDiscountUsage): Promise<DiscountUsage> {

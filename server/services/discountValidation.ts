@@ -9,7 +9,7 @@ export interface CartItem {
 }
 
 export interface ValidationContext {
-  customerId?: string;
+  customerEmail?: string;
   cartItems: CartItem[];
   cartTotal: number;
   shippingCountry?: string;
@@ -18,7 +18,7 @@ export interface ValidationContext {
 
 // Enhanced discount validation interfaces
 export interface DiscountValidationContext {
-  customerId?: string;
+  customerEmail?: string;
   cartItems: Array<{
     productId: number;
     quantity: number;
@@ -258,9 +258,9 @@ export class DiscountValidationService {
         }
 
         // Check per-customer usage limits
-        if (discount.usageLimitPerCustomer && context.customerId) {
-          const customerUsage = await discountsStorage.getCustomerDiscountUsageCount(
-            context.customerId, 
+        if (discount.usageLimitPerCustomer && context.customerEmail) {
+          const customerUsage = await discountsStorage.getCustomerDiscountUsageCountByEmail(
+            context.customerEmail, 
             discount.id
           );
           if (customerUsage >= discount.usageLimitPerCustomer) {

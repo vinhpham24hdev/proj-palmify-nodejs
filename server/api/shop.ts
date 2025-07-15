@@ -334,7 +334,7 @@ export function registerShopRoutes(app: Express): void {
       
       // Prepare validation context
       const validationContext = {
-        customerId,
+        customerEmail: customerId, // For backwards compatibility, treat customerId as email
         cartItems: cartItems.map((item: any) => ({
           productId: item.productId || item.id,
           quantity: item.quantity || 1,
@@ -643,10 +643,13 @@ export function registerShopRoutes(app: Express): void {
         sum + (item.product?.price || 0) * item.quantity, 0
       );
       
+      // Get customer email for validation context
+      const customer = await customersStorage.getCustomer(customerId);
+      
       const validationContext = {
         cartItems: calculationCartItems,
         cartTotal: cartTotal,
-        customerId: customerId,
+        customerEmail: customer?.email || '',
         shippingCountry: country,
         shippingCost: 0 // Will be updated during calculation
       };
@@ -1018,7 +1021,7 @@ export function registerShopRoutes(app: Express): void {
       const validationContext = {
         cartItems: cartItems,
         cartTotal: cartTotal,
-        customerId: customerId,
+        customerEmail: customer?.email || '',
         shippingCountry: country,
         shippingCost: 0 // Will be updated during calculation
       };
