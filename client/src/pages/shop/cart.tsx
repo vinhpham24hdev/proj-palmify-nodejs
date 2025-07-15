@@ -213,7 +213,7 @@ export default function ShopCart() {
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
     }
-  }, [regions.length, selectedRegion]);
+  }, [regions.length]); // Only depend on regions.length, not the whole array
 
   const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
@@ -536,16 +536,8 @@ export default function ShopCart() {
     // No shippingMethod passed = no shipping costs calculated, but region data needed for free shipping thresholds
   });
 
-  // Debug cart data synchronization and fix customer ID mismatch
-  useEffect(() => {
-    if (customer && orderSummary) {
-      // Check if there's a customer ID mismatch and force cart refresh
-      if (cartItems.length !== orderSummary.itemCount && customer.id) {
-        queryClient.invalidateQueries({ queryKey: [`/api/shop/cart`] });
-        // Removed refetchOrderSummary() call to prevent infinite loop
-      }
-    }
-  }, [customer, orderSummary]);
+  // Remove this problematic useEffect that was causing infinite loops
+  // The cart data synchronization will be handled by React Query's automatic invalidation
 
   // Legacy calculation functions for backward compatibility (fallback)
   const calculateTotalItems = () => {
