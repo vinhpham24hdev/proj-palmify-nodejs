@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -36,21 +36,66 @@ import {
   Eye,
   EyeOff,
   Gift,
-  Receipt
+  Receipt,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import type { Discount } from "@shared/schema";
 
 export default function DiscountsPage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [showTypeModal, setShowTypeModal] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortOrder, setSortOrder] = useState("desc");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
 
-  const { data: discounts = [], isLoading } = useQuery({
-    queryKey: ["/api/discounts"],
+  // Debounce search term to avoid excessive API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const { data: discountsResponse, isLoading } = useQuery({
+    queryKey: ["/api/discounts", { 
+      page, 
+      limit: pageSize, 
+      search: debouncedSearchTerm, 
+      status: activeTab, 
+      sortBy, 
+      sortOrder 
+    }],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: pageSize.toString(),
+        search: debouncedSearchTerm,
+        status: activeTab,
+        sortBy,
+        sortOrder
+      });
+      
+      const response = await fetch(`/api/discounts?${params}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch discounts');
+      }
+      return response.json();
+    },
   });
+
+  const discounts = discountsResponse?.discounts || [];
+  const totalPages = discountsResponse?.totalPages || 1;
+  const total = discountsResponse?.total || 0;
 
   const copyCodeMutation = useMutation({
     mutationFn: async (code: string) => {
@@ -108,20 +153,31 @@ export default function DiscountsPage() {
     }
   };
 
-  const filteredDiscounts = discounts.filter((discount: Discount) => {
-    const matchesSearch = discount.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         discount.code.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    if (activeTab === "all") return matchesSearch;
-    if (activeTab === "active") return matchesSearch && discount.isActive;
-    if (activeTab === "inactive") return matchesSearch && !discount.isActive;
-    if (activeTab === "expired") {
-      const now = new Date();
-      const expiresAt = discount.expiresAt ? new Date(discount.expiresAt) : null;
-      return matchesSearch && expiresAt && expiresAt < now;
+  // Reset page when filters change
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    setPage(1);
+  };
+
+  const handleSearchChange = (search: string) => {
+    setSearchTerm(search);
+    setPage(1);
+  };
+
+  // Reset page when debounced search term changes
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearchTerm]);
+
+  const handleSortChange = (newSortBy: string) => {
+    if (sortBy === newSortBy) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(newSortBy);
+      setSortOrder('desc');
     }
-    return matchesSearch;
-  });
+    setPage(1);
+  };
 
   const getDiscountIcon = (discount: Discount) => {
     const category = discount.category || getDiscountCategory(discount);
@@ -284,14 +340,14 @@ export default function DiscountsPage() {
                 <Input
                   placeholder="Search discounts..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => handleSearchChange(e.target.value)}
                   className="pl-10 w-64"
                 />
               </div>
             </div>
           </div>
           
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <Tabs value={activeTab} onValueChange={handleTabChange}>
             <TabsList>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="active">Active</TabsTrigger>
@@ -311,17 +367,47 @@ export default function DiscountsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Discount</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                    onClick={() => handleSortChange('name')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Discount
+                      {sortBy === 'name' && (
+                        sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                      )}
+                    </div>
+                  </TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Type</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                    onClick={() => handleSortChange('category')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Type
+                      {sortBy === 'category' && (
+                        sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                      )}
+                    </div>
+                  </TableHead>
                   <TableHead>Value</TableHead>
                   <TableHead>Uses</TableHead>
-                  <TableHead>Created</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                    onClick={() => handleSortChange('createdAt')}
+                  >
+                    <div className="flex items-center gap-2">
+                      Created
+                      {sortBy === 'createdAt' && (
+                        sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
+                      )}
+                    </div>
+                  </TableHead>
                   <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredDiscounts.map((discount: Discount) => (
+                {discounts.map((discount: Discount) => (
                   <TableRow key={discount.id}>
                     <TableCell>
                       <div>
@@ -416,6 +502,86 @@ export default function DiscountsPage() {
                 ))}
               </TableBody>
             </Table>
+          )}
+          
+          {/* Pagination Controls */}
+          {!isLoading && discounts.length > 0 && (
+            <div className="border-t p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-300">
+                    Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, total)} of {total} discounts
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-600 dark:text-gray-300">Items per page:</span>
+                    <select
+                      value={pageSize}
+                      onChange={(e) => {
+                        setPageSize(Number(e.target.value));
+                        setPage(1);
+                      }}
+                      className="text-sm border rounded px-2 py-1 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                    >
+                      <option value={10}>10</option>
+                      <option value={20}>20</option>
+                      <option value={50}>50</option>
+                      <option value={100}>100</option>
+                    </select>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(page - 1)}
+                    disabled={page <= 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  
+                  <div className="flex items-center gap-1">
+                    {(() => {
+                      const pages = [];
+                      const maxPages = Math.min(5, totalPages);
+                      let startPage = Math.max(1, page - 2);
+                      let endPage = Math.min(totalPages, startPage + maxPages - 1);
+                      
+                      // Adjust start if we're near the end
+                      if (endPage - startPage < maxPages - 1) {
+                        startPage = Math.max(1, endPage - maxPages + 1);
+                      }
+                      
+                      for (let i = startPage; i <= endPage; i++) {
+                        pages.push(
+                          <Button
+                            key={i}
+                            variant={i === page ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setPage(i)}
+                            className="min-w-[32px] h-8"
+                          >
+                            {i}
+                          </Button>
+                        );
+                      }
+                      return pages;
+                    })()}
+                  </div>
+                  
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPage(page + 1)}
+                    disabled={page >= totalPages}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>

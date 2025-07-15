@@ -19,23 +19,33 @@ const handleZodError = (err: z.ZodError, res: Response) => {
 // Discounts API Registration Function
 export function registerDiscountsRoutes(app: Express): void {
   
-  // Get all discounts (Admin only)
+  // Get all discounts with pagination (Admin only)
   app.get("/api/discounts", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const discounts = await discountsStorage.getDiscounts();
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const search = req.query.search as string || '';
+      const status = req.query.status as 'all' | 'active' | 'inactive' | 'expired' || 'all';
+      const sortBy = req.query.sortBy as 'createdAt' | 'name' | 'code' | 'category' || 'createdAt';
+      const sortOrder = req.query.sortOrder as 'asc' | 'desc' || 'desc';
+
+      // Validate pagination parameters
+      if (page < 1 || limit < 1 || limit > 100) {
+        return res.status(400).json({ 
+          message: "Invalid pagination parameters. Page must be >= 1, limit must be between 1 and 100." 
+        });
+      }
+
+      const result = await discountsStorage.getDiscountsPaginated({
+        page,
+        limit,
+        search,
+        status,
+        sortBy,
+        sortOrder
+      });
       
-      // Calculate actual usedCount from discount_usages table for each discount
-      const discountsWithUsageCount = await Promise.all(
-        discounts.map(async (discount) => {
-          const usedCount = await discountsStorage.getTotalDiscountUsageCount(discount.id);
-          return {
-            ...discount,
-            usedCount
-          };
-        })
-      );
-      
-      res.json(discountsWithUsageCount);
+      res.json(result);
     } catch (error) {
       console.error('Error fetching discounts:', error);
       res.status(500).json({ message: "Failed to fetch discounts" });

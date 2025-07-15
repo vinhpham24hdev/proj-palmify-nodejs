@@ -10,10 +10,30 @@ import { db } from '../db';
 import { eq, and, sql, isNotNull, isNull, lte, gte, or } from 'drizzle-orm';
 
 
+// Query options for paginated discounts
+export interface DiscountsQueryOptions {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: 'all' | 'active' | 'inactive' | 'expired';
+  sortBy?: 'createdAt' | 'name' | 'code' | 'category';
+  sortOrder?: 'asc' | 'desc';
+}
+
+// Paginated response interface
+export interface PaginatedDiscountsResponse {
+  discounts: (Discount & { usedCount: number })[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 // Discount Storage Interface
 export interface IDiscountsStorage {
   // Discount CRUD operations
   getDiscounts(): Promise<Discount[]>;
+  getDiscountsPaginated(options: DiscountsQueryOptions): Promise<PaginatedDiscountsResponse>;
   getActiveAutomaticDiscounts(): Promise<Discount[]>;
   getDiscount(id: number): Promise<Discount | undefined>;
   getDiscountByCode(code: string): Promise<Discount | undefined>;
@@ -35,7 +55,96 @@ export interface IDiscountsStorage {
 export class DatabaseDiscountsStorage implements IDiscountsStorage {
   // Discount CRUD operations
   async getDiscounts(): Promise<Discount[]> {
-    return await db.select().from(discounts);
+    return await db.select().from(discounts).orderBy(sql`${discounts.createdAt} DESC`);
+  }
+
+  async getDiscountsPaginated(options: DiscountsQueryOptions): Promise<PaginatedDiscountsResponse> {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      status = 'all',
+      sortBy = 'createdAt',
+      sortOrder = 'desc'
+    } = options;
+
+    const offset = (page - 1) * limit;
+    const now = new Date();
+
+    // Build where conditions
+    const conditions = [];
+
+    // Search filter
+    if (search) {
+      conditions.push(
+        or(
+          sql`${discounts.name} ILIKE ${`%${search}%`}`,
+          sql`${discounts.code} ILIKE ${`%${search}%`}`,
+          sql`${discounts.description} ILIKE ${`%${search}%`}`
+        )
+      );
+    }
+
+    // Status filter
+    if (status === 'active') {
+      conditions.push(eq(discounts.isActive, true));
+    } else if (status === 'inactive') {
+      conditions.push(eq(discounts.isActive, false));
+    } else if (status === 'expired') {
+      conditions.push(
+        and(
+          isNotNull(discounts.expiresAt),
+          lte(discounts.expiresAt, now)
+        )
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    // Build sort order
+    const sortColumn = sortBy === 'createdAt' ? discounts.createdAt :
+                      sortBy === 'name' ? discounts.name :
+                      sortBy === 'code' ? discounts.code :
+                      sortBy === 'category' ? discounts.category :
+                      discounts.createdAt;
+
+    const orderBy = sortOrder === 'asc' ? sql`${sortColumn} ASC` : sql`${sortColumn} DESC`;
+
+    // Get total count
+    const totalResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(discounts)
+      .where(whereClause);
+    
+    const total = totalResult[0]?.count || 0;
+
+    // Get paginated discounts
+    const discountsList = await db
+      .select()
+      .from(discounts)
+      .where(whereClause)
+      .orderBy(orderBy)
+      .limit(limit)
+      .offset(offset);
+
+    // Calculate usage counts for each discount
+    const discountsWithUsageCount = await Promise.all(
+      discountsList.map(async (discount) => {
+        const usedCount = await this.getTotalDiscountUsageCount(discount.id);
+        return {
+          ...discount,
+          usedCount
+        };
+      })
+    );
+
+    return {
+      discounts: discountsWithUsageCount,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async getActiveAutomaticDiscounts(): Promise<Discount[]> {
@@ -145,7 +254,101 @@ export class MemoryDiscountsStorage implements IDiscountsStorage {
 
   // Discount CRUD operations
   async getDiscounts(): Promise<Discount[]> {
-    return Array.from(this.discounts.values());
+    return Array.from(this.discounts.values()).sort((a, b) => 
+      new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime()
+    );
+  }
+
+  async getDiscountsPaginated(options: DiscountsQueryOptions): Promise<PaginatedDiscountsResponse> {
+    const {
+      page = 1,
+      limit = 20,
+      search = '',
+      status = 'all',
+      sortBy = 'createdAt',
+      sortOrder = 'desc'
+    } = options;
+
+    const offset = (page - 1) * limit;
+    const now = new Date();
+
+    // Get all discounts and apply filters
+    let filteredDiscounts = Array.from(this.discounts.values());
+
+    // Search filter
+    if (search) {
+      const searchLower = search.toLowerCase();
+      filteredDiscounts = filteredDiscounts.filter(discount =>
+        discount.name.toLowerCase().includes(searchLower) ||
+        (discount.code && discount.code.toLowerCase().includes(searchLower)) ||
+        (discount.description && discount.description.toLowerCase().includes(searchLower))
+      );
+    }
+
+    // Status filter
+    if (status === 'active') {
+      filteredDiscounts = filteredDiscounts.filter(discount => discount.isActive);
+    } else if (status === 'inactive') {
+      filteredDiscounts = filteredDiscounts.filter(discount => !discount.isActive);
+    } else if (status === 'expired') {
+      filteredDiscounts = filteredDiscounts.filter(discount => {
+        if (!discount.expiresAt) return false;
+        return new Date(discount.expiresAt) < now;
+      });
+    }
+
+    // Sort
+    filteredDiscounts.sort((a, b) => {
+      let aValue: any, bValue: any;
+      
+      switch (sortBy) {
+        case 'name':
+          aValue = a.name;
+          bValue = b.name;
+          break;
+        case 'code':
+          aValue = a.code || '';
+          bValue = b.code || '';
+          break;
+        case 'category':
+          aValue = a.category || '';
+          bValue = b.category || '';
+          break;
+        case 'createdAt':
+        default:
+          aValue = new Date(a.createdAt || '').getTime();
+          bValue = new Date(b.createdAt || '').getTime();
+          break;
+      }
+
+      if (sortOrder === 'asc') {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      } else {
+        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+      }
+    });
+
+    const total = filteredDiscounts.length;
+    const paginatedDiscounts = filteredDiscounts.slice(offset, offset + limit);
+
+    // Add usage counts
+    const discountsWithUsageCount = await Promise.all(
+      paginatedDiscounts.map(async (discount) => {
+        const usedCount = await this.getTotalDiscountUsageCount(discount.id);
+        return {
+          ...discount,
+          usedCount
+        };
+      })
+    );
+
+    return {
+      discounts: discountsWithUsageCount,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async getActiveAutomaticDiscounts(): Promise<Discount[]> {
