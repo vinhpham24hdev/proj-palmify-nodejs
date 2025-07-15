@@ -178,10 +178,18 @@ export class DiscountValidationService {
       value: number;
       combinable: boolean;
       description: string;
+      discountAmount: number;
+      category: string;
     }>;
     ignoredDiscounts: Array<{
       code: string;
       reason: string;
+      type: string;
+      value: number;
+      combinable: boolean;
+      description: string;
+      discountAmount: number;
+      category: string;
     }>;
   }> {
     // Step 1: Validate all discount entities
@@ -306,10 +314,17 @@ export class DiscountValidationService {
       combinable: boolean;
       description: string;
       discountAmount: number;
+      category: string;
     }>;
     ignoredDiscounts: Array<{
       code: string;
       reason: string;
+      type: string;
+      value: number;
+      combinable: boolean;
+      description: string;
+      discountAmount: number;
+      category: string;
     }>;
   } {
     console.log(`selectBestDiscounts input:`, validatedDiscounts.map(d => ({ 
@@ -368,7 +383,13 @@ export class DiscountValidationService {
         } else {
           ignoredDiscounts.push({
             code: discount.code,
-            reason: canCombine.reason || 'Cannot combine with other discounts'
+            reason: canCombine.reason || 'Cannot combine with other discounts',
+            type: discount.type,
+            value: discount.value,
+            combinable: discount.combinable,
+            description: discount.description,
+            discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
+            category: discount.category
           });
           console.log(`Rejected discount ${discount.code}: ${canCombine.reason}`);
         }
@@ -376,7 +397,13 @@ export class DiscountValidationService {
         // Slot already occupied
         ignoredDiscounts.push({
           code: discount.code,
-          reason: `Only one ${category} discount allowed per order`
+          reason: `Only one ${category} discount allowed per order`,
+          type: discount.type,
+          value: discount.value,
+          combinable: discount.combinable,
+          description: discount.description,
+          discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
+          category: discount.category
         });
         console.log(`Rejected discount ${discount.code}: category slot already occupied`);
       }
@@ -391,7 +418,8 @@ export class DiscountValidationService {
           value: discount.value,
           combinable: discount.combinable,
           description: discount.description,
-          discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount
+          discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
+          category: discount.category
         });
       }
     });
