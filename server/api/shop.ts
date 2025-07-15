@@ -1197,12 +1197,58 @@ export function registerShopRoutes(app: Express): void {
         })
       );
       
-      // Calculate comprehensive pricing using modern 4-parameter signature
+      // Calculate comprehensive pricing with discount validation
+      const { calculateOrderTotal } = await import('../services/priceCalculation');
+      
+      // Create validation context for discount processing
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+      
+      // Get customer email for discount validation
+      const customerEmail = customerInfo.email || shippingAddress.email || '';
+      
+      // Get shipping country from marketId for discount validation
+      const market = marketId ? await marketsStorage.getMarket(marketId) : null;
+      const country = market?.countries?.[0] || 'HK';
+      
+      // Get shipping method details for validation context
+      let shippingCost = 0;
+      try {
+        if (shippingMethod) {
+          const marketMethods = await marketsStorage.getMarketShippingMethods();
+          const foundMethod = marketMethods.find((m: any) => {
+            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+              return m.id === parseInt(shippingMethod.toString());
+            }
+            if (typeof shippingMethod === 'string') {
+              return m.name.toLowerCase() === shippingMethod.toLowerCase();
+            }
+            return false;
+          });
+          if (foundMethod) {
+            shippingCost = foundMethod.price || 0;
+          }
+        }
+      } catch (error) {
+        console.error("Error getting shipping cost for validation:", error);
+      }
+      
+      const validationContext = {
+        cartItems: enrichedCartItems,
+        cartTotal: cartTotal,
+        customerEmail: customerEmail,
+        shippingCountry: country,
+        shippingCost: shippingCost
+      };
+      
+      // Calculate comprehensive pricing using modern signature with validation context
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodes,
         shippingMethod, // shippingMethodId
-        marketId
+        marketId,
+        validationContext
       );
       
       // Generate unique order number
