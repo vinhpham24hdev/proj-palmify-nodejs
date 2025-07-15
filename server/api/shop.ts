@@ -549,7 +549,6 @@ export function registerShopRoutes(app: Express): void {
         promoCodeStrings, // Pass promo codes as strings for processing
         shippingMethodId,
         marketId,
-        [], // No selected automatic discounts
         validationContext
       );
 

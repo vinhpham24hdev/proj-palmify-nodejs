@@ -36,7 +36,7 @@ export interface AppliedDiscount {
   value: number;
   combinable: boolean;
   description: string;
-  discountAmount?: number;
+  discountAmount: number;
 }
 
 export interface IgnoredDiscount {
@@ -237,7 +237,7 @@ export class DiscountValidationService {
    */
   static async validateDiscounts(
     codes: string[] = [],
-    context: ValidationContext
+    context: ValidationContext | DiscountValidationContext
   ): Promise<{
     appliedDiscounts: Array<{
       code: string;
@@ -251,6 +251,7 @@ export class DiscountValidationService {
       reason: string;
     }>;
   }> {
+
     
     // Step 1: Validate all discount codes
     const validatedDiscounts = await this.validateDiscountCodes(codes, context);
@@ -271,7 +272,7 @@ export class DiscountValidationService {
    */
   private static async validateDiscountCodes(
     codes: string[],
-    context: ValidationContext
+    context: ValidationContext | DiscountValidationContext
   ): Promise<ValidatedDiscount[]> {
     const validatedDiscounts: ValidatedDiscount[] = [];
 
@@ -282,6 +283,14 @@ export class DiscountValidationService {
         if (!discount) {
           continue; // Skip invalid codes
         }
+        
+        console.log(`Found discount ${code}:`, {
+          id: discount.id,
+          code: discount.code,
+          type: discount.type,
+          value: discount.value,
+          category: discount.category
+        });
 
         if (!discount.isActive) {
           continue; // Skip inactive discounts
@@ -324,8 +333,10 @@ export class DiscountValidationService {
 
         // Calculate discount amount for this cart
         const discountAmount = await this.calculateDiscountAmount(discount, context);
-        if (discountAmount <= 0) {
-          continue; // Skip if no discount value
+        console.log(`Discount ${discount.code} (${discount.category}): calculated amount = ${discountAmount}`);
+        if (discountAmount <= 0 || isNaN(discountAmount)) {
+          console.log(`Skipping discount ${discount.code}: invalid amount ${discountAmount}`);
+          continue; // Skip if no discount value or NaN
         }
 
         validatedDiscounts.push({
@@ -369,18 +380,24 @@ export class DiscountValidationService {
       value: number;
       combinable: boolean;
       description: string;
+      discountAmount: number;
     }>;
     ignoredDiscounts: Array<{
       code: string;
       reason: string;
     }>;
   } {
+    console.log(`selectBestDiscounts input:`, validatedDiscounts.map(d => ({ 
+      code: d.code, 
+      discountAmount: d.discountAmount 
+    })));
     const appliedDiscounts: Array<{
       code: string;
       type: string;
       value: number;
       combinable: boolean;
       description: string;
+      discountAmount: number;
     }> = [];
     
     const ignoredDiscounts: Array<{
@@ -406,7 +423,8 @@ export class DiscountValidationService {
         type: bestDiscount.type,
         value: bestDiscount.value,
         combinable: bestDiscount.combinable,
-        description: bestDiscount.description
+        description: bestDiscount.description,
+        discountAmount: isNaN(bestDiscount.discountAmount) ? 0 : bestDiscount.discountAmount
       });
 
       // All others are ignored
@@ -445,7 +463,8 @@ export class DiscountValidationService {
           type: bestInType.type,
           value: bestInType.value,
           combinable: bestInType.combinable,
-          description: bestInType.description
+          description: bestInType.description,
+          discountAmount: isNaN(bestInType.discountAmount) ? 0 : bestInType.discountAmount
         });
 
         // Others in this type are ignored
@@ -468,7 +487,7 @@ export class DiscountValidationService {
    */
   private static async checkDiscountApplies(
     discount: any,
-    context: ValidationContext
+    context: ValidationContext | DiscountValidationContext
   ): Promise<{ applies: boolean; reason?: string }> {
     
     // Check minimum order amount for order-level discounts
@@ -500,7 +519,7 @@ export class DiscountValidationService {
    */
   private static async calculateDiscountAmount(
     discount: any,
-    context: ValidationContext
+    context: ValidationContext | DiscountValidationContext
   ): Promise<number> {
     
     switch (discount.category) {
@@ -522,9 +541,7 @@ export class DiscountValidationService {
         
       case 'free_shipping':
         // Use actual shipping cost from context instead of hardcoded value
-        const shippingDiscount = context.shippingCost || 0;
-        console.log(`Free shipping discount calculation: shippingCost=${context.shippingCost}, discount=${shippingDiscount}`);
-        return shippingDiscount;
+        return context.shippingCost || 0;
         
       case 'buy_x_get_y':
         // Calculate proper Buy X Get Y discount
@@ -540,7 +557,7 @@ export class DiscountValidationService {
    */
   private static calculateBuyXGetYDiscount(
     discount: any,
-    context: ValidationContext
+    context: ValidationContext | DiscountValidationContext
   ): number {
     try {
       const customerBuys = typeof discount.customerBuys === 'string' 

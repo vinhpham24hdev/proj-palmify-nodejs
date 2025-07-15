@@ -273,22 +273,16 @@ export async function calculateOrderTotal(
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
   const salesDiscount = productDiscount; // Sales discount is same as product discount
-  
-  // All promo code and automatic discount processing is now handled by discount validation service
-  const promoDiscount = 0; // Simplified - now handled by validatedDiscounts
 
-  const totalDiscount = productDiscount + promoDiscount;
-  const subtotal = totalItemsValue - totalDiscount;
+  // Calculate initial subtotal for shipping calculation (without promo discounts)
+  const initialSubtotal = totalItemsValue - productDiscount;
 
   // Calculate shipping cost using marketId and shippingMethodId
   const shippingCost = await calculateShippingCost(
     shippingMethodId,
-    subtotal,
+    initialSubtotal,
     marketId,
   );
-  const taxAmount = calculateTaxAmount(subtotal, shippingCost, marketId);
-  const finalTotal = subtotal + shippingCost + taxAmount;
-  const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
   // Process discount validation - always process to get proper discount information
   let validatedDiscounts: DiscountValidationResult;
@@ -300,6 +294,7 @@ export async function calculateOrderTotal(
         ...validationContext,
         shippingCost: shippingCost
       };
+      
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
         promoCodes,
@@ -319,6 +314,18 @@ export async function calculateOrderTotal(
       ignoredDiscounts: []
     };
   }
+
+  // Calculate promo discount from validated discounts result
+  const promoDiscount = validatedDiscounts.appliedDiscounts.reduce((total, discount) => {
+    return total + (discount.discountAmount || 0);
+  }, 0);
+
+  // Calculate final totals with promo discounts included
+  const totalDiscount = productDiscount + promoDiscount;
+  const subtotal = totalItemsValue - totalDiscount;
+  const taxAmount = calculateTaxAmount(subtotal, shippingCost, marketId);
+  const finalTotal = subtotal + shippingCost + taxAmount;
+  const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
   // Calculate free shipping qualification using market-based configuration
   let qualifiesForFreeShipping = false;
