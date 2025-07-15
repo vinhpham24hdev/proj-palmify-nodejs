@@ -109,7 +109,7 @@ export function registerStripeRoutes(app: Express) {
   // Admin - Update Stripe settings
   app.patch('/api/stripe-settings', adminAuth, async (req, res) => {
     try {
-      const { publishableKey, secretKey, testMode } = req.body;
+      const { publishableKey, secretKey, testMode, webhookSecret } = req.body;
       
       // Validate required fields
       if (!publishableKey || !secretKey) {
@@ -119,7 +119,8 @@ export function registerStripeRoutes(app: Express) {
       const updatedSettings = await stripeStorage.updateStripeSettings({
         publishableKey,
         secretKey,
-        testMode: testMode || false
+        testMode: testMode || false,
+        webhookSecret: webhookSecret || ''
       });
 
       res.json(updatedSettings);
