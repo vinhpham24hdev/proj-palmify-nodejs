@@ -107,7 +107,7 @@ export default function ShopCart() {
     // Invalidate order summary cache to force fresh data fetch
     queryClient.invalidateQueries({ queryKey: ['/api/shop/order-summary'] });
     queryClient.invalidateQueries({ queryKey: ['/api/shop/calculate-price'] });
-  }, [queryClient]);
+  }, []);
 
   // Helper function to get country flags (defined before use)
   const getCountryFlag = (countryName: string) => {
@@ -213,7 +213,7 @@ export default function ShopCart() {
       setSelectedRegion(defaultRegion.code);
       localStorage.setItem("selectedRegion", defaultRegion.code);
     }
-  }, [regions.length]); // Only depend on regions.length, not the whole array
+  }, []); // Run only once on mount
 
   const currentRegion = regions.find(r => r.code === selectedRegion) || regions[0] || {
     code: "default",
@@ -264,7 +264,7 @@ export default function ShopCart() {
       setGuestCartItems([]);
       setIsLoadingGuest(false);
     }
-  }, [customer, allProducts, productsLoading]);
+  }, []); // Run only once on mount
 
   // Authenticated user cart query
   const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
