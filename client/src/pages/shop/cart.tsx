@@ -532,13 +532,11 @@ export default function ShopCart() {
     refetch: refetchOrderSummary 
   } = useOrderSummary({
     customerId: customer?.id || "guest",
-    country: getCountryCode(),
-    regionCode: currentRegion.name, // Pass the current region name for market matching
     marketId: marketId, // Enhanced marketId for priority-based shipping region lookup
     promoCodes: promoCodesForAPI,
     cartItems: !customer ? cartItems : undefined, // Only pass cart items for guest users
     enabled: cartItems.length > 0
-    // No shippingMethod passed = no shipping costs calculated, but region data needed for free shipping thresholds
+    // No shippingMethodId passed = no shipping costs calculated, but region data needed for free shipping thresholds
   });
 
   // Remove this problematic useEffect that was causing infinite loops

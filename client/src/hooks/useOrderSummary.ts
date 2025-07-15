@@ -71,10 +71,8 @@ export interface OrderSummaryData {
 
 interface UseOrderSummaryOptions {
   customerId: string;
-  country?: string;
-  regionCode?: string;
-  marketId?: string;
-  shippingMethod?: string;
+  marketId?: string | number;
+  shippingMethodId?: number;
   promoCodes?: Array<{
     code: string;
     type: string;
@@ -84,57 +82,29 @@ interface UseOrderSummaryOptions {
     productId: number;
     quantity: number;
   }>;
+  email?: string;
   enabled?: boolean;
 }
 
 export function useOrderSummary({
   customerId,
-  country = "HK", 
-  regionCode,
   marketId,
-  shippingMethod,
+  shippingMethodId,
   promoCodes = [],
   cartItems,
+  email,
   enabled = true
 }: UseOrderSummaryOptions) {
-  
-  // Normalize region code and country for consistent API calls
-  const normalizedCountry = country || "HK";
-  const normalizedRegionCode = regionCode || "";
-  const normalizedMarketId = marketId || "";
-  
-  // Provide region fallback mapping if regionCode is missing
-  const getRegionFallback = () => {
-    if (normalizedRegionCode) return normalizedRegionCode;
-    
-    // Map country codes to default region names for market matching
-    const countryToRegionMap: Record<string, string> = {
-      'HK': 'Hong Kong',
-      'MO': 'Macau',
-      'GB': 'United Kingdom',
-      'US': 'United States',
-      'AU': 'Australia',
-      'CA': 'Canada',
-      'SG': 'Singapore',
-      'JP': 'Japan'
-    };
-    
-    return countryToRegionMap[normalizedCountry] || "";
-  };
 
   return useQuery<OrderSummaryData>({
-    queryKey: ["/api/shop/order-summary", customerId, normalizedCountry, normalizedRegionCode, normalizedMarketId, shippingMethod, promoCodes, cartItems],
+    queryKey: ["/api/shop/order-summary", customerId, marketId, shippingMethodId, promoCodes, cartItems, email],
     queryFn: () => {
-      const regionFallback = getRegionFallback();
-      
-      // Build request payload with marketId support
+      // Build request payload with new API parameters
       const requestPayload = {
-        country: normalizedCountry,
-        regionCode: normalizedRegionCode,
-        region: regionFallback,
-        ...(normalizedMarketId && { marketId: normalizedMarketId }), // Include marketId if provided
-        shippingMethod,
-        promoCodes
+        marketId,
+        shippingMethodId,
+        promoCodes,
+        email
       };
       
       // Use guest API for guest users

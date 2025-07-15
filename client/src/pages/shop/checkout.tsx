@@ -735,10 +735,10 @@ export default function Checkout() {
     refetch: refetchOrderSummary 
   } = useOrderSummary({
     customerId: customer?.id || "guest",
-    country: getCountryCode(),
-    regionCode: selectedRegion,
-    marketId: marketId, // Enhanced marketId for priority-based shipping region lookup
+    marketId: marketId,
+    shippingMethodId: formData.shippingMethod ? parseInt(formData.shippingMethod) : undefined,
     promoCodes: promoCodesForAPI, // Include applied promo codes from cart
+    email: formData.email,
     cartItems: !customer ? cartItems.map(item => ({
       productId: item.productId,
       quantity: item.quantity
@@ -901,10 +901,10 @@ export default function Checkout() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           customerId: customer?.id || "guest",
-          country: getCountryCode(),
-          regionCode: selectedRegion,
           marketId: marketId,
+          shippingMethodId: formData.shippingMethod ? parseInt(formData.shippingMethod) : undefined,
           promoCodes: testPromoCodes,
+          email: formData.email,
           cartItems: !customer ? cartItems.map(item => ({
             productId: item.productId,
             quantity: item.quantity
