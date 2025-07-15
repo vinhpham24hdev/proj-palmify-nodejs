@@ -178,6 +178,11 @@ export async function processDiscountValidation(
     for (const code of promoCodeStrings) {
       const discount = await discountsStorage.getDiscountByCode(code);
       if (discount) {
+        // IMPORTANT: Skip discounts with "Limit to one use per customer" if no user email provided
+        if (discount.usageLimitPerCustomer && !validationContext.customerId) {
+          console.log(`Skipping promo code ${code} (ID: ${discount.id}): requires customer ID for per-customer limit validation`);
+          continue;
+        }
         allDiscounts.push(discount);
       }
     }
@@ -189,6 +194,12 @@ export async function processDiscountValidation(
     // Only include discounts that have NO code (truly automatic)
     if (discount.code && discount.code.trim() !== '') {
       return false; // Skip discounts with codes - they should only be applied via promo codes
+    }
+    
+    // IMPORTANT: Skip discounts with "Limit to one use per customer" if no user email provided
+    if (discount.usageLimitPerCustomer && !validationContext.customerId) {
+      console.log(`Skipping discount ${discount.name} (ID: ${discount.id}): requires customer ID for per-customer limit validation`);
+      return false;
     }
     
     // Check if discount applies to current cart
