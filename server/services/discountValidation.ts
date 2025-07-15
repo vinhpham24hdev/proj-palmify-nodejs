@@ -317,6 +317,7 @@ export class DiscountValidationService {
     validatedDiscounts: ValidatedDiscount[]
   ): {
     appliedDiscounts: Array<{
+      id?: number;
       code: string;
       type: string;
       value: number;
@@ -347,12 +348,14 @@ export class DiscountValidationService {
     })));
 
     const appliedDiscounts: Array<{
+      id?: number;
       code: string;
       type: string;
       value: number;
       combinable: boolean;
       description: string;
       discountAmount: number;
+      category: string;
     }> = [];
     
     const ignoredDiscounts: Array<{
@@ -422,6 +425,7 @@ export class DiscountValidationService {
     Object.values(categorySlots).forEach(discount => {
       if (discount) {
         appliedDiscounts.push({
+          id: discount.id,
           code: discount.code,
           type: discount.type,
           value: discount.value,

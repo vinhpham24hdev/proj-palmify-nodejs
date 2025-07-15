@@ -439,27 +439,50 @@ export function registerStripeRoutes(app: Express) {
         paidAt: new Date(),
       });
 
+      // Extract customer email from shipping address
+      const customerEmail = order.shippingAddress?.email;
+      
       // Record discount usage for successful payment using enhanced order discount details
-      if (order.customerEmail && order.appliedDiscounts && Array.isArray(order.appliedDiscounts)) {
+      if (customerEmail && order.appliedDiscounts && Array.isArray(order.appliedDiscounts)) {
         try {
           for (const discount of order.appliedDiscounts) {
-            if (discount.id) {
+            // Get discount ID by looking up the discount by code or name
+            let discountId = discount.id;
+            
+            if (!discountId && (discount.code || discount.name)) {
+              // Look up discount by code or name to get the ID
+              const discountEntity = await discountsStorage.getDiscountByCode(discount.code || discount.name);
+              if (!discountEntity) {
+                // Try finding by name if code lookup failed
+                const allDiscounts = await discountsStorage.getDiscounts();
+                const foundDiscount = allDiscounts.find(d => d.name === (discount.code || discount.name));
+                discountId = foundDiscount?.id;
+              } else {
+                discountId = discountEntity.id;
+              }
+            }
+            
+            if (discountId) {
               await discountsStorage.createDiscountUsage({
-                discountId: discount.id,
-                customerEmail: order.customerEmail,
+                discountId: discountId,
+                customerEmail: customerEmail,
                 orderId: parseInt(orderId),
                 discountAmount: discount.discountAmount,
                 usedAt: new Date()
               });
-              console.log(`Recorded discount usage for discount ${discount.id} (${discount.code || discount.name}) on order ${orderId}`);
+              console.log(`Recorded discount usage for discount ${discountId} (${discount.code || discount.name}) on order ${orderId} for customer ${customerEmail}`);
+            } else {
+              console.warn(`Could not find discount ID for ${discount.code || discount.name} on order ${orderId}`);
             }
           }
         } catch (discountError) {
           console.error('Error recording discount usage:', discountError);
         }
-      } else if (order.customerEmail) {
+      } else if (customerEmail) {
         // Log for orders without any discount information
-        console.log(`Order ${orderId} has no applied discounts`);
+        console.log(`Order ${orderId} has no applied discounts - customer: ${customerEmail}`);
+      } else {
+        console.warn(`Order ${orderId} has no customer email in shipping address`);
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically
