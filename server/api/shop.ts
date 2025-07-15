@@ -1034,7 +1034,7 @@ export function registerShopRoutes(app: Express): void {
         validationContext
       );
 
-      // Create order
+      // Create order with full discount details
       const order = await ordersStorage.createOrder({
         customerId: customer.id,
         orderNumber: `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`,
@@ -1048,6 +1048,12 @@ export function registerShopRoutes(app: Express): void {
         taxAmount: calculation.taxAmount || 0,
         totalAmount: calculation.finalTotal || 0,
         finalTotal: calculation.finalTotal || 0,
+        
+        // Enhanced discount tracking with complete details
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
+        discountCode: calculation.validatedDiscounts?.appliedDiscounts?.length > 0 ? 
+          calculation.validatedDiscounts.appliedDiscounts.map(d => d.code).filter(Boolean).join(', ') : null,
         
         // Contact information
         email: customer.email,
@@ -1291,7 +1297,7 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
-      // Prepare order data
+      // Prepare order data with full discount details
       const orderData = {
         orderNumber,
         customerId: finalCustomerId,
@@ -1306,7 +1312,13 @@ export function registerShopRoutes(app: Express): void {
         paymentMethod: finalPaymentMethod,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
-        currency: "HKD" // Set currency based on market/region
+        currency: "HKD", // Set currency based on market/region
+        // Enhanced discount tracking with complete details
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
+        discountCode: calculation.validatedDiscounts?.appliedDiscounts?.length > 0 ? 
+          calculation.validatedDiscounts.appliedDiscounts.map(d => d.code).filter(Boolean).join(', ') : null,
+        email: customerInfo.email || shippingAddress.email
       };
       
       console.log("Creating guest order with data:", orderData);
@@ -1373,6 +1385,8 @@ export function registerShopRoutes(app: Express): void {
           taxAmount: calculation.taxAmount,
           finalTotal: calculation.finalTotal
         },
+        // Include validated discounts information
+        validatedDiscounts: calculation.validatedDiscounts,
         items: enrichedCartItems.map(item => ({
           productId: item.productId,
           productName: item.product?.name,

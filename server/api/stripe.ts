@@ -249,15 +249,25 @@ export function registerStripeRoutes(app: Express) {
         customerId: order.customerId || '',
       };
 
-      // Try to get applied discounts information from recent order creation
-      // Note: This requires the order to include discount information
+      // Add enhanced discount metadata from order's applied discounts
       try {
-        // For now, we'll add discount metadata when the order creation includes it
-        // This will be populated if the order was created with validatedDiscounts
-        if (order.discountAmount && order.discountAmount > 0) {
+        if (order.appliedDiscounts && Array.isArray(order.appliedDiscounts) && order.appliedDiscounts.length > 0) {
+          metadata.hasDiscounts = 'true';
+          metadata.discountAmount = order.discountAmount?.toString() || '0';
+          metadata.appliedDiscountsCount = order.appliedDiscounts.length.toString();
+          
+          // Store applied discounts for webhook processing
+          metadata.appliedDiscounts = JSON.stringify(order.appliedDiscounts);
+          
+          // Add individual discount codes for easier reference
+          const discountCodes = order.appliedDiscounts.map(d => d.code).filter(Boolean);
+          if (discountCodes.length > 0) {
+            metadata.discountCodes = discountCodes.join(', ');
+          }
+        } else if (order.discountAmount && order.discountAmount > 0) {
+          // Fallback for orders without detailed discount information
           metadata.hasDiscounts = 'true';
           metadata.discountAmount = order.discountAmount.toString();
-          // TODO: Store full discount details in order for better tracking
         }
       } catch (error) {
         console.error('Error preparing discount metadata:', error);
@@ -420,14 +430,10 @@ export function registerStripeRoutes(app: Express) {
         paidAt: new Date(),
       });
 
-      // Record discount usage for successful payment
-      // Get applied discounts from order metadata or recalculate from order
-      const appliedDiscountsMetadata = paymentIntent.metadata?.appliedDiscounts;
-      if (appliedDiscountsMetadata && order.customerEmail) {
+      // Record discount usage for successful payment using enhanced order discount details
+      if (order.customerEmail && order.appliedDiscounts && Array.isArray(order.appliedDiscounts)) {
         try {
-          const appliedDiscounts = JSON.parse(appliedDiscountsMetadata);
-          
-          for (const discount of appliedDiscounts) {
+          for (const discount of order.appliedDiscounts) {
             if (discount.id) {
               await discountsStorage.createDiscountUsage({
                 discountId: discount.id,
@@ -443,10 +449,9 @@ export function registerStripeRoutes(app: Express) {
           console.error('Error recording discount usage:', discountError);
         }
       } else if (order.customerEmail && order.discountAmount && order.discountAmount > 0) {
-        // Fallback: Try to get discount information from order creation response
-        // This handles cases where metadata wasn't stored properly
-        console.log(`No discount metadata found in PaymentIntent, but order has discountAmount: ${order.discountAmount}`);
-        console.log('Note: Discount usage tracking requires metadata in PaymentIntent for accurate recording');
+        // Fallback: Handle orders created before enhanced discount tracking
+        console.log(`Order ${orderId} has discountAmount: ${order.discountAmount} but no detailed discount information`);
+        console.log('Note: Enhanced discount tracking stores complete discount details in appliedDiscounts field');
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically

@@ -195,6 +195,9 @@ export const orders = pgTable("orders", {
   subtotalAmount: doublePrecision("subtotal_amount"),
   discountAmount: doublePrecision("discount_amount").default(0),
   discountCode: text("discount_code"),
+  // Enhanced discount tracking with full discount details
+  appliedDiscounts: jsonb("applied_discounts"), // Complete discount details for tracking
+  ignoredDiscounts: jsonb("ignored_discounts"), // Discounts that were considered but not applied
   shippingAmount: doublePrecision("shipping_amount").default(0),
   taxAmount: doublePrecision("tax_amount").default(0),
   totalAmount: doublePrecision("total_amount").notNull(),
