@@ -25,6 +25,7 @@ export interface ICustomersStorage {
   getCustomer(id: string): Promise<Customer | null>;
   getCustomerByEmail(email: string): Promise<Customer | null>;
   createCustomer(data: InsertCustomer): Promise<Customer>;
+  createCustomerWithId(id: string, data: InsertCustomer): Promise<Customer>;
   updateCustomer(id: string, data: Partial<InsertCustomer>): Promise<Customer | null>;
   deleteCustomer(id: string): Promise<boolean>;
   
@@ -82,6 +83,21 @@ export class DatabaseCustomersStorage implements ICustomersStorage {
     const customerData = {
       ...data,
       id: randomUUID()
+    };
+    
+    const result = await this.db
+      .insert(customers)
+      .values(customerData)
+      .returning();
+    
+    return result[0];
+  }
+
+  async createCustomerWithId(id: string, data: InsertCustomer): Promise<Customer> {
+    // Use provided ID (usually Supabase Auth user ID)
+    const customerData = {
+      ...data,
+      id: id
     };
     
     const result = await this.db
@@ -229,10 +245,31 @@ export class MemoryCustomersStorage implements ICustomersStorage {
     return this.customers.get(id) || null;
   }
 
+  async getCustomerByEmail(email: string): Promise<Customer | null> {
+    for (const customer of this.customers.values()) {
+      if (customer.email === email) {
+        return customer;
+      }
+    }
+    return null;
+  }
+
   async createCustomer(data: InsertCustomer): Promise<Customer> {
     const customer: Customer = {
       ...data,
       id: data.id || crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    this.customers.set(customer.id, customer);
+    return customer;
+  }
+
+  async createCustomerWithId(id: string, data: InsertCustomer): Promise<Customer> {
+    const customer: Customer = {
+      ...data,
+      id: id,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
