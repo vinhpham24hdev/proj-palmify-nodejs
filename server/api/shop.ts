@@ -8,13 +8,21 @@ import {
   AuthenticatedRequest 
 } from '../middleware/auth';
 import { insertCartItemSchema, insertCustomerSchema } from '../../shared/schema';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { calculateOrderTotal } from '../services/priceCalculation';
 import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { marketsStorage } from '../storage/markets';
 import { activitiesStorage } from '../storage/activities';
 import { discountsStorage } from '../storage/discounts';
+
+// Error handler for validation errors
+const handleZodError = (err: ZodError, res: Response) => {
+  return res.status(400).json({ 
+    message: "Validation error", 
+    errors: err.errors 
+  });
+};
 
 // Shop API Registration Function
 export function registerShopRoutes(app: Express): void {
@@ -182,12 +190,12 @@ export function registerShopRoutes(app: Express): void {
     }
   });
 
-  // Customer Registration Endpoint
+  // Customer registration endpoint (for mobile app)
   app.post("/api/shop/register", async (req: Request, res: Response) => {
     console.log("=== REGISTRATION REQUEST START ===");
     console.log("Request body:", JSON.stringify(req.body, null, 2));
     console.log("Request headers:", req.headers);
-    
+
     try {
       const {
         firstName,
@@ -240,7 +248,10 @@ export function registerShopRoutes(app: Express): void {
       console.log("Creating Supabase Auth user...");
       console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
       console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
-      
+
+      const { supabaseAdmin } = await import('../supabase');
+      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
+
       if (!supabaseAdmin) {
         console.error("CRITICAL: Supabase admin client is not available");
         console.error("This usually means environment variables are not properly configured in production");
@@ -345,11 +356,11 @@ export function registerShopRoutes(app: Express): void {
       try {
         console.log("Validating customer data with schema...");
         const validatedData = insertCustomerSchema.parse(customerData);
-        
+
         console.log("Creating customer in database...");
         const customer = await customersStorage.createCustomerWithId(authData.user.id, validatedData);
         console.log("Customer created successfully:", customer.id);
-        
+
         // Create customer profile in Supabase profiles table
         console.log("Creating Supabase profile...");
         const { error: profileError } = await supabaseAdmin
@@ -368,7 +379,7 @@ export function registerShopRoutes(app: Express): void {
         } else {
           console.log("Supabase profile created successfully");
         }
-        
+
         // Log registration activity
         await activitiesStorage.createActivity({
           type: "customer_registered",
@@ -436,29 +447,25 @@ export function registerShopRoutes(app: Express): void {
             }
           });
         }
-
-      } catch (validationError) {
-        console.error("Customer data validation failed:", validationError);
-        // Clean up Supabase user if customer creation fails
-        try {
-          await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
-          console.log("Cleaned up Supabase user after validation failure");
-        } catch (cleanupError) {
-          console.error("Failed to cleanup Supabase user:", cleanupError);
+      } catch (dbError) {
+        // If database creation fails, clean up the Supabase Auth user
+        console.error("Database creation failed, cleaning up auth user:", dbError);
+        if (authData?.user?.id) {
+          try {
+            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            console.log("Auth user cleanup completed");
+          } catch (cleanupError) {
+            console.error("Auth user cleanup failed:", cleanupError);
+          }
         }
-        
-        return res.status(400).json({ 
-          message: "Invalid customer data",
-          error: validationError instanceof Error ? validationError.message : "Validation failed"
-        });
+        throw dbError;
       }
-
     } catch (error) {
+      if (error instanceof ZodError) {
+        return handleZodError(error, res);
+      }
       console.error("Registration error:", error);
-      res.status(500).json({ 
-        message: "Registration failed due to internal error",
-        error: error instanceof Error ? error.message : "Unknown error"
-      });
+      res.status(500).json({ message: "Registration failed" });
     }
   });
 
