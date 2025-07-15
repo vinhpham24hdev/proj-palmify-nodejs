@@ -26,6 +26,7 @@ export default function StripeSettings() {
   const { toast } = useToast();
   
   const [showSecretKey, setShowSecretKey] = useState(false);
+  const [showWebhookSecret, setShowWebhookSecret] = useState(false);
   
   // Fetch current Stripe settings
   const { data: stripeSettingsData, isLoading } = useQuery<StripeSettings>({
@@ -74,6 +75,7 @@ export default function StripeSettings() {
       secretKey: settings.secretKey,
       publishableKey: settings.publishableKey,
       testMode: settings.testMode,
+      webhookSecret: settings.webhookSecret,
     });
   };
 
@@ -183,6 +185,39 @@ export default function StripeSettings() {
             </p>
           </div>
 
+          {/* Webhook Secret */}
+          <div className="space-y-2">
+            <Label htmlFor="webhookSecret">
+              Stripe Webhook Secret
+            </Label>
+            <div className="relative">
+              <Input
+                id="webhookSecret"
+                type={showWebhookSecret ? "text" : "password"}
+                placeholder="whsec_..."
+                value={settings.webhookSecret}
+                onChange={(e) => updateSetting('webhookSecret', e.target.value)}
+                className="pr-10"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1 h-8 w-8 p-0"
+                onClick={() => setShowWebhookSecret(!showWebhookSecret)}
+              >
+                {showWebhookSecret ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Webhook secret used to verify webhook events from Stripe. Required for discount usage tracking and payment verification.
+            </p>
+          </div>
+
           {/* Test Mode Alert */}
           {settings.stripeTestMode && (
             <Alert>
@@ -204,6 +239,9 @@ export default function StripeSettings() {
           <ol className="list-decimal list-inside space-y-2 text-sm">
             <li>Create a Stripe account at <code className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">stripe.com</code></li>
             <li>Get your API keys from the Stripe Dashboard → Developers → API keys</li>
+            <li>Set up webhooks at Stripe Dashboard → Developers → Webhooks</li>
+            <li>Add webhook endpoint: <code className="bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded">https://your-domain.com/api/webhooks/stripe</code></li>
+            <li>Copy the webhook secret (whsec_...) and paste it above</li>
             <li>Start with test keys (pk_test_... and sk_test_...) in test mode</li>
             <li>Switch to live keys when ready for production</li>
           </ol>
