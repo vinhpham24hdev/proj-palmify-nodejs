@@ -490,13 +490,19 @@ export function registerStripeRoutes(app: Express) {
       // Award reward points for completed order
       if (order.customerId) {
         try {
-          const pointsAwarded = await rewardPointsService.awardPointsForOrder(
-            order.customerId, 
-            parseInt(orderId), 
-            parseFloat(order.total.toString())
-          );
-          if (pointsAwarded) {
-            console.log(`Awarded reward points to customer ${order.customerId} for order ${orderId}`);
+          // Use totalAmount, finalTotal, or total - whichever exists
+          const orderTotal = order.totalAmount || order.finalTotal || order.total;
+          if (orderTotal !== undefined && orderTotal !== null) {
+            const pointsAwarded = await rewardPointsService.awardPointsForOrder(
+              order.customerId, 
+              parseInt(orderId), 
+              parseFloat(orderTotal.toString())
+            );
+            if (pointsAwarded) {
+              console.log(`Awarded reward points to customer ${order.customerId} for order ${orderId} (total: ${orderTotal})`);
+            }
+          } else {
+            console.warn(`No order total found for order ${orderId} - skipping reward points`);
           }
         } catch (pointsError) {
           console.error('Error awarding reward points:', pointsError);
