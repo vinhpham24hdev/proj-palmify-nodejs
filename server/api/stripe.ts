@@ -487,27 +487,42 @@ export function registerStripeRoutes(app: Express) {
         console.warn(`Order ${orderId} has no customer email in shipping address`);
       }
 
-      // Award reward points for completed order
+      // Update customer totalSpent and award reward points for completed order
       if (order.customerId) {
         try {
           // Use only finalTotal as requested - skip if null or empty
           if (order.finalTotal !== undefined && order.finalTotal !== null && order.finalTotal > 0) {
+            const finalTotalAmount = parseFloat(order.finalTotal.toString());
+            
+            // Update customer's totalSpent
+            const updatedCustomer = await customersStorage.updateCustomerTotalSpent(
+              order.customerId, 
+              finalTotalAmount
+            );
+            
+            if (updatedCustomer) {
+              console.log(`Updated customer ${order.customerId} totalSpent by ${finalTotalAmount} (new total: ${updatedCustomer.totalSpent})`);
+            } else {
+              console.warn(`Failed to update totalSpent for customer ${order.customerId}`);
+            }
+
+            // Award reward points
             const pointsAwarded = await rewardPointsService.awardPointsForOrder(
               order.customerId, 
               parseInt(orderId), 
-              parseFloat(order.finalTotal.toString())
+              finalTotalAmount
             );
             if (pointsAwarded) {
               console.log(`Awarded reward points to customer ${order.customerId} for order ${orderId} (finalTotal: ${order.finalTotal})`);
             }
           } else {
-            console.log(`No finalTotal found for order ${orderId} - skipping reward points`);
+            console.log(`No finalTotal found for order ${orderId} - skipping totalSpent update and reward points`);
           }
-        } catch (pointsError) {
-          console.error('Error awarding reward points:', pointsError);
+        } catch (error) {
+          console.error('Error updating customer totalSpent or awarding reward points:', error);
         }
       } else {
-        console.log(`No customer ID found for order ${orderId} - skipping reward points`);
+        console.log(`No customer ID found for order ${orderId} - skipping totalSpent update and reward points`);
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically

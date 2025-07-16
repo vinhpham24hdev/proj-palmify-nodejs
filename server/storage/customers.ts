@@ -29,6 +29,9 @@ export interface ICustomersStorage {
   updateCustomer(id: string, data: Partial<InsertCustomer>): Promise<Customer | null>;
   deleteCustomer(id: string): Promise<boolean>;
   
+  // Customer spending management
+  updateCustomerTotalSpent(customerId: string, additionalAmount: number): Promise<Customer | null>;
+  
   // Customer reward points
   getCustomerRewardPoints(customerId: string): Promise<CustomerRewardPoints | null>;
   
@@ -125,6 +128,24 @@ export class DatabaseCustomersStorage implements ICustomersStorage {
       .returning({ id: customers.id });
     
     return result.length > 0;
+  }
+
+  async updateCustomerTotalSpent(customerId: string, additionalAmount: number): Promise<Customer | null> {
+    // First get current customer to add to their existing totalSpent
+    const currentCustomer = await this.getCustomer(customerId);
+    if (!currentCustomer) {
+      return null;
+    }
+
+    const newTotalSpent = (currentCustomer.totalSpent || 0) + additionalAmount;
+    
+    const result = await this.db
+      .update(customers)
+      .set({ totalSpent: newTotalSpent })
+      .where(eq(customers.id, customerId))
+      .returning();
+    
+    return result[0] || null;
   }
 
   async getCustomerRewardPoints(customerId: string): Promise<CustomerRewardPoints | null> {
