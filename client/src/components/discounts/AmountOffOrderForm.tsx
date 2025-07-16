@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -164,7 +164,21 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
     mutationFn: async (data: AmountOffOrderForm) => {
       console.log('🚀 ORDER FORM SUBMISSION DEBUG');
       console.log('📝 Raw form data:', data);
-      console.log('💰 Value field specifically:', data.value, 'Type:', typeof data.value);
+      
+      // Get the actual value from the input field directly to bypass React state issues
+      const inputElement = document.getElementById('discount-value-input') as HTMLInputElement;
+      const actualValue = inputElement ? parseFloat(inputElement.value) : data.value;
+      
+      console.log('🎯 INPUT ELEMENT VALUE:', inputElement?.value);
+      console.log('🎯 PARSED ACTUAL VALUE:', actualValue);
+      console.log('💰 Form value field:', data.value, 'Type:', typeof data.value);
+      
+      // Override the form value with the actual input value
+      if (!isNaN(actualValue) && actualValue >= 0) {
+        data.value = actualValue;
+      }
+      
+      console.log('✅ FINAL SUBMISSION VALUE:', data.value);
       console.log('📊 All numeric fields:', {
         value: data.value,
         minimumAmount: data.minimumAmount,
@@ -479,31 +493,17 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                         </span>
                       )}
                       <input
+                        id="discount-value-input"
                         type="number"
                         min="0"
                         step={watchedValues.type === "percentage" ? "1" : "0.01"}
                         placeholder="0"
                         className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}`}
                         defaultValue={form.getValues("value") || ""}
-                        onInput={(e) => {
-                          const target = e.target as HTMLInputElement;
-                          const value = target.value;
-                          console.log('🔍 DEBUG ORDER - Raw input:', value);
-                          
-                          if (value === "") {
-                            form.setValue("value", undefined);
-                          } else {
-                            const numValue = parseFloat(value);
-                            if (!isNaN(numValue) && numValue >= 0) {
-                              form.setValue("value", numValue);
-                              console.log('🔍 DEBUG ORDER - Set form value:', numValue);
-                            }
-                          }
-                        }}
                       />
                     </div>
                     <p className="text-sm text-gray-600 mt-1">
-                      Form value: {JSON.stringify(form.watch("value"))}
+                      Type your desired value above (form updates are disabled to prevent race conditions)
                     </p>
                   </div>
                 </CardContent>
