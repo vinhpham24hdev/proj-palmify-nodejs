@@ -73,6 +73,7 @@ interface ValidatedDiscount {
   appliesTo?: string;
   category: string;
   combineWithProductDiscounts: boolean;
+  isAutomatic: boolean;
   combineWithOrderDiscounts: boolean;
   combineWithShippingDiscounts: boolean;
 }
@@ -282,9 +283,15 @@ export class DiscountValidationService {
           continue; // Skip if no discount value or NaN
         }
 
+        // Determine if discount is automatic
+        const isAutomatic = !discount.code || discount.code.trim() === '';
+        
+        // Assign code based on automatic status
+        const assignedCode = isAutomatic ? discount.name : discount.code;
+
         validatedDiscounts.push({
           id: discount.id,
-          code: discount.code || discount.name || `AUTO_${discount.id}`,
+          code: assignedCode || `AUTO_${discount.id}`,
           type: discount.type,
           value: discount.value,
           category: discount.category,
@@ -293,7 +300,8 @@ export class DiscountValidationService {
           combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
           combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
           combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
-          description: discount.description || discount.name || 'Discount'
+          description: discount.description || discount.name || 'Discount',
+          isAutomatic: isAutomatic
         });
       } catch (error) {
         console.error(`Error validating discount ${discount.id}:`, error);
@@ -325,6 +333,7 @@ export class DiscountValidationService {
       description: string;
       discountAmount: number;
       category: string;
+      isAutomatic: boolean;
     }>;
     ignoredDiscounts: Array<{
       code: string;
@@ -335,6 +344,7 @@ export class DiscountValidationService {
       description: string;
       discountAmount: number;
       category: string;
+      isAutomatic: boolean;
     }>;
   } {
     console.log(`selectBestDiscounts input:`, validatedDiscounts.map(d => ({ 
@@ -356,11 +366,19 @@ export class DiscountValidationService {
       description: string;
       discountAmount: number;
       category: string;
+      isAutomatic: boolean;
     }> = [];
     
     const ignoredDiscounts: Array<{
       code: string;
       reason: string;
+      type: string;
+      value: number;
+      combinable: boolean;
+      description: string;
+      discountAmount: number;
+      category: string;
+      isAutomatic: boolean;
     }> = [];
 
     if (validatedDiscounts.length === 0) {
@@ -401,7 +419,8 @@ export class DiscountValidationService {
             combinable: discount.combinable,
             description: discount.description,
             discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
-            category: discount.category
+            category: discount.category,
+            isAutomatic: discount.isAutomatic
           });
           console.log(`Rejected discount ${discount.code}: ${canCombine.reason}`);
         }
@@ -415,7 +434,8 @@ export class DiscountValidationService {
           combinable: discount.combinable,
           description: discount.description,
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
-          category: discount.category
+          category: discount.category,
+          isAutomatic: discount.isAutomatic
         });
         console.log(`Rejected discount ${discount.code}: category slot already occupied`);
       }
@@ -432,7 +452,8 @@ export class DiscountValidationService {
           combinable: discount.combinable,
           description: discount.description,
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
-          category: discount.category
+          category: discount.category,
+          isAutomatic: discount.isAutomatic
         });
       }
     });
