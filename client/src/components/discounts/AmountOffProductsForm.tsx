@@ -509,6 +509,10 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           placeholder="0"
                           className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}`}
                           defaultValue={form.getValues("value") || ""}
+                          onWheel={(e) => {
+                            // Prevent scroll wheel from changing the number input value
+                            e.currentTarget.blur();
+                          }}
                         />
                         {watchedValues.type === "percentage" && (
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>

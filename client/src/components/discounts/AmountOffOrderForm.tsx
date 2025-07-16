@@ -494,7 +494,17 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                           const value = parseFloat(e.target.value);
                           if (!isNaN(value)) {
                             currentValueRef.current = value;
-                            console.log('💾 Stored value in ref:', value);
+                          }
+                        }}
+                        onWheel={(e) => {
+                          // Prevent scroll wheel from changing the number input value
+                          e.currentTarget.blur();
+                        }}
+                        onFocus={(e) => {
+                          // Store the initial value when input gets focus
+                          const value = parseFloat(e.target.value);
+                          if (!isNaN(value)) {
+                            currentValueRef.current = value;
                           }
                         }}
                       />
