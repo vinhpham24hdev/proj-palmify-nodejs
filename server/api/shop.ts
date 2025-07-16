@@ -469,6 +469,27 @@ export function registerShopRoutes(app: Express): void {
     }
   });
 
+  // Check email availability (for mobile app)
+  app.post("/api/shop/check-email", async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      const existingCustomer = await customersStorage.getCustomerByEmail(email.toLowerCase().trim());
+      
+      return res.json({
+        available: !existingCustomer,
+        message: existingCustomer ? "Email already registered" : "Email available"
+      });
+    } catch (error) {
+      console.error("Email check error:", error);
+      return res.status(500).json({ message: "Failed to check email availability" });
+    }
+  });
+
   // Public Data Endpoints
   app.get("/api/shop/categories", async (req: Request, res: Response) => {
     try {

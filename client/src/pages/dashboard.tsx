@@ -14,6 +14,8 @@ export default function Dashboard() {
     queryKey: ["/api/dashboard/stats"],
   });
 
+  console.log("Dashboard rendering - isLoading:", isLoading, "stats:", stats);
+
   return (
     <>
       <Header title="Dashboard Overview" />
