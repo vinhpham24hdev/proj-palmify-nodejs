@@ -1153,22 +1153,67 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get current membership
-      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
+      let membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
       
       // Get all membership levels
       const membershipLevels = await shopStorage.getMembershipLevels();
       
       const currentSpent = customer.totalSpent || 0;
       
+      // If no membership exists, determine appropriate tier based on spending and create one
+      if (!membership && membershipLevels && membershipLevels.length > 0) {
+        const sortedLevels = membershipLevels.sort((a, b) => a.minSpendAmount - b.minSpendAmount);
+        
+        // Find appropriate tier based on current spending
+        let appropriateTier = sortedLevels[0]; // Default to lowest tier
+        for (const level of sortedLevels) {
+          if (currentSpent >= level.minSpendAmount) {
+            if (!level.maxSpendAmount || currentSpent <= level.maxSpendAmount) {
+              appropriateTier = level;
+            }
+          }
+        }
+        
+        // Create membership record for the customer
+        try {
+          const newMembership = await shopStorage.createCustomerMembership({
+            customerId: customerId,
+            membershipLevelId: appropriateTier.id,
+            totalSpent: currentSpent,
+            isActive: true
+          });
+          
+          // Fetch the complete membership with level details
+          membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
+          
+          console.log(`Created membership for customer ${customer.email} with tier ${appropriateTier.name}`);
+        } catch (createError) {
+          console.error("Failed to create customer membership:", createError);
+          // Continue with null membership but use calculated tier info
+        }
+      }
+      
       // Calculate next tier information
       let nextTierTarget = 0;
       let remainingToSpend = 0;
       let nextTierName = "";
-      let currentTierName = membership?.membershipLevel?.name || "Bronze";
+      let currentTierName = membership?.membershipLevel?.name || "Silver"; // Default to Silver
+      let currentTierDiscount = membership?.membershipLevel?.discountPercentage || 0;
       
       if (membershipLevels && membershipLevels.length > 0) {
         // Sort membership levels by minimum spend amount
         const sortedLevels = membershipLevels.sort((a, b) => a.minSpendAmount - b.minSpendAmount);
+        
+        // If no membership exists, determine tier from spending
+        if (!membership) {
+          for (const level of sortedLevels) {
+            if (currentSpent >= level.minSpendAmount && (!level.maxSpendAmount || currentSpent <= level.maxSpendAmount)) {
+              currentTierName = level.name;
+              currentTierDiscount = level.discountPercentage;
+              break;
+            }
+          }
+        }
         
         // Find next tier based on current spending
         for (let i = 0; i < sortedLevels.length; i++) {
@@ -1203,7 +1248,7 @@ export function registerShopRoutes(app: Express): void {
         currentMembership: membership,
         currentTier: {
           name: currentTierName,
-          discountPercentage: membership?.membershipLevel?.discountPercentage || 0
+          discountPercentage: currentTierDiscount
         },
         nextTier: {
           name: nextTierName,
