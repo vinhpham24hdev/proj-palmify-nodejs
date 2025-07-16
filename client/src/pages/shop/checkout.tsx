@@ -749,10 +749,16 @@ export default function Checkout() {
   // Sync applied promos with order summary response (only manual promo codes, not automatic discounts)
   useEffect(() => {
     if (orderSummary?.validatedDiscounts?.appliedDiscounts) {
-      // Filter only discounts with codes (manual promo codes), exclude automatic discounts
-      const manualDiscounts = orderSummary.validatedDiscounts.appliedDiscounts.filter((discount: any) => 
-        discount.code && discount.code !== null
-      );
+      // Filter only manual promo codes - exclude automatic discounts (those starting with AUTO or AUTO_)
+      const manualDiscounts = orderSummary.validatedDiscounts.appliedDiscounts.filter((discount: any) => {
+        const code = discount.code;
+        // Exclude automatic discounts that start with AUTO, AUTO_, or are named AUTO_PRODUCT, AUTO
+        return code && 
+               code !== null && 
+               !code.startsWith('AUTO_') && 
+               code !== 'AUTO' && 
+               code !== 'AUTO_PRODUCT';
+      });
       
       const syncedPromos = manualDiscounts.map((discount: any) => ({
         id: discount.code,
@@ -959,9 +965,15 @@ export default function Checkout() {
       
       if (newPromoApplied) {
         // Update UI state to reflect only MANUAL PROMO CODES (exclude automatic discounts)
-        const manualPromos = appliedDiscounts.filter((discount: any) => 
-          discount.code && discount.code !== null
-        ).map((discount: any) => ({
+        const manualPromos = appliedDiscounts.filter((discount: any) => {
+          const code = discount.code;
+          // Exclude automatic discounts that start with AUTO, AUTO_, or are named AUTO_PRODUCT, AUTO
+          return code && 
+                 code !== null && 
+                 !code.startsWith('AUTO_') && 
+                 code !== 'AUTO' && 
+                 code !== 'AUTO_PRODUCT';
+        }).map((discount: any) => ({
           id: discount.code,
           name: discount.description || discount.code,
           discount: discount.discountAmount || 0,
