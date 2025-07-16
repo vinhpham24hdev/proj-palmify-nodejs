@@ -776,7 +776,7 @@ export default function Checkout() {
         localStorage.setItem("appliedPromos", JSON.stringify(syncedPromos));
       }
     }
-  }, [orderSummary?.validatedDiscounts?.appliedDiscounts]);
+  }, [orderSummary?.validatedDiscounts?.appliedDiscounts, appliedPromosState]);
 
   // Debug cart data - removed to prevent performance issues
 
@@ -985,9 +985,6 @@ export default function Checkout() {
         
         // Save only manual promo codes to localStorage
         localStorage.setItem("appliedPromos", JSON.stringify(manualPromos));
-        
-        // Refresh order summary with new promo codes
-        refetchOrderSummary();
       } else {
         // Check if there's an error message in ignored discounts
         const ignoredDiscounts = data.validatedDiscounts?.ignoredDiscounts || [];
@@ -1009,9 +1006,6 @@ export default function Checkout() {
     const updatedPromos = appliedPromosState.filter(p => p.id !== promoId);
     setAppliedPromosState(updatedPromos);
     localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
-    
-    // Refresh order summary with updated promo codes
-    refetchOrderSummary();
   };
 
   const validateForm = useCallback(() => {
