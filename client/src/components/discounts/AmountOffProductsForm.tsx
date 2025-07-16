@@ -79,6 +79,7 @@ interface AmountOffProductsFormProps {
 }
 
 export default function AmountOffProductsForm({ mode, discountId, onCancel }: AmountOffProductsFormProps) {
+  console.log('🔥 COMPONENT RENDER - Mode:', mode, 'DiscountId:', discountId);
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -108,9 +109,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     enabled: mode === 'edit' && !!discountId,
   });
 
-  // Form setup with debugging
+  // Form setup with debugging - TEMPORARILY REMOVED ZODRESOLVER TO DEBUG
   const form = useForm<AmountOffProductsForm>({
-    resolver: zodResolver(amountOffProductsSchema),
+    // resolver: zodResolver(amountOffProductsSchema),
     defaultValues: {
       method: "discount_code",
       code: "",
