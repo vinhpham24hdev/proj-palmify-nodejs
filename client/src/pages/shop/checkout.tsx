@@ -712,11 +712,8 @@ export default function Checkout() {
   // Get marketId for enhanced API calls
   const marketId = getBestRegionId(selectedRegion, getCountryCode());
   
-  // Initialize applied promos from localStorage
-  useEffect(() => {
-    const savedPromos = JSON.parse(localStorage.getItem("appliedPromos") || "[]");
-    setAppliedPromosState(savedPromos);
-  }, []);
+  // Initialize applied promos state (no localStorage persistence)
+  // Promo codes should be temporary and not persist across sessions
   
   // Use appliedPromosState for API calls
   const appliedPromos = appliedPromosState;
@@ -948,9 +945,6 @@ export default function Checkout() {
         const updatedPromos = [...appliedPromosState, newPromo];
         setAppliedPromosState(updatedPromos);
         setPromoCode("");
-        
-        // Save to localStorage
-        localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
       } else {
         // Check if there's an error message in ignored discounts
         const ignoredDiscounts = data.validatedDiscounts?.ignoredDiscounts || [];
@@ -971,7 +965,6 @@ export default function Checkout() {
   const handleRemovePromo = (promoId: string) => {
     const updatedPromos = appliedPromosState.filter(p => p.id !== promoId);
     setAppliedPromosState(updatedPromos);
-    localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
   };
 
   const validateForm = useCallback(() => {
