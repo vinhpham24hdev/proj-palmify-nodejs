@@ -123,7 +123,13 @@ export function registerDiscountsRoutes(app: Express): void {
   // Create discount (Admin only)
   app.post("/api/discounts", adminAuth, auditLog('create', 'discount'), async (req: AuthenticatedRequest, res: Response) => {
     try {
+      console.log('🚀 SERVER - Raw request body:', JSON.stringify(req.body, null, 2));
+      console.log('🚀 SERVER - Value field specifically:', req.body.value, 'Type:', typeof req.body.value);
+      
       const discountData = insertDiscountSchema.parse(req.body);
+      
+      console.log('🚀 SERVER - After Zod parsing:', JSON.stringify(discountData, null, 2));
+      console.log('🚀 SERVER - Parsed value field:', discountData.value, 'Type:', typeof discountData.value);
       
       // Check for duplicate discount codes (if code is provided)
       if (discountData.code) {
