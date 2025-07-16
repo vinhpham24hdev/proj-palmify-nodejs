@@ -117,7 +117,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       title: "",
       description: "",
       type: "percentage",
-      value: 10,
+      value: 0,
       appliesTo: "all_products",
       selectedProducts: [],
       selectedCollections: [],
@@ -515,9 +515,24 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                                 value={field.value ?? ""}
                                 onChange={(e) => {
                                   const inputValue = e.target.value;
-                                  const numValue = inputValue === "" ? "" : Number(inputValue);
-                                  console.log('🔍 DEBUG - Input value:', inputValue, 'Converted to:', numValue, 'Type:', typeof numValue);
-                                  field.onChange(numValue);
+                                  console.log('🔍 DEBUG - Raw input value:', inputValue, 'Type:', typeof inputValue);
+                                  
+                                  // Handle empty input properly
+                                  if (inputValue === "" || inputValue === null || inputValue === undefined) {
+                                    console.log('🔍 DEBUG - Empty input, setting undefined');
+                                    field.onChange(undefined);
+                                    return;
+                                  }
+                                  
+                                  const numValue = Number(inputValue);
+                                  console.log('🔍 DEBUG - Converted to number:', numValue, 'Type:', typeof numValue, 'Is NaN:', isNaN(numValue));
+                                  
+                                  // Only set valid numbers
+                                  if (!isNaN(numValue) && isFinite(numValue)) {
+                                    field.onChange(numValue);
+                                  } else {
+                                    console.log('🔍 DEBUG - Invalid number, keeping previous value');
+                                  }
                                 }}
                                 onBlur={field.onBlur}
                                 name={field.name}
