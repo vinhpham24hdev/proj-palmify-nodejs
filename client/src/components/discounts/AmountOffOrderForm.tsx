@@ -81,6 +81,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const currentValueRef = useRef<number>(0);
 
   // Customer browser states
   const [showCustomerBrowseDialog, setShowCustomerBrowseDialog] = useState(false);
@@ -162,23 +163,16 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffOrderForm) => {
-      console.log('🚀 DEBUGGING VALUE CAPTURE');
+      console.log('🚀 USING REF VALUE APPROACH');
       console.log('📝 Original form data.value:', data.value);
+      console.log('🎯 Ref stored value:', currentValueRef.current);
       
-      // Get the actual value from the input field directly to bypass React state issues
-      const inputElement = document.getElementById('discount-value-input') as HTMLInputElement;
-      console.log('🎯 Input element found:', !!inputElement);
-      console.log('🎯 Input element value:', inputElement?.value);
-      
-      const actualValue = inputElement ? parseFloat(inputElement.value) : data.value;
-      console.log('🎯 Parsed actual value:', actualValue);
-      
-      // Override the form value with the actual input value
-      if (!isNaN(actualValue) && actualValue >= 0) {
-        data.value = actualValue;
-        console.log('✅ Successfully overrode form value with:', data.value);
+      // Use the ref value if it's valid, otherwise fallback to form data
+      if (currentValueRef.current > 0) {
+        data.value = currentValueRef.current;
+        console.log('✅ Using ref value:', data.value);
       } else {
-        console.log('❌ Failed to parse actual value, keeping form value:', data.value);
+        console.log('❌ Using form value:', data.value);
       }
       
       // Validate required fields before submission
@@ -496,6 +490,13 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                         placeholder="0"
                         className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}`}
                         defaultValue={form.getValues("value") || ""}
+                        onChange={(e) => {
+                          const value = parseFloat(e.target.value);
+                          if (!isNaN(value)) {
+                            currentValueRef.current = value;
+                            console.log('💾 Stored value in ref:', value);
+                          }
+                        }}
                       />
                     </div>
                     <p className="text-sm text-gray-600 mt-1">
