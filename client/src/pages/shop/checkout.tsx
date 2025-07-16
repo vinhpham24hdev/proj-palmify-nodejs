@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -747,8 +747,10 @@ export default function Checkout() {
   });
 
   // Sync applied promos with order summary response (only manual promo codes, not automatic discounts)
+  const isSyncingRef = useRef(false);
+  
   useEffect(() => {
-    if (orderSummary?.validatedDiscounts?.appliedDiscounts) {
+    if (orderSummary?.validatedDiscounts?.appliedDiscounts && !isSyncingRef.current) {
       // Filter only manual promo codes - exclude automatic discounts (those starting with AUTO or AUTO_)
       const manualDiscounts = orderSummary.validatedDiscounts.appliedDiscounts.filter((discount: any) => {
         const code = discount.code;
@@ -772,11 +774,15 @@ export default function Checkout() {
       const newPromoIds = syncedPromos.map((p: any) => p.id).sort();
       
       if (JSON.stringify(currentPromoIds) !== JSON.stringify(newPromoIds)) {
+        isSyncingRef.current = true;
         setAppliedPromosState(syncedPromos);
         localStorage.setItem("appliedPromos", JSON.stringify(syncedPromos));
+        setTimeout(() => {
+          isSyncingRef.current = false;
+        }, 100);
       }
     }
-  }, [orderSummary?.validatedDiscounts?.appliedDiscounts, appliedPromosState]);
+  }, [orderSummary?.validatedDiscounts?.appliedDiscounts]);
 
   // Debug cart data - removed to prevent performance issues
 
