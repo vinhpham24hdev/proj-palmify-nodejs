@@ -466,63 +466,46 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="value"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <div className="relative">
-                            {watchedValues.type === "percentage" && (
-                              <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                                %
-                              </span>
-                            )}
-                            {watchedValues.type === "fixed_amount" && (
-                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                                $
-                              </span>
-                            )}
-                            <Input
-                              type="number"
-                              min="0"
-                              step={watchedValues.type === "percentage" ? "1" : "0.01"}
-                              placeholder="0"
-                              className={watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}
-                              value={field.value ?? ""}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                console.log('🔍 DEBUG ORDER - Input value:', value);
-                                // Store the raw string value first, convert to number on blur
-                                if (value === "") {
-                                  field.onChange(undefined);
-                                } else {
-                                  const numValue = parseFloat(value);
-                                  if (!isNaN(numValue)) {
-                                    field.onChange(numValue);
-                                    console.log('🔍 DEBUG ORDER - Set field value:', numValue);
-                                  }
-                                }
-                              }}
-                              onBlur={(e) => {
-                                console.log('🔍 DEBUG ORDER - BLUR - Input value:', e.target.value);
-                                // Ensure the final value is a proper number
-                                const finalValue = parseFloat(e.target.value);
-                                if (!isNaN(finalValue)) {
-                                  field.onChange(finalValue);
-                                  console.log('🔍 DEBUG ORDER - BLUR - Final field value:', finalValue);
-                                }
-                                field.onBlur();
-                              }}
-                              name={field.name}
-                              ref={field.ref}
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    <div className="relative">
+                      {watchedValues.type === "percentage" && (
+                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                          %
+                        </span>
+                      )}
+                      {watchedValues.type === "fixed_amount" && (
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                          $
+                        </span>
+                      )}
+                      <input
+                        type="number"
+                        min="0"
+                        step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                        placeholder="0"
+                        className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}`}
+                        defaultValue={form.getValues("value") || ""}
+                        onInput={(e) => {
+                          const target = e.target as HTMLInputElement;
+                          const value = target.value;
+                          console.log('🔍 DEBUG ORDER - Raw input:', value);
+                          
+                          if (value === "") {
+                            form.setValue("value", undefined);
+                          } else {
+                            const numValue = parseFloat(value);
+                            if (!isNaN(numValue) && numValue >= 0) {
+                              form.setValue("value", numValue);
+                              console.log('🔍 DEBUG ORDER - Set form value:', numValue);
+                            }
+                          }
+                        }}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Form value: {JSON.stringify(form.watch("value"))}
+                    </p>
+                  </div>
                 </CardContent>
               </Card>
 
