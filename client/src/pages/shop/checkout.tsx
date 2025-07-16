@@ -1062,7 +1062,7 @@ export default function Checkout() {
       shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
       marketId: selectedMarket?.id, // Add marketId for proper shipping calculation
       country: getCountryCode(), // Add country for shipping calculation
-      promoCodes: [], // Add support for promo codes if needed
+      promoCodes: promoCodesForAPI, // Pass applied promo codes
       customerInfo: {
         firstName: formData.firstName,
         lastName: formData.lastName,
