@@ -201,8 +201,15 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
-      console.log('Form submission data:', data);
-      console.log('Value from form:', data.value, 'Type:', typeof data.value);
+      console.log('🚀 FORM SUBMISSION DEBUG');
+      console.log('📝 Raw form data:', data);
+      console.log('💰 Value field specifically:', data.value, 'Type:', typeof data.value);
+      console.log('📊 All numeric fields:', {
+        value: data.value,
+        minimumAmount: data.minimumAmount,
+        minimumQuantity: data.minimumQuantity,
+        totalUsageLimit: data.totalUsageLimit
+      });
       
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
@@ -237,6 +244,10 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         startsAt: data.startsAt ? new Date(data.startsAt) : undefined,
         expiresAt: data.expiresAt ? new Date(data.expiresAt) : undefined,
       };
+
+      console.log('🎯 DISCOUNT DATA BEFORE API CALL');
+      console.log('💰 Value in discountData:', discountData.value, 'Type:', typeof discountData.value);
+      console.log('📦 Full discountData:', discountData);
 
       if (mode === 'edit' && discountId) {
         return apiRequest(`/api/discounts/${discountId}`, "PUT", discountData);
@@ -499,8 +510,8 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                                 value={field.value ?? ""}
                                 onChange={(e) => {
                                   const inputValue = e.target.value;
-                                  const numValue = inputValue === "" ? undefined : Number(inputValue);
-                                  console.log('Value input change:', inputValue, '-> Number:', numValue);
+                                  const numValue = inputValue === "" ? "" : Number(inputValue);
+                                  console.log('🔍 DEBUG - Input value:', inputValue, 'Converted to:', numValue, 'Type:', typeof numValue);
                                   field.onChange(numValue);
                                 }}
                                 onBlur={field.onBlur}
