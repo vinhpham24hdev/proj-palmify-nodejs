@@ -1181,44 +1181,19 @@ export function registerShopRoutes(app: Express): void {
       }
 
       // Get current membership
-      let membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
+      const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
       
       // Get all membership levels
       const membershipLevels = await shopStorage.getMembershipLevels();
       
       const currentSpent = customer.totalSpent || 0;
       
-      // If no membership exists, determine appropriate tier based on spending and create one
-      if (!membership && membershipLevels && membershipLevels.length > 0) {
-        const sortedLevels = membershipLevels.sort((a, b) => a.minSpendAmount - b.minSpendAmount);
-        
-        // Find appropriate tier based on current spending
-        let appropriateTier = sortedLevels[0]; // Default to lowest tier
-        for (const level of sortedLevels) {
-          if (currentSpent >= level.minSpendAmount) {
-            if (!level.maxSpendAmount || currentSpent <= level.maxSpendAmount) {
-              appropriateTier = level;
-            }
-          }
-        }
-        
-        // Create membership record for the customer
-        try {
-          const newMembership = await shopStorage.createCustomerMembership({
-            customerId: customerId,
-            membershipLevelId: appropriateTier.id,
-            totalSpent: currentSpent,
-            isActive: true
-          });
-          
-          // Fetch the complete membership with level details
-          membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
-          
-          console.log(`Created membership for customer ${customer.email} with tier ${appropriateTier.name}`);
-        } catch (createError) {
-          console.error("Failed to create customer membership:", createError);
-          // Continue with null membership but use calculated tier info
-        }
+      // If no membership exists, return error - all customers should have membership records
+      if (!membership) {
+        return res.status(404).json({ 
+          error: "Customer membership not found",
+          message: "Customer does not have a membership record. Please contact support." 
+        });
       }
       
       // Calculate next tier information
