@@ -10,10 +10,9 @@ import {
   type InsertCustomer,
   customerRewardPoints,
   type CustomerRewardPoints,
-  type InsertCustomerRewardPoints,
   type CustomerMembershipWithLevel
 } from '@shared/schema';
-import { eq, desc, sql, asc, and, or, isNull, gt } from 'drizzle-orm';
+import { eq, desc, sql, asc, and } from 'drizzle-orm';
 import { randomUUID } from 'crypto';
 // Import the actual database connection
 import { db } from '../db';
@@ -32,10 +31,6 @@ export interface ICustomersStorage {
   
   // Customer reward points
   getCustomerRewardPoints(customerId: string): Promise<CustomerRewardPoints | null>;
-  getCustomerTotalRewardPoints(customerId: string): Promise<number>;
-  createCustomerRewardPoints(data: InsertCustomerRewardPoints): Promise<CustomerRewardPoints>;
-  getCustomerRewardPointsHistory(customerId: string): Promise<CustomerRewardPoints[]>;
-  deductCustomerRewardPoints(customerId: string, pointsToDeduct: number, description: string, orderId?: number): Promise<boolean>;
   
   // Customer tags
   getCustomerTags(customerId: string): Promise<CustomerTag[]>;
@@ -140,100 +135,6 @@ export class DatabaseCustomersStorage implements ICustomersStorage {
       .limit(1);
     
     return result[0] || null;
-  }
-
-  async getCustomerTotalRewardPoints(customerId: string): Promise<number> {
-    const result = await this.db
-      .select({
-        totalPoints: sql<number>`COALESCE(SUM(${customerRewardPoints.points}), 0)`
-      })
-      .from(customerRewardPoints)
-      .where(
-        and(
-          eq(customerRewardPoints.customerId, customerId),
-          eq(customerRewardPoints.isActive, true),
-          or(
-            isNull(customerRewardPoints.expiryDate),
-            gt(customerRewardPoints.expiryDate, new Date())
-          )
-        )
-      );
-    
-    return Number(result[0]?.totalPoints) || 0;
-  }
-
-  async createCustomerRewardPoints(data: InsertCustomerRewardPoints): Promise<CustomerRewardPoints> {
-    const [rewardPoints] = await this.db
-      .insert(customerRewardPoints)
-      .values(data)
-      .returning();
-    return rewardPoints;
-  }
-
-  async getCustomerRewardPointsHistory(customerId: string): Promise<CustomerRewardPoints[]> {
-    return await this.db
-      .select()
-      .from(customerRewardPoints)
-      .where(eq(customerRewardPoints.customerId, customerId))
-      .orderBy(desc(customerRewardPoints.earnedDate));
-  }
-
-  async deductCustomerRewardPoints(customerId: string, pointsToDeduct: number, description: string, orderId?: number): Promise<boolean> {
-    // Get available points (ordered by expiry date - use oldest first)
-    const availablePoints = await this.db
-      .select()
-      .from(customerRewardPoints)
-      .where(
-        and(
-          eq(customerRewardPoints.customerId, customerId),
-          eq(customerRewardPoints.isActive, true),
-          gt(customerRewardPoints.points, 0),
-          or(
-            isNull(customerRewardPoints.expiryDate),
-            gt(customerRewardPoints.expiryDate, new Date())
-          )
-        )
-      )
-      .orderBy(customerRewardPoints.expiryDate);
-
-    let remainingToDeduct = pointsToDeduct;
-    const deductionRecords = [];
-
-    // Deduct from oldest points first (FIFO)
-    for (const pointRecord of availablePoints) {
-      if (remainingToDeduct <= 0) break;
-
-      const deductFromThis = Math.min(pointRecord.points, remainingToDeduct);
-      const newBalance = pointRecord.points - deductFromThis;
-
-      // Update the existing record
-      await this.db
-        .update(customerRewardPoints)
-        .set({ points: newBalance })
-        .where(eq(customerRewardPoints.id, pointRecord.id));
-
-      // Create negative record for tracking
-      deductionRecords.push({
-        customerId,
-        points: -deductFromThis,
-        earnedFromOrderId: orderId,
-        earnedDate: new Date(),
-        expiryDate: null,
-        isActive: true,
-        description: description
-      });
-
-      remainingToDeduct -= deductFromThis;
-    }
-
-    // Create deduction records
-    if (deductionRecords.length > 0) {
-      await this.db
-        .insert(customerRewardPoints)
-        .values(deductionRecords);
-    }
-
-    return remainingToDeduct === 0;
   }
 
   async getCustomerTags(customerId: string): Promise<CustomerTag[]> {

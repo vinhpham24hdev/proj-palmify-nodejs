@@ -6,7 +6,6 @@ import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
 import { discountsStorage } from '../storage/discounts';
-import RewardPointsService from '../services/rewardPointsService';
 import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
 import { sql } from 'drizzle-orm';
 import { db } from '../db';
@@ -251,11 +250,6 @@ export function registerStripeRoutes(app: Express) {
         customerId: order.customerId || '',
       };
 
-      // Add points redemption metadata if points were used
-      if (req.body.pointsRedeemed && req.body.pointsRedeemed > 0) {
-        metadata.pointsRedeemed = req.body.pointsRedeemed.toString();
-      }
-
       // Add enhanced discount metadata from order's applied discounts
       try {
         if (order.appliedDiscounts && Array.isArray(order.appliedDiscounts) && order.appliedDiscounts.length > 0) {
@@ -490,43 +484,6 @@ export function registerStripeRoutes(app: Express) {
         console.log(`Order ${orderId} has no applied discounts - customer: ${customerEmail}`);
       } else {
         console.warn(`Order ${orderId} has no customer email in shipping address`);
-      }
-
-      // Award reward points for successful order
-      if (order.customerId && order.finalTotal) {
-        try {
-          const pointsAwarded = await RewardPointsService.awardPointsForOrder(
-            order.customerId,
-            parseInt(orderId),
-            parseFloat(order.finalTotal.toString())
-          );
-          if (pointsAwarded) {
-            console.log(`Reward points awarded for order ${orderId} to customer ${order.customerId}`);
-          }
-        } catch (pointsError) {
-          console.error('Error awarding reward points:', pointsError);
-        }
-      }
-
-      // Handle reward points redemption if used in order
-      if (order.customerId && paymentIntent.metadata?.pointsRedeemed) {
-        try {
-          const pointsRedeemed = parseInt(paymentIntent.metadata.pointsRedeemed);
-          if (pointsRedeemed > 0) {
-            const redemptionResult = await RewardPointsService.redeemPoints(
-              order.customerId,
-              pointsRedeemed,
-              parseInt(orderId)
-            );
-            if (redemptionResult.success) {
-              console.log(`Points redemption completed for order ${orderId}: ${pointsRedeemed} points redeemed for customer ${order.customerId}`);
-            } else {
-              console.error(`Points redemption failed for order ${orderId}: ${redemptionResult.message}`);
-            }
-          }
-        } catch (redemptionError) {
-          console.error('Error processing points redemption:', redemptionError);
-        }
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically

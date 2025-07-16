@@ -27,7 +27,6 @@ export interface DiscountValidationContext {
   cartTotal: number;
   shippingCountry?: string;
   shippingCost?: number; // Add shipping cost for free shipping discount calculation
-  pointsToRedeem?: number; // Add reward points redemption
 }
 
 export interface AppliedDiscount {

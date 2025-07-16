@@ -40,7 +40,6 @@ import { registerMembershipsRoutes } from './api/memberships';
 import { registerSpecsRoutes } from './api/specs';
 import { registerShippingRoutes } from './api/shipping';
 import { registerAuthRoutes } from './api/auth';
-import { registerRewardPointsRoutes } from './api/reward-points';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files from local storage
@@ -78,7 +77,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerSpecsRoutes(app);
   registerShippingRoutes(app);
   registerAuthRoutes(app);
-  registerRewardPointsRoutes(app);
   registerTagsRoutes(app);
   registerReferralsRoutes(app);
   registerShopAdditionalRoutes(app);
