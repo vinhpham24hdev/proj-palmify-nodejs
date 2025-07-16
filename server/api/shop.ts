@@ -15,6 +15,7 @@ import { productsStorage } from '../storage/products';
 import { marketsStorage } from '../storage/markets';
 import { activitiesStorage } from '../storage/activities';
 import { discountsStorage } from '../storage/discounts';
+import { membershipsStorage } from '../storage/memberships';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -387,6 +388,33 @@ export function registerShopRoutes(app: Express): void {
           entityId: customer.id,
           entityType: "customer"
         });
+
+        // Create membership record for the new customer
+        try {
+          console.log("Creating initial membership for new customer...");
+          
+          // Get all membership levels to find the starter tier (lowest minSpendAmount)
+          const membershipLevels = await membershipsStorage.getMembershipLevels();
+          
+          if (membershipLevels.length > 0) {
+            // Find the starter tier (lowest spend requirement)
+            const starterTier = membershipLevels[0]; // Already sorted by minSpendAmount ASC
+            
+            const newMembership = await membershipsStorage.createCustomerMembership({
+              customerId: customer.id,
+              membershipLevelId: starterTier.id,
+              totalSpent: 0, // New customer starts with 0 total spent
+              isActive: true
+            });
+            
+            console.log(`Created membership record for customer ${customer.id} with tier ${starterTier.name} (ID: ${starterTier.id})`);
+          } else {
+            console.warn("No membership levels found - skipping membership creation");
+          }
+        } catch (membershipError) {
+          console.error("Error creating membership record:", membershipError);
+          // Don't fail registration if membership creation fails
+        }
 
         // Sign in the user immediately after registration
         const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
