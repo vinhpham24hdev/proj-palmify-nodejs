@@ -962,9 +962,13 @@ export default function Checkout() {
     }
   };
 
-  const handleRemovePromo = (promoId: string) => {
-    const updatedPromos = appliedPromosState.filter(p => p.id !== promoId);
+  const handleRemovePromo = (promoCode: string) => {
+    // Remove the promo code from the appliedPromosState array
+    const updatedPromos = appliedPromosState.filter(p => p.id !== promoCode);
     setAppliedPromosState(updatedPromos);
+    
+    // The order summary will be automatically updated via the useEffect hook
+    // since appliedPromosState changed
   };
 
   const validateForm = useCallback(() => {
@@ -1402,23 +1406,25 @@ export default function Checkout() {
                   </div>
                 </div>
 
-                {/* Applied Promos */}
-                {appliedPromosState.length > 0 && (
+                {/* Applied Promos - Only show manually applied (non-automatic) discounts */}
+                {orderSummary?.validatedDiscounts?.appliedDiscounts?.filter(discount => !discount.isAutomatic).length > 0 && (
                   <div className="space-y-2">
-                    {appliedPromosState.map((promo) => (
-                      <div key={promo.id} className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
+                    {orderSummary.validatedDiscounts.appliedDiscounts
+                      .filter(discount => !discount.isAutomatic)
+                      .map((discount, index) => (
+                      <div key={index} className="flex items-center justify-between p-2 bg-green-50 dark:bg-green-900/20 rounded-md">
                         <div className="flex items-center">
                           <Badge variant="secondary" className="mr-2">
-                            {promo.name}
+                            {discount.code}
                           </Badge>
                           <span className="text-sm text-green-600 dark:text-green-400">
-                            -{promo.type === 'percentage' ? `${promo.discount}%` : formatPrice(promo.discount)}
+                            -{discount.type === 'percentage' ? `${discount.value}%` : formatPrice(discount.discountAmount)}
                           </span>
                         </div>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => handleRemovePromo(promo.id)}
+                          onClick={() => handleRemovePromo(discount.code)}
                           className="h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
                         >
                           <X className="h-3 w-3" />
@@ -1546,7 +1552,7 @@ export default function Checkout() {
                           </div>
                         )}
                         
-                        {/* Applied Promotional Discounts */}
+                        {/* Applied Promotional Discounts - Show ALL discounts here */}
                         {orderSummary.validatedDiscounts?.appliedDiscounts?.map((discount, index) => {
                           const getCategoryIcon = (category: string) => {
                             switch (category) {
@@ -1568,6 +1574,11 @@ export default function Checkout() {
                               <span className="flex items-center gap-1">
                                 {getCategoryIcon(discount.category)}
                                 {discount.description || discount.code}
+                                {discount.isAutomatic && (
+                                  <span className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-1 rounded">
+                                    Auto
+                                  </span>
+                                )}
                               </span>
                               <span>-{formatPrice(discount.discountAmount)}</span>
                             </div>
