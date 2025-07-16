@@ -497,46 +497,57 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                         </FormItem>
                       )}
                     />
-                    <div className="flex-1">
-                      {/* TEMPORARY SIMPLE INPUT FOR DEBUGGING */}
-                      <div className="relative">
-                        {watchedValues.type === "fixed_amount" && (
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                        )}
-                        <input
-                          type="number"
-                          min="0"
-                          step={watchedValues.type === "percentage" ? "1" : "0.01"}
-                          placeholder="0"
-                          className={`border border-gray-300 rounded px-3 py-2 ${watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}`}
-                          value={form.watch("value") ?? ""}
-                          onChange={(e) => {
-                            const inputValue = e.target.value;
-                            console.log('🔍 DEBUG SIMPLE - Raw input value:', inputValue, 'Type:', typeof inputValue);
-                            
-                            if (inputValue === "" || inputValue === null || inputValue === undefined) {
-                              console.log('🔍 DEBUG SIMPLE - Empty input, setting undefined');
-                              form.setValue("value", undefined);
-                              return;
-                            }
-                            
-                            const numValue = Number(inputValue);
-                            console.log('🔍 DEBUG SIMPLE - Converted to number:', numValue, 'Type:', typeof numValue, 'Is NaN:', isNaN(numValue));
-                            
-                            if (!isNaN(numValue) && isFinite(numValue)) {
-                              console.log('🔍 DEBUG SIMPLE - Setting form value:', numValue);
-                              form.setValue("value", numValue);
-                            } else {
-                              console.log('🔍 DEBUG SIMPLE - Invalid number, keeping previous value');
-                            }
-                          }}
-                        />
-                        {watchedValues.type === "percentage" && (
-                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-600 mt-1">Current form value: {JSON.stringify(form.watch("value"))}</p>
-                    </div>
+                    <FormField
+                      control={form.control}
+                      name="value"
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
+                          <FormControl>
+                            <div className="relative">
+                              {watchedValues.type === "fixed_amount" && (
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                              )}
+                              <Input
+                                type="number"
+                                min="0"
+                                step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                                placeholder="0"
+                                className={watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}
+                                value={field.value ?? ""}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  console.log('🔍 DEBUG PRODUCTS - Input value:', value);
+                                  if (value === "") {
+                                    field.onChange(undefined);
+                                  } else {
+                                    const numValue = parseFloat(value);
+                                    if (!isNaN(numValue)) {
+                                      field.onChange(numValue);
+                                      console.log('🔍 DEBUG PRODUCTS - Set field value:', numValue);
+                                    }
+                                  }
+                                }}
+                                onBlur={(e) => {
+                                  console.log('🔍 DEBUG PRODUCTS - BLUR - Input value:', e.target.value);
+                                  const finalValue = parseFloat(e.target.value);
+                                  if (!isNaN(finalValue)) {
+                                    field.onChange(finalValue);
+                                    console.log('🔍 DEBUG PRODUCTS - BLUR - Final field value:', finalValue);
+                                  }
+                                  field.onBlur();
+                                }}
+                                name={field.name}
+                                ref={field.ref}
+                              />
+                              {watchedValues.type === "percentage" && (
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
+                              )}
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </CardContent>
               </Card>
