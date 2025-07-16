@@ -58,4 +58,15 @@ export function registerDashboardRoutes(app: Express): void {
     }
   });
 
+  // Dashboard - Get reward points statistics
+  app.get("/api/dashboard/reward-points-stats", adminAuth, async (req: Request, res: Response) => {
+    try {
+      const stats = await dashboardStorage.getRewardPointsStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching reward points stats:', error);
+      res.status(500).json({ error: 'Failed to fetch reward points statistics' });
+    }
+  });
+
 }

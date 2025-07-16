@@ -16,6 +16,7 @@ export interface PriceCalculationResult {
   productDiscount: number;
   salesDiscount: number; // Added dedicated sales discount tracking
   promoDiscount: number;
+  pointsDiscount: number; // Added reward points discount
   totalDiscount: number;
   subtotal: number;
   shippingCost: number;
@@ -26,6 +27,11 @@ export interface PriceCalculationResult {
     itemsOnSale: number;
     totalSavings: number;
     averageDiscountPercentage: number;
+  };
+  // Reward points details
+  pointsRedemption?: {
+    pointsUsed: number;
+    discountAmount: number;
   };
   // All discount information moved to validatedDiscounts
   validatedDiscounts: DiscountValidationResult;
@@ -320,8 +326,27 @@ export async function calculateOrderTotal(
     return total + (discount.discountAmount || 0);
   }, 0);
 
-  // Calculate final totals with promo discounts included
-  const totalDiscount = productDiscount + promoDiscount;
+  // Handle reward points redemption if provided in validation context
+  let pointsDiscount = 0;
+  let pointsRedemption: { pointsUsed: number; discountAmount: number } | undefined;
+  
+  if (validationContext?.pointsToRedeem && validationContext.pointsToRedeem > 0) {
+    // Import and use reward points service for calculation
+    try {
+      const RewardPointsService = (await import('./rewardPointsService')).default;
+      const discountAmount = await RewardPointsService.calculateDiscountFromPoints(validationContext.pointsToRedeem);
+      pointsDiscount = discountAmount;
+      pointsRedemption = {
+        pointsUsed: validationContext.pointsToRedeem,
+        discountAmount: discountAmount
+      };
+    } catch (pointsError) {
+      console.error("Error calculating points discount:", pointsError);
+    }
+  }
+
+  // Calculate final totals with all discounts included
+  const totalDiscount = productDiscount + promoDiscount + pointsDiscount;
   const subtotal = totalItemsValue - totalDiscount;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, marketId);
   const finalTotal = subtotal + shippingCost + taxAmount;
@@ -392,11 +417,13 @@ export async function calculateOrderTotal(
     productDiscount,
     salesDiscount,
     promoDiscount,
+    pointsDiscount,
     totalDiscount,
     subtotal,
     shippingCost,
     taxAmount,
     finalTotal,
+    pointsRedemption,
     salesDiscountDetails,
     validatedDiscounts,
     currency: currencySymbol,

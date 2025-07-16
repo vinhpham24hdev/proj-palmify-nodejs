@@ -15,6 +15,7 @@ import { productsStorage } from '../storage/products';
 import { marketsStorage } from '../storage/markets';
 import { activitiesStorage } from '../storage/activities';
 import { discountsStorage } from '../storage/discounts';
+import RewardPointsService from '../services/rewardPointsService';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -774,7 +775,8 @@ export function registerShopRoutes(app: Express): void {
         shippingMethodId, 
         marketId, 
         country = 'HK',
-        email // Added email field for discount usage tracking
+        email, // Added email field for discount usage tracking
+        pointsToRedeem = 0 // Added reward points redemption
       } = req.body;
       
       // Validate required parameters
@@ -798,6 +800,7 @@ export function registerShopRoutes(app: Express): void {
             productDiscount: 0,
             salesDiscount: 0,
             promoDiscount: 0,
+            pointsDiscount: 0,
             buyXGetYDiscount: 0,
             totalDiscount: 0,
             subtotal: 0,
@@ -833,6 +836,29 @@ export function registerShopRoutes(app: Express): void {
       // Calculate cart total for discount validation
       const cartTotal = enrichedCartItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
+      // Validate points redemption if requested
+      if (pointsToRedeem > 0 && email) {
+        try {
+          // Get customer by email to verify points availability
+          const customer = await customersStorage.getCustomerByEmail(email);
+          if (customer) {
+            const validation = await RewardPointsService.validatePointRedemption(customer.id, pointsToRedeem);
+            if (!validation.isValid) {
+              return res.status(400).json({
+                message: "Invalid points redemption",
+                error: validation.message,
+                availablePoints: validation.availablePoints
+              });
+            }
+          }
+        } catch (pointsError) {
+          console.error("Error validating points redemption:", pointsError);
+          return res.status(400).json({
+            message: "Unable to validate points redemption"
+          });
+        }
+      }
+
       // Prepare validation context for discount processing
       const validationContext = {
         customerEmail: email || '',
@@ -842,7 +868,8 @@ export function registerShopRoutes(app: Express): void {
           price: item.product.price
         })),
         cartTotal,
-        shippingCountry: country
+        shippingCountry: country,
+        pointsToRedeem: pointsToRedeem > 0 ? pointsToRedeem : undefined
       };
 
       // Extract promo codes from request
@@ -1306,7 +1333,8 @@ export function registerShopRoutes(app: Express): void {
         paymentMethod, 
         promoCodes = [], 
         shippingMethod,
-        marketId
+        marketId,
+        pointsToRedeem = 0
       } = req.body;
       
       // Fetch cart items from database using user's cart
@@ -1367,6 +1395,18 @@ export function registerShopRoutes(app: Express): void {
         sum + (item.product?.price || 0) * item.quantity, 0
       );
       
+      // Validate points redemption if requested
+      if (pointsToRedeem > 0) {
+        const validation = await RewardPointsService.validatePointRedemption(customerId, pointsToRedeem);
+        if (!validation.isValid) {
+          return res.status(400).json({
+            message: "Invalid points redemption",
+            error: validation.message,
+            availablePoints: validation.availablePoints
+          });
+        }
+      }
+
       // Get shipping country from marketId for discount validation
       const market = marketId ? await marketsStorage.getMarket(marketId) : null;
       const country = market?.countries?.[0] || 'HK';
@@ -1376,7 +1416,8 @@ export function registerShopRoutes(app: Express): void {
         cartTotal: cartTotal,
         customerEmail: customer?.email || '',
         shippingCountry: country,
-        shippingCost: 0 // Will be updated during calculation
+        shippingCost: 0, // Will be updated during calculation
+        pointsToRedeem: pointsToRedeem > 0 ? pointsToRedeem : undefined
       };
       
       const calculation = await calculateOrderTotal(
@@ -1470,11 +1511,13 @@ export function registerShopRoutes(app: Express): void {
           productDiscount: calculation.productDiscount,
           salesDiscount: calculation.salesDiscount,
           promoDiscount: calculation.promoDiscount,
+          pointsDiscount: calculation.pointsDiscount || 0,
           totalDiscount: calculation.totalDiscount,
           subtotal: calculation.subtotal,
           shippingCost: calculation.shippingCost,
           taxAmount: calculation.taxAmount,
-          finalTotal: calculation.finalTotal
+          finalTotal: calculation.finalTotal,
+          pointsRedemption: calculation.pointsRedemption
         },
         // Include validated discounts information
         validatedDiscounts: calculation.validatedDiscounts,

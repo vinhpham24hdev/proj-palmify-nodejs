@@ -1,6 +1,6 @@
-import { eq, sql, desc } from 'drizzle-orm';
+import { eq, sql, desc, and, ne, isNotNull, gt } from 'drizzle-orm';
 import { db } from '../db';
-import { orders, customers, products, orderItems } from '../../shared/schema';
+import { orders, customers, products, orderItems, customerRewardPoints } from '../../shared/schema';
 
 export interface IDashboardStorage {
   getTotalSales(): Promise<number>;
@@ -10,6 +10,7 @@ export interface IDashboardStorage {
   getTopProducts(limit: number): Promise<any[]>;
   getLowStockProducts(limit: number): Promise<any[]>;
   getRecentOrdersWithCustomers(limit: number): Promise<any[]>;
+  getRewardPointsStats(): Promise<any>;
 }
 
 export class DatabaseDashboardStorage implements IDashboardStorage {
@@ -126,6 +127,44 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
     } catch (error) {
       console.error('Error getting recent orders with customers:', error);
       return [];
+    }
+  }
+
+  async getRewardPointsStats(): Promise<any> {
+    try {
+      // Get total points awarded (positive points)
+      const totalPointsAwarded = await db
+        .select({ total: sql`COALESCE(SUM(${customerRewardPoints.points}), 0)` })
+        .from(customerRewardPoints)
+        .where(gt(customerRewardPoints.points, 0));
+
+      // Get total points redeemed (absolute value of negative points)
+      const totalPointsRedeemed = await db
+        .select({ total: sql`COALESCE(SUM(ABS(${customerRewardPoints.points})), 0)` })
+        .from(customerRewardPoints)
+        .where(sql`${customerRewardPoints.points} < 0`);
+
+      // Get customers with any reward points transactions
+      const customersWithPoints = await db
+        .select({ count: sql`COUNT(DISTINCT ${customerRewardPoints.customerId})` })
+        .from(customerRewardPoints)
+        .where(and(
+          ne(customerRewardPoints.points, 0),
+          isNotNull(customerRewardPoints.customerId)
+        ));
+
+      return {
+        totalPointsAwarded: Number(totalPointsAwarded[0]?.total) || 0,
+        totalPointsRedeemed: Number(totalPointsRedeemed[0]?.total) || 0,
+        customersWithPoints: Number(customersWithPoints[0]?.count) || 0
+      };
+    } catch (error) {
+      console.error('Error getting reward points stats:', error);
+      return {
+        totalPointsAwarded: 0,
+        totalPointsRedeemed: 0,
+        customersWithPoints: 0
+      };
     }
   }
 }
