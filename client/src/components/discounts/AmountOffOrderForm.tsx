@@ -199,7 +199,15 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      // Invalidate all discount-related queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          return Array.isArray(query.queryKey) && 
+                 query.queryKey.length > 0 && 
+                 typeof query.queryKey[0] === 'string' && 
+                 query.queryKey[0].includes('/api/discounts');
+        }
+      });
       if (mode === 'edit' && discountId) {
         queryClient.invalidateQueries({ queryKey: [`/api/discounts/${discountId}`] });
       }

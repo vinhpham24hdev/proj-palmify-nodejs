@@ -95,7 +95,15 @@ export default function DiscountsPage() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      // Invalidate all discount-related queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          return Array.isArray(query.queryKey) && 
+                 query.queryKey.length > 0 && 
+                 typeof query.queryKey[0] === 'string' && 
+                 query.queryKey[0].includes('/api/discounts');
+        }
+      });
       toast({
         title: "Success",
         description: "Discount status updated",
@@ -108,7 +116,15 @@ export default function DiscountsPage() {
       return apiRequest(`/api/discounts/${id}`, "DELETE");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/discounts"] });
+      // Invalidate all discount-related queries
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          return Array.isArray(query.queryKey) && 
+                 query.queryKey.length > 0 && 
+                 typeof query.queryKey[0] === 'string' && 
+                 query.queryKey[0].includes('/api/discounts');
+        }
+      });
       toast({
         title: "Success",
         description: "Discount deleted successfully",
