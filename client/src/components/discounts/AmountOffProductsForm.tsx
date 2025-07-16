@@ -202,15 +202,14 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
-      console.log('🚀 FORM SUBMISSION DEBUG');
-      console.log('📝 Raw form data:', data);
-      console.log('💰 Value field specifically:', data.value, 'Type:', typeof data.value);
-      console.log('📊 All numeric fields:', {
-        value: data.value,
-        minimumAmount: data.minimumAmount,
-        minimumQuantity: data.minimumQuantity,
-        totalUsageLimit: data.totalUsageLimit
-      });
+      // Get the actual value from the input field directly to bypass React state issues
+      const inputElement = document.getElementById('discount-value-input-products') as HTMLInputElement;
+      const actualValue = inputElement ? parseFloat(inputElement.value) : data.value;
+      
+      // Override the form value with the actual input value
+      if (!isNaN(actualValue) && actualValue >= 0) {
+        data.value = actualValue;
+      }
       
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
@@ -497,57 +496,28 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="value"
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                          <FormControl>
-                            <div className="relative">
-                              {watchedValues.type === "fixed_amount" && (
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
-                              )}
-                              <Input
-                                type="number"
-                                min="0"
-                                step={watchedValues.type === "percentage" ? "1" : "0.01"}
-                                placeholder="0"
-                                className={watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}
-                                value={field.value ?? ""}
-                                onChange={(e) => {
-                                  const value = e.target.value;
-                                  console.log('🔍 DEBUG PRODUCTS - Input value:', value);
-                                  if (value === "") {
-                                    field.onChange(undefined);
-                                  } else {
-                                    const numValue = parseFloat(value);
-                                    if (!isNaN(numValue)) {
-                                      field.onChange(numValue);
-                                      console.log('🔍 DEBUG PRODUCTS - Set field value:', numValue);
-                                    }
-                                  }
-                                }}
-                                onBlur={(e) => {
-                                  console.log('🔍 DEBUG PRODUCTS - BLUR - Input value:', e.target.value);
-                                  const finalValue = parseFloat(e.target.value);
-                                  if (!isNaN(finalValue)) {
-                                    field.onChange(finalValue);
-                                    console.log('🔍 DEBUG PRODUCTS - BLUR - Final field value:', finalValue);
-                                  }
-                                  field.onBlur();
-                                }}
-                                name={field.name}
-                                ref={field.ref}
-                              />
-                              {watchedValues.type === "percentage" && (
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
-                              )}
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                    <div className="flex-1">
+                      <div className="relative">
+                        {watchedValues.type === "fixed_amount" && (
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
+                        )}
+                        <input
+                          id="discount-value-input-products"
+                          type="number"
+                          min="0"
+                          step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                          placeholder="0"
+                          className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}`}
+                          defaultValue={form.getValues("value") || ""}
+                        />
+                        {watchedValues.type === "percentage" && (
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 mt-1">
+                        Type your desired value above (form updates are disabled to prevent race conditions)
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
