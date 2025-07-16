@@ -340,7 +340,12 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         {/* Main Form */}
         <div className="lg:col-span-2 space-y-6">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="space-y-6">
+            <form onSubmit={form.handleSubmit((data) => {
+              console.log('🎯 FORM SUBMIT HANDLER');
+              console.log('💰 Value at form submit:', data.value, typeof data.value);
+              console.log('📋 Complete form data:', data);
+              createMutation.mutate(data);
+            })} className="space-y-6">
               {/* Method */}
               <Card>
                 <CardHeader>
