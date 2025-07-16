@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -721,13 +721,23 @@ export default function Checkout() {
   // Use appliedPromosState for API calls
   const appliedPromos = appliedPromosState;
   
-  // Convert applied promos to API format
-  const promoCodesForAPI = appliedPromos.map(promo => ({
-    code: promo.id,
-    type: promo.type,
-    discount: promo.discount
-  }));
+  // Convert applied promos to API format (memoized to prevent unnecessary re-renders)
+  const promoCodesForAPI = useMemo(() => 
+    appliedPromos.map(promo => ({
+      code: promo.id,
+      type: promo.type,
+      discount: promo.discount
+    })), [appliedPromos]
+  );
   
+  // Memoize cart items for guest users to prevent unnecessary re-renders
+  const memoizedCartItems = useMemo(() => 
+    !customer ? cartItems.map(item => ({
+      productId: item.productId,
+      quantity: item.quantity
+    })) : undefined, [customer, cartItems]
+  );
+
   // Use the same order summary hook as cart page
   const { 
     data: orderSummary, 
@@ -739,50 +749,11 @@ export default function Checkout() {
     shippingMethodId: formData.shippingMethod ? parseInt(formData.shippingMethod) : undefined,
     promoCodes: promoCodesForAPI, // Include applied promo codes from cart
     email: formData.email,
-    cartItems: !customer ? cartItems.map(item => ({
-      productId: item.productId,
-      quantity: item.quantity
-    })) : undefined,
+    cartItems: memoizedCartItems,
     enabled: cartItems.length > 0
   });
 
-  // Sync applied promos with order summary response (only manual promo codes, not automatic discounts)
-  const isSyncingRef = useRef(false);
-  
-  useEffect(() => {
-    if (orderSummary?.validatedDiscounts?.appliedDiscounts && !isSyncingRef.current) {
-      // Filter only manual promo codes - exclude automatic discounts (those starting with AUTO or AUTO_)
-      const manualDiscounts = orderSummary.validatedDiscounts.appliedDiscounts.filter((discount: any) => {
-        const code = discount.code;
-        // Exclude automatic discounts that start with AUTO, AUTO_, or are named AUTO_PRODUCT, AUTO
-        return code && 
-               code !== null && 
-               !code.startsWith('AUTO_') && 
-               code !== 'AUTO' && 
-               code !== 'AUTO_PRODUCT';
-      });
-      
-      const syncedPromos = manualDiscounts.map((discount: any) => ({
-        id: discount.code,
-        name: discount.description || discount.code,
-        discount: discount.discountAmount || 0,
-        type: discount.type || 'fixed'
-      }));
-      
-      // Only update if there's a difference to avoid infinite re-renders
-      const currentPromoIds = appliedPromosState.map(p => p.id).sort();
-      const newPromoIds = syncedPromos.map((p: any) => p.id).sort();
-      
-      if (JSON.stringify(currentPromoIds) !== JSON.stringify(newPromoIds)) {
-        isSyncingRef.current = true;
-        setAppliedPromosState(syncedPromos);
-        localStorage.setItem("appliedPromos", JSON.stringify(syncedPromos));
-        setTimeout(() => {
-          isSyncingRef.current = false;
-        }, 100);
-      }
-    }
-  }, [orderSummary?.validatedDiscounts?.appliedDiscounts]);
+  // No automatic sync - promo state is managed only through user actions
 
   // Debug cart data - removed to prevent performance issues
 
@@ -970,27 +941,20 @@ export default function Checkout() {
       );
       
       if (newPromoApplied) {
-        // Update UI state to reflect only MANUAL PROMO CODES (exclude automatic discounts)
-        const manualPromos = appliedDiscounts.filter((discount: any) => {
-          const code = discount.code;
-          // Exclude automatic discounts that start with AUTO, AUTO_, or are named AUTO_PRODUCT, AUTO
-          return code && 
-                 code !== null && 
-                 !code.startsWith('AUTO_') && 
-                 code !== 'AUTO' && 
-                 code !== 'AUTO_PRODUCT';
-        }).map((discount: any) => ({
-          id: discount.code,
-          name: discount.description || discount.code,
-          discount: discount.discountAmount || 0,
-          type: discount.type || 'fixed'
-        }));
+        // Add the new promo to the existing state (don't sync all - just add the new one)
+        const newPromo = {
+          id: promoCode,
+          name: newPromoApplied.description || promoCode,
+          discount: newPromoApplied.discountAmount || 0,
+          type: newPromoApplied.type || 'fixed'
+        };
         
-        setAppliedPromosState(manualPromos);
+        const updatedPromos = [...appliedPromosState, newPromo];
+        setAppliedPromosState(updatedPromos);
         setPromoCode("");
         
-        // Save only manual promo codes to localStorage
-        localStorage.setItem("appliedPromos", JSON.stringify(manualPromos));
+        // Save to localStorage
+        localStorage.setItem("appliedPromos", JSON.stringify(updatedPromos));
       } else {
         // Check if there's an error message in ignored discounts
         const ignoredDiscounts = data.validatedDiscounts?.ignoredDiscounts || [];
