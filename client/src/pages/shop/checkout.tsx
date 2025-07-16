@@ -723,11 +723,7 @@ export default function Checkout() {
   
   // Convert applied promos to API format (memoized to prevent unnecessary re-renders)
   const promoCodesForAPI = useMemo(() => 
-    appliedPromos.map(promo => ({
-      code: promo.id,
-      type: promo.type,
-      discount: promo.discount
-    })), [appliedPromos]
+    appliedPromos.map(promo => promo.id), [appliedPromos]
   );
   
   // Memoize cart items for guest users to prevent unnecessary re-renders
