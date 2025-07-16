@@ -162,6 +162,15 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffOrderForm) => {
+      console.log('🚀 ORDER FORM SUBMISSION DEBUG');
+      console.log('📝 Raw form data:', data);
+      console.log('💰 Value field specifically:', data.value, 'Type:', typeof data.value);
+      console.log('📊 All numeric fields:', {
+        value: data.value,
+        minimumAmount: data.minimumAmount,
+        totalUsageLimit: data.totalUsageLimit
+      });
+      
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
         throw new Error("Discount code is required");
@@ -457,35 +466,50 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="value"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <div className="relative">
-                            {watchedValues.type === "percentage" && (
-                              <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                                %
-                              </span>
-                            )}
-                            {watchedValues.type === "fixed_amount" && (
-                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                                $
-                              </span>
-                            )}
-                            <Input
-                              type="number"
-                              {...field}
-                              onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                              className={watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div>
+                    {/* TEMPORARY SIMPLE INPUT FOR DEBUGGING - ORDER FORM */}
+                    <div className="relative">
+                      {watchedValues.type === "percentage" && (
+                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                          %
+                        </span>
+                      )}
+                      {watchedValues.type === "fixed_amount" && (
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                          $
+                        </span>
+                      )}
+                      <input
+                        type="number"
+                        min="0"
+                        step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                        placeholder="0"
+                        className={`border border-gray-300 rounded px-3 py-2 ${watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}`}
+                        value={form.watch("value") ?? ""}
+                        onChange={(e) => {
+                          const inputValue = e.target.value;
+                          console.log('🔍 DEBUG ORDER - Raw input value:', inputValue, 'Type:', typeof inputValue);
+                          
+                          if (inputValue === "" || inputValue === null || inputValue === undefined) {
+                            console.log('🔍 DEBUG ORDER - Empty input, setting undefined');
+                            form.setValue("value", undefined);
+                            return;
+                          }
+                          
+                          const numValue = Number(inputValue);
+                          console.log('🔍 DEBUG ORDER - Converted to number:', numValue, 'Type:', typeof numValue, 'Is NaN:', isNaN(numValue));
+                          
+                          if (!isNaN(numValue) && isFinite(numValue)) {
+                            console.log('🔍 DEBUG ORDER - Setting form value:', numValue);
+                            form.setValue("value", numValue);
+                          } else {
+                            console.log('🔍 DEBUG ORDER - Invalid number, keeping previous value');
+                          }
+                        }}
+                      />
+                    </div>
+                    <p className="text-sm text-gray-600 mt-1">Current form value: {JSON.stringify(form.watch("value"))}</p>
+                  </div>
                 </CardContent>
               </Card>
 
