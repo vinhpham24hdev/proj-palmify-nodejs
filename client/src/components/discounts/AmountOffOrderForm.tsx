@@ -162,13 +162,23 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffOrderForm) => {
+      console.log('🚀 DEBUGGING VALUE CAPTURE');
+      console.log('📝 Original form data.value:', data.value);
+      
       // Get the actual value from the input field directly to bypass React state issues
       const inputElement = document.getElementById('discount-value-input') as HTMLInputElement;
+      console.log('🎯 Input element found:', !!inputElement);
+      console.log('🎯 Input element value:', inputElement?.value);
+      
       const actualValue = inputElement ? parseFloat(inputElement.value) : data.value;
+      console.log('🎯 Parsed actual value:', actualValue);
       
       // Override the form value with the actual input value
       if (!isNaN(actualValue) && actualValue >= 0) {
         data.value = actualValue;
+        console.log('✅ Successfully overrode form value with:', data.value);
+      } else {
+        console.log('❌ Failed to parse actual value, keeping form value:', data.value);
       }
       
       // Validate required fields before submission
