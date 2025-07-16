@@ -81,7 +81,6 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const currentValueRef = useRef<number>(0);
 
   // Customer browser states
   const [showCustomerBrowseDialog, setShowCustomerBrowseDialog] = useState(false);
@@ -163,17 +162,6 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffOrderForm) => {
-      console.log('🚀 USING REF VALUE APPROACH');
-      console.log('📝 Original form data.value:', data.value);
-      console.log('🎯 Ref stored value:', currentValueRef.current);
-      
-      // Use the ref value if it's valid, otherwise fallback to form data
-      if (currentValueRef.current > 0) {
-        data.value = currentValueRef.current;
-        console.log('✅ Using ref value:', data.value);
-      } else {
-        console.log('❌ Using form value:', data.value);
-      }
       
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
@@ -470,49 +458,43 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                     )}
                   />
 
-                  <div>
-                    <div className="relative">
-                      {watchedValues.type === "percentage" && (
-                        <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                          %
-                        </span>
-                      )}
-                      {watchedValues.type === "fixed_amount" && (
-                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
-                          $
-                        </span>
-                      )}
-                      <input
-                        id="discount-value-input"
-                        type="number"
-                        min="0"
-                        step={watchedValues.type === "percentage" ? "1" : "0.01"}
-                        placeholder="0"
-                        className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}`}
-                        defaultValue={form.getValues("value") || ""}
-                        onChange={(e) => {
-                          const value = parseFloat(e.target.value);
-                          if (!isNaN(value)) {
-                            currentValueRef.current = value;
-                          }
-                        }}
-                        onWheel={(e) => {
-                          // Prevent scroll wheel from changing the number input value
-                          e.currentTarget.blur();
-                        }}
-                        onFocus={(e) => {
-                          // Store the initial value when input gets focus
-                          const value = parseFloat(e.target.value);
-                          if (!isNaN(value)) {
-                            currentValueRef.current = value;
-                          }
-                        }}
-                      />
-                    </div>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Type your desired value above (form updates are disabled to prevent race conditions)
-                    </p>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="value"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <div className="relative">
+                            {watchedValues.type === "fixed_amount" && (
+                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                                $
+                              </span>
+                            )}
+                            <Input
+                              type="number"
+                              min="0"
+                              step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                              placeholder="0"
+                              className={watchedValues.type === "fixed_amount" ? "pl-8 w-[198px]" : "pr-8 w-[198px]"}
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              onWheel={(e) => {
+                                // Prevent scroll wheel from changing the number input value
+                                e.currentTarget.blur();
+                              }}
+                            />
+                            {watchedValues.type === "percentage" && (
+                              <span className="absolute right-3 top-1/2 transform -translate-y-1/2 text-sm text-gray-500">
+                                %
+                              </span>
+                            )}
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </CardContent>
               </Card>
 

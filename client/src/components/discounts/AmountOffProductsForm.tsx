@@ -501,26 +501,36 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                         {watchedValues.type === "fixed_amount" && (
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">$</span>
                         )}
-                        <input
-                          id="discount-value-input-products"
-                          type="number"
-                          min="0"
-                          step={watchedValues.type === "percentage" ? "1" : "0.01"}
-                          placeholder="0"
-                          className={`flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}`}
-                          defaultValue={form.getValues("value") || ""}
-                          onWheel={(e) => {
-                            // Prevent scroll wheel from changing the number input value
-                            e.currentTarget.blur();
-                          }}
+                        <FormField
+                          control={form.control}
+                          name="value"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step={watchedValues.type === "percentage" ? "1" : "0.01"}
+                                  placeholder="0"
+                                  className={watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(Number(e.target.value))}
+                                  onWheel={(e) => {
+                                    // Prevent scroll wheel from changing the number input value
+                                    e.currentTarget.blur();
+                                  }}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
                         />
                         {watchedValues.type === "percentage" && (
                           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
                         )}
                       </div>
-                      <p className="text-sm text-gray-600 mt-1">
-                        Type your desired value above (form updates are disabled to prevent race conditions)
-                      </p>
+
                     </div>
                   </div>
                 </CardContent>
