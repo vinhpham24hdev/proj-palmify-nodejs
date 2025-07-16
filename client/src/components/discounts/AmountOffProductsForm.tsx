@@ -201,6 +201,9 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
   // Create/Update mutation
   const createMutation = useMutation({
     mutationFn: async (data: AmountOffProductsForm) => {
+      console.log('Form submission data:', data);
+      console.log('Value from form:', data.value, 'Type:', typeof data.value);
+      
       // Validate required fields before submission
       if (data.method === "discount_code" && (!data.code || data.code.trim() === "")) {
         throw new Error("Discount code is required");
@@ -495,7 +498,11 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                                 className={watchedValues.type === "fixed_amount" ? "pl-6 w-[198px]" : "w-[198px]"}
                                 {...field}
                                 value={field.value || ""}
-                                onChange={(e) => field.onChange(Number(e.target.value))}
+                                onChange={(e) => {
+                                  const numValue = Number(e.target.value);
+                                  console.log('Value input change:', e.target.value, '-> Number:', numValue);
+                                  field.onChange(numValue);
+                                }}
                               />
                               {watchedValues.type === "percentage" && (
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">%</span>
