@@ -40,6 +40,7 @@ import { registerMembershipsRoutes } from './api/memberships';
 import { registerSpecsRoutes } from './api/specs';
 import { registerShippingRoutes } from './api/shipping';
 import { registerAuthRoutes } from './api/auth';
+import { registerRewardPointsRoutes } from './api/reward-points';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Serve uploaded files from local storage
@@ -83,6 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerPushNotificationsRoutes(app);
   registerExchangeRatesRoutes(app);
   registerNotificationsSettingsRoutes(app);
+  registerRewardPointsRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 

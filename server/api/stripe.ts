@@ -6,6 +6,7 @@ import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
 import { discountsStorage } from '../storage/discounts';
+import { rewardPointsService } from '../services/rewardPointsService';
 import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
 import { sql } from 'drizzle-orm';
 import { db } from '../db';
@@ -484,6 +485,24 @@ export function registerStripeRoutes(app: Express) {
         console.log(`Order ${orderId} has no applied discounts - customer: ${customerEmail}`);
       } else {
         console.warn(`Order ${orderId} has no customer email in shipping address`);
+      }
+
+      // Award reward points for completed order
+      if (order.customerId) {
+        try {
+          const pointsAwarded = await rewardPointsService.awardPointsForOrder(
+            order.customerId, 
+            parseInt(orderId), 
+            parseFloat(order.total.toString())
+          );
+          if (pointsAwarded) {
+            console.log(`Awarded reward points to customer ${order.customerId} for order ${orderId}`);
+          }
+        } catch (pointsError) {
+          console.error('Error awarding reward points:', pointsError);
+        }
+      } else {
+        console.log(`No customer ID found for order ${orderId} - skipping reward points`);
       }
 
       // Note: Payment succeeded - Supabase cleanup will skip this order automatically

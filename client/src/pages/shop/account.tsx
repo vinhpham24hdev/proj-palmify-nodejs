@@ -51,6 +51,17 @@ export default function ShopAccount() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
+  // Fetch reward points balance
+  const { data: rewardPointsBalance, isLoading: pointsLoading } = useQuery({
+    queryKey: ['/api/reward-points/balance'],
+    enabled: !!customer,
+  });
+
+  // Fetch reward points settings for display
+  const { data: rewardSettings } = useQuery({
+    queryKey: ['/api/reward-points/settings'],
+  });
+
   useEffect(() => {
     const customerData = localStorage.getItem("customer");
     if (!customerData) {
@@ -158,8 +169,8 @@ export default function ShopAccount() {
   const nextTierName = membershipSummary?.nextTier?.name || "";
   const currentSpent = membershipSummary?.calculations?.currentSpent || 0;
   
-  // Calculate points (example: 1 point per HK$ spent)
-  const points = Math.floor(currentSpent);
+  // Get actual reward points balance from API
+  const points = rewardPointsBalance?.balance || 0;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -377,13 +388,25 @@ export default function ShopAccount() {
             <Card>
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold text-lg">My points</h3>
-                    <div className="flex items-center space-x-2">
-                      <span className="text-2xl font-bold text-red-500">{points}</span>
-                      <ChevronRight className="h-5 w-5 text-gray-400" />
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-lg mb-2">My Reward Points</h3>
+                    <div className="flex items-center space-x-2 mb-3">
+                      <span className="text-3xl font-bold text-red-500">
+                        {pointsLoading ? "..." : points.toLocaleString()}
+                      </span>
+                      <span className="text-sm text-gray-500">points</span>
                     </div>
+                    {rewardSettings && (
+                      <div className="text-sm text-gray-600 space-y-1">
+                        <p>• Earn {rewardSettings.earnRatePoints} point per HK${rewardSettings.earnRateAmount} spent</p>
+                        <p>• Redeem {rewardSettings.redeemRatePoints} points = HK${rewardSettings.redeemRateAmount} discount</p>
+                        {rewardSettings.minimumRedemption && (
+                          <p>• Minimum redemption: {rewardSettings.minimumRedemption} points</p>
+                        )}
+                      </div>
+                    )}
                   </div>
+                  <ChevronRight className="h-5 w-5 text-gray-400" />
                 </div>
               </CardContent>
             </Card>
