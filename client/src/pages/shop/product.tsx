@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, ShoppingCart, Star, Heart, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Star, Heart, Minus, Plus, LogOut } from "lucide-react";
 import { Product } from "@shared/schema";
+import { useShopAuth } from "@/hooks/useShopAuth";
 
 export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
@@ -18,6 +19,7 @@ export default function ProductDetail() {
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { logout } = useShopAuth();
   
   // Get customer from localStorage
   const customer = JSON.parse(localStorage.getItem("customer") || "null");
@@ -210,11 +212,9 @@ export default function ProductDetail() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      localStorage.removeItem("customer");
-                      window.location.reload();
-                    }}
+                    onClick={logout}
                   >
+                    <LogOut className="w-4 h-4 mr-2" />
                     Logout
                   </Button>
                 </div>

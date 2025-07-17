@@ -80,35 +80,42 @@ export function useShopAuth() {
     try {
       setIsLoading(true);
       
-      // ALWAYS clean up localStorage first - this ensures cleanup happens regardless of API errors
-      const cleanupLocalStorage = () => {
+      // ALWAYS clean up ALL localStorage first - this ensures cleanup happens regardless of API errors
+      const forceCleanupLocalStorage = () => {
         try {
-          localStorage.removeItem("customer");
-          localStorage.removeItem("auth");
-          localStorage.removeItem("guestCart");
+          // Clear ALL possible authentication-related storage
+          localStorage.clear();
           sessionStorage.clear();
-          console.log("✅ Local storage cleaned up successfully");
+          console.log("✅ ALL local storage cleaned up successfully");
         } catch (error) {
           console.error("Error cleaning localStorage:", error);
           // Even if localStorage cleanup fails, continue with logout
         }
       };
 
-      // Clean up immediately before API calls
-      cleanupLocalStorage();
+      // Clean up immediately before any API calls
+      forceCleanupLocalStorage();
       setCustomer(null);
       
-      // Try Supabase logout (but don't block on errors)
+      // Force Supabase logout with local cleanup
       try {
-        const { error: supabaseError } = await supabase.auth.signOut();
+        const { error: supabaseError } = await supabase.auth.signOut({ scope: 'local' });
         if (supabaseError) {
           console.error("Supabase logout error:", supabaseError);
+          // Force local sign out even if remote fails
+          await supabase.auth.signOut({ scope: 'local' });
         } else {
           console.log("✅ Supabase logout successful");
         }
       } catch (error) {
         console.error("Supabase logout failed:", error);
-        // Continue with logout process
+        // Force local sign out as fallback
+        try {
+          await supabase.auth.signOut({ scope: 'local' });
+          console.log("✅ Supabase local logout completed");
+        } catch (localError) {
+          console.error("Even local signout failed:", localError);
+        }
       }
 
       // Try backend logout (but don't block on errors)
@@ -122,27 +129,33 @@ export function useShopAuth() {
 
       // Show success message (user is logged out regardless of API status)
       toast({
-        title: "Logged Out",
+        title: "Logged Out", 
         description: "You have been successfully logged out.",
       });
 
-      // Redirect to shop
-      window.location.href = "/shop";
+      // Force complete page reload to clear all application state
+      console.log("🔄 Force reloading page to clear all state");
+      window.location.replace("/shop");
       
     } catch (error) {
       console.error("Critical logout error:", error);
       
       // ENSURE cleanup happens even in critical error scenarios
       try {
-        localStorage.removeItem("customer");
-        localStorage.removeItem("auth");
-        localStorage.removeItem("guestCart");
+        localStorage.clear();
         sessionStorage.clear();
         setCustomer(null);
         console.log("🔧 Emergency cleanup completed");
+        
+        // Force emergency signout from Supabase
+        await supabase.auth.signOut({ scope: 'local' });
+        console.log("🔧 Emergency Supabase local signout completed");
       } catch (cleanupError) {
         console.error("Emergency cleanup failed:", cleanupError);
       }
+
+      // Force page reload even if everything fails
+      window.location.replace("/shop");
       
       toast({
         title: "Logged Out", 

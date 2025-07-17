@@ -12,9 +12,11 @@ import {
   Calendar,
   ChevronRight,
   Share,
-  Copy
+  Copy,
+  LogOut
 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useShopAuth } from "@/hooks/useShopAuth";
 
 interface Customer {
   id: string;
@@ -50,6 +52,7 @@ export default function ShopAccount() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const { logout } = useShopAuth();
 
   // Fetch reward points balance
   const { data: rewardPointsBalance, isLoading: pointsLoading } = useQuery({
@@ -210,11 +213,9 @@ export default function ShopAccount() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  localStorage.removeItem("customer");
-                  setLocation("/shop");
-                }}
+                onClick={logout}
               >
+                <LogOut className="w-4 h-4 mr-2" />
                 Logout
               </Button>
             </div>
@@ -467,11 +468,9 @@ export default function ShopAccount() {
             <div className="text-center pt-4">
               <Button
                 variant="outline"
-                onClick={() => {
-                  localStorage.removeItem("customer");
-                  setLocation("/shop");
-                }}
+                onClick={logout}
               >
+                <LogOut className="w-4 h-4 mr-2" />
                 Logout
               </Button>
             </div>

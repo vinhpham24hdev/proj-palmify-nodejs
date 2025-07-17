@@ -272,15 +272,18 @@ export default function ShopCart() {
   }, [customer, productsLoading, allProducts]); // Need these dependencies for proper loading
 
   // Authenticated user cart query
-  const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart } = useQuery<CartItemWithProduct[]>({
+  const { data: authCartItems = [], isLoading: isLoadingAuth, refetch: refetchCart, error: authCartError } = useQuery<CartItemWithProduct[]>({
     queryKey: ["/api/shop/cart"],
     enabled: !!customer?.id,
     refetchOnWindowFocus: false,
   });
 
+  // Safely handle authCartItems to ensure it's always an array
+  const safeAuthCartItems = Array.isArray(authCartItems) ? authCartItems : [];
+
   // Determine which cart items to use and sort by ID to maintain order
   const cartItems = customer ? 
-    [...authCartItems].sort((a, b) => a.id - b.id) : 
+    [...safeAuthCartItems].sort((a, b) => a.id - b.id) : 
     [...guestCartItems].sort((a, b) => a.id - b.id);
   const isLoading = customer ? isLoadingAuth : isLoadingGuest;
 
