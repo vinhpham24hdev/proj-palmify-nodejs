@@ -221,7 +221,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 p-0">
+      <SheetContent side="left" className="w-96 p-0">
         <div className="flex flex-col h-full">
           {/* Header */}
           <SheetHeader className="px-6 py-4 border-b bg-white dark:bg-gray-900">
@@ -242,7 +242,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           <div className="flex-1 overflow-hidden">
             <div className="h-full flex">
               {/* Left Side - Main Navigation */}
-              <div className="flex-1 py-4 overflow-y-auto bg-white dark:bg-gray-900">
+              <div className="w-52 py-4 overflow-y-auto bg-white dark:bg-gray-900">
                 <nav className="space-y-1">
                   {/* Quick Navigation */}
                   <div className="px-4 space-y-1">
@@ -412,7 +412,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
               
               {/* Right Side - Categories and Subcategories */}
-              <div className="w-48 bg-gray-50 dark:bg-gray-800 border-l">
+              <div className="flex-1 bg-gray-50 dark:bg-gray-800 border-l">
                 <div className="py-3 px-3">
                   <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-3 uppercase tracking-wide">
                     Categories
