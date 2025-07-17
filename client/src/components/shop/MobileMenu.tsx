@@ -182,7 +182,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
           {/* Menu Items */}
           <div className="flex-1 py-3 overflow-hidden">
-            <nav className="h-full overflow-y-auto space-y-1">
+            <nav className="h-full space-y-1">
               {/* Main Navigation */}
               <div className="px-6 mb-3">
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
@@ -230,7 +230,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Categories
                   </h3>
-                  <div className="space-y-1">
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
                     {categoryTree.map((category) => (
                       <CategoryTreeNode
                         key={category.id}
@@ -248,7 +248,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Collections
                   </h3>
-                  <div className="space-y-1">
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
                     {collections.slice(0, 5).map((collection: any) => (
                       <Button
                         key={collection.id}
@@ -270,7 +270,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Brands
                   </h3>
-                  <div className="space-y-1">
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
                     {brands.filter((brand: any) => brand.isActive).slice(0, 8).map((brand: any) => (
                       <Button
                         key={brand.id}
