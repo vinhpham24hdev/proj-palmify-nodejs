@@ -92,15 +92,14 @@ const CategoryTreeNode = ({
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
-              className="w-full justify-start h-10 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-800"
-              style={{ paddingLeft: `${16 + paddingLeft}px` }}
+              className="w-full justify-start h-9 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+              style={{ paddingLeft: `${12 + paddingLeft}px` }}
             >
-              <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
-              <span className="truncate flex-1">{category.name}</span>
+              <span className="truncate flex-1 text-gray-700 dark:text-gray-300 font-medium">{category.name}</span>
               {isOpen ? (
-                <ChevronDown className="h-4 w-4 ml-2 flex-shrink-0" />
+                <ChevronDown className="h-3 w-3 ml-2 flex-shrink-0 text-gray-500" />
               ) : (
-                <ChevronRight className="h-4 w-4 ml-2 flex-shrink-0" />
+                <ChevronRight className="h-3 w-3 ml-2 flex-shrink-0 text-gray-500" />
               )}
             </Button>
           </CollapsibleTrigger>
@@ -109,8 +108,8 @@ const CategoryTreeNode = ({
               {/* Parent category link */}
               <Button
                 variant="ghost"
-                className="w-full justify-start h-9 text-left text-xs text-gray-600 dark:text-gray-400"
-                style={{ paddingLeft: `${28 + paddingLeft}px` }}
+                className="w-full justify-start h-8 text-left text-xs text-gray-500 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
+                style={{ paddingLeft: `${24 + paddingLeft}px` }}
                 onClick={() => onNavigate(`/shop?category=${category.id}`)}
               >
                 All {category.name}
@@ -130,12 +129,11 @@ const CategoryTreeNode = ({
       ) : (
         <Button
           variant="ghost"
-          className="w-full justify-start h-10 text-left text-sm"
-          style={{ paddingLeft: `${16 + paddingLeft}px` }}
+          className="w-full justify-start h-9 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-700"
+          style={{ paddingLeft: `${12 + paddingLeft}px` }}
           onClick={() => onNavigate(`/shop?category=${category.id}`)}
         >
-          <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
-          <span className="truncate">{category.name}</span>
+          <span className="truncate text-gray-700 dark:text-gray-300">{category.name}</span>
         </Button>
       )}
     </div>
@@ -296,23 +294,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     </Button>
                   </div>
                   
-                  {/* Categories with Subcategories */}
-                  {categoryTree.length > 0 && (
-                    <div className="px-4 mt-6">
-                      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
-                        Categories
-                      </h3>
-                      <div className="space-y-1 max-h-64 overflow-y-auto">
-                        {categoryTree.map((category) => (
-                          <CategoryTreeNode
-                            key={category.id}
-                            category={category}
-                            onNavigate={handleNavigation}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
+
 
                   {/* All Collections */}
                   {collections.length > 0 && (
@@ -429,17 +411,21 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
               </div>
 
               
-              {/* Right Side - All Categories with Icons */}
-              <div className="w-36 bg-green-50 dark:bg-green-900/10 border-l">
-                <div className="py-2 px-1">
-                  <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 text-center mb-2 uppercase tracking-wide">
-                    Browse
+              {/* Right Side - Categories and Subcategories */}
+              <div className="w-48 bg-gray-50 dark:bg-gray-800 border-l">
+                <div className="py-3 px-3">
+                  <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 mb-3 uppercase tracking-wide">
+                    Categories
                   </h4>
                 </div>
-                <div className="px-1 space-y-1 overflow-y-auto h-full">
-                  {categories.map((category) => 
-                    getCategoryIcon(category.name, () => handleNavigation(`/shop?category=${category.id}`))
-                  )}
+                <div className="px-2 space-y-1 overflow-y-auto h-full pb-4">
+                  {categoryTree.map((category) => (
+                    <CategoryTreeNode
+                      key={category.id}
+                      category={category}
+                      onNavigate={handleNavigation}
+                    />
+                  ))}
                 </div>
               </div>
 
