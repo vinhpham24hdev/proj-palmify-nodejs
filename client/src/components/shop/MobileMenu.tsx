@@ -167,11 +167,11 @@ const getCategoryIcon = (name: string, onClick: () => void) => {
     <Button
       key={name}
       variant="ghost"
-      className="flex flex-col items-center p-3 h-auto text-xs"
+      className="flex flex-col items-center p-2 h-auto text-xs w-full hover:bg-green-100 dark:hover:bg-green-800/20"
       onClick={onClick}
     >
-      <IconComponent className="h-6 w-6 mb-1 text-gray-600 dark:text-gray-400" />
-      <span className="text-center leading-tight">{name}</span>
+      <IconComponent className="h-5 w-5 mb-1 text-gray-600 dark:text-gray-400" />
+      <span className="text-center leading-tight text-[10px] font-medium">{name}</span>
     </Button>
   );
 };
@@ -244,7 +244,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           <div className="flex-1 overflow-hidden">
             <div className="h-full flex">
               {/* Left Side - Main Navigation */}
-              <div className="flex-1 py-4 overflow-y-auto">
+              <div className="flex-1 py-4 overflow-y-auto bg-white dark:bg-gray-900">
                 <nav className="space-y-1">
                   {/* Quick Navigation */}
                   <div className="px-4 space-y-1">
@@ -430,8 +430,13 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
               
               {/* Right Side - All Categories with Icons */}
-              <div className="w-32 bg-green-50 dark:bg-green-900/10 border-l">
-                <div className="py-4 space-y-1 overflow-y-auto h-full">
+              <div className="w-36 bg-green-50 dark:bg-green-900/10 border-l">
+                <div className="py-2 px-1">
+                  <h4 className="text-xs font-semibold text-gray-600 dark:text-gray-400 text-center mb-2 uppercase tracking-wide">
+                    Browse
+                  </h4>
+                </div>
+                <div className="px-1 space-y-1 overflow-y-auto h-full">
                   {categories.map((category) => 
                     getCategoryIcon(category.name, () => handleNavigation(`/shop?category=${category.id}`))
                   )}
