@@ -37,6 +37,7 @@ export interface AppliedDiscount {
   combinable: boolean;
   description: string;
   discountAmount: number;
+  productIds?: number[]; // For amount_off_products discounts - which products the discount applies to
 }
 
 export interface IgnoredDiscount {
@@ -76,6 +77,7 @@ interface ValidatedDiscount {
   isAutomatic: boolean;
   combineWithOrderDiscounts: boolean;
   combineWithShippingDiscounts: boolean;
+  productIds?: number[]; // For amount_off_products discounts - which products the discount applies to
 }
 
 /**
@@ -98,10 +100,11 @@ export async function processDiscountValidation(
     
     for (const code of promoCodeStrings) {
       const discount = await discountsStorage.getDiscountByCode(code);
+      
       if (discount) {
         // IMPORTANT: Skip discounts with "Limit to one use per customer" if no user email provided
-        if (discount.usageLimitPerCustomer && !validationContext.customerId) {
-          console.log(`Skipping promo code ${code} (ID: ${discount.id}): requires customer ID for per-customer limit validation`);
+        if (discount.usageLimitPerCustomer && !validationContext.customerEmail) {
+          console.log(`Skipping promo code ${code} (ID: ${discount.id}): requires customer email for per-customer limit validation`);
           continue;
         }
         allDiscounts.push(discount);
@@ -118,8 +121,8 @@ export async function processDiscountValidation(
     }
     
     // IMPORTANT: Skip discounts with "Limit to one use per customer" if no user email provided
-    if (discount.usageLimitPerCustomer && !validationContext.customerId) {
-      console.log(`Skipping discount ${discount.name} (ID: ${discount.id}): requires customer ID for per-customer limit validation`);
+    if (discount.usageLimitPerCustomer && !validationContext.customerEmail) {
+      console.log(`Skipping discount ${discount.name} (ID: ${discount.id}): requires customer email for per-customer limit validation`);
       return false;
     }
     
@@ -190,6 +193,7 @@ export class DiscountValidationService {
       description: string;
       discountAmount: number;
       category: string;
+      productIds?: number[];
     }>;
     ignoredDiscounts: Array<{
       code: string;
@@ -200,6 +204,7 @@ export class DiscountValidationService {
       description: string;
       discountAmount: number;
       category: string;
+      productIds?: number[];
     }>;
   }> {
     // Step 1: Validate all discount entities
@@ -275,11 +280,11 @@ export class DiscountValidationService {
           continue; // Skip if doesn't apply to cart
         }
 
-        // Calculate discount amount for this cart
-        const discountAmount = await this.calculateDiscountAmount(discount, context);
-        console.log(`Discount ${discount.code || discount.name} (${discount.category}): calculated amount = ${discountAmount}`);
-        if (discountAmount <= 0 || isNaN(discountAmount)) {
-          console.log(`Skipping discount ${discount.code || discount.name}: invalid amount ${discountAmount}`);
+        // Calculate discount amount for this cart and get applicable products
+        const discountCalculation = await this.calculateDiscountAmountWithProducts(discount, context);
+        console.log(`Discount ${discount.code || discount.name} (${discount.category}): calculated amount = ${discountCalculation.amount}, products = ${discountCalculation.productIds || 'all'}`);
+        if (discountCalculation.amount <= 0 || isNaN(discountCalculation.amount)) {
+          console.log(`Skipping discount ${discount.code || discount.name}: invalid amount ${discountCalculation.amount}`);
           continue; // Skip if no discount value or NaN
         }
 
@@ -295,13 +300,14 @@ export class DiscountValidationService {
           type: discount.type,
           value: discount.value,
           category: discount.category,
-          discountAmount: discountAmount,
+          discountAmount: discountCalculation.amount,
           combinable: discount.combinable || false,
           combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
           combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
           combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
           description: discount.description || discount.name || 'Discount',
-          isAutomatic: isAutomatic
+          isAutomatic: isAutomatic,
+          productIds: discountCalculation.productIds
         });
       } catch (error) {
         console.error(`Error validating discount ${discount.id}:`, error);
@@ -334,6 +340,7 @@ export class DiscountValidationService {
       discountAmount: number;
       category: string;
       isAutomatic: boolean;
+      productIds?: number[];
     }>;
     ignoredDiscounts: Array<{
       code: string;
@@ -345,6 +352,7 @@ export class DiscountValidationService {
       discountAmount: number;
       category: string;
       isAutomatic: boolean;
+      productIds?: number[];
     }>;
   } {
     console.log(`selectBestDiscounts input:`, validatedDiscounts.map(d => ({ 
@@ -420,7 +428,8 @@ export class DiscountValidationService {
             description: discount.description,
             discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
             category: discount.category,
-            isAutomatic: discount.isAutomatic
+            isAutomatic: discount.isAutomatic,
+            productIds: discount.productIds
           });
           console.log(`Rejected discount ${discount.code}: ${canCombine.reason}`);
         }
@@ -435,7 +444,8 @@ export class DiscountValidationService {
           description: discount.description,
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
           category: discount.category,
-          isAutomatic: discount.isAutomatic
+          isAutomatic: discount.isAutomatic,
+          productIds: discount.productIds
         });
         console.log(`Rejected discount ${discount.code}: category slot already occupied`);
       }
@@ -453,7 +463,8 @@ export class DiscountValidationService {
           description: discount.description,
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
           category: discount.category,
-          isAutomatic: discount.isAutomatic
+          isAutomatic: discount.isAutomatic,
+          productIds: discount.productIds
         });
       }
     });
@@ -569,41 +580,113 @@ export class DiscountValidationService {
   }
 
   /**
-   * Calculate actual discount amount for this cart
+   * Calculate actual discount amount for this cart and return applicable product IDs
+   */
+  private static async calculateDiscountAmountWithProducts(
+    discount: any,
+    context: ValidationContext | DiscountValidationContext
+  ): Promise<{ amount: number; productIds?: number[] }> {
+    
+    switch (discount.category) {
+      case 'amount_off_order':
+        if (discount.type === 'percentage') {
+          return { amount: context.cartTotal * (discount.value / 100) };
+        } else {
+          return { amount: Math.min(discount.value, context.cartTotal) };
+        }
+        
+      case 'amount_off_products':
+        return this.calculateProductDiscountWithProductIds(discount, context);
+        
+      case 'free_shipping':
+        // Use actual shipping cost from context instead of hardcoded value
+        return { amount: context.shippingCost || 0 };
+        
+      case 'buy_x_get_y':
+        // Calculate proper Buy X Get Y discount
+        return { amount: this.calculateBuyXGetYDiscount(discount, context) };
+        
+      default:
+        return { amount: 0 };
+    }
+  }
+
+  /**
+   * Calculate product-specific discount and return which products it applies to
+   */
+  private static async calculateProductDiscountWithProductIds(
+    discount: any,
+    context: ValidationContext | DiscountValidationContext
+  ): Promise<{ amount: number; productIds?: number[] }> {
+    let applicableProductIds: number[] = [];
+    let discountAmount = 0;
+
+    // Determine which products the discount applies to
+    if (discount.appliesTo === 'specific_products' && discount.eligibleProductIds) {
+      // Parse eligible product IDs
+      const eligibleIds = Array.isArray(discount.eligibleProductIds) 
+        ? discount.eligibleProductIds 
+        : JSON.parse(discount.eligibleProductIds || '[]');
+
+      // Find cart items that match eligible products
+      const applicableItems = context.cartItems.filter(item => 
+        eligibleIds.includes(item.productId)
+      );
+
+      applicableProductIds = applicableItems.map(item => item.productId);
+
+      // Calculate discount amount based on applicable items
+      const applicableItemsTotal = applicableItems.reduce((sum, item) => {
+        const itemPrice = (item as any).price || (item as any).product?.price || 0;
+        return sum + (itemPrice * item.quantity);
+      }, 0);
+
+      if (discount.type === 'percentage') {
+        discountAmount = applicableItemsTotal * (discount.value / 100);
+      } else {
+        discountAmount = Math.min(discount.value, applicableItemsTotal);
+      }
+
+      console.log(`Product-specific discount calculation:`, {
+        eligibleIds,
+        applicableItems: applicableItems.length,
+        applicableItemsTotal,
+        discountAmount,
+        applicableProductIds
+      });
+
+    } else {
+      // Apply to all products in cart
+      applicableProductIds = context.cartItems.map(item => item.productId);
+      
+      if (discount.type === 'percentage') {
+        discountAmount = context.cartTotal * (discount.value / 100);
+      } else {
+        discountAmount = Math.min(discount.value, context.cartTotal);
+      }
+
+      console.log(`All-products discount calculation:`, {
+        cartTotal: context.cartTotal,
+        discountAmount,
+        applicableProductIds
+      });
+    }
+
+    return { 
+      amount: discountAmount, 
+      productIds: applicableProductIds.length > 0 ? applicableProductIds : undefined 
+    };
+  }
+
+  /**
+   * Calculate actual discount amount for this cart (legacy method for backward compatibility)
    */
   private static async calculateDiscountAmount(
     discount: any,
     context: ValidationContext | DiscountValidationContext
   ): Promise<number> {
-    
-    switch (discount.category) {
-      case 'amount_off_order':
-        if (discount.type === 'percentage') {
-          return context.cartTotal * (discount.value / 100);
-        } else {
-          return Math.min(discount.value, context.cartTotal);
-        }
-        
-      case 'amount_off_products':
-        // Simplified - apply to total cart value
-        // In reality, would need to check which products qualify
-        if (discount.type === 'percentage') {
-          return context.cartTotal * (discount.value / 100);
-        } else {
-          return Math.min(discount.value, context.cartTotal);
-        }
-        
-      case 'free_shipping':
-        // Use actual shipping cost from context instead of hardcoded value
-        return context.shippingCost || 0;
-        
-      case 'buy_x_get_y':
-        // Calculate proper Buy X Get Y discount
-        return this.calculateBuyXGetYDiscount(discount, context);
-        
-      default:
-        return 0;
-    }
+    const result = await this.calculateDiscountAmountWithProducts(discount, context);
+    return result.amount;
   }
 
   /**
