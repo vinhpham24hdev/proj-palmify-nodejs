@@ -13,7 +13,8 @@ import {
   Tag,
   Grid3X3,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  Award
 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -127,7 +128,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
   const [, setLocation] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
 
-  // Fetch categories and collections
+  // Fetch categories, collections, and brands
   const { data: categories = [] } = useQuery<Category[]>({
     queryKey: ['/api/shop/categories'],
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -135,6 +136,11 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
   const { data: collections = [] } = useQuery({
     queryKey: ['/api/collections'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const { data: brands = [] } = useQuery({
+    queryKey: ['/api/brands'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
@@ -168,18 +174,18 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
       <SheetContent side="left" className="w-80 p-0">
         <div className="flex flex-col h-full">
           {/* Header */}
-          <SheetHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-            <SheetTitle className="text-white text-left font-semibold">
+          <SheetHeader className="px-6 py-3 border-b bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+            <SheetTitle className="text-white text-left font-semibold text-lg">
               OLIVE YOUNG
             </SheetTitle>
           </SheetHeader>
 
           {/* Menu Items */}
-          <div className="flex-1 py-4">
+          <div className="flex-1 py-3 overflow-y-auto">
             <nav className="space-y-1">
               {/* Main Navigation */}
-              <div className="px-6 mb-4">
-                <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+              <div className="px-6 mb-3">
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                   Shop
                 </h3>
                 <div className="space-y-1">
@@ -227,11 +233,11 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
               {/* Categories Tree */}
               {categoryTree.length > 0 && (
-                <div className="px-6 mb-4">
-                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                <div className="px-6 mb-3">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Categories
                   </h3>
-                  <div className="space-y-1 max-h-64 overflow-y-auto">
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
                     {categoryTree.map((category) => (
                       <CategoryTreeNode
                         key={category.id}
@@ -245,11 +251,11 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
 
               {/* Collections */}
               {collections.length > 0 && (
-                <div className="px-6 mb-4">
-                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                <div className="px-6 mb-3">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Collections
                   </h3>
-                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                  <div className="space-y-1 max-h-28 overflow-y-auto">
                     {collections.slice(0, 5).map((collection: any) => (
                       <Button
                         key={collection.id}
@@ -265,9 +271,31 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 </div>
               )}
 
+              {/* Brands */}
+              {brands.length > 0 && (
+                <div className="px-6 mb-3">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                    Brands
+                  </h3>
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {brands.filter((brand: any) => brand.isActive).slice(0, 8).map((brand: any) => (
+                      <Button
+                        key={brand.id}
+                        variant="ghost"
+                        className="w-full justify-start h-10 text-left text-sm"
+                        onClick={() => handleNavigation(`/shop?brand=${brand.id}`)}
+                      >
+                        <Award className="h-4 w-4 mr-3 flex-shrink-0" />
+                        <span className="truncate">{brand.name}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Account Section */}
-              <div className="px-6">
-                <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+              <div className="px-6 mt-2">
+                <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                   Account
                 </h3>
                 <div className="space-y-1">
@@ -316,7 +344,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           </div>
 
           {/* Footer */}
-          <div className="border-t p-4 bg-gray-50 dark:bg-gray-800">
+          <div className="border-t p-3 bg-gray-50 dark:bg-gray-800">
             <div className="flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">
               <span>© 2025 OLIVE YOUNG</span>
             </div>

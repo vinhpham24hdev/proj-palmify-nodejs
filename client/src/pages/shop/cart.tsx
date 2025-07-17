@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
 import MobileMenu from '@/components/shop/MobileMenu';
+import { useShopAuth } from "@/hooks/useShopAuth";
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart, MapPin } from "lucide-react";
 import { Product } from "@shared/schema";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
@@ -30,6 +31,7 @@ interface CartItemWithProduct extends CartItem {
 export default function ShopCart() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { customer: authCustomer, logout } = useShopAuth();
   const [guestCartItems, setGuestCartItems] = useState<CartItemWithProduct[]>([]);
   const [isLoadingGuest, setIsLoadingGuest] = useState(false);
   const [promoCode, setPromoCode] = useState("");
@@ -225,8 +227,8 @@ export default function ShopCart() {
     hasFreeShipping: false
   };
   
-  // Get customer from localStorage (now properly synchronized with Supabase auth)
-  const customer = JSON.parse(localStorage.getItem("customer") || "null");
+  // Use customer from authentication hook
+  const customer = authCustomer;
 
   // Guest cart functions
   const getGuestCart = () => {
