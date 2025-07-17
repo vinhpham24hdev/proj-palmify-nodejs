@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Link } from "wouter";
+import MobileMenu from '@/components/shop/MobileMenu';
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Tag, ChevronRight, X, Truck, Heart, MapPin } from "lucide-react";
 import { Product } from "@shared/schema";
 import { useOrderSummary } from "@/hooks/useOrderSummary";
@@ -643,8 +644,13 @@ export default function ShopCart() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
+              <MobileMenu 
+                customer={customer} 
+                cartCount={cartItems?.length || 0} 
+                onLogout={logout} 
+              />
               <Link href="/shop">
-                <Button variant="ghost">
+                <Button variant="ghost" className="hidden sm:flex">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Continue Shopping
                 </Button>

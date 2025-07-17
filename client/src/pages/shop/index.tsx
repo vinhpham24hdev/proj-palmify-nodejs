@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useShopAuth } from "@/hooks/useShopAuth";
+import MobileMenu from '@/components/shop/MobileMenu';
 
 export default function Shop() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -256,6 +257,11 @@ export default function Shop() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
+              <MobileMenu 
+                customer={customer} 
+                cartCount={cartCount} 
+                onLogout={logout} 
+              />
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">OLIVE YOUNG</h1>
             </div>
             

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation } from "wouter";
+import MobileMenu from '@/components/shop/MobileMenu';
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1105,6 +1106,11 @@ export default function Checkout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
+              <MobileMenu 
+                customer={customer} 
+                cartCount={cartItems?.length || 0} 
+                onLogout={logout} 
+              />
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">OLIVE YOUNG</h1>
             </div>
             
