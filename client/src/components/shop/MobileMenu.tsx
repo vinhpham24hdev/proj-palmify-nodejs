@@ -296,14 +296,32 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     </Button>
                   </div>
                   
+                  {/* Categories with Subcategories */}
+                  {categoryTree.length > 0 && (
+                    <div className="px-4 mt-6">
+                      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                        Categories
+                      </h3>
+                      <div className="space-y-1 max-h-64 overflow-y-auto">
+                        {categoryTree.map((category) => (
+                          <CategoryTreeNode
+                            key={category.id}
+                            category={category}
+                            onNavigate={handleNavigation}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {/* All Collections */}
                   {collections.length > 0 && (
-                    <div className="px-4 mt-6">
+                    <div className="px-4 mt-4">
                       <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                         Collections ({collections.length})
                       </h3>
-                      <div className="space-y-1 max-h-40 overflow-y-auto">
-                        {collections.map((collection: any) => (
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {collections.slice(0, 3).map((collection: any) => (
                           <Button
                             key={collection.id}
                             variant="ghost"
@@ -314,18 +332,28 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                             <span className="truncate">{collection.name}</span>
                           </Button>
                         ))}
+                        {collections.length > 3 && (
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm text-blue-600 dark:text-blue-400"
+                            onClick={() => handleNavigation('/shop/collections')}
+                          >
+                            <Grid3X3 className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">View All Collections ({collections.length})</span>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   )}
                   
-                  {/* All Brands */}
+                  {/* Top Brands */}
                   {brands.length > 0 && (
                     <div className="px-4 mt-4">
                       <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                         Brands ({brands.filter((brand: any) => brand.isActive).length})
                       </h3>
-                      <div className="space-y-1 max-h-48 overflow-y-auto">
-                        {brands.filter((brand: any) => brand.isActive).slice(0, 8).map((brand: any) => (
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {brands.filter((brand: any) => brand.isActive).slice(0, 5).map((brand: any) => (
                           <Button
                             key={brand.id}
                             variant="ghost"
@@ -336,7 +364,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                             <span className="truncate">{brand.name}</span>
                           </Button>
                         ))}
-                        {brands.filter((brand: any) => brand.isActive).length > 8 && (
+                        {brands.filter((brand: any) => brand.isActive).length > 5 && (
                           <Button
                             variant="ghost"
                             className="w-full justify-start h-10 text-left text-sm text-blue-600 dark:text-blue-400"
