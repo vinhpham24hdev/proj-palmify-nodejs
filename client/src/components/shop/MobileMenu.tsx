@@ -31,7 +31,8 @@ import {
   Dumbbell,
   UserCheck,
   Pill,
-  Coffee
+  Coffee,
+  Package
 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -155,7 +156,9 @@ const getCategoryIcon = (name: string, onClick: () => void) => {
     'Accessories': Award,
     'Wellness': Dumbbell,
     'Men\'s Care': UserCheck,
-    'Supplements': Pill
+    'Supplements': Pill,
+    'Food & Drink': Coffee,
+    'Special Value Sets': Package
   };
   
   const IconComponent = iconMap[name] || Tag;
@@ -293,14 +296,14 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     </Button>
                   </div>
                   
-                  {/* Collections */}
+                  {/* All Collections */}
                   {collections.length > 0 && (
                     <div className="px-4 mt-6">
                       <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
-                        Collections
+                        Collections ({collections.length})
                       </h3>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {collections.slice(0, 3).map((collection: any) => (
+                      <div className="space-y-1 max-h-40 overflow-y-auto">
+                        {collections.map((collection: any) => (
                           <Button
                             key={collection.id}
                             variant="ghost"
@@ -315,14 +318,14 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     </div>
                   )}
                   
-                  {/* Top Brands */}
+                  {/* All Brands */}
                   {brands.length > 0 && (
                     <div className="px-4 mt-4">
                       <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
-                        Top Brands
+                        Brands ({brands.filter((brand: any) => brand.isActive).length})
                       </h3>
-                      <div className="space-y-1 max-h-32 overflow-y-auto">
-                        {brands.filter((brand: any) => brand.isActive).slice(0, 3).map((brand: any) => (
+                      <div className="space-y-1 max-h-48 overflow-y-auto">
+                        {brands.filter((brand: any) => brand.isActive).slice(0, 8).map((brand: any) => (
                           <Button
                             key={brand.id}
                             variant="ghost"
@@ -333,6 +336,16 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                             <span className="truncate">{brand.name}</span>
                           </Button>
                         ))}
+                        {brands.filter((brand: any) => brand.isActive).length > 8 && (
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm text-blue-600 dark:text-blue-400"
+                            onClick={() => handleNavigation('/shop/brands')}
+                          >
+                            <Grid3X3 className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">View All Brands ({brands.filter((brand: any) => brand.isActive).length})</span>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -388,10 +401,10 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
               </div>
 
               
-              {/* Right Side - Real Categories with Icons */}
+              {/* Right Side - All Categories with Icons */}
               <div className="w-32 bg-green-50 dark:bg-green-900/10 border-l">
                 <div className="py-4 space-y-1 overflow-y-auto h-full">
-                  {categoryTree.map((category) => 
+                  {categories.map((category) => 
                     getCategoryIcon(category.name, () => handleNavigation(`/shop?category=${category.id}`))
                   )}
                 </div>
