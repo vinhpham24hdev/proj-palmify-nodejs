@@ -1505,6 +1505,10 @@ export default function Checkout() {
                               if (discount.category === 'amount_off_products' && discount.productIds) {
                                 return discount.productIds.includes(item.product?.id);
                               }
+                              // For Buy X Get Y discounts, check if this product is in the customer_gets_product_ids
+                              if (discount.category === 'buy_x_get_y' && discount.customerGetsProductIds) {
+                                return discount.customerGetsProductIds.includes(item.product?.id);
+                              }
                               // For order-level discounts, all products receive the discount
                               if (discount.category === 'amount_off_order') {
                                 return true;

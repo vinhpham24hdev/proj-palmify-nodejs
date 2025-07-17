@@ -71,6 +71,7 @@ export interface OrderSummaryData {
       discountAmount: number;
       category: string;
       productIds?: number[]; // Product IDs for amount_off_products discounts
+      customerGetsProductIds?: number[]; // Product IDs for buy_x_get_y discounts
     }>;
     ignoredDiscounts: Array<{
       code: string;

@@ -307,7 +307,8 @@ export class DiscountValidationService {
           combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
           description: discount.description || discount.name || 'Discount',
           isAutomatic: isAutomatic,
-          productIds: discountCalculation.productIds
+          productIds: discountCalculation.productIds,
+          customerGetsProductIds: discount.customerGetsProductIds || discount.customer_gets_product_ids
         });
       } catch (error) {
         console.error(`Error validating discount ${discount.id}:`, error);
@@ -464,7 +465,8 @@ export class DiscountValidationService {
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
           category: discount.category,
           isAutomatic: discount.isAutomatic,
-          productIds: discount.productIds
+          productIds: discount.productIds,
+          customerGetsProductIds: discount.customerGetsProductIds
         });
       }
     });

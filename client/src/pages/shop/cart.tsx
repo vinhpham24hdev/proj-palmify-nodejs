@@ -1056,19 +1056,31 @@ export default function ShopCart() {
                           }
                         };
 
-                        // Helper function to get product names for amount_off_products discounts
+                        // Helper function to get product names for product-specific discounts
                         const getDiscountedProductNames = (discount: any) => {
-                          if (discount.category !== 'amount_off_products' || !discount.productIds) {
-                            return null;
+                          // Handle amount_off_products discounts
+                          if (discount.category === 'amount_off_products' && discount.productIds) {
+                            const discountedProducts = cartItems.filter(item => 
+                              discount.productIds.includes(item.product.id)
+                            );
+                            
+                            if (discountedProducts.length === 0) return null;
+                            
+                            return discountedProducts.map(item => item.product.name).join(', ');
                           }
                           
-                          const discountedProducts = cartItems.filter(item => 
-                            discount.productIds.includes(item.product.id)
-                          );
+                          // Handle buy_x_get_y discounts  
+                          if (discount.category === 'buy_x_get_y' && discount.customerGetsProductIds) {
+                            const discountedProducts = cartItems.filter(item => 
+                              discount.customerGetsProductIds.includes(item.product.id)
+                            );
+                            
+                            if (discountedProducts.length === 0) return null;
+                            
+                            return discountedProducts.map(item => item.product.name).join(', ');
+                          }
                           
-                          if (discountedProducts.length === 0) return null;
-                          
-                          return discountedProducts.map(item => item.product.name).join(', ');
+                          return null;
                         };
 
                         const discountedProducts = getDiscountedProductNames(discount);
