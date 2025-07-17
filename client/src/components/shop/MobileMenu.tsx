@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetDescription } from '@/components/ui/sheet';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { 
   Menu, 
   Home, 
@@ -16,7 +17,8 @@ import {
   Compass,
   Tag,
   Grid3X3,
-  ChevronRight
+  ChevronRight,
+  ChevronDown
 } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +29,104 @@ interface MobileMenuProps {
   cartCount?: number;
   onLogout?: () => void;
 }
+
+// Helper function to organize categories into tree structure
+const organizeCategoriesTree = (categories: Category[]) => {
+  const categoryMap = new Map<number, Category & { children: Category[] }>();
+  const rootCategories: (Category & { children: Category[] })[] = [];
+
+  // Initialize all categories with empty children array
+  categories.forEach(category => {
+    categoryMap.set(category.id, { ...category, children: [] });
+  });
+
+  // Build tree structure
+  categories.forEach(category => {
+    const categoryWithChildren = categoryMap.get(category.id)!;
+    
+    if (category.parentId === null) {
+      rootCategories.push(categoryWithChildren);
+    } else {
+      const parent = categoryMap.get(category.parentId);
+      if (parent) {
+        parent.children.push(categoryWithChildren);
+      }
+    }
+  });
+
+  return rootCategories;
+};
+
+// Component for rendering category tree node
+const CategoryTreeNode = ({ 
+  category, 
+  level = 0, 
+  onNavigate 
+}: { 
+  category: Category & { children: Category[] }; 
+  level?: number; 
+  onNavigate: (path: string) => void; 
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const hasChildren = category.children.length > 0;
+  const paddingLeft = level * 12; // Indent for nested levels
+
+  return (
+    <div>
+      {hasChildren ? (
+        <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-start h-10 text-left text-sm hover:bg-gray-100 dark:hover:bg-gray-800"
+              style={{ paddingLeft: `${16 + paddingLeft}px` }}
+            >
+              <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
+              <span className="truncate flex-1">{category.name}</span>
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4 ml-2 flex-shrink-0" />
+              ) : (
+                <ChevronRight className="h-4 w-4 ml-2 flex-shrink-0" />
+              )}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="space-y-1">
+              {/* Parent category link */}
+              <Button
+                variant="ghost"
+                className="w-full justify-start h-9 text-left text-xs text-gray-600 dark:text-gray-400"
+                style={{ paddingLeft: `${28 + paddingLeft}px` }}
+                onClick={() => onNavigate(`/shop?category=${category.id}`)}
+              >
+                All {category.name}
+              </Button>
+              {/* Child categories */}
+              {category.children.map((child) => (
+                <CategoryTreeNode
+                  key={child.id}
+                  category={child}
+                  level={level + 1}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <Button
+          variant="ghost"
+          className="w-full justify-start h-10 text-left text-sm"
+          style={{ paddingLeft: `${16 + paddingLeft}px` }}
+          onClick={() => onNavigate(`/shop?category=${category.id}`)}
+        >
+          <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
+          <span className="truncate">{category.name}</span>
+        </Button>
+      )}
+    </div>
+  );
+};
 
 export default function MobileMenu({ customer, cartCount = 0, onLogout }: MobileMenuProps) {
   const [, setLocation] = useLocation();
@@ -42,6 +142,9 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
     queryKey: ['/api/collections'],
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+
+  // Organize categories into tree structure
+  const categoryTree = organizeCategoriesTree(categories);
 
   // Close menu when navigating
   useEffect(() => {
@@ -137,23 +240,19 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 </div>
               </div>
 
-              {/* Categories */}
-              {categories.length > 0 && (
+              {/* Categories Tree */}
+              {categoryTree.length > 0 && (
                 <div className="px-6 mb-4">
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
                     Categories
                   </h3>
-                  <div className="space-y-1 max-h-48 overflow-y-auto">
-                    {categories.map((category) => (
-                      <Button
+                  <div className="space-y-1 max-h-64 overflow-y-auto">
+                    {categoryTree.map((category) => (
+                      <CategoryTreeNode
                         key={category.id}
-                        variant="ghost"
-                        className="w-full justify-start h-10 text-left text-sm"
-                        onClick={() => handleNavigation(`/shop?category=${category.id}`)}
-                      >
-                        <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
-                        <span className="truncate">{category.name}</span>
-                      </Button>
+                        category={category}
+                        onNavigate={handleNavigation}
+                      />
                     ))}
                   </div>
                 </div>
