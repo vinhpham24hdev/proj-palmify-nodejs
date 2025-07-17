@@ -563,13 +563,19 @@ export class DiscountValidationService {
     }
 
     // Check minimum purchase amount for Buy X Get Y
-    if (discount.category === 'buy_x_get_y' && discount.customerBuys) {
-      const buysData = typeof discount.customerBuys === 'string' 
-        ? JSON.parse(discount.customerBuys) 
-        : discount.customerBuys;
+    if (discount.category === 'buy_x_get_y') {
+      const customerBuysType = discount.customerBuys || discount.customer_buys;
+      const customerBuysValue = discount.customerBuysValue || discount.customer_buys_value;
       
-      if (buysData.type === 'minimum_amount' && buysData.value > context.cartTotal) {
-        return { applies: false, reason: `Minimum purchase amount not met: $${buysData.value}` };
+      if (customerBuysType === 'minimum_amount' && customerBuysValue && customerBuysValue > context.cartTotal) {
+        return { applies: false, reason: `Minimum purchase amount not met: $${customerBuysValue}` };
+      }
+      
+      if (customerBuysType === 'minimum_quantity' && customerBuysValue) {
+        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
+        if (totalQuantity < customerBuysValue) {
+          return { applies: false, reason: `Minimum quantity not met: ${customerBuysValue}` };
+        }
       }
     }
 
@@ -697,22 +703,22 @@ export class DiscountValidationService {
     context: ValidationContext | DiscountValidationContext
   ): number {
     try {
-      const customerBuys = typeof discount.customerBuys === 'string' 
-        ? JSON.parse(discount.customerBuys) 
-        : discount.customerBuys;
-      
-      const customerGets = typeof discount.customerGets === 'string' 
-        ? JSON.parse(discount.customerGets) 
-        : discount.customerGets;
+      // Use the correct database field structure
+      const customerBuysType = discount.customerBuys || discount.customer_buys;
+      const customerBuysValue = discount.customerBuysValue || discount.customer_buys_value;
+      const customerGetsType = discount.customerGets || discount.customer_gets;
+      const customerGetsValue = discount.customerGetsValue || discount.customer_gets_value;
 
       console.log(`Buy X Get Y calculation for discount ${discount.code}:`, {
-        customerBuys,
-        customerGets,
+        customerBuysType,
+        customerBuysValue,
+        customerGetsType,
+        customerGetsValue,
         cartTotal: context.cartTotal,
         cartItems: context.cartItems.length
       });
 
-      if (!customerBuys || !customerGets) {
+      if (!customerBuysType || !customerGetsType) {
         console.log('Missing customerBuys or customerGets data');
         return 0;
       }
@@ -720,13 +726,13 @@ export class DiscountValidationService {
       // Check if customer buys requirement is met
       let qualifiesForDiscount = false;
       
-      if (customerBuys.type === 'minimum_quantity') {
+      if (customerBuysType === 'minimum_quantity') {
         const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
-        qualifiesForDiscount = totalQuantity >= customerBuys.value;
-        console.log(`Quantity check: ${totalQuantity} >= ${customerBuys.value} = ${qualifiesForDiscount}`);
-      } else if (customerBuys.type === 'minimum_amount') {
-        qualifiesForDiscount = context.cartTotal >= customerBuys.value;
-        console.log(`Amount check: ${context.cartTotal} >= ${customerBuys.value} = ${qualifiesForDiscount}`);
+        qualifiesForDiscount = totalQuantity >= (customerBuysValue || 1);
+        console.log(`Quantity check: ${totalQuantity} >= ${customerBuysValue || 1} = ${qualifiesForDiscount}`);
+      } else if (customerBuysType === 'minimum_amount') {
+        qualifiesForDiscount = context.cartTotal >= (customerBuysValue || 0);
+        console.log(`Amount check: ${context.cartTotal} >= ${customerBuysValue || 0} = ${qualifiesForDiscount}`);
       }
 
       if (!qualifiesForDiscount) {
@@ -736,22 +742,29 @@ export class DiscountValidationService {
 
       // Calculate discount based on what customer gets
       let discountAmount = 0;
-      if (customerGets.type === 'percentage') {
-        // Apply percentage discount to cart total
-        discountAmount = context.cartTotal * (customerGets.value / 100);
-        console.log(`Percentage discount: ${context.cartTotal} * ${customerGets.value}% = ${discountAmount}`);
-      } else if (customerGets.type === 'fixed_amount') {
+      if (customerGetsType === 'percentage_off') {
+        // Apply percentage discount to eligible products
+        const eligibleProducts = this.getEligibleProductsForBuyXGetY(discount, context);
+        const eligibleProductsTotal = eligibleProducts.reduce((sum, item) => {
+          const itemPrice = (item as any).price || (item as any).product?.price || 0;
+          return sum + (itemPrice * item.quantity);
+        }, 0);
+        
+        discountAmount = eligibleProductsTotal * ((customerGetsValue || discount.value || 0) / 100);
+        console.log(`Percentage discount: ${eligibleProductsTotal} * ${customerGetsValue || discount.value}% = ${discountAmount}`);
+      } else if (customerGetsType === 'fixed_amount') {
         // Apply fixed amount discount
-        discountAmount = Math.min(customerGets.value, context.cartTotal);
-        console.log(`Fixed amount discount: min(${customerGets.value}, ${context.cartTotal}) = ${discountAmount}`);
-      } else if (customerGets.type === 'free_products') {
+        discountAmount = Math.min(customerGetsValue || 0, context.cartTotal);
+        console.log(`Fixed amount discount: min(${customerGetsValue}, ${context.cartTotal}) = ${discountAmount}`);
+      } else if (customerGetsType === 'free_products') {
         // For free products, calculate the value of free items
-        // This would need product pricing data to calculate properly
-        // For now, return a reasonable estimate based on average cart item value
-        const totalQuantity = context.cartItems.reduce((sum, item) => sum + item.quantity, 0);
-        const averageItemValue = context.cartTotal / Math.max(1, totalQuantity);
-        discountAmount = averageItemValue * (customerGets.quantity || 1);
-        console.log(`Free products discount: avgValue(${averageItemValue}) * qty(${customerGets.quantity || 1}) = ${discountAmount}`);
+        const eligibleProducts = this.getEligibleProductsForBuyXGetY(discount, context);
+        if (eligibleProducts.length > 0) {
+          const freeProduct = eligibleProducts[0]; // Get first eligible product for free
+          const productPrice = (freeProduct as any).price || (freeProduct as any).product?.price || 0;
+          discountAmount = productPrice * Math.min(customerGetsValue || 1, freeProduct.quantity);
+          console.log(`Free products discount: ${productPrice} * ${Math.min(customerGetsValue || 1, freeProduct.quantity)} = ${discountAmount}`);
+        }
       }
 
       console.log(`Final Buy X Get Y discount amount: ${discountAmount}`);
@@ -760,5 +773,27 @@ export class DiscountValidationService {
       console.error('Error calculating Buy X Get Y discount:', error);
       return 0;
     }
+  }
+
+  /**
+   * Get eligible products for Buy X Get Y discount
+   */
+  private static getEligibleProductsForBuyXGetY(
+    discount: any,
+    context: ValidationContext | DiscountValidationContext
+  ): any[] {
+    // Check if discount applies to specific products
+    if (discount.appliesTo === 'specific_products' && discount.customerGetsProductIds) {
+      const eligibleIds = Array.isArray(discount.customerGetsProductIds) 
+        ? discount.customerGetsProductIds 
+        : JSON.parse(discount.customerGetsProductIds || '[]');
+      
+      return context.cartItems.filter(item => 
+        eligibleIds.includes(item.productId)
+      );
+    }
+    
+    // If no specific products, return all cart items
+    return context.cartItems;
   }
 }
