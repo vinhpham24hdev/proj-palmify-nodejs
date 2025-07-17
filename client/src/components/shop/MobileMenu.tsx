@@ -181,7 +181,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           </SheetHeader>
 
           {/* Menu Items */}
-          <div className="flex-1 py-3">
+          <div className="flex-1 py-3 overflow-y-auto">
             <nav className="space-y-1">
               {/* Main Navigation */}
               <div className="px-6 mb-3">
@@ -191,25 +191,43 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 <div className="space-y-1">
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-10 text-left"
+                    className="w-full justify-start h-11 text-left"
                     onClick={() => handleNavigation('/shop')}
                   >
-                    <Home className="h-4 w-4 mr-3" />
+                    <Home className="h-5 w-5 mr-3" />
+                    Home
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start h-11 text-left"
+                    onClick={() => handleNavigation('/shop')}
+                  >
+                    <ShoppingBag className="h-5 w-5 mr-3" />
                     All Products
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-10 text-left relative"
+                    className="w-full justify-start h-11 text-left relative"
                     onClick={() => handleNavigation('/shop/cart')}
                   >
-                    <ShoppingCart className="h-4 w-4 mr-3" />
-                    Cart
+                    <ShoppingCart className="h-5 w-5 mr-3" />
+                    Shopping Cart
                     {cartCount > 0 && (
                       <span className="absolute right-4 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                         {cartCount}
                       </span>
                     )}
                   </Button>
+                  {customer && (
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start h-11 text-left"
+                      onClick={() => handleNavigation('/shop/wishlist')}
+                    >
+                      <Heart className="h-5 w-5 mr-3" />
+                      Wishlist
+                    </Button>
+                  )}
                 </div>
               </div>
 
@@ -219,7 +237,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Categories
                   </h3>
-                  <div className="space-y-1">
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
                     {categoryTree.map((category) => (
                       <CategoryTreeNode
                         key={category.id}
@@ -237,8 +255,8 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Collections
                   </h3>
-                  <div className="space-y-1">
-                    {collections.slice(0, 3).map((collection: any) => (
+                  <div className="space-y-1 max-h-28 overflow-y-auto">
+                    {collections.slice(0, 5).map((collection: any) => (
                       <Button
                         key={collection.id}
                         variant="ghost"
@@ -259,8 +277,8 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
                     Brands
                   </h3>
-                  <div className="space-y-1">
-                    {brands.filter((brand: any) => brand.isActive).slice(0, 4).map((brand: any) => (
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {brands.filter((brand: any) => brand.isActive).slice(0, 8).map((brand: any) => (
                       <Button
                         key={brand.id}
                         variant="ghost"
@@ -285,26 +303,18 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     <>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-10 text-left"
+                        className="w-full justify-start h-11 text-left"
                         onClick={() => handleNavigation('/shop/account')}
                       >
-                        <User className="h-4 w-4 mr-3" />
-                        Account
+                        <User className="h-5 w-5 mr-3" />
+                        My Account
                       </Button>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-10 text-left"
-                        onClick={() => handleNavigation('/shop/wishlist')}
-                      >
-                        <Heart className="h-4 w-4 mr-3" />
-                        Wishlist
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        className="w-full justify-start h-10 text-left text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        className="w-full justify-start h-11 text-left text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                         onClick={handleLogout}
                       >
-                        <LogOut className="h-4 w-4 mr-3" />
+                        <LogOut className="h-5 w-5 mr-3" />
                         Logout
                       </Button>
                     </>
@@ -312,18 +322,18 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     <>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-10 text-left"
+                        className="w-full justify-start h-11 text-left"
                         onClick={() => handleNavigation('/shop/login')}
                       >
-                        <User className="h-4 w-4 mr-3" />
+                        <User className="h-5 w-5 mr-3" />
                         Login
                       </Button>
                       <Button
                         variant="default"
-                        className="w-full justify-start h-10 text-left"
+                        className="w-full justify-start h-11 text-left mt-2"
                         onClick={() => handleNavigation('/shop/register')}
                       >
-                        <User className="h-4 w-4 mr-3" />
+                        <User className="h-5 w-5 mr-3" />
                         Register
                       </Button>
                     </>
