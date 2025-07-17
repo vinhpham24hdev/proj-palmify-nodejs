@@ -10,11 +10,6 @@ import {
   User, 
   LogOut, 
   ShoppingCart,
-  Search,
-  Globe,
-  Info,
-  Users,
-  Compass,
   Tag,
   Grid3X3,
   ChevronRight,
@@ -174,19 +169,9 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
         <div className="flex flex-col h-full">
           {/* Header */}
           <SheetHeader className="px-6 py-4 border-b bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-            <SheetTitle className="text-white text-left">
-              {customer ? (
-                <div>
-                  <div className="font-semibold">Welcome back!</div>
-                  <div className="text-sm opacity-90">{customer.name}</div>
-                </div>
-              ) : (
-                <div className="font-semibold">OLIVE YOUNG</div>
-              )}
+            <SheetTitle className="text-white text-left font-semibold">
+              OLIVE YOUNG
             </SheetTitle>
-            <SheetDescription className="text-white/80 text-left">
-              Navigate through our shop and manage your account
-            </SheetDescription>
           </SheetHeader>
 
           {/* Menu Items */}
@@ -280,39 +265,6 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 </div>
               )}
 
-              {/* Explore */}
-              <div className="px-6 mb-4">
-                <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
-                  Explore
-                </h3>
-                <div className="space-y-1">
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start h-10 text-left text-sm"
-                    onClick={() => handleNavigation('/shop')}
-                  >
-                    <Compass className="h-4 w-4 mr-3" />
-                    Discover
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start h-10 text-left text-sm"
-                    onClick={() => handleNavigation('/shop')}
-                  >
-                    <Info className="h-4 w-4 mr-3" />
-                    Our Values
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start h-10 text-left text-sm"
-                    onClick={() => handleNavigation('/shop')}
-                  >
-                    <Users className="h-4 w-4 mr-3" />
-                    Community
-                  </Button>
-                </div>
-              </div>
-
               {/* Account Section */}
               <div className="px-6">
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
@@ -364,10 +316,9 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           </div>
 
           {/* Footer */}
-          <div className="border-t p-6 bg-gray-50 dark:bg-gray-800">
-            <div className="flex items-center justify-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
-              <Globe className="h-4 w-4" />
-              <span>Language: English</span>
+          <div className="border-t p-4 bg-gray-50 dark:bg-gray-800">
+            <div className="flex items-center justify-center text-xs text-gray-500 dark:text-gray-400">
+              <span>© 2025 OLIVE YOUNG</span>
             </div>
           </div>
         </div>
