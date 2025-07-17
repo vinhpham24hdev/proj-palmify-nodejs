@@ -1049,17 +1049,45 @@ export default function ShopCart() {
                             case 'free_shipping':
                               return <Truck className="h-3 w-3" />;
                             default:
-                              return <Tag className="h-3 w-3" />;
+                              return <ShoppingBag className="h-3 w-3" />;
                           }
                         };
+
+                        // Helper function to get product names for amount_off_products discounts
+                        const getDiscountedProductNames = (discount: any) => {
+                          if (discount.category !== 'amount_off_products' || !discount.productIds) {
+                            return null;
+                          }
+                          
+                          const discountedProducts = cartItems.filter(item => 
+                            discount.productIds.includes(item.product.id)
+                          );
+                          
+                          if (discountedProducts.length === 0) return null;
+                          
+                          return discountedProducts.map(item => item.product.name).join(', ');
+                        };
+
+                        const discountedProducts = getDiscountedProductNames(discount);
                         
                         return (
-                          <div key={index} className="flex justify-between text-green-600 text-sm ml-4">
-                            <span className="flex items-center gap-1">
-                              {getCategoryIcon(discount.category)}
-                              {discount.description || discount.code}
-                            </span>
-                            <span>-HK${discount.discountAmount.toFixed(2)}</span>
+                          <div key={index} className="text-green-600 text-sm ml-4">
+                            <div className="flex justify-between">
+                              <span className="flex items-center gap-1">
+                                {getCategoryIcon(discount.category)}
+                                {discount.description || discount.code}
+                                {discount.isAutomatic && (
+                                  <span className="text-xs bg-blue-100 text-blue-600 px-1 rounded">AUTO</span>
+                                )}
+                              </span>
+                              <span>-HK${discount.discountAmount.toFixed(2)}</span>
+                            </div>
+                            {/* Show which products receive the discount */}
+                            {discountedProducts && (
+                              <div className="text-xs text-gray-500 mt-1 pl-4">
+                                Applied to: {discountedProducts}
+                              </div>
+                            )}
                           </div>
                         );
                       })}
