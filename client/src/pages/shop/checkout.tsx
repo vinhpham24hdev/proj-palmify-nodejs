@@ -1497,12 +1497,27 @@ export default function Checkout() {
                         <div className="flex-1">
                           <p className="font-medium">{item.product?.name || 'Product'}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
-                          {/* Show applied coupon code - display any applied promo codes */}
-                          {appliedPromos.length > 0 && (
-                            <div className="text-sm text-green-600 font-medium">
-                              coupon({appliedPromos[0].id})
-                            </div>
-                          )}
+                          {/* Show applied coupon code only for products that actually receive the discount */}
+                          {(() => {
+                            // Check if this specific product receives any discount
+                            const productReceivesDiscount = orderSummary?.validatedDiscounts?.appliedDiscounts?.some(discount => {
+                              // For product-specific discounts, check if this product is in the productIds array
+                              if (discount.category === 'amount_off_products' && discount.productIds) {
+                                return discount.productIds.includes(item.product?.id);
+                              }
+                              // For order-level discounts, all products receive the discount
+                              if (discount.category === 'amount_off_order') {
+                                return true;
+                              }
+                              return false;
+                            });
+
+                            return productReceivesDiscount && appliedPromos.length > 0 && (
+                              <div className="text-sm text-green-600 font-medium">
+                                coupon({appliedPromos[0].id})
+                              </div>
+                            );
+                          })()}
                         </div>
                         
                         {/* Price - Show "FREE" with strikethrough original price for discounted items */}
