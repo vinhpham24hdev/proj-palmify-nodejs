@@ -1497,17 +1497,19 @@ export default function Checkout() {
                         <div className="flex-1">
                           <p className="font-medium">{item.product?.name || 'Product'}</p>
                           <p className="text-sm text-gray-600 dark:text-gray-400">Qty: {item.quantity}</p>
-                          {/* Show applied coupon code only for products that actually receive the discount */}
+                          {/* Show applied coupon code for products that are eligible or receive discounts */}
                           {(() => {
-                            // Check if this specific product receives any discount
-                            const productReceivesDiscount = orderSummary?.validatedDiscounts?.appliedDiscounts?.some(discount => {
+                            // Check if this specific product is related to any applied discount
+                            const appliedDiscount = orderSummary?.validatedDiscounts?.appliedDiscounts?.find(discount => {
                               // For product-specific discounts, check if this product is in the productIds array
                               if (discount.category === 'amount_off_products' && discount.productIds) {
                                 return discount.productIds.includes(item.product?.id);
                               }
-                              // For Buy X Get Y discounts, check if this product is in the customer_gets_product_ids
-                              if (discount.category === 'buy_x_get_y' && discount.customerGetsProductIds) {
-                                return discount.customerGetsProductIds.includes(item.product?.id);
+                              // For Buy X Get Y discounts, check if this product is eligible OR gets the discount
+                              if (discount.category === 'buy_x_get_y') {
+                                const isEligible = discount.productIds && discount.productIds.includes(item.product?.id);
+                                const getsDiscount = discount.customerGetsProductIds && discount.customerGetsProductIds.includes(item.product?.id);
+                                return isEligible || getsDiscount;
                               }
                               // For order-level discounts, all products receive the discount
                               if (discount.category === 'amount_off_order') {
@@ -1516,11 +1518,22 @@ export default function Checkout() {
                               return false;
                             });
 
-                            return productReceivesDiscount && appliedPromos.length > 0 && (
-                              <div className="text-sm text-green-600 font-medium">
-                                coupon({appliedPromos[0].id})
-                              </div>
-                            );
+                            if (appliedDiscount && appliedPromos.length > 0) {
+                              // Check if this product actually gets the discount (for showing discount amount)
+                              const getsDiscount = appliedDiscount.category === 'buy_x_get_y' 
+                                ? appliedDiscount.customerGetsProductIds?.includes(item.product?.id)
+                                : true; // For other discount types, show amount if applicable
+
+                              return (
+                                <div className="text-sm text-green-600 font-medium">
+                                  coupon({appliedPromos[0].id})
+                                  {getsDiscount && appliedDiscount.category === 'buy_x_get_y' && (
+                                    <span className="ml-1">(-{((item.product?.price || 0) * item.quantity * 0.6).toFixed(2)})</span>
+                                  )}
+                                </div>
+                              );
+                            }
+                            return null;
                           })()}
                         </div>
                         

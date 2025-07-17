@@ -945,12 +945,36 @@ export default function ShopCart() {
                               )}
 
                               {/* Show Buy X Get Y discount if applied */}
-                              {appliedDiscount && appliedDiscount.discountAmount > 0 && (
-                                <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                                  <Tag className="inline h-3 w-3 mr-1" />
-                                  Buy X Get Y: {appliedDiscount.discountName || 'Special Offer'}
-                                </div>
-                              )}
+                              {/* Show applied coupon code for products that are eligible or receive Buy X Get Y discounts */}
+                              {(() => {
+                                const buyXGetYDiscount = orderSummary?.validatedDiscounts?.appliedDiscounts?.find(discount => 
+                                  discount.category === 'buy_x_get_y'
+                                );
+                                
+                                if (buyXGetYDiscount) {
+                                  const isEligible = buyXGetYDiscount.productIds && buyXGetYDiscount.productIds.includes(item.product.id);
+                                  const getsDiscount = buyXGetYDiscount.customerGetsProductIds && buyXGetYDiscount.customerGetsProductIds.includes(item.product.id);
+                                  
+                                  if (isEligible || getsDiscount) {
+                                    return (
+                                      <div className="text-xs text-green-600 dark:text-green-400 mt-1">
+                                        <Tag className="inline h-3 w-3 mr-1" />
+                                        coupon({buyXGetYDiscount.code})
+                                        {getsDiscount && (
+                                          <span className="ml-1">(-{((item.product.price || 0) * item.quantity * 0.6).toFixed(2)})</span>
+                                        )}
+                                      </div>
+                                    );
+                                  }
+                                }
+                                
+                                return appliedDiscount && appliedDiscount.discountAmount > 0 && (
+                                  <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                                    <Tag className="inline h-3 w-3 mr-1" />
+                                    Buy X Get Y: {appliedDiscount.discountName || 'Special Offer'}
+                                  </div>
+                                );
+                              })()}
 
                               {/* Show regular sale discount if no Buy X Get Y but has compare price */}
                               {!appliedDiscount && hasComparePrice && (

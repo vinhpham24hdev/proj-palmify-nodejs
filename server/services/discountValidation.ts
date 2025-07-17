@@ -307,7 +307,9 @@ export class DiscountValidationService {
           combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
           description: discount.description || discount.name || 'Discount',
           isAutomatic: isAutomatic,
-          productIds: discountCalculation.productIds,
+          productIds: discount.category === 'buy_x_get_y' 
+            ? (discount.eligibleProductIds || discount.eligible_product_ids) 
+            : discountCalculation.productIds,
           customerGetsProductIds: discount.customerGetsProductIds || discount.customer_gets_product_ids
         });
       } catch (error) {
