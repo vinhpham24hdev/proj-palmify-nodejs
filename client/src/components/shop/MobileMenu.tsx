@@ -13,9 +13,14 @@ import {
   Globe,
   Info,
   Users,
-  Compass
+  Compass,
+  Tag,
+  Grid3X3,
+  ChevronRight
 } from 'lucide-react';
 import { useLocation } from 'wouter';
+import { useQuery } from '@tanstack/react-query';
+import { Category } from '@shared/schema';
 
 interface MobileMenuProps {
   customer?: any;
@@ -26,6 +31,17 @@ interface MobileMenuProps {
 export default function MobileMenu({ customer, cartCount = 0, onLogout }: MobileMenuProps) {
   const [, setLocation] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+
+  // Fetch categories and collections
+  const { data: categories = [] } = useQuery<Category[]>({
+    queryKey: ['/api/shop/categories'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  const { data: collections = [] } = useQuery({
+    queryKey: ['/api/collections'],
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   // Close menu when navigating
   useEffect(() => {
@@ -81,7 +97,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 <div className="space-y-1">
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left"
+                    className="w-full justify-start h-11 text-left"
                     onClick={() => handleNavigation('/shop')}
                   >
                     <Home className="h-5 w-5 mr-3" />
@@ -89,15 +105,15 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left"
-                    onClick={() => handleNavigation('/shop/products')}
+                    className="w-full justify-start h-11 text-left"
+                    onClick={() => handleNavigation('/shop')}
                   >
                     <ShoppingBag className="h-5 w-5 mr-3" />
                     All Products
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left relative"
+                    className="w-full justify-start h-11 text-left relative"
                     onClick={() => handleNavigation('/shop/cart')}
                   >
                     <ShoppingCart className="h-5 w-5 mr-3" />
@@ -111,7 +127,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                   {customer && (
                     <Button
                       variant="ghost"
-                      className="w-full justify-start h-12 text-left"
+                      className="w-full justify-start h-11 text-left"
                       onClick={() => handleNavigation('/shop/wishlist')}
                     >
                       <Heart className="h-5 w-5 mr-3" />
@@ -122,6 +138,50 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
               </div>
 
               {/* Categories */}
+              {categories.length > 0 && (
+                <div className="px-6 mb-4">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                    Categories
+                  </h3>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {categories.map((category) => (
+                      <Button
+                        key={category.id}
+                        variant="ghost"
+                        className="w-full justify-start h-10 text-left text-sm"
+                        onClick={() => handleNavigation(`/shop?category=${category.id}`)}
+                      >
+                        <Tag className="h-4 w-4 mr-3 flex-shrink-0" />
+                        <span className="truncate">{category.name}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Collections */}
+              {collections.length > 0 && (
+                <div className="px-6 mb-4">
+                  <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
+                    Collections
+                  </h3>
+                  <div className="space-y-1 max-h-32 overflow-y-auto">
+                    {collections.slice(0, 5).map((collection: any) => (
+                      <Button
+                        key={collection.id}
+                        variant="ghost"
+                        className="w-full justify-start h-10 text-left text-sm"
+                        onClick={() => handleNavigation(`/shop?collection=${collection.id}`)}
+                      >
+                        <Grid3X3 className="h-4 w-4 mr-3 flex-shrink-0" />
+                        <span className="truncate">{collection.name}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Explore */}
               <div className="px-6 mb-4">
                 <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">
                   Explore
@@ -129,26 +189,26 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                 <div className="space-y-1">
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left"
+                    className="w-full justify-start h-10 text-left text-sm"
                     onClick={() => handleNavigation('/shop')}
                   >
-                    <Compass className="h-5 w-5 mr-3" />
+                    <Compass className="h-4 w-4 mr-3" />
                     Discover
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left"
+                    className="w-full justify-start h-10 text-left text-sm"
                     onClick={() => handleNavigation('/shop')}
                   >
-                    <Info className="h-5 w-5 mr-3" />
+                    <Info className="h-4 w-4 mr-3" />
                     Our Values
                   </Button>
                   <Button
                     variant="ghost"
-                    className="w-full justify-start h-12 text-left"
+                    className="w-full justify-start h-10 text-left text-sm"
                     onClick={() => handleNavigation('/shop')}
                   >
-                    <Users className="h-5 w-5 mr-3" />
+                    <Users className="h-4 w-4 mr-3" />
                     Community
                   </Button>
                 </div>
@@ -164,7 +224,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     <>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-12 text-left"
+                        className="w-full justify-start h-11 text-left"
                         onClick={() => handleNavigation('/shop/account')}
                       >
                         <User className="h-5 w-5 mr-3" />
@@ -172,7 +232,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                       </Button>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-12 text-left text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+                        className="w-full justify-start h-11 text-left text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                         onClick={handleLogout}
                       >
                         <LogOut className="h-5 w-5 mr-3" />
@@ -183,7 +243,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                     <>
                       <Button
                         variant="ghost"
-                        className="w-full justify-start h-12 text-left"
+                        className="w-full justify-start h-11 text-left"
                         onClick={() => handleNavigation('/shop/login')}
                       >
                         <User className="h-5 w-5 mr-3" />
@@ -191,7 +251,7 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
                       </Button>
                       <Button
                         variant="default"
-                        className="w-full justify-start h-12 text-left mt-2"
+                        className="w-full justify-start h-11 text-left mt-2"
                         onClick={() => handleNavigation('/shop/register')}
                       >
                         <User className="h-5 w-5 mr-3" />
