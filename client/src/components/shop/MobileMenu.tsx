@@ -226,12 +226,15 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
           <SheetHeader className="px-6 py-4 border-b bg-white dark:bg-gray-900">
             <div className="flex items-center justify-between">
               <SheetTitle className="text-gray-900 dark:text-white text-left font-semibold text-lg">
-                Sign In / Sign Up
+                {customer ? `Hello, ${customer.firstName || 'Customer'}` : 'Sign In / Sign Up'}
               </SheetTitle>
-              <Button variant="ghost" size="sm" className="p-1">
+              <Button variant="ghost" size="sm" className="p-1" onClick={() => setIsOpen(false)}>
                 <X className="h-5 w-5" />
               </Button>
             </div>
+            <SheetDescription className="sr-only">
+              Navigate through the mobile menu to access categories, brands, collections, and account features.
+            </SheetDescription>
           </SheetHeader>
 
           {/* Menu Items */}
@@ -240,143 +243,157 @@ export default function MobileMenu({ customer, cartCount = 0, onLogout }: Mobile
               {/* Left Side - Main Navigation */}
               <div className="flex-1 py-4 overflow-y-auto">
                 <nav className="space-y-1">
-                  {/* Quick Access Menu */}
+                  {/* Quick Navigation */}
                   <div className="px-4 space-y-1">
                     <Button
                       variant="ghost"
                       className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop/brands')}
+                      onClick={() => handleNavigation('/shop')}
                     >
-                      Brands
+                      <Home className="h-5 w-5 mr-3" />
+                      Home
                       <ChevronRight className="h-4 w-4 ml-auto" />
                     </Button>
                     
                     <Button
                       variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop?sort=best')}
+                      className="w-full justify-start h-12 text-left font-medium relative"
+                      onClick={() => handleNavigation('/shop/cart')}
                     >
-                      Best
+                      <ShoppingCart className="h-5 w-5 mr-3" />
+                      Cart
+                      {cartCount > 0 && (
+                        <span className="absolute right-8 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {cartCount}
+                        </span>
+                      )}
                       <ChevronRight className="h-4 w-4 ml-auto" />
                     </Button>
                     
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop?sort=new')}
-                    >
-                      New
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
-                    
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop?sale=true')}
-                    >
-                      Sale
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
-                    
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop/events')}
-                    >
-                      Events
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
+                    {customer && (
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-start h-12 text-left font-medium"
+                        onClick={() => handleNavigation('/shop/wishlist')}
+                      >
+                        <Heart className="h-5 w-5 mr-3" />
+                        Wishlist
+                        <ChevronRight className="h-4 w-4 ml-auto" />
+                      </Button>
+                    )}
                     
                     <Button
                       variant="ghost"
                       className="w-full justify-start h-12 text-left font-medium"
                       onClick={() => handleNavigation('/shop/membership')}
                     >
+                      <Award className="h-5 w-5 mr-3" />
                       Membership
                       <ChevronRight className="h-4 w-4 ml-auto" />
                     </Button>
-                    
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium text-pink-500"
-                      onClick={() => handleNavigation('/shop/affiliate')}
-                    >
-                      Affiliate Program
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
-                    
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop?filter=vegan')}
-                    >
-                      Vegan
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
-                    
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start h-12 text-left font-medium"
-                      onClick={() => handleNavigation('/shop?filter=clean')}
-                    >
-                      Clean Beauty
-                      <ChevronRight className="h-4 w-4 ml-auto" />
-                    </Button>
                   </div>
                   
-                  {/* Featured Brand Section */}
-                  <div className="px-4 mt-6">
-                    <div className="bg-purple-100 dark:bg-purple-900/20 rounded-lg p-4">
-                      <div className="w-16 h-16 bg-purple-200 dark:bg-purple-800 rounded-lg mx-auto mb-3 flex items-center justify-center">
-                        <Sparkles className="h-8 w-8 text-purple-600 dark:text-purple-400" />
-                      </div>
-                      <h3 className="font-semibold text-sm text-center text-gray-900 dark:text-white">
-                        BIOHEAL BOH
+                  {/* Collections */}
+                  {collections.length > 0 && (
+                    <div className="px-4 mt-6">
+                      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                        Collections
                       </h3>
-                      <p className="text-xs text-center text-gray-600 dark:text-gray-400 mt-1">
-                        Super Brand Week
-                      </p>
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {collections.slice(0, 3).map((collection: any) => (
+                          <Button
+                            key={collection.id}
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm"
+                            onClick={() => handleNavigation(`/shop?collection=${collection.id}`)}
+                          >
+                            <Grid3X3 className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">{collection.name}</span>
+                          </Button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   
-                  {/* Bottom Navigation */}
-                  <div className="px-4 mt-6 flex justify-around border-t pt-4">
-                    <Button variant="ghost" size="sm" className="flex flex-col items-center p-2">
-                      <Home className="h-5 w-5 mb-1" />
-                      <span className="text-xs">Home</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" className="flex flex-col items-center p-2">
-                      <User className="h-5 w-5 mb-1" />
-                      <span className="text-xs">Customer Service</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" className="flex flex-col items-center p-2" onClick={() => handleNavigation('/shop/cart')}>
-                      <ShoppingCart className="h-5 w-5 mb-1" />
-                      <span className="text-xs">Track Orders</span>
-                    </Button>
-                    <Button variant="ghost" size="sm" className="flex flex-col items-center p-2">
-                      <ShoppingBag className="h-5 w-5 mb-1" />
-                      <span className="text-xs">Download App</span>
-                    </Button>
+                  {/* Top Brands */}
+                  {brands.length > 0 && (
+                    <div className="px-4 mt-4">
+                      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                        Top Brands
+                      </h3>
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {brands.filter((brand: any) => brand.isActive).slice(0, 3).map((brand: any) => (
+                          <Button
+                            key={brand.id}
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm"
+                            onClick={() => handleNavigation(`/shop?brand=${brand.id}`)}
+                          >
+                            <Award className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">{brand.name}</span>
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Account Section */}
+                  <div className="px-4 mt-6 border-t pt-4">
+                    <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">
+                      Account
+                    </h3>
+                    <div className="space-y-1">
+                      {customer ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm"
+                            onClick={() => handleNavigation('/shop/account')}
+                          >
+                            <User className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">My Account</span>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm text-red-600 dark:text-red-400"
+                            onClick={handleLogout}
+                          >
+                            <LogOut className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">Sign Out</span>
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-start h-10 text-left text-sm"
+                            onClick={() => handleNavigation('/login')}
+                          >
+                            <User className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">Sign In</span>
+                          </Button>
+                          <Button
+                            variant="default"
+                            className="w-full justify-start h-10 text-left text-sm"
+                            onClick={() => handleNavigation('/register')}
+                          >
+                            <UserCheck className="h-4 w-4 mr-3 flex-shrink-0" />
+                            <span className="truncate">Sign Up</span>
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </nav>
               </div>
 
               
-              {/* Right Side - Categories with Icons */}
+              {/* Right Side - Real Categories with Icons */}
               <div className="w-32 bg-green-50 dark:bg-green-900/10 border-l">
                 <div className="py-4 space-y-1 overflow-y-auto h-full">
-                  {getCategoryIcon('Skincare', () => handleNavigation('/shop?category=1'))}
-                  {getCategoryIcon('Makeup', () => handleNavigation('/shop?category=2'))}
-                  {getCategoryIcon('Bath & Body', () => handleNavigation('/shop?category=3'))}
-                  {getCategoryIcon('Hair', () => handleNavigation('/shop?category=4'))}
-                  {getCategoryIcon('Face Masks', () => handleNavigation('/shop?category=5'))}
-                  {getCategoryIcon('Suncare', () => handleNavigation('/shop?category=6'))}
-                  {getCategoryIcon('K-Pop', () => handleNavigation('/shop?category=7'))}
-                  {getCategoryIcon('Makeup Brush & Tools', () => handleNavigation('/shop?category=8'))}
-                  {getCategoryIcon('Accessories', () => handleNavigation('/shop?category=9'))}
-                  {getCategoryIcon('Wellness', () => handleNavigation('/shop?category=10'))}
-                  {getCategoryIcon('Men\'s Care', () => handleNavigation('/shop?category=11'))}
-                  {getCategoryIcon('Supplements', () => handleNavigation('/shop?category=12'))}
+                  {categoryTree.map((category) => 
+                    getCategoryIcon(category.name, () => handleNavigation(`/shop?category=${category.id}`))
+                  )}
                 </div>
               </div>
 
