@@ -245,11 +245,41 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
     }
   });
 
-  // GET /api/shop/products - Public products endpoint
+  // GET /api/shop/products - Public products endpoint with category filtering
   app.get("/api/shop/products", async (req: Request, res: Response) => {
     try {
-      const products = await productsStorage.getProducts();
-      res.json(products);
+      const {
+        page = "1",
+        limit = "12",
+        search = "",
+        category = "",
+        categoryId = "",
+        brand = "",
+        collection = "",
+        sortBy = "createdAt",
+        sortOrder = "desc"
+      } = req.query;
+
+      // Support both 'category' and 'categoryId' parameters for mobile app compatibility
+      const categoryFilter = category || categoryId;
+
+      // Parse pagination parameters
+      const pageNumber = Math.max(1, parseInt(page as string));
+      const limitNumber = Math.min(100, Math.max(1, parseInt(limit as string)));
+
+      // Get filtered and paginated products
+      const result = await productsStorage.getProductsWithPagination({
+        page: pageNumber,
+        limit: limitNumber,
+        search: search as string,
+        category: categoryFilter === "__all__" ? "" : categoryFilter as string,
+        brand: brand === "__all__" ? "" : brand as string,
+        collection: collection === "__all__" ? "" : collection as string,
+        sortBy: sortBy as string,
+        sortOrder: sortOrder as "asc" | "desc"
+      });
+
+      res.json(result.products);
     } catch (error) {
       console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });

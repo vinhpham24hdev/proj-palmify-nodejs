@@ -140,10 +140,20 @@ class DatabaseProductsStorage implements IProductsStorage {
         )
       );
     }
-    // Category filtering now needs to join with product_categories table
+    // Category filtering with product_categories table join
     if (category && category !== "__all__") {
-      // For now, we'll handle category filtering at the query level
-      // This will require updating the main query to use joins
+      const categoryId = Number(category);
+      if (!isNaN(categoryId)) {
+        // Join with productCategories table to filter by category
+        const categorySubquery = db
+          .select({ productId: productCategories.productId })
+          .from(productCategories)
+          .where(eq(productCategories.categoryId, categoryId));
+        
+        // Use EXISTS clause to filter products that have the category
+        const existsClause = sql`${products.id} IN (${categorySubquery})`;
+        filters.push(existsClause);
+      }
     }
     if (brand && brand !== "__all__") {
       // Only filter by brand ID since we don't have brands table joined
