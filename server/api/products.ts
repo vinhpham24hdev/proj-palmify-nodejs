@@ -279,7 +279,14 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         sortOrder: sortOrder as "asc" | "desc"
       });
 
-      res.json(result.products);
+      // Return complete pagination structure for mobile app compatibility
+      res.json({
+        products: result.products,
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages
+      });
     } catch (error) {
       console.error("Error fetching products:", error);
       res.status(500).json({ message: "Failed to fetch products" });
