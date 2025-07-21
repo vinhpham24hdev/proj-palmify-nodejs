@@ -71,10 +71,13 @@ export default function ReferralSettingsPage() {
     enabled: true
   });
 
-  const { data: discounts, isLoading: isDiscountsLoading } = useQuery<Discount[]>({
+  const { data: discountsResponse, isLoading: isDiscountsLoading } = useQuery({
     queryKey: ['/api/discounts'],
     enabled: true
   });
+  
+  // Extract discounts array from response
+  const discounts = discountsResponse?.discounts || [];
 
   // Update form data when settings load
   useEffect(() => {
