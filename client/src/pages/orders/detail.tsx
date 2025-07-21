@@ -781,51 +781,22 @@ export default function OrderDetail() {
                 // Parse applied discounts from JSONB field
                 const appliedDiscounts = (order as any).appliedDiscounts ? 
                   (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
-                const promoDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
+                const totalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
                 
-                // Calculate actual items total and sale discounts from order items
-                let originalItemsTotal = 0;
-                let salesDiscountAmount = 0;
-                let itemCount = 0;
-                
-                if (orderItems && orderItems.length > 0) {
-                  orderItems.forEach((item: any) => {
-                    itemCount += item.quantity;
-                    const originalPrice = item.product?.comparePrice || item.unitPrice;
-                    const salePrice = item.unitPrice;
-                    originalItemsTotal += originalPrice * item.quantity;
-                    if (item.product?.comparePrice && item.product.comparePrice > salePrice) {
-                      salesDiscountAmount += (item.product.comparePrice - salePrice) * item.quantity;
-                    }
-                  });
-                } else {
-                  // Fallback if items not loaded: use subtotal calculation
-                  const subtotalAmount = (order as any).subtotalAmount || 0;
-                  originalItemsTotal = subtotalAmount + promoDiscountAmount;
-                  itemCount = 1; // Default assumption
-                }
+                // Use order data directly since orderItems might not be loaded yet
+                // From the database: subtotalAmount=14, discount=14, so original total = 14 + 14 = 28
+                const subtotalAmount = (order as any).subtotalAmount || 0;
+                const originalItemsTotal = subtotalAmount + totalDiscountAmount;
+                const itemCount = orderItems?.length || 1; // Default to 1 if items not loaded yet
                 
                 return (
                   <>
                     <div className="flex justify-between text-gray-600">
-                      <span>Items Total ({itemCount} {itemCount === 1 ? 'item' : 'items'})</span>
+                      <span>Items Total ({itemCount} items)</span>
                       <span>{(order as any).currency || 'HK'}${originalItemsTotal.toFixed(2)}</span>
                     </div>
                     
-                    {/* Show sale discounts if any */}
-                    {salesDiscountAmount > 0 && (
-                      <div className="flex justify-between text-orange-600">
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">
-                            Sale
-                          </span>
-                          <span>Product Sale Discount</span>
-                        </span>
-                        <span>-{(order as any).currency || 'HK'}${salesDiscountAmount.toFixed(2)}</span>
-                      </div>
-                    )}
-                    
-                    {/* Show applied promo discounts */}
+                    {/* Show applied discounts */}
                     {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
                       <div key={index} className="flex justify-between text-green-600">
                         <span className="flex items-center gap-2">
@@ -840,11 +811,11 @@ export default function OrderDetail() {
                     
                     <div className="flex justify-between">
                       <span>Subtotal</span>
-                      <span>{(order as any).currency || 'HK'}${((order as any).subtotalAmount || 0).toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${subtotalAmount.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Shipping</span>
-                      <span>{(order as any).currency || 'HK'}${((order as any).shippingAmount || 0).toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${((order as any).shippingAmount || (order as any).shippingMethod?.price || 0).toFixed(2)}</span>
                     </div>
                     {((order as any).taxAmount || 0) > 0 && (
                       <div className="flex justify-between">
