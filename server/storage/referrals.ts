@@ -134,7 +134,31 @@ export class DatabaseReferralsStorage implements IReferralsStorage {
     try {
       console.log('Starting referral code generation for customer:', customerId);
       
-      // Generate a unique 8-character code
+      // Get referral settings to use prefix and length
+      let settings = null;
+      try {
+        // Direct database query to avoid circular imports  
+        const result = await this.db.select({
+          codePrefix: this.schema.referralSettings.codePrefix,
+          codeLength: this.schema.referralSettings.codeLength
+        }).from(this.schema.referralSettings).limit(1);
+        if (result.length > 0) {
+          settings = result[0];
+          console.log('Loaded referral settings from DB:', settings);
+        } else {
+          console.log('No referral settings found in database, using defaults');
+        }
+      } catch (error) {
+        console.log('Could not load referral settings, using defaults. Error:', error.message);
+      }
+      
+      const codePrefix = settings?.codePrefix || 'REF';
+      const totalCodeLength = settings?.codeLength || 8;
+      const randomPartLength = Math.max(1, totalCodeLength - codePrefix.length);
+      
+      console.log(`Generating code with prefix "${codePrefix}" and ${randomPartLength} random chars`);
+      
+      // Generate random part
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
       let code = '';
       
@@ -143,10 +167,12 @@ export class DatabaseReferralsStorage implements IReferralsStorage {
       const maxAttempts = 100;
       
       do {
-        code = '';
-        for (let i = 0; i < 8; i++) {
-          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        // Build code with prefix + random part
+        let randomPart = '';
+        for (let i = 0; i < randomPartLength; i++) {
+          randomPart += chars.charAt(Math.floor(Math.random() * chars.length));
         }
+        code = codePrefix + randomPart;
         
         console.log('Generated code attempt', attempts + 1, ':', code);
         
