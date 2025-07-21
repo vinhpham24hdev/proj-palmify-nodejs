@@ -776,23 +776,28 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {/* Calculate item total from order items */}
+              {/* Calculate proper order summary */}
               {(() => {
-                const itemTotal = orderItems?.reduce((sum, item) => sum + item.totalPrice, 0) || 0;
-                
                 // Parse applied discounts from JSONB field
                 const appliedDiscounts = (order as any).appliedDiscounts ? 
                   (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
                 const totalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
                 
-                // Calculate original total before discounts
-                const originalTotal = itemTotal + totalDiscountAmount;
+                // Calculate original items total from order items unit_price * quantity (before discounts)
+                const originalItemsTotal = orderItems?.reduce((sum, item) => {
+                  const unitPrice = item.unitPrice || 0;
+                  const quantity = item.quantity || 0;
+                  return sum + (unitPrice * quantity);
+                }, 0) || 0;
+                
+                // Items total after discounts should match subtotalAmount
+                const itemsAfterDiscount = originalItemsTotal - totalDiscountAmount;
                 
                 return (
                   <>
                     <div className="flex justify-between text-gray-600">
                       <span>Items Total ({orderItems?.length || 0} items)</span>
-                      <span>{(order as any).currency || 'HK'}${originalTotal.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${originalItemsTotal.toFixed(2)}</span>
                     </div>
                     
                     {/* Show applied discounts */}
@@ -810,7 +815,7 @@ export default function OrderDetail() {
                     
                     <div className="flex justify-between">
                       <span>Subtotal</span>
-                      <span>{(order as any).currency || 'HK'}${(order as any).subtotalAmount?.toFixed(2) || '0.00'}</span>
+                      <span>{(order as any).currency || 'HK'}${(order as any).subtotalAmount?.toFixed(2) || itemsAfterDiscount.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Shipping</span>
