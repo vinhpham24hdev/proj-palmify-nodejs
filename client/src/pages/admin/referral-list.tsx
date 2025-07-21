@@ -87,7 +87,7 @@ export default function ReferralListPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="container mx-auto px-6 py-6 space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-2xl font-bold">Referral List</h1>
         </div>
@@ -105,7 +105,7 @@ export default function ReferralListPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="container mx-auto px-6 py-6 space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
