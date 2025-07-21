@@ -8,7 +8,7 @@ RETURNS TABLE (
     customer_id text,
     initiated_at timestamp with time zone,
     minutes_remaining integer,
-    total_amount numeric,
+    final_total numeric,
     currency text
 )
 LANGUAGE plpgsql
@@ -22,7 +22,7 @@ BEGIN
         o.customer_id,
         o.created_at as initiated_at,
         GREATEST(0, 15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60)::integer as minutes_remaining,
-        o.total_amount,
+        o.final_total,
         o.currency
     FROM orders o
     WHERE o.status = 'pending'

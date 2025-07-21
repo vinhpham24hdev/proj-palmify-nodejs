@@ -826,11 +826,7 @@ export default function OrderDetail() {
                     <Separator />
                     <div className="flex justify-between font-bold text-lg">
                       <span>Total</span>
-                      <span>{(order as any).currency || 'HK'}${(
-                        subtotalAmount + 
-                        ((order as any).shippingAmount || (order as any).shippingMethod?.price || 0) + 
-                        ((order as any).taxAmount || 0)
-                      ).toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${((order as any).finalTotal || 0).toFixed(2)}</span>
                     </div>
                   </>
                 );

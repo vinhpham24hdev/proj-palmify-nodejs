@@ -70,7 +70,7 @@ export interface Order {
   customerId: number;
   orderNumber: string;
   status: OrderStatus;
-  totalAmount: number;
+  finalTotal: number;
   shippingMethodId: number;
   paymentMethodId: number;
   shippingAddress: Address;

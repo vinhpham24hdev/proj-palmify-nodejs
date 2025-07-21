@@ -69,7 +69,7 @@ RETURNS TABLE (
     customer_id text,
     initiated_at text,
     minutes_remaining integer,
-    total_amount text,
+    final_total text,
     currency text,
     item_count integer
 )
@@ -84,7 +84,7 @@ BEGIN
         o.customer_id,
         o.created_at::text as initiated_at,
         GREATEST(0, 15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60)::integer as minutes_remaining,
-        COALESCE(o.final_total, o.total_amount, '0')::text as total_amount,
+        o.final_total::text as final_total,
         COALESCE(o.currency, 'HKD') as currency,
         (SELECT COUNT(*) FROM order_items WHERE order_id = o.id)::integer as item_count
     FROM orders o
@@ -110,7 +110,7 @@ BEGIN
     RETURN QUERY
     SELECT 
         COUNT(*)::integer as pending_orders,
-        COALESCE(SUM(COALESCE(o.final_total, o.total_amount, 0)), 0)::text as total_pending_value,
+        COALESCE(SUM(o.final_total), 0)::text as total_pending_value,
         COALESCE(AVG(15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60), 0)::numeric as avg_minutes_remaining,
         COUNT(CASE WHEN (15 - EXTRACT(EPOCH FROM (NOW() - o.created_at))/60) < 5 THEN 1 END)::integer as orders_due_soon
     FROM orders o

@@ -198,7 +198,6 @@ export const orders = pgTable("orders", {
   ignoredDiscounts: jsonb("ignored_discounts"), // Discounts that were considered but not applied
   shippingAmount: doublePrecision("shipping_amount").default(0),
   taxAmount: doublePrecision("tax_amount").default(0),
-  totalAmount: doublePrecision("total_amount").notNull(),
   shippingMethodId: integer("shipping_method_id").notNull(),
   paymentMethod: text("payment_method").notNull().default("STRIPE"),
   shippingAddress: jsonb("shipping_address").notNull(),
@@ -209,7 +208,7 @@ export const orders = pgTable("orders", {
   paymentFailedAt: timestamp("payment_failed_at"), // When payment failed
   cancelledAt: timestamp("cancelled_at"), // When order was cancelled
   currency: text("currency").default("HKD"),
-  finalTotal: doublePrecision("final_total"), // Final calculated total
+  finalTotal: doublePrecision("final_total").notNull(), // Final calculated total
   createdAt: timestamp("created_at").defaultNow(),
 });
 

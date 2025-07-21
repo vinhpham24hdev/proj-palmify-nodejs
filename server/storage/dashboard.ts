@@ -109,7 +109,7 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
           id: orders.id,
           orderNumber: orders.orderNumber,
           status: orders.status,
-          totalAmount: orders.finalTotal,
+          finalTotal: orders.finalTotal,
           createdAt: orders.createdAt,
           customer: {
             id: customers.id,

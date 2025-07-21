@@ -1514,7 +1514,6 @@ export function registerShopRoutes(app: Express): void {
         subtotalAmount: calculation.subtotal || 0,
         shippingAmount: calculation.shippingCost || 0,
         taxAmount: calculation.taxAmount || 0,
-        totalAmount: calculation.finalTotal || 0,
         finalTotal: calculation.finalTotal || 0,
         
         // Enhanced discount tracking with complete details
