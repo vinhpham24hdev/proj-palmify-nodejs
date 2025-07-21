@@ -779,38 +779,53 @@ export default function OrderDetail() {
               {/* Calculate item total from order items */}
               {(() => {
                 const itemTotal = orderItems?.reduce((sum, item) => sum + item.totalPrice, 0) || 0;
-                const originalTotal = itemTotal + order.discountAmount;
+                
+                // Parse applied discounts from JSONB field
+                const appliedDiscounts = (order as any).appliedDiscounts ? 
+                  (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
+                const totalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
+                
+                // Calculate original total before discounts
+                const originalTotal = itemTotal + totalDiscountAmount;
                 
                 return (
                   <>
                     <div className="flex justify-between text-gray-600">
                       <span>Items Total ({orderItems?.length || 0} items)</span>
-                      <span>${originalTotal.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${originalTotal.toFixed(2)}</span>
                     </div>
-                    {order.discountAmount > 0 && (
-                      <div className="flex justify-between text-red-600">
-                        <span>Discount</span>
-                        <span>-${order.discountAmount.toFixed(2)}</span>
+                    
+                    {/* Show applied discounts */}
+                    {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
+                      <div key={index} className="flex justify-between text-green-600">
+                        <span className="flex items-center gap-2">
+                          <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                            {discount.code || discount.description}
+                          </span>
+                          <span>{discount.description}</span>
+                        </span>
+                        <span>-{(order as any).currency || 'HK'}${discount.discountAmount?.toFixed(2) || '0.00'}</span>
                       </div>
-                    )}
+                    ))}
+                    
                     <div className="flex justify-between">
                       <span>Subtotal</span>
-                      <span>${order.subtotalAmount.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${(order as any).subtotalAmount?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Shipping</span>
-                      <span>${order.shippingAmount.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${(order as any).shippingAmount?.toFixed(2) || '0.00'}</span>
                     </div>
-                    {order.taxAmount > 0 && (
+                    {((order as any).taxAmount || 0) > 0 && (
                       <div className="flex justify-between">
                         <span>Tax</span>
-                        <span>${order.taxAmount.toFixed(2)}</span>
+                        <span>{(order as any).currency || 'HK'}${(order as any).taxAmount?.toFixed(2) || '0.00'}</span>
                       </div>
                     )}
                     <Separator />
                     <div className="flex justify-between font-bold text-lg">
                       <span>Total</span>
-                      <span>${order.totalAmount.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${(order as any).totalAmount?.toFixed(2) || (order as any).finalTotal?.toFixed(2) || '0.00'}</span>
                     </div>
                   </>
                 );
