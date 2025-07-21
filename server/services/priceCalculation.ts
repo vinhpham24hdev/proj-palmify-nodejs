@@ -136,6 +136,8 @@ export async function calculateShippingCost(
   marketId?: string | number,
 ): Promise<number> {
   try {
+    console.log(`calculateShippingCost called with: shippingMethodId=${shippingMethodId}, orderSubtotal=${orderSubtotal}, marketId=${marketId}`);
+    
     // Require marketId for shipping calculation
     if (!marketId) {
       console.log("No marketId provided, cannot calculate shipping cost");
@@ -145,6 +147,8 @@ export async function calculateShippingCost(
     // Get markets and their shipping methods
     const markets = await marketsStorage.getMarkets();
     const allShippingMethods = await marketsStorage.getMarketShippingMethods();
+    
+    console.log(`Found ${markets.length} markets and ${allShippingMethods.length} shipping methods`);
 
     // Find market by marketId
     const market = markets.find(
@@ -160,6 +164,9 @@ export async function calculateShippingCost(
     const marketMethods = allShippingMethods.filter(
       (method: any) => method.marketId === market.id && method.isActive,
     );
+    
+    console.log(`Market ${market.name} (ID: ${market.id}) has ${marketMethods.length} active shipping methods:`, 
+      marketMethods.map(m => ({ id: m.id, name: m.name, price: m.price, marketId: m.marketId })));
 
     if (marketMethods.length === 0) {
       console.log(
@@ -170,9 +177,13 @@ export async function calculateShippingCost(
 
     // If a specific shipping method ID is provided, find it by ID
     if (shippingMethodId) {
+      console.log(`Looking for shipping method ID: ${shippingMethodId} in market methods:`, marketMethods.map(m => ({ id: m.id, name: m.name, price: m.price })));
+      
       const selectedMethod = marketMethods.find(
         (method: any) => method.id.toString() === shippingMethodId.toString(),
       );
+
+      console.log(`Selected method found:`, selectedMethod ? { id: selectedMethod.id, name: selectedMethod.name, price: selectedMethod.price, type: selectedMethod.type } : 'NOT FOUND');
 
       if (selectedMethod) {
         // Check if it's free shipping and if order qualifies
@@ -207,8 +218,11 @@ export async function calculateShippingCost(
         const shippingPrice = parseFloat(
           selectedMethod.price?.toString() || "0",
         );
+        console.log(`Returning shipping price: ${shippingPrice}`);
         return shippingPrice;
       } else {
+        console.log(`Shipping method with ID ${shippingMethodId} not found in market methods`);
+        return 0;
       }
     }
 

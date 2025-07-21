@@ -815,7 +815,7 @@ export default function OrderDetail() {
                     </div>
                     <div className="flex justify-between">
                       <span>Shipping</span>
-                      <span>{(order as any).currency || 'HK'}${(order as any).shippingAmount?.toFixed(2) || '0.00'}</span>
+                      <span>{(order as any).currency || 'HK'}${((order as any).shippingAmount || (order as any).shippingMethod?.price || 0).toFixed(2)}</span>
                     </div>
                     {((order as any).taxAmount || 0) > 0 && (
                       <div className="flex justify-between">
@@ -826,7 +826,11 @@ export default function OrderDetail() {
                     <Separator />
                     <div className="flex justify-between font-bold text-lg">
                       <span>Total</span>
-                      <span>{(order as any).currency || 'HK'}${(order as any).totalAmount?.toFixed(2) || (order as any).finalTotal?.toFixed(2) || '0.00'}</span>
+                      <span>{(order as any).currency || 'HK'}${(
+                        subtotalAmount + 
+                        ((order as any).shippingAmount || (order as any).shippingMethod?.price || 0) + 
+                        ((order as any).taxAmount || 0)
+                      ).toFixed(2)}</span>
                     </div>
                   </>
                 );
