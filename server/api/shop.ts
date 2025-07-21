@@ -1773,9 +1773,8 @@ export function registerShopRoutes(app: Express): void {
       // Use STRIPE as hardcoded payment method since we only support one payment method
       const finalPaymentMethod = "STRIPE";
 
-      // Resolve shipping method ID and get actual shipping cost
+      // Resolve shipping method ID
       let shippingMethodId;
-      let actualShippingCost = 0;
       try {
         if (shippingMethod) {
           const marketMethods = await marketsStorage.getMarketShippingMethods();
@@ -1792,8 +1791,6 @@ export function registerShopRoutes(app: Express): void {
           });
           if (foundMethod) {
             shippingMethodId = foundMethod.id;
-            actualShippingCost = parseFloat(foundMethod.price?.toString() || "0");
-            console.log(`Found shipping method: ${foundMethod.name} (ID: ${foundMethod.id}) with price: ${actualShippingCost}`);
           } else {
             return res.status(400).json({ 
               message: "Invalid shipping method selected" 
@@ -1811,18 +1808,14 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
-      // Calculate correct final total with actual shipping cost
-      const correctFinalTotal = calculation.subtotal + actualShippingCost + (calculation.taxAmount || 0);
-      console.log(`Final total calculation: subtotal ${calculation.subtotal} + shipping ${actualShippingCost} + tax ${calculation.taxAmount || 0} = ${correctFinalTotal}`);
-
       // Prepare order data with full discount details
       const orderData = {
         orderNumber,
         customerId: finalCustomerId,
         status: "pending",
-        finalTotal: correctFinalTotal, // Use corrected final total with actual shipping
+        finalTotal: calculation.finalTotal, // Add finalTotal field for payment processing
         subtotalAmount: calculation.subtotal,
-        shippingAmount: actualShippingCost, // Use actual shipping cost from method
+        shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
         paymentMethod: finalPaymentMethod,
