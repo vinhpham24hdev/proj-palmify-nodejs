@@ -1668,6 +1668,9 @@ export function registerShopRoutes(app: Express): void {
       // Calculate comprehensive pricing with discount validation
       const { calculateOrderTotal } = await import('../services/priceCalculation');
       
+      // Set default marketId for guest orders if not provided
+      const defaultMarketId = marketId || 1; // Default to Hong Kong market (ID 1)
+      
       // Create validation context for discount processing
       const cartTotal = enrichedCartItems.reduce((sum, item) => 
         sum + (item.product?.price || 0) * item.quantity, 0
@@ -1676,8 +1679,8 @@ export function registerShopRoutes(app: Express): void {
       // Get customer email for discount validation
       const customerEmail = customerInfo.email || shippingAddress.email || '';
       
-      // Get shipping country from marketId for discount validation
-      const market = marketId ? await marketsStorage.getMarket(marketId) : null;
+      // Get shipping country from defaultMarketId for discount validation
+      const market = defaultMarketId ? await marketsStorage.getMarket(defaultMarketId) : null;
       const country = market?.countries?.[0] || 'HK';
       
       // Get shipping method details for validation context
@@ -1715,7 +1718,7 @@ export function registerShopRoutes(app: Express): void {
         enrichedCartItems,
         promoCodes,
         shippingMethod, // shippingMethodId
-        marketId,
+        defaultMarketId, // Use defaultMarketId instead of undefined marketId
         validationContext
       );
       
