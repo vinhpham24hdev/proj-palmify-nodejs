@@ -16,6 +16,7 @@ import { marketsStorage } from '../storage/markets';
 import { activitiesStorage } from '../storage/activities';
 import { discountsStorage } from '../storage/discounts';
 import { membershipsStorage } from '../storage/memberships';
+import { referralsStorage } from '../storage/referrals';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -388,6 +389,49 @@ export function registerShopRoutes(app: Express): void {
           entityId: customer.id,
           entityType: "customer"
         });
+
+        // Process referral code if provided
+        let referralProcessed = false;
+        if (referrer && referrer.trim()) {
+          try {
+            console.log("Processing referral code:", referrer);
+            
+            // Validate referral code
+            const referralCode = await referralsStorage.getReferralCodeByCode(referrer.trim().toUpperCase());
+            
+            if (referralCode && referralCode.isActive) {
+              console.log("Valid referral code found, creating referral record...");
+              
+              // Create the referral record
+              const newReferral = await referralsStorage.createReferral({
+                referrerId: referralCode.customerId,
+                referredId: customer.id,
+                referralCodeId: referralCode.id,
+                status: "completed",
+                referrerRewardClaimed: false,
+                referrerRewardType: "points",
+                referrerRewardValue: 100, // From referral settings
+                newCustomerRewardClaimed: false,
+                newCustomerRewardType: "points", 
+                newCustomerRewardValue: 50, // From referral settings
+                completedAt: new Date()
+              });
+              
+              // Update referral code usage count
+              await referralsStorage.updateReferralCode(referralCode.id, {
+                usageCount: referralCode.usageCount + 1
+              });
+              
+              console.log("Referral processed successfully:", newReferral.id);
+              referralProcessed = true;
+            } else {
+              console.log("Invalid or inactive referral code provided:", referrer);
+            }
+          } catch (referralError) {
+            console.error("Error processing referral code:", referralError);
+            // Don't fail registration if referral processing fails
+          }
+        }
 
         // Create membership record for the new customer
         try {
