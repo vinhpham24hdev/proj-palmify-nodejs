@@ -760,7 +760,102 @@ export default function OrderDetail() {
             </Card>
           )}
 
-
+          {/* Order Items List */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5" />
+                Order Items ({orderItems?.length || 0} items)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {orderItems && orderItems.length > 0 ? (
+                <div className="space-y-4">
+                  {orderItems.map((item: any) => (
+                    <div key={item.id} className="flex items-center gap-4 p-4 border rounded-lg">
+                      {/* Product Image */}
+                      <div className="w-16 h-16 bg-gray-100 rounded border flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                        {(() => {
+                          const imageUrl = item.product?.imageUrl || item.product?.imageGallery?.[0];
+                          const productName = item.product?.name || `Product ${item.productId}`;
+                          const fallbackLetter = productName.charAt(0).toUpperCase() || 'P';
+                          
+                          if (imageUrl) {
+                            return (
+                              <>
+                                <img
+                                  src={imageUrl}
+                                  alt={productName}
+                                  className="w-full h-full object-cover rounded absolute inset-0"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    const fallback = e.currentTarget.nextElementSibling;
+                                    if (fallback) {
+                                      (fallback as HTMLElement).style.display = 'flex';
+                                    }
+                                  }}
+                                />
+                                <div 
+                                  className="absolute inset-0 flex items-center justify-center text-lg font-bold text-gray-400 bg-gray-100"
+                                  style={{ display: 'none' }}
+                                >
+                                  {fallbackLetter}
+                                </div>
+                              </>
+                            );
+                          } else {
+                            return (
+                              <span className="text-lg font-bold text-gray-400">
+                                {fallbackLetter}
+                              </span>
+                            );
+                          }
+                        })()}
+                      </div>
+                      
+                      {/* Product Details */}
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-900">
+                          {item.product?.name || `Product ${item.productId}`}
+                        </h4>
+                        <p className="text-sm text-gray-600 mt-1">SKU: {item.product?.sku || 'N/A'}</p>
+                        <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                      </div>
+                      
+                      {/* Price Details */}
+                      <div className="text-right">
+                        <div className="space-y-1">
+                          {/* Compare Price (if exists and higher than unit price) */}
+                          {item.product?.comparePrice && item.product.comparePrice > item.unitPrice && (
+                            <>
+                              <p className="text-sm text-gray-400 line-through">
+                                {(order as any).currency || 'HK'}${(item.product.comparePrice * item.quantity).toFixed(2)}
+                              </p>
+                              <p className="text-xs text-red-600 font-medium">
+                                Save {(order as any).currency || 'HK'}${((item.product.comparePrice - item.unitPrice) * item.quantity).toFixed(2)}
+                              </p>
+                            </>
+                          )}
+                          {/* Total Price */}
+                          <p className="font-medium text-gray-900">
+                            {(order as any).currency || 'HK'}${item.totalPrice?.toFixed(2) || '0.00'}
+                          </p>
+                          <p className="text-sm text-gray-600">
+                            {(order as any).currency || 'HK'}${item.unitPrice?.toFixed(2) || '0.00'} each
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <Package className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+                  <p>No items found for this order</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Order Summary */}
           <Card>
@@ -783,18 +878,26 @@ export default function OrderDetail() {
                   (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
                 const totalPromotionalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
                 
-                // Calculate sales discounts from order items (compare price vs actual price)
+                // Calculate sales discounts from order items (product comparePrice vs stored unitPrice)
                 const salesDiscountAmount = orderItems ? orderItems.reduce((sum: number, item: any) => {
-                  const comparePrice = item.totalComparePrice || 0;
-                  const actualPrice = item.totalPrice || 0;
-                  return sum + Math.max(0, comparePrice - actualPrice);
+                  const productComparePrice = item.product?.comparePrice || item.unitPrice;
+                  const storedUnitPrice = item.unitPrice || 0;
+                  const quantity = item.quantity || 1;
+                  const itemSalesDiscount = Math.max(0, (productComparePrice - storedUnitPrice) * quantity);
+                  return sum + itemSalesDiscount;
                 }, 0) : 0;
                 
                 const totalDiscountAmount = totalPromotionalDiscountAmount + salesDiscountAmount;
                 
+                // Calculate Total Items Value as sum of comparePrice * quantity for each item
+                const totalItemsValue = orderItems ? orderItems.reduce((sum: number, item: any) => {
+                  const productComparePrice = item.product?.comparePrice || item.unitPrice;
+                  const quantity = item.quantity || 1;
+                  return sum + (productComparePrice * quantity);
+                }, 0) : 0;
+                
                 // Use order data directly since orderItems might not be loaded yet
                 const subtotalAmount = (order as any).subtotalAmount || 0;
-                const originalItemsTotal = subtotalAmount + totalDiscountAmount;
                 const itemCount = orderItems?.length || 1; // Default to 1 if items not loaded yet
                 
                 return (
@@ -802,7 +905,7 @@ export default function OrderDetail() {
                     {/* Total Items Value - Original price before discounts */}
                     <div className="flex justify-between text-gray-900 font-medium">
                       <span>Total Items Value</span>
-                      <span>{(order as any).currency || 'HK'}${originalItemsTotal.toFixed(2)}</span>
+                      <span>{(order as any).currency || 'HK'}${totalItemsValue.toFixed(2)}</span>
                     </div>
                     
                     {/* Show total discount breakdown if any discounts exist */}
