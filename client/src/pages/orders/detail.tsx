@@ -375,7 +375,7 @@ export default function OrderDetail() {
 
   if (orderLoading || itemsLoading) {
     return (
-      <div className="space-y-6">
+      <div className="px-6 py-6 space-y-6">
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded mb-4"></div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -395,7 +395,7 @@ export default function OrderDetail() {
 
   if (!order) {
     return (
-      <div className="text-center py-12">
+      <div className="px-6 py-6 text-center py-12">
         <Package className="h-16 w-16 text-gray-400 mx-auto mb-4" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2">Order Not Found</h2>
         <p className="text-gray-600 mb-6">The order you're looking for doesn't exist or has been removed.</p>
@@ -466,7 +466,7 @@ export default function OrderDetail() {
   const actualFulfillmentStatus = calculateFulfillmentStatus();
 
   return (
-    <div className="space-y-6">
+    <div className="px-6 py-6 space-y-6">
       {/* Header - Matching the provided design */}
       <div className="bg-white border-b">
         <div className="flex items-center justify-between py-4">
