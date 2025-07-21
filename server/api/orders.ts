@@ -116,6 +116,18 @@ export function registerOrdersRoutes(app: Express) {
     }
   });
 
+  // Get order items endpoint
+  app.get("/api/orders/:id/items", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const orderItems = await ordersStorage.getOrderItems(id);
+      res.json(orderItems);
+    } catch (error) {
+      console.error("Error fetching order items:", error);
+      res.status(500).json({ error: "Failed to fetch order items" });
+    }
+  });
+
   // Create order endpoint with proper initial status
   app.post('/api/orders/create', async (req, res) => {
     try {

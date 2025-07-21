@@ -27,7 +27,7 @@ export interface IOrdersStorage {
   deleteOrder(id: number): Promise<boolean>;
   
   // Order Items
-  getOrderItems(orderId: number): Promise<OrderItem[]>;
+  getOrderItems(orderId: number): Promise<any[]>;
   createOrderItem(itemData: InsertOrderItem): Promise<OrderItem>;
   updateOrderItem(id: number, itemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined>;
   deleteOrderItem(id: number): Promise<boolean>;
@@ -134,10 +134,33 @@ class DatabaseOrdersStorage implements IOrdersStorage {
     return result.rowCount > 0;
   }
 
-  async getOrderItems(orderId: number): Promise<OrderItem[]> {
+  async getOrderItems(orderId: number): Promise<any[]> {
     return await db
-      .select()
+      .select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        quantity: orderItems.quantity,
+        unitPrice: orderItems.unitPrice,
+        totalPrice: orderItems.totalPrice,
+        fulfillmentStatus: orderItems.fulfillmentStatus,
+        fulfilledQuantity: orderItems.fulfilledQuantity,
+        trackingNumber: orderItems.trackingNumber,
+        shippingCarrier: orderItems.shippingCarrier,
+        createdAt: orderItems.createdAt,
+        product: {
+          id: products.id,
+          name: products.name,
+          price: products.price,
+          comparePrice: products.comparePrice,
+          imageUrl: products.imageUrl,
+          imageGallery: products.imageGallery,
+          sku: products.sku,
+          description: products.description
+        }
+      })
       .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
       .where(eq(orderItems.orderId, orderId));
   }
 
