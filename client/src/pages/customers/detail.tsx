@@ -153,7 +153,7 @@ export default function CustomerDetail() {
     const customerOrders = (orders as any[]).filter((order: any) => order.customerId === customerId);
     
     const orderCount = customerOrders.length;
-    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
+    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.finalTotal || 0), 0);
     
     // Sort orders by creation date to get the most recent
     const sortedOrders = customerOrders.sort((a: any, b: any) => 
@@ -167,7 +167,7 @@ export default function CustomerDetail() {
     const lastOrderDate = latestOrder ? new Date(latestOrder.createdAt) : null;
     const lastOrderNumber = latestOrder ? latestOrder.orderNumber : null;
     const lastOrderId = latestOrder ? latestOrder.id : null;
-    const lastOrderTotal = latestOrder ? latestOrder.totalAmount : 0;
+    const lastOrderTotal = latestOrder ? latestOrder.finalTotal : 0;
     const lastOrderItem = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? latestOrder.items[0].productName : 'Product') : null;
     const lastOrderItemImage = latestOrder ? (latestOrder.items && latestOrder.items.length > 0 ? 
       (latestOrder.items[0].product?.imageUrl || latestOrder.items[0].product?.imageGallery?.[0] || null) : null) : null;

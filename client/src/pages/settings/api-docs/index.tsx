@@ -119,7 +119,7 @@ export default function ApiDocs() {
           method: "POST",
           path: "/api/orders",
           description: "Create new order",
-          params: ["customerId", "shippingMethodId", "paymentMethodId", "totalAmount"]
+          params: ["customerId", "shippingMethodId", "paymentMethodId", "finalTotal"]
         },
         {
           method: "PATCH",
@@ -239,7 +239,7 @@ fetch('/api/orders', {
     customerId: 1,
     shippingMethodId: 1,
     paymentMethodId: 1,
-    totalAmount: 99.99
+    finalTotal: 99.99
   })
 })`
   };

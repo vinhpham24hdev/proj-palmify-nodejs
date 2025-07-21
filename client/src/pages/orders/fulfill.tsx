@@ -32,7 +32,7 @@ interface Order {
   id: number;
   orderNumber: string;
   status: string;
-  totalAmount: number;
+  finalTotal: number;
   customerId: string;
   shippingAddress: {
     firstName: string;

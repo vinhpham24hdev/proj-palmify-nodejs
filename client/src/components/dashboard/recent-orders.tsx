@@ -104,7 +104,7 @@ export function RecentOrders() {
                       {formatDateTime(order.createdAt)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-200">
-                      ${order.totalAmount.toFixed(2)}
+                      ${order.finalTotal.toFixed(2)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <StatusBadge status={order.status} />

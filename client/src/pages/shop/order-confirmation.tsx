@@ -118,7 +118,7 @@ export default function OrderConfirmation() {
             </div>
             <div className="flex justify-between">
               <span className="font-medium">Total Amount:</span>
-              <span className="font-bold text-lg">HK${order.totalAmount}</span>
+              <span className="font-bold text-lg">HK${order.finalTotal}</span>
             </div>
           </CardContent>
         </Card>
@@ -255,7 +255,7 @@ export default function OrderConfirmation() {
                 <div className="border-t pt-2">
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total:</span>
-                    <span>HK${order.totalAmount}</span>
+                    <span>HK${order.finalTotal}</span>
                   </div>
                 </div>
               </div>

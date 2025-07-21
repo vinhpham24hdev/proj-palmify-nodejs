@@ -201,7 +201,7 @@ export default function OrderDetails() {
               <Separator />
               <div className="flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span>${order.totalAmount?.toFixed(2) || "0.00"}</span>
+                <span>${order.finalTotal?.toFixed(2) || "0.00"}</span>
               </div>
             </CardContent>
           </Card>

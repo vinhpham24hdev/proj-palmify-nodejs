@@ -113,7 +113,7 @@ export default function Customers() {
     const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     
     const orderCount = customerOrders.length;
-    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.totalAmount || 0), 0);
+    const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.finalTotal || 0), 0);
     
     // Get actual first and last order dates
     const orderDates = customerOrders

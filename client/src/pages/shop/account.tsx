@@ -113,7 +113,7 @@ export default function ShopAccount() {
         const transformedOrders = orderData.map((order: any) => ({
           id: order.order.id,
           customerId: order.order.customerId,
-          total: order.order.totalAmount,
+          total: order.order.finalTotal,
           status: order.order.status,
           createdAt: order.order.createdAt,
           items: order.items || []

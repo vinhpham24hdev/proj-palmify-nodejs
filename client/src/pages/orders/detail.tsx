@@ -47,7 +47,7 @@ interface Order {
   discountAmount: number;
   shippingAmount: number;
   taxAmount: number;
-  totalAmount: number;
+  finalTotal: number;
   createdAt: string;
   paymentMethod?: {
     id: number;

@@ -1575,7 +1575,7 @@ export function registerShopRoutes(app: Express): void {
           id: order.id,
           orderNumber: order.orderNumber,
           status: order.status,
-          totalAmount: order.totalAmount,
+          finalTotal: order.finalTotal,
           customerId: customer.id,
           paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
@@ -1813,7 +1813,6 @@ export function registerShopRoutes(app: Express): void {
         orderNumber,
         customerId: finalCustomerId,
         status: "pending",
-        totalAmount: calculation.finalTotal,
         finalTotal: calculation.finalTotal, // Add finalTotal field for payment processing
         subtotalAmount: calculation.subtotal,
         shippingAmount: calculation.shippingCost,
@@ -1856,7 +1855,7 @@ export function registerShopRoutes(app: Express): void {
         entityType: "order",
         metadata: {
           orderNumber: order.orderNumber,
-          totalAmount: order.totalAmount,
+          finalTotal: order.finalTotal,
           customerId: guestCustomerId,
           itemCount: enrichedCartItems.length,
           isGuestOrder: true
@@ -1877,7 +1876,7 @@ export function registerShopRoutes(app: Express): void {
           id: order.id,
           orderNumber: order.orderNumber,
           status: order.status,
-          totalAmount: order.totalAmount,
+          finalTotal: order.finalTotal,
           customerId: guestCustomerId,
           paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
@@ -1989,7 +1988,7 @@ export function registerShopRoutes(app: Express): void {
             id: order.id,
             orderNumber: order.orderNumber,
             status: order.status,
-            totalAmount: order.totalAmount,
+            finalTotal: order.finalTotal,
             customerId: order.customerId,
             createdAt: order.createdAt
           },
@@ -2002,7 +2001,7 @@ export function registerShopRoutes(app: Express): void {
             subtotal: order.subtotalAmount,
             shippingCost: order.shippingAmount || 0,
             taxAmount: order.taxAmount || 0,
-            finalTotal: order.totalAmount
+            finalTotal: order.finalTotal
           },
           items: enrichedItems,
           currency,
