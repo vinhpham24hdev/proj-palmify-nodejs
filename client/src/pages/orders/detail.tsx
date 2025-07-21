@@ -799,38 +799,53 @@ export default function OrderDetail() {
                 
                 return (
                   <>
-                    <div className="flex justify-between text-gray-600">
-                      <span>Items Total ({itemCount} items)</span>
+                    {/* Total Items Value - Original price before discounts */}
+                    <div className="flex justify-between text-gray-900 font-medium">
+                      <span>Total Items Value</span>
                       <span>{(order as any).currency || 'HK'}${originalItemsTotal.toFixed(2)}</span>
                     </div>
                     
-                    {/* Show sales discounts (from compare prices) */}
-                    {salesDiscountAmount > 0 && (
-                      <div className="flex justify-between text-red-600">
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
-                            SALE
-                          </span>
-                          <span>Product sales discount</span>
-                        </span>
-                        <span>-{(order as any).currency || 'HK'}${salesDiscountAmount.toFixed(2)}</span>
-                      </div>
+                    {/* Show total discount breakdown if any discounts exist */}
+                    {totalDiscountAmount > 0 && (
+                      <>
+                        <div className="flex justify-between text-green-600 font-medium">
+                          <span>Total Discount</span>
+                          <span>-{(order as any).currency || 'HK'}${totalDiscountAmount.toFixed(2)}</span>
+                        </div>
+                        
+                        {/* Show individual discount breakdowns */}
+                        <div className="ml-4 space-y-1">
+                          {/* Show sales discounts (from compare prices) */}
+                          {salesDiscountAmount > 0 && (
+                            <div className="flex justify-between text-red-600">
+                              <span className="flex items-center gap-2">
+                                <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
+                                  SALE
+                                </span>
+                                <span>Sale</span>
+                              </span>
+                              <span>-{(order as any).currency || 'HK'}${salesDiscountAmount.toFixed(2)}</span>
+                            </div>
+                          )}
+                          
+                          {/* Show promotional discounts */}
+                          {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
+                            <div key={index} className="flex justify-between text-green-600">
+                              <span className="flex items-center gap-2">
+                                <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                  {discount.code || 'AUTO'}
+                                </span>
+                                <span>{discount.name || discount.description}</span>
+                              </span>
+                              <span>-{(order as any).currency || 'HK'}${discount.discountAmount?.toFixed(2) || '0.00'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
                     )}
                     
-                    {/* Show promotional discounts */}
-                    {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
-                      <div key={index} className="flex justify-between text-green-600">
-                        <span className="flex items-center gap-2">
-                          <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                            {discount.code || discount.description}
-                          </span>
-                          <span>{discount.description}</span>
-                        </span>
-                        <span>-{(order as any).currency || 'HK'}${discount.discountAmount?.toFixed(2) || '0.00'}</span>
-                      </div>
-                    ))}
-                    
-                    <div className="flex justify-between">
+                    {/* Subtotal after discounts */}
+                    <div className="flex justify-between font-medium text-gray-900">
                       <span>Subtotal</span>
                       <span>{(order as any).currency || 'HK'}${subtotalAmount.toFixed(2)}</span>
                     </div>
