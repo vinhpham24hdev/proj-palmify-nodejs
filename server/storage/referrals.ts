@@ -132,6 +132,8 @@ export class DatabaseReferralsStorage implements IReferralsStorage {
 
   async generateReferralCode(customerId: string): Promise<string> {
     try {
+      console.log('Starting referral code generation for customer:', customerId);
+      
       // Generate a unique 8-character code
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
       let code = '';
@@ -146,22 +148,28 @@ export class DatabaseReferralsStorage implements IReferralsStorage {
           code += chars.charAt(Math.floor(Math.random() * chars.length));
         }
         
+        console.log('Generated code attempt', attempts + 1, ':', code);
+        
         const existing = await this.getReferralCodeByCode(code);
         if (!existing) {
+          console.log('Code is unique, creating referral code...');
           // Create the referral code
-          await this.createReferralCode({
+          const newCode = await this.createReferralCode({
             customerId,
             code,
             isActive: true,
             usageCount: 0
           });
+          console.log('Successfully created referral code:', newCode);
           return code;
+        } else {
+          console.log('Code already exists, trying again...');
         }
         
         attempts++;
       } while (attempts < maxAttempts);
       
-      throw new Error('Unable to generate unique referral code');
+      throw new Error('Unable to generate unique referral code after ' + maxAttempts + ' attempts');
     } catch (error) {
       console.error('Error generating referral code:', error);
       throw error;

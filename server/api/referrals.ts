@@ -112,18 +112,114 @@ export function registerReferralsRoutes(app: Express) {
   app.get("/api/shop/referral-code", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customer = req.user!;
+      console.log("Getting referral code for customer:", customer.id, customer.email);
+      
       let code = await referralsStorage.getReferralCodeByCustomer(customer.id);
+      console.log("Existing referral code found:", code);
       
       if (!code) {
+        console.log("No existing code, generating new one...");
         // Generate a referral code for the customer if they don't have one
         const generatedCode = await referralsStorage.generateReferralCode(customer.id);
+        console.log("Generated code:", generatedCode);
         code = await referralsStorage.getReferralCodeByCode(generatedCode);
+        console.log("Retrieved generated code:", code);
+      }
+      
+      if (!code) {
+        console.error("Failed to get or generate referral code for customer:", customer.id);
+        return res.status(500).json({ error: "Failed to generate referral code" });
       }
       
       res.json(code);
     } catch (error) {
       console.error("Error fetching customer referral code:", error);
       res.status(500).json({ error: "Failed to fetch referral code" });
+    }
+  });
+
+  // DEBUG: Generate referral code for specific customer (public for testing)
+  app.post("/api/generate-referral-code", async (req: Request, res: Response) => {
+    try {
+      const { customerId } = req.body;
+      if (!customerId) {
+        return res.status(400).json({ error: "customerId required" });
+      }
+      
+      console.log("Generating referral code for customer:", customerId);
+      
+      // Check if customer already has a code
+      const existing = await referralsStorage.getReferralCodeByCustomer(customerId);
+      if (existing) {
+        return res.json({ 
+          message: "Customer already has a referral code", 
+          code: existing 
+        });
+      }
+      
+      // Generate new code
+      const generatedCodeString = await referralsStorage.generateReferralCode(customerId);
+      const newCode = await referralsStorage.getReferralCodeByCode(generatedCodeString);
+      
+      res.json({ 
+        message: "Successfully generated referral code",
+        code: newCode
+      });
+    } catch (error) {
+      console.error("Error generating referral code:", error);
+      res.status(500).json({ error: "Failed to generate referral code", details: error.message });
+    }
+  });
+
+  // Bulk generate referral codes for all customers without codes
+  app.post("/api/bulk-generate-referral-codes", async (req: Request, res: Response) => {
+    try {
+      console.log("Starting bulk referral code generation...");
+      
+      // Get all customers without referral codes
+      const customersWithoutCodes = await storage.raw(`
+        SELECT c.id, c.email 
+        FROM customers c 
+        LEFT JOIN referral_codes rc ON c.id = rc.customer_id 
+        WHERE rc.customer_id IS NULL
+        LIMIT 50
+      `);
+      
+      console.log(`Found ${customersWithoutCodes.length} customers without referral codes`);
+      
+      const generated = [];
+      const errors = [];
+      
+      for (const customer of customersWithoutCodes) {
+        try {
+          const generatedCode = await referralsStorage.generateReferralCode(customer.id);
+          const codeObj = await referralsStorage.getReferralCodeByCode(generatedCode);
+          generated.push({
+            customerId: customer.id,
+            email: customer.email,
+            code: generatedCode
+          });
+          console.log(`Generated ${generatedCode} for ${customer.email}`);
+        } catch (error) {
+          console.error(`Failed to generate code for ${customer.email}:`, error);
+          errors.push({
+            customerId: customer.id,
+            email: customer.email,
+            error: error.message
+          });
+        }
+      }
+      
+      res.json({
+        message: `Bulk generation completed`,
+        generated: generated.length,
+        errors: errors.length,
+        generatedCodes: generated,
+        errorDetails: errors
+      });
+    } catch (error) {
+      console.error("Error in bulk generation:", error);
+      res.status(500).json({ error: "Failed to bulk generate referral codes", details: error.message });
     }
   });
 

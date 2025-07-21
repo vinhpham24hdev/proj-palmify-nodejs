@@ -1319,7 +1319,31 @@ export function registerShopRoutes(app: Express): void {
   app.get('/api/shop/referral-code', customerAuth, async (req, res) => {
     try {
       const customerId = req.user.id;
-      const referralCode = await shopStorage.getCustomerReferralCode(customerId);
+      console.log('Getting referral code for customer:', customerId);
+      
+      let referralCode = await shopStorage.getCustomerReferralCode(customerId);
+      console.log('Initial referral code lookup result:', referralCode ? referralCode.code : 'null');
+      
+      // If no referral code exists, generate one automatically
+      if (!referralCode) {
+        console.log('No referral code found, generating new one...');
+        try {
+          const generatedCode = await referralsStorage.generateReferralCode(customerId);
+          console.log('Generated code:', generatedCode);
+          referralCode = await shopStorage.getCustomerReferralCode(customerId);
+          console.log('Retrieved generated code:', referralCode ? referralCode.code : 'still null');
+        } catch (genError) {
+          console.error('Error generating referral code:', genError);
+          return res.status(500).json({ error: 'Failed to generate referral code' });
+        }
+      }
+      
+      if (!referralCode) {
+        console.error('Still no referral code after generation attempt');
+        return res.status(500).json({ error: 'Unable to get or generate referral code' });
+      }
+      
+      console.log('Returning referral code:', referralCode.code);
       res.json(referralCode);
     } catch (error) {
       console.error('Error fetching referral code:', error);
