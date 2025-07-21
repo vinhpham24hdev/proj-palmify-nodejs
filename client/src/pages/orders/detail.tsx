@@ -781,10 +781,18 @@ export default function OrderDetail() {
                 // Parse applied discounts from JSONB field
                 const appliedDiscounts = (order as any).appliedDiscounts ? 
                   (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
-                const totalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
+                const totalPromotionalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
+                
+                // Calculate sales discounts from order items (compare price vs actual price)
+                const salesDiscountAmount = orderItems ? orderItems.reduce((sum: number, item: any) => {
+                  const comparePrice = item.totalComparePrice || 0;
+                  const actualPrice = item.totalPrice || 0;
+                  return sum + Math.max(0, comparePrice - actualPrice);
+                }, 0) : 0;
+                
+                const totalDiscountAmount = totalPromotionalDiscountAmount + salesDiscountAmount;
                 
                 // Use order data directly since orderItems might not be loaded yet
-                // From the database: subtotalAmount=14, discount=14, so original total = 14 + 14 = 28
                 const subtotalAmount = (order as any).subtotalAmount || 0;
                 const originalItemsTotal = subtotalAmount + totalDiscountAmount;
                 const itemCount = orderItems?.length || 1; // Default to 1 if items not loaded yet
@@ -796,7 +804,20 @@ export default function OrderDetail() {
                       <span>{(order as any).currency || 'HK'}${originalItemsTotal.toFixed(2)}</span>
                     </div>
                     
-                    {/* Show applied discounts */}
+                    {/* Show sales discounts (from compare prices) */}
+                    {salesDiscountAmount > 0 && (
+                      <div className="flex justify-between text-red-600">
+                        <span className="flex items-center gap-2">
+                          <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
+                            SALE
+                          </span>
+                          <span>Product sales discount</span>
+                        </span>
+                        <span>-{(order as any).currency || 'HK'}${salesDiscountAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    
+                    {/* Show promotional discounts */}
                     {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
                       <div key={index} className="flex justify-between text-green-600">
                         <span className="flex items-center gap-2">
