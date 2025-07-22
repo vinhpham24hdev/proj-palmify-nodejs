@@ -28,11 +28,14 @@ COPY . .
 # Create necessary directories
 RUN mkdir -p server/certificates server/wallet_icons
 
-# Build the application
+# Build the application (client and server)
 RUN npm run build
 
 # Remove dev dependencies after build to reduce image size
 RUN npm prune --production
+
+# Remove Vite config and development files that might cause import issues
+RUN rm -f vite.config.ts server/vite.ts
 
 # Expose port
 EXPOSE 5000
