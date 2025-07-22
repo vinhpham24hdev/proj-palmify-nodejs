@@ -1,7 +1,8 @@
 import * as cron from 'node-cron';
 import { db } from '../db';
-import { orders, orderItems, products } from '@shared/schema';
+import { orders, orderItems, products, stripeSettings } from '@shared/schema';
 import { eq, and, lt, isNotNull, sql } from 'drizzle-orm';
+import Stripe from 'stripe';
 
 /**
  * Payment Timeout Job for Kubernetes deployment
@@ -13,10 +14,41 @@ export class PaymentTimeoutJob {
   private cleanupInterval: number = 5; // minutes
   private instanceId: string;
   private lastCleanupTime: Date | null = null;
+  private stripe: Stripe | null = null;
 
   constructor() {
     this.instanceId = `timeout-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     console.log(`🔄 Payment Timeout Job initialized (Instance: ${this.instanceId})`);
+    this.initializeStripe();
+  }
+
+  /**
+   * Initialize Stripe client from database settings
+   */
+  private async initializeStripe(): Promise<void> {
+    try {
+      // Get Stripe configuration from stripe_settings table
+      const stripeConfig = await db
+        .select({
+          secretKey: stripeSettings.secretKey,
+          testMode: stripeSettings.testMode
+        })
+        .from(stripeSettings)
+        .limit(1);
+
+      if (stripeConfig.length > 0 && stripeConfig[0].secretKey) {
+        const secretKey = stripeConfig[0].secretKey;
+        this.stripe = new Stripe(secretKey, {
+          apiVersion: '2025-06-30.basil',
+        });
+        const mode = stripeConfig[0].testMode ? 'test' : 'live';
+        console.log(`✅ Stripe client initialized for payment verification (${mode} mode)`);
+      } else {
+        console.log('⚠️  Stripe not configured - payment verification will be skipped');
+      }
+    } catch (error) {
+      console.warn('⚠️  Could not initialize Stripe client:', error);
+    }
   }
 
   /**
@@ -82,7 +114,8 @@ export class PaymentTimeoutJob {
           orderNumber: orders.orderNumber,
           customerId: orders.customerId,
           createdAt: orders.createdAt,
-          finalTotal: orders.finalTotal
+          finalTotal: orders.finalTotal,
+          paymentIntentId: orders.paymentIntentId
         })
         .from(orders)
         .where(
@@ -104,6 +137,32 @@ export class PaymentTimeoutJob {
       // Process each timeout order
       for (const order of timeoutOrders) {
         console.log(`⏰ Processing timeout for order ${order.orderNumber} (ID: ${order.id})`);
+        
+        // Verify payment status with Stripe before taking action
+        const actualPaymentStatus = await this.verifyStripePaymentStatus(order.paymentIntentId);
+        
+        if (actualPaymentStatus === 'succeeded') {
+          // Payment actually succeeded - update order to completed
+          await db
+            .update(orders)
+            .set({
+              status: 'completed'
+            })
+            .where(eq(orders.id, order.id));
+          
+          console.log(`✅ Order ${order.orderNumber} payment succeeded - synced to completed`);
+          ordersProcessed++;
+          continue;
+        }
+        
+        if (actualPaymentStatus === 'processing' || actualPaymentStatus === 'requires_action') {
+          // Payment still in progress - extend timeout
+          console.log(`⏳ Order ${order.orderNumber} payment still processing - extending timeout`);
+          continue;
+        }
+        
+        // Payment failed, canceled, or abandoned - proceed with cleanup
+        console.log(`💳 Stripe status: ${actualPaymentStatus} - proceeding with cleanup`);
         
         // Get order items for inventory restoration
         const items = await db
@@ -134,17 +193,17 @@ export class PaymentTimeoutJob {
           }
         }
 
-        // Update order status to payment_failed
+        // Update order status based on actual Stripe status
+        const finalStatus = actualPaymentStatus === 'canceled' ? 'canceled' : 'payment_failed';
         await db
           .update(orders)
           .set({
-            status: 'payment_failed',
-            paymentFailedAt: new Date()
+            status: finalStatus
           })
           .where(eq(orders.id, order.id));
 
         ordersProcessed++;
-        console.log(`❌ Order ${order.orderNumber} marked as payment_failed due to timeout`);
+        console.log(`❌ Order ${order.orderNumber} marked as ${finalStatus} (Stripe: ${actualPaymentStatus})`);
       }
 
       const duration = Date.now() - startTime;
@@ -189,7 +248,8 @@ export class PaymentTimeoutJob {
           customerId: orders.customerId,
           createdAt: orders.createdAt,
           finalTotal: orders.finalTotal,
-          currency: orders.currency
+          currency: orders.currency,
+          paymentIntentId: orders.paymentIntentId
         })
         .from(orders)
         .where(
@@ -329,6 +389,25 @@ export class PaymentTimeoutJob {
   private async releaseDistributedLock(): Promise<void> {
     // No-op for in-memory coordination
     // In production, this would release Redis lock or similar
+  }
+
+  /**
+   * Verify payment status with Stripe
+   */
+  private async verifyStripePaymentStatus(paymentIntentId: string | null): Promise<string> {
+    if (!paymentIntentId || !this.stripe) {
+      console.log('⚠️  No payment intent ID or Stripe not configured - skipping verification');
+      return 'unknown';
+    }
+
+    try {
+      const paymentIntent = await this.stripe.paymentIntents.retrieve(paymentIntentId);
+      console.log(`💳 Stripe status for ${paymentIntentId}: ${paymentIntent.status}`);
+      return paymentIntent.status;
+    } catch (error) {
+      console.error(`❌ Error retrieving payment intent ${paymentIntentId}:`, error);
+      return 'unknown';
+    }
   }
 }
 

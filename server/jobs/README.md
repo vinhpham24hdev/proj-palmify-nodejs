@@ -10,9 +10,12 @@ Handles automatic cleanup of expired payment intents and inventory restoration.
 
 **Features:**
 - Runs every 5 minutes using node-cron
+- **Verifies payment status with Stripe before taking action**
 - Processes orders pending for more than 15 minutes
-- Restores inventory for failed payments
-- Updates order status to 'payment_failed'
+- **Syncs orders to 'completed' if Stripe payment succeeded**
+- **Extends timeout if payment still processing**
+- Restores inventory only for truly failed payments
+- Updates order status based on actual Stripe status
 - Instance tracking for monitoring
 - Graceful shutdown handling
 
