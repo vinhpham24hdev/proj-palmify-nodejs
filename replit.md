@@ -137,6 +137,39 @@ SESSION_SECRET=your-session-secret
 - Health checks and monitoring endpoints
 - Graceful shutdown handling
 
+## Docker Deployment
+
+### Container Configuration
+The project includes production-ready Docker configuration with:
+
+**Multi-stage Build Architecture:**
+- Build stage: Compiles TypeScript and builds frontend assets
+- Production stage: Minimal Alpine Linux runtime with only production dependencies
+
+**Security Features:**
+- Non-root user execution (nodejs:nextjs)
+- Minimal attack surface with Alpine Linux base
+- Proper signal handling with dumb-init
+
+**Production Optimizations:**
+- Layer caching for faster rebuilds
+- Production-only dependencies in final image
+- Health check endpoint monitoring (`/api/health`)
+- Environment variable configuration
+
+**Kubernetes Compatibility:**
+- Horizontal scaling support
+- Health check probes configured
+- 100% Node.js job architecture (no database-level dependencies)
+- Provider-agnostic PostgreSQL support
+
+**Required Environment Variables:**
+- `DATABASE_URL` - PostgreSQL connection string
+- `SUPABASE_URL` - Supabase project URL
+- `SUPABASE_ANON_KEY` - Supabase anonymous key  
+- `SUPABASE_SERVICE_ROLE_KEY` - Supabase service role key
+- `SESSION_SECRET` - Session encryption secret
+
 ## Changelog
 - July 22, 2025: ✅ COMPLETED: Completely migrated payment timeout system to pure Node.js jobs architecture for Kubernetes - Created server/jobs/ directory with paymentTimeoutJob.ts using node-cron scheduler. Eliminated ALL database-level dependencies including PostgreSQL functions, extensions, and table-based locking. System now uses simple time-based coordination without any database schemas. Added comprehensive job documentation and health monitoring. Enhanced job with Stripe payment verification to ensure order status accuracy - job now verifies actual payment status with Stripe before making changes, syncs succeeded payments to completed status, extends timeout for processing payments, and only restores inventory for truly failed payments. Refactored to eliminate code duplication by creating shared PaymentSuccessService that both Stripe webhook and payment timeout job use, ensuring consistent processing logic across all payment completion paths. Architecture is now 100% Node.js-based, cloud-native, and works with any PostgreSQL provider without special privileges.
 - July 22, 2025: ✅ COMPLETED: Migrated from Supabase-specific database to provider-agnostic PostgreSQL configuration - Updated server/db.ts and server/lib/database.ts to use standard DATABASE_URL instead of SUPABASE_DATABASE_URL. System now works with any PostgreSQL provider (Supabase, Railway, Neon, etc.) while maintaining all functionality. Enhanced documentation to reflect provider-agnostic database architecture. Database connection tested successfully using standard PostgreSQL configuration.
