@@ -38,8 +38,8 @@ RUN npm ci --include=dev
 # Copy source code
 COPY . .
 
-# Build the application
-RUN npm run build
+# Build the application (frontend only, then custom server build)
+RUN vite build && node build.js
 
 # Production stage - Debian slim for runtime
 FROM node:20-bullseye-slim AS production
@@ -70,7 +70,8 @@ COPY package*.json ./
 RUN npm ci --only=production && npm cache clean --force
 
 # Copy built application from builder stage
-COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
+COPY --from=builder --chown=nextjs:nodejs /app/dist/public ./dist/public
+COPY --from=builder --chown=nextjs:nodejs /app/dist/index-production.js ./dist/index.js
 
 # Copy source files needed for runtime (schema imports, etc.)
 COPY --from=builder --chown=nextjs:nodejs /app/shared ./shared

@@ -180,6 +180,9 @@ If you see "Cannot find package 'vite'" errors in production:
 - ✅ Fixed: Development Vite imports moved to separate vite-dev.ts module
 - ✅ Fixed: Dynamic import in production prevents bundling Vite dependencies  
 - ✅ Fixed: Production only serves static files without Vite server
+- ✅ Fixed: Created separate production entry point (index-production.ts) with production-static.ts
+- ✅ Fixed: Custom build script (build.js) generates clean production bundle
+- ✅ Fixed: Dockerfile copies index-production.js as index.js for runtime
 
 ### Build Verification
 ```bash
