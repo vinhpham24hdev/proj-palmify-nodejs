@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabasePromise } from "@/lib/supabase";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -19,6 +19,7 @@ export function useShopAuth() {
     const initializeAuth = async () => {
       try {
         // Get current Supabase session
+        const supabase = await supabasePromise;
         const { data: { session } } = await supabase.auth.getSession();
         
         if (session?.user) {
@@ -54,26 +55,42 @@ export function useShopAuth() {
 
     initializeAuth();
 
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
-          const authenticatedCustomer = {
-            id: session.user.id,
-            name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Customer',
-            email: session.user.email || '',
-            role: 'customer'
-          };
-          localStorage.setItem("customer", JSON.stringify(authenticatedCustomer));
-          setCustomer(authenticatedCustomer);
-        } else if (event === 'SIGNED_OUT') {
-          localStorage.removeItem("customer");
-          setCustomer(null);
-        }
+    // Listen for auth state changes with async Supabase initialization
+    let subscription: any = null;
+    
+    const setupAuthListener = async () => {
+      try {
+        const supabase = await supabasePromise;
+        const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
+          async (event: any, session: any) => {
+            if (event === 'SIGNED_IN' && session?.user) {
+              const authenticatedCustomer = {
+                id: session.user.id,
+                name: session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Customer',
+                email: session.user.email || '',
+                role: 'customer'
+              };
+              localStorage.setItem("customer", JSON.stringify(authenticatedCustomer));
+              setCustomer(authenticatedCustomer);
+            } else if (event === 'SIGNED_OUT') {
+              localStorage.removeItem("customer");
+              setCustomer(null);
+            }
+          }
+        );
+        subscription = authSubscription;
+      } catch (error) {
+        console.log('Shop auth: Supabase client not available');
       }
-    );
+    };
 
-    return () => subscription.unsubscribe();
+    setupAuthListener();
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
   }, []);
 
   const logout = async () => {
@@ -99,6 +116,7 @@ export function useShopAuth() {
       
       // Force Supabase logout with local cleanup
       try {
+        const supabase = await supabasePromise;
         const { error: supabaseError } = await supabase.auth.signOut({ scope: 'local' });
         if (supabaseError) {
           console.error("Supabase logout error:", supabaseError);
@@ -111,6 +129,7 @@ export function useShopAuth() {
         console.error("Supabase logout failed:", error);
         // Force local sign out as fallback
         try {
+          const supabase = await supabasePromise;
           await supabase.auth.signOut({ scope: 'local' });
           console.log("✅ Supabase local logout completed");
         } catch (localError) {
@@ -148,7 +167,12 @@ export function useShopAuth() {
         console.log("🔧 Emergency cleanup completed");
         
         // Force emergency signout from Supabase
-        await supabase.auth.signOut({ scope: 'local' });
+        try {
+          const supabase = await supabasePromise;
+          await supabase.auth.signOut({ scope: 'local' });
+        } catch (supabaseError) {
+          console.log('Emergency signout: Supabase client not available');
+        }
         console.log("🔧 Emergency Supabase local signout completed");
       } catch (cleanupError) {
         console.error("Emergency cleanup failed:", cleanupError);
