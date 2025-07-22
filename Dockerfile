@@ -7,6 +7,21 @@ FROM node:20-alpine AS builder
 # Set working directory
 WORKDIR /app
 
+# Install build dependencies for native modules (bcrypt, canvas, etc.)
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    cairo-dev \
+    jpeg-dev \
+    pango-dev \
+    musl-dev \
+    giflib-dev \
+    pixman-dev \
+    pangomm-dev \
+    libjpeg-turbo-dev \
+    freetype-dev
+
 # Copy package files for dependency installation
 COPY package*.json ./
 
@@ -22,8 +37,18 @@ RUN npm run build
 # Production stage
 FROM node:20-alpine AS production
 
-# Install dumb-init for proper signal handling
-RUN apk add --no-cache dumb-init
+# Install runtime dependencies and dumb-init
+RUN apk add --no-cache \
+    dumb-init \
+    cairo \
+    jpeg \
+    pango \
+    musl \
+    giflib \
+    pixman \
+    pangomm \
+    libjpeg-turbo \
+    freetype
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \

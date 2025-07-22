@@ -4,7 +4,14 @@
 
 ### 1. Build the Docker Image
 ```bash
+# Standard build
 docker build -t e-commerce-platform .
+
+# Build for specific platform (if needed)
+docker build --platform linux/amd64 -t e-commerce-platform .
+
+# Build with verbose output (helpful for debugging)
+docker build --progress=plain -t e-commerce-platform .
 ```
 
 ### 2. Run the Container
@@ -128,6 +135,16 @@ spec:
 ✅ **Health checks** - Automated container health monitoring  
 ✅ **Kubernetes compatible** - Works with orchestration platforms  
 ✅ **Environment flexible** - Configurable via environment variables  
+✅ **Native modules support** - Includes Python/build tools for bcrypt, canvas  
+✅ **Multi-architecture** - Supports AMD64 and ARM64 platforms
+
+## Build Dependencies
+
+The Dockerfile includes build tools for native Node.js modules:
+- **Python3** - Required for node-gyp compilation
+- **Build tools** - gcc, make, g++ for native compilation  
+- **Canvas dependencies** - Cairo, Pango, JPEG for image processing
+- **Runtime libraries** - Minimal set for production execution  
 
 ## Image Size Optimization
 
