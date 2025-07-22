@@ -193,6 +193,13 @@ If you see "The server does not support SSL connections" errors:
 - ✅ Fixed: Database connection logging for troubleshooting
 - ✅ Fixed: Payment timeout job continues even if Stripe initialization fails
 
+### Frontend Environment Variables
+If you see "VITE_SUPABASE_URL is not configured" errors in Docker:
+- ✅ Fixed: Added fallback Supabase configuration in client/src/lib/supabase.ts
+- ✅ Fixed: Docker copies .env files to container for frontend variables
+- ✅ Fixed: Graceful error handling when environment variables are missing
+- ✅ Fixed: Application continues working with default Supabase configuration
+
 ### Build Verification
 ```bash
 # Clean build with verbose output
