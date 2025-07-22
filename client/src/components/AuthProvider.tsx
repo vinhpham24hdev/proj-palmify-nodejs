@@ -1,6 +1,6 @@
 import { createContext, useContext, ReactNode } from "react";
 import { useAuth as useSupabaseAuth } from "@/hooks/useAuth";
-import { supabase } from "@/lib/supabase";
+import { supabasePromise } from "@/lib/supabase";
 
 interface User {
   id: string;
@@ -35,15 +35,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = async () => {
     console.log('AuthProvider logout called');
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error('Supabase signOut error:', error);
-      // Even if signOut fails, clear local session storage
-      console.log('Clearing local storage due to signOut error');
+    try {
+      const supabase = await supabasePromise;
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Supabase signOut error:', error);
+        // Even if signOut fails, clear local session storage
+        console.log('Clearing local storage due to signOut error');
+        localStorage.clear();
+        sessionStorage.clear();
+      } else {
+        console.log('Supabase signOut successful');
+      }
+    } catch (error) {
+      console.log('Logout: Supabase client not available, clearing local storage');
       localStorage.clear();
       sessionStorage.clear();
-    } else {
-      console.log('Supabase signOut successful');
     }
   };
 

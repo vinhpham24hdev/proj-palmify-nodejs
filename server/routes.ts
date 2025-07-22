@@ -198,6 +198,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // (Notifications settings endpoints moved to notifications-settings API module)
 
+  // Supabase configuration endpoint for frontend
+  app.get('/api/config/supabase', (req, res) => {
+    const config = {
+      url: process.env.SUPABASE_URL || '',
+      anonKey: process.env.SUPABASE_ANON_KEY || ''
+    };
+    
+    // Only return config if both values exist
+    if (config.url && config.anonKey) {
+      res.json(config);
+    } else {
+      res.status(404).json({ error: 'Supabase configuration not available' });
+    }
+  });
+
   // Health check endpoint for production debugging
   app.get("/api/health", async (req: Request, res: Response) => {
     const { supabaseAdmin } = await import('./supabase');
