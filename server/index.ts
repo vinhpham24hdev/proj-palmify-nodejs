@@ -1,23 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
+import { setupVite, serveStatic, log } from "./vite";
 import { initializeTimeoutService } from "./lib/database";
-
-// Import appropriate modules based on environment
-const isProduction = process.env.NODE_ENV === 'production';
-let setupVite: any, serveStatic: any, log: any;
-
-if (isProduction) {
-  // Use production module (no Vite dependencies)
-  const prodModule = await import("./production");
-  serveStatic = prodModule.serveStatic;
-  log = prodModule.log;
-} else {
-  // Use development module (with Vite)
-  const viteModule = await import("./vite");
-  setupVite = viteModule.setupVite;
-  serveStatic = viteModule.serveStatic;
-  log = viteModule.log;
-}
 
 const app = express();
 
@@ -104,10 +88,10 @@ app.use((req, res, next) => {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
-  if (isProduction) {
-    serveStatic(app);
-  } else {
+  if (app.get("env") === "development") {
     await setupVite(app, server);
+  } else {
+    serveStatic(app);
   }
 
   // ALWAYS serve the app on port 5000
