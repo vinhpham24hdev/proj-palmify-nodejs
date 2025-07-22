@@ -55,8 +55,14 @@ export class PaymentTimeoutJob {
         console.log('   To configure Stripe, add settings to stripe_settings table');
       }
     } catch (error) {
-      console.warn('⚠️  Could not initialize Stripe client (database connection issue):', error.message);
-      console.log('   Payment timeout job will continue without Stripe verification');
+      if (error.message && error.message.includes('SSL')) {
+        console.warn('⚠️  Could not initialize Stripe client - SSL connection issue with database');
+        console.log('   This usually means the database requires SSL but connection is not configured for it');
+        console.log('   Payment timeout job will continue without Stripe verification');
+      } else {
+        console.warn('⚠️  Could not initialize Stripe client (database connection issue):', error.message);
+        console.log('   Payment timeout job will continue without Stripe verification');
+      }
     }
   }
 
