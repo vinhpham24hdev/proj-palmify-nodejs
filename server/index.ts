@@ -2,7 +2,6 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { initializeTimeoutService } from "./lib/database";
-import { initializeDrizzleTimeoutService } from "./lib/drizzleDatabase";
 
 const app = express();
 
@@ -46,9 +45,8 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
-  // Initialize payment timeout services (both SQL and Drizzle)
-  await initializeTimeoutService(); // Original PostgreSQL functions
-  await initializeDrizzleTimeoutService(); // New Drizzle ORM implementation
+  // Initialize PostgreSQL timeout service
+  await initializeTimeoutService();
   
   const server = await registerRoutes(app);
 
