@@ -22,9 +22,9 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 - **API Design**: RESTful API with comprehensive CRUD operations
 
 ### Database Design
-- **Primary Database**: Supabase PostgreSQL
+- **Primary Database**: PostgreSQL (provider-agnostic - works with Supabase, Railway, Neon, etc.)
 - **Schema Management**: Drizzle migrations with incremental updates
-- **Security**: Row Level Security (RLS) policies enabled on ALL tables with complete API-only access
+- **Security**: API-only access with authentication middleware protection
 - **Access Control**: All direct database connections blocked - clients must use API endpoints exclusively
 - **Architecture**: Hybrid approach with user_metadata for auth basics, profiles for extended user data, customers for commerce features
 - **Tables**: 35+ tables covering users, products, orders, customers, etc.
@@ -86,7 +86,8 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 ## External Dependencies
 
 ### Core Services
-- **Supabase**: Authentication, PostgreSQL database, and file storage
+- **PostgreSQL Database**: Any PostgreSQL provider (Supabase, Railway, Neon, etc.)
+- **Supabase**: Authentication and file storage
 - **Stripe**: Payment processing (integration ready)
 - **Apple Wallet**: Mobile wallet integration with passkit-generator library
 - **Email Service**: Ready for integration with SendGrid or similar
@@ -99,10 +100,15 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 
 ### Environment Variables
 ```
+# Database (works with any PostgreSQL provider)
+DATABASE_URL=postgresql://user:password@host:port/database
+
+# Authentication & Storage (Supabase)
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-SUPABASE_DATABASE_URL=postgresql://postgres:password@host:port/database
+
+# Session management
 SESSION_SECRET=your-session-secret
 ```
 
@@ -132,6 +138,7 @@ SESSION_SECRET=your-session-secret
 - Graceful shutdown handling
 
 ## Changelog
+- July 22, 2025: ✅ COMPLETED: Migrated from Supabase-specific database to provider-agnostic PostgreSQL configuration - Updated server/db.ts and server/lib/database.ts to use standard DATABASE_URL instead of SUPABASE_DATABASE_URL. System now works with any PostgreSQL provider (Supabase, Railway, Neon, etc.) while maintaining all functionality. Enhanced documentation to reflect provider-agnostic database architecture. Database connection tested successfully using standard PostgreSQL configuration.
 - July 22, 2025: ✅ COMPLETED: Moved exchange rates functionality to dedicated service architecture - Refactored server/exchangeRates.ts into server/services/exchangeRatesService.ts as a proper service class. Updated all API endpoints to use ExchangeRatesService instead of direct function imports. Enhanced code organization following established service pattern with static class methods for currency conversion, rate fetching, and scheduled updates. Removed obsolete exchangeRates.ts file after successful migration. System now has consistent service-based architecture for all business logic modules.
 - July 22, 2025: ✅ COMPLETED: Code cleanup and maintenance - Removed unused backup files, cleaned up attached_assets folder by removing 200+ old screenshots and images, deleted obsolete backup files (routes.backup.ts, routes.backup.1751425052.ts, fix-storage-imports.js). Removed obsolete server/localStorage.ts file and uploads/ directory since system uses Supabase storage exclusively. Eliminated 72KB of unused local storage files and cleaned up redundant file storage implementation. Reduced attached_assets folder from 247 to 19 files, saving significant storage space. System maintenance improved project organization and removed development artifacts. All core functionality preserved while eliminating clutter.
 - July 22, 2025: ✅ COMPLETED: Fixed critical order items API routing issue - Added missing `/api/orders/:id/items` endpoint to orders API module. Enhanced order items storage to properly join with products table including comparePrice data. API now returns complete JSON product data with sale discount calculations (comparePrice vs unitPrice). Verified working with Order 250: "Botanical Face Cleanser" showing Unit Price HK$28, Compare Price HK$35, Sale Discount HK$7. Admin order detail page now displays complete order items list with product images and proper pricing breakdown.

@@ -9,7 +9,7 @@ let timeoutService: PostgresTimeoutService | null = null;
 
 export async function initializeTimeoutService(): Promise<PostgresTimeoutService | null> {
   // Get database URL from environment variables
-  const databaseUrl = process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL;
+  const databaseUrl = process.env.DATABASE_URL;
   
   if (!databaseUrl) {
     console.warn('⚠️  No DATABASE_URL found - payment timeout service disabled');
