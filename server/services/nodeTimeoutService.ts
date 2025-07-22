@@ -11,9 +11,12 @@ export class NodeTimeoutService {
   private cronJob: cron.ScheduledTask | null = null;
   private isRunning: boolean = false;
   private cleanupInterval: number = 5; // minutes
+  private instanceId: string;
+  private lastCleanupTime: Date | null = null;
 
   constructor() {
-    console.log('🔄 Node.js Payment Timeout Service initialized');
+    this.instanceId = `timeout-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    console.log(`🔄 Node.js Payment Timeout Service initialized (Instance: ${this.instanceId})`);
   }
 
   /**
@@ -55,6 +58,7 @@ export class NodeTimeoutService {
 
   /**
    * Execute payment timeout cleanup using Drizzle ORM
+   * Includes distributed lock to prevent multiple instances from running simultaneously
    */
   async executeTimeoutCleanup(): Promise<{ processed: number; inventoryRestored: number }> {
     const startTime = Date.now();
@@ -62,7 +66,14 @@ export class NodeTimeoutService {
     let totalInventoryRestored = 0;
 
     try {
-      console.log('🕐 Starting payment timeout cleanup...');
+      // Simple distributed lock using database
+      const lockResult = await this.acquireDistributedLock();
+      if (!lockResult) {
+        console.log('⏭️  Skipping cleanup - another instance is currently processing');
+        return { processed: 0, inventoryRestored: 0 };
+      }
+
+      console.log(`🕐 Starting payment timeout cleanup (Instance: ${this.instanceId})...`);
 
       // Find orders that are pending and older than 15 minutes
       const timeoutThreshold = new Date(Date.now() - 15 * 60 * 1000); // 15 minutes ago
@@ -139,15 +150,60 @@ export class NodeTimeoutService {
       }
 
       const duration = Date.now() - startTime;
+      this.lastCleanupTime = new Date();
+      
       console.log(`✅ Payment timeout cleanup completed in ${duration}ms:`);
       console.log(`   📈 Orders processed: ${ordersProcessed}`);
       console.log(`   📦 Inventory units restored: ${totalInventoryRestored}`);
+
+      // Release the distributed lock
+      await this.releaseDistributedLock();
 
       return { processed: ordersProcessed, inventoryRestored: totalInventoryRestored };
 
     } catch (error) {
       console.error('❌ Error during payment timeout cleanup:', error);
+      await this.releaseDistributedLock(); // Ensure lock is released on error
       throw error;
+    }
+  }
+
+  /**
+   * Acquire distributed lock to prevent multiple instances from running cleanup simultaneously
+   */
+  private async acquireDistributedLock(): Promise<boolean> {
+    try {
+      // Use a simple database-based lock with 10-minute expiry
+      const lockExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+      
+      const result = await db.execute(sql`
+        INSERT INTO system_settings (key, value, updated_at) 
+        VALUES ('payment_timeout_lock', ${this.instanceId}, ${lockExpiry})
+        ON CONFLICT (key) DO UPDATE SET 
+          value = ${this.instanceId},
+          updated_at = ${lockExpiry}
+        WHERE system_settings.updated_at < NOW() OR system_settings.value = ${this.instanceId}
+        RETURNING value
+      `);
+
+      return result.length > 0;
+    } catch (error) {
+      console.warn('⚠️  Could not acquire distributed lock, proceeding anyway:', error);
+      return true; // Fail open for reliability
+    }
+  }
+
+  /**
+   * Release distributed lock
+   */
+  private async releaseDistributedLock(): Promise<void> {
+    try {
+      await db.execute(sql`
+        DELETE FROM system_settings 
+        WHERE key = 'payment_timeout_lock' AND value = ${this.instanceId}
+      `);
+    } catch (error) {
+      console.warn('⚠️  Could not release distributed lock:', error);
     }
   }
 
@@ -265,6 +321,26 @@ export class NodeTimeoutService {
    */
   isServiceRunning(): boolean {
     return this.isRunning;
+  }
+
+  /**
+   * Get service health information
+   */
+  getHealthInfo(): {
+    running: boolean;
+    instanceId: string;
+    lastCleanupTime: string | null;
+    nextCleanupEstimate: string;
+  } {
+    const nextCleanup = new Date();
+    nextCleanup.setMinutes(nextCleanup.getMinutes() + this.cleanupInterval);
+    
+    return {
+      running: this.isRunning,
+      instanceId: this.instanceId,
+      lastCleanupTime: this.lastCleanupTime?.toISOString() || null,
+      nextCleanupEstimate: nextCleanup.toISOString()
+    };
   }
 }
 
