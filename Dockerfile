@@ -34,8 +34,9 @@ RUN npm run build
 # Remove dev dependencies after build to reduce image size
 RUN npm prune --production
 
-# Remove Vite config and development files that might cause import issues
+# Remove Vite config and development-only files that might cause import issues
 RUN rm -f vite.config.ts server/vite.ts
+# Keep production.ts as it's needed for production static serving
 
 # Expose port
 EXPOSE 5000

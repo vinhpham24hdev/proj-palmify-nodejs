@@ -2,47 +2,21 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { initializeTimeoutService } from "./lib/database";
 
-// Conditionally import Vite only in development
+// Import appropriate modules based on environment
 const isProduction = process.env.NODE_ENV === 'production';
 let setupVite: any, serveStatic: any, log: any;
 
-if (!isProduction) {
+if (isProduction) {
+  // Use production module (no Vite dependencies)
+  const prodModule = await import("./production");
+  serveStatic = prodModule.serveStatic;
+  log = prodModule.log;
+} else {
+  // Use development module (with Vite)
   const viteModule = await import("./vite");
   setupVite = viteModule.setupVite;
   serveStatic = viteModule.serveStatic;
   log = viteModule.log;
-} else {
-  // Simple log function for production
-  log = (message: string, source = "express") => {
-    const formattedTime = new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit", 
-      second: "2-digit",
-      hour12: true,
-    });
-    console.log(`${formattedTime} [${source}] ${message}`);
-  };
-
-  // Simple static serving for production
-  serveStatic = async (app: any) => {
-    const path = await import("path");
-    const fs = await import("fs");
-    
-    // Serve static files from dist/client
-    app.use(express.static(path.resolve("dist/client")));
-    
-    // Serve index.html for all non-API routes
-    app.get("*", (req: any, res: any) => {
-      if (req.path.startsWith("/api")) return;
-      
-      const indexPath = path.resolve("dist/client/index.html");
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
-      } else {
-        res.status(404).send("Client build not found");
-      }
-    });
-  };
 }
 
 const app = express();
@@ -130,10 +104,10 @@ app.use((req, res, next) => {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
-  if (!isProduction) {
-    await setupVite(app, server);
+  if (isProduction) {
+    serveStatic(app);
   } else {
-    await serveStatic(app);
+    await setupVite(app, server);
   }
 
   // ALWAYS serve the app on port 5000
