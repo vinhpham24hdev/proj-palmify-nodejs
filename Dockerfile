@@ -1,33 +1,38 @@
 # Multi-stage Docker build for Node.js E-commerce Platform
 # Optimized for production deployment with minimal image size
 
-# Build stage
-FROM node:20-alpine AS builder
+# Build stage - Using Debian for better Python/native module support
+FROM node:20-bullseye-slim AS builder
 
 # Set working directory
 WORKDIR /app
 
 # Install build dependencies for native modules (bcrypt, canvas, etc.)
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y \
     python3 \
+    python3-pip \
+    python3-dev \
+    build-essential \
     make \
     g++ \
-    cairo-dev \
-    jpeg-dev \
-    pango-dev \
-    musl-dev \
-    giflib-dev \
-    pixman-dev \
-    pangomm-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    && ln -sf python3 /usr/bin/python
+    libcairo2-dev \
+    libpango1.0-dev \
+    libjpeg-dev \
+    libgif-dev \
+    librsvg2-dev \
+    libpixman-1-dev \
+    libffi-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create python symlink and set environment
+RUN ln -sf /usr/bin/python3 /usr/bin/python
+ENV PYTHON=/usr/bin/python3
 
 # Copy package files for dependency installation
 COPY package*.json ./
 
-# Set Python path for node-gyp and install dependencies
-ENV PYTHON=/usr/bin/python3
+# Install dependencies (including devDependencies for build)
 RUN npm ci --include=dev
 
 # Copy source code
@@ -36,21 +41,20 @@ COPY . .
 # Build the application
 RUN npm run build
 
-# Production stage
-FROM node:20-alpine AS production
+# Production stage - Debian slim for runtime
+FROM node:20-bullseye-slim AS production
 
 # Install runtime dependencies and dumb-init
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y \
     dumb-init \
-    cairo \
-    jpeg \
-    pango \
-    musl \
-    giflib \
-    pixman \
-    pangomm \
-    libjpeg-turbo \
-    freetype
+    libcairo2 \
+    libpango-1.0-0 \
+    libpangocairo-1.0-0 \
+    libjpeg62-turbo \
+    libgif7 \
+    librsvg2-2 \
+    libpixman-1-0 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \

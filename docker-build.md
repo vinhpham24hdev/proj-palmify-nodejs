@@ -140,35 +140,46 @@ spec:
 
 ## Build Dependencies
 
-The Dockerfile includes build tools for native Node.js modules:
-- **Python3** - Required for node-gyp compilation with proper symlink setup
-- **Build tools** - gcc, make, g++ for native compilation  
-- **Canvas dependencies** - Cairo, Pango, JPEG for image processing
+The Dockerfile uses **Debian-based Node.js** for reliable native module compilation:
+- **Python3** - Full Python installation with pip and dev tools
+- **Build tools** - gcc, make, g++, pkg-config for native compilation  
+- **Canvas dependencies** - libcairo2-dev, libpango1.0-dev, libjpeg-dev
 - **Runtime libraries** - Minimal set for production execution
-- **Environment setup** - PYTHON env var configured for node-gyp
+- **Environment setup** - PYTHON env var and symlink configured
+
+**Why Debian over Alpine:**
+- Better Python/node-gyp compatibility
+- More reliable native module builds
+- Standard glibc instead of musl
+- Comprehensive package ecosystem
 
 ## Troubleshooting Build Issues
 
-### Common Python/node-gyp Errors
-If you encounter Python-related build errors:
+### Python/node-gyp Success Indicators
+The build should show:
+```
+gyp info using node-gyp@10.1.0
+gyp info using node@20.19.4 | linux | x64
+gyp info find Python using Python version 3.9.2 found at "/usr/bin/python3"
+```
 
+### Build Verification
 ```bash
-# Verify Python is properly installed in container
-docker run --rm e-commerce-platform:latest python3 --version
-
-# Check build logs for specific failures
+# Clean build with verbose output
 docker build --progress=plain --no-cache -t e-commerce-platform .
 
-# Alternative: Use pre-built image with different Node base
-# FROM node:20-bullseye-slim AS builder  # Uses Debian instead of Alpine
+# Test Python detection
+docker run --rm -it node:20-bullseye-slim python3 --version
+
+# Alternative for ARM64 compatibility
+docker build --platform linux/amd64 -t e-commerce-platform .
 ```
 
 ### Canvas Build Dependencies
-Canvas module requires specific libraries that are included:
-- Cairo graphics library
-- Pango text rendering
-- JPEG/PNG image support
-- FreeType font rendering  
+Production runtime includes:
+- libcairo2, libpango-1.0-0 - Graphics rendering
+- libjpeg62-turbo, libgif7 - Image format support
+- librsvg2-2, libpixman-1-0 - Vector graphics  
 
 ## Image Size Optimization
 
