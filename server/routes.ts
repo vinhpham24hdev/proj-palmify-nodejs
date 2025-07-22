@@ -43,8 +43,7 @@ import { registerAuthRoutes } from './api/auth';
 import { registerRewardPointsRoutes } from './api/reward-points';
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Serve uploaded files from local storage
-  app.use('/uploads', express.static('uploads'));
+  // Note: No local uploads directory - system uses Supabase storage exclusively
 
   // Initialize Supabase Storage buckets
   try {

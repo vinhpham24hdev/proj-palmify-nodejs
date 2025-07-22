@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { ExchangeRatesService } from '../services/exchangeRatesService';
 
 export function registerExchangeRatesRoutes(app: any) {
   
@@ -7,9 +8,7 @@ export function registerExchangeRatesRoutes(app: any) {
     try {
       const { from, to } = req.params;
       
-      // Import exchange rate functions
-      const { getConversionRate } = await import('../exchangeRates');
-      const rate = await getConversionRate(from.toUpperCase(), to.toUpperCase());
+      const rate = await ExchangeRatesService.getConversionRate(from.toUpperCase(), to.toUpperCase());
       
       res.json({ 
         from: from.toUpperCase(), 
@@ -32,9 +31,7 @@ export function registerExchangeRatesRoutes(app: any) {
         return res.status(400).json({ error: 'Amount, from currency, and to currency are required' });
       }
       
-      // Import exchange rate functions
-      const { convertCurrency } = await import('../exchangeRates');
-      const convertedAmount = await convertCurrency(
+      const convertedAmount = await ExchangeRatesService.convertCurrency(
         parseFloat(amount), 
         from.toUpperCase(), 
         to.toUpperCase()
@@ -65,9 +62,7 @@ export function registerExchangeRatesRoutes(app: any) {
       
       const targetCurrencies = (currencies as string).split(',').map(c => c.trim().toUpperCase());
       
-      // Import exchange rate functions
-      const { getMultipleRates } = await import('../exchangeRates');
-      const rates = await getMultipleRates(base.toUpperCase(), targetCurrencies);
+      const rates = await ExchangeRatesService.getMultipleRates(base.toUpperCase(), targetCurrencies);
       
       res.json({ 
         base: base.toUpperCase(),
