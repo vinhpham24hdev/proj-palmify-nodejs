@@ -1,52 +1,52 @@
-import { nodeTimeoutService } from '../services/nodeTimeoutService';
+import { paymentTimeoutJob } from '../jobs/paymentTimeoutJob';
 
 /**
- * Node.js-based timeout service initialization
- * Suitable for Kubernetes deployments without database-level cron dependencies
+ * Payment timeout job initialization for Kubernetes deployments
+ * Uses Node.js cron jobs instead of database-level scheduling
  */
 
-export async function initializeTimeoutService(): Promise<typeof nodeTimeoutService | null> {
+export async function initializeTimeoutService(): Promise<typeof paymentTimeoutJob | null> {
   try {
-    console.log('🚀 Initializing Node.js payment timeout service...');
+    console.log('🚀 Initializing payment timeout job...');
     
-    // Start the Node.js cron-based timeout service
-    nodeTimeoutService.start();
+    // Start the payment timeout job
+    paymentTimeoutJob.start();
     
     // Get initial statistics
-    const stats = await nodeTimeoutService.getTimeoutStatistics();
-    console.log(`📊 Timeout system ready - ${stats.pendingOrders} orders currently pending`);
-    console.log('✅ Node.js payment timeout service ready');
+    const stats = await paymentTimeoutJob.getTimeoutStatistics();
+    console.log(`📊 Payment timeout system ready - ${stats.pendingOrders} orders currently pending`);
+    console.log('✅ Payment timeout job ready');
     
-    return nodeTimeoutService;
+    return paymentTimeoutJob;
   } catch (error) {
-    console.error('❌ Failed to initialize Node.js timeout service:', error);
+    console.error('❌ Failed to initialize payment timeout job:', error);
     return null;
   }
 }
 
-export function getTimeoutService(): typeof nodeTimeoutService | null {
-  return nodeTimeoutService.isServiceRunning() ? nodeTimeoutService : null;
+export function getTimeoutService(): typeof paymentTimeoutJob | null {
+  return paymentTimeoutJob.isJobRunning() ? paymentTimeoutJob : null;
 }
 
 /**
- * Execute timeout cleanup using Node.js service
+ * Execute timeout cleanup using payment timeout job
  */
 export async function executeTimeoutCleanup(): Promise<void> {
   const service = getTimeoutService();
   if (!service) {
-    throw new Error('Timeout service not initialized or not running');
+    throw new Error('Payment timeout job not initialized or not running');
   }
   
-  await service.executeTimeoutCleanup();
+  await service.executeCleanup();
 }
 
 /**
- * Get pending timeouts using Node.js service
+ * Get pending timeouts using payment timeout job
  */
 export async function getPendingTimeouts(): Promise<any[]> {
   const service = getTimeoutService();
   if (!service) {
-    throw new Error('Timeout service not initialized or not running');
+    throw new Error('Payment timeout job not initialized or not running');
   }
   
   return await service.getPendingTimeouts();

@@ -4,10 +4,10 @@ import { orders, orderItems, products } from '@shared/schema';
 import { eq, and, lt, isNotNull, sql } from 'drizzle-orm';
 
 /**
- * Node.js-based Payment Timeout Service for Kubernetes deployment
- * Replaces PostgreSQL pg_cron with Node.js cron jobs
+ * Payment Timeout Job for Kubernetes deployment
+ * Handles automatic cleanup of expired payment intents and inventory restoration
  */
-export class NodeTimeoutService {
+export class PaymentTimeoutJob {
   private cronJob: cron.ScheduledTask | null = null;
   private isRunning: boolean = false;
   private cleanupInterval: number = 5; // minutes
@@ -15,37 +15,37 @@ export class NodeTimeoutService {
   private lastCleanupTime: Date | null = null;
 
   constructor() {
-    this.instanceId = `timeout-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    console.log(`🔄 Node.js Payment Timeout Service initialized (Instance: ${this.instanceId})`);
+    this.instanceId = `timeout-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+    console.log(`🔄 Payment Timeout Job initialized (Instance: ${this.instanceId})`);
   }
 
   /**
-   * Start the timeout cleanup service
+   * Start the timeout cleanup job
    */
   start(): void {
     if (this.isRunning) {
-      console.log('⚠️  Timeout service is already running');
+      console.log('⚠️  Payment timeout job is already running');
       return;
     }
 
     // Schedule cleanup to run every 5 minutes
     this.cronJob = cron.schedule('*/5 * * * *', async () => {
-      await this.executeTimeoutCleanup();
+      await this.executeCleanup();
     }, {
       timezone: 'UTC'
     });
 
     this.isRunning = true;
-    console.log('✅ Node.js payment timeout service started (every 5 minutes)');
+    console.log('✅ Payment timeout job started (every 5 minutes)');
     
-    // Run initial cleanup
+    // Run initial cleanup after 10 seconds
     setTimeout(() => {
-      this.executeTimeoutCleanup();
-    }, 10000); // Wait 10 seconds after startup
+      this.executeCleanup();
+    }, 10000);
   }
 
   /**
-   * Stop the timeout cleanup service
+   * Stop the timeout cleanup job
    */
   stop(): void {
     if (this.cronJob) {
@@ -53,14 +53,13 @@ export class NodeTimeoutService {
       this.cronJob = null;
     }
     this.isRunning = false;
-    console.log('🛑 Node.js payment timeout service stopped');
+    console.log('🛑 Payment timeout job stopped');
   }
 
   /**
-   * Execute payment timeout cleanup using Drizzle ORM
-   * Includes distributed lock to prevent multiple instances from running simultaneously
+   * Execute payment timeout cleanup with distributed locking
    */
-  async executeTimeoutCleanup(): Promise<{ processed: number; inventoryRestored: number }> {
+  async executeCleanup(): Promise<{ processed: number; inventoryRestored: number }> {
     const startTime = Date.now();
     let ordersProcessed = 0;
     let totalInventoryRestored = 0;
@@ -97,6 +96,7 @@ export class NodeTimeoutService {
 
       if (timeoutOrders.length === 0) {
         console.log('📊 No orders pending timeout cleanup');
+        await this.releaseDistributedLock();
         return { processed: 0, inventoryRestored: 0 };
       }
 
@@ -123,7 +123,6 @@ export class NodeTimeoutService {
         // Restore inventory for each item
         for (const item of items) {
           if (item.productId && item.quantity > 0) {
-            // Restore stock quantity
             // Use raw SQL for atomic inventory increment
             await db.execute(sql`
               UPDATE products 
@@ -169,46 +168,7 @@ export class NodeTimeoutService {
   }
 
   /**
-   * Acquire distributed lock to prevent multiple instances from running cleanup simultaneously
-   */
-  private async acquireDistributedLock(): Promise<boolean> {
-    try {
-      // Use a simple database-based lock with 10-minute expiry
-      const lockExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-      
-      const result = await db.execute(sql`
-        INSERT INTO system_settings (key, value, updated_at) 
-        VALUES ('payment_timeout_lock', ${this.instanceId}, ${lockExpiry})
-        ON CONFLICT (key) DO UPDATE SET 
-          value = ${this.instanceId},
-          updated_at = ${lockExpiry}
-        WHERE system_settings.updated_at < NOW() OR system_settings.value = ${this.instanceId}
-        RETURNING value
-      `);
-
-      return result.length > 0;
-    } catch (error) {
-      console.warn('⚠️  Could not acquire distributed lock, proceeding anyway:', error);
-      return true; // Fail open for reliability
-    }
-  }
-
-  /**
-   * Release distributed lock
-   */
-  private async releaseDistributedLock(): Promise<void> {
-    try {
-      await db.execute(sql`
-        DELETE FROM system_settings 
-        WHERE key = 'payment_timeout_lock' AND value = ${this.instanceId}
-      `);
-    } catch (error) {
-      console.warn('⚠️  Could not release distributed lock:', error);
-    }
-  }
-
-  /**
-   * Get pending payment timeouts
+   * Get pending payment timeouts for monitoring
    */
   async getPendingTimeouts(): Promise<Array<{
     orderId: number;
@@ -275,7 +235,7 @@ export class NodeTimeoutService {
   }
 
   /**
-   * Get timeout statistics
+   * Get timeout statistics for monitoring
    */
   async getTimeoutStatistics(): Promise<{
     pendingOrders: number;
@@ -309,22 +269,22 @@ export class NodeTimeoutService {
   }
 
   /**
-   * Manual cleanup trigger (for testing)
+   * Manual cleanup trigger for testing
    */
   async triggerCleanup(): Promise<{ processed: number; inventoryRestored: number }> {
     console.log('🔧 Manual cleanup triggered');
-    return await this.executeTimeoutCleanup();
+    return await this.executeCleanup();
   }
 
   /**
-   * Check if service is running
+   * Check if job is running
    */
-  isServiceRunning(): boolean {
+  isJobRunning(): boolean {
     return this.isRunning;
   }
 
   /**
-   * Get service health information
+   * Get job health information for monitoring
    */
   getHealthInfo(): {
     running: boolean;
@@ -342,7 +302,46 @@ export class NodeTimeoutService {
       nextCleanupEstimate: nextCleanup.toISOString()
     };
   }
+
+  /**
+   * Acquire distributed lock to prevent multiple instances from running cleanup simultaneously
+   */
+  private async acquireDistributedLock(): Promise<boolean> {
+    try {
+      // Use a simple database-based lock with 10-minute expiry
+      const lockExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+      
+      const result = await db.execute(sql`
+        INSERT INTO settings (setting_key, setting_value, updated_at) 
+        VALUES ('payment_timeout_lock', ${this.instanceId}, ${lockExpiry})
+        ON CONFLICT (setting_key) DO UPDATE SET 
+          setting_value = ${this.instanceId},
+          updated_at = ${lockExpiry}
+        WHERE settings.updated_at < NOW() OR settings.setting_value = ${this.instanceId}
+        RETURNING setting_value
+      `);
+
+      return result.rowCount && result.rowCount > 0;
+    } catch (error) {
+      console.warn('⚠️  Could not acquire distributed lock, proceeding anyway:', error);
+      return true; // Fail open for reliability
+    }
+  }
+
+  /**
+   * Release distributed lock
+   */
+  private async releaseDistributedLock(): Promise<void> {
+    try {
+      await db.execute(sql`
+        DELETE FROM settings 
+        WHERE setting_key = 'payment_timeout_lock' AND setting_value = ${this.instanceId}
+      `);
+    } catch (error) {
+      console.warn('⚠️  Could not release distributed lock:', error);
+    }
+  }
 }
 
 // Export singleton instance
-export const nodeTimeoutService = new NodeTimeoutService();
+export const paymentTimeoutJob = new PaymentTimeoutJob();

@@ -45,7 +45,7 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
-  // Initialize Node.js timeout service (Kubernetes-compatible)
+  // Initialize payment timeout job (Kubernetes-compatible)
   await initializeTimeoutService();
   
   const server = await registerRoutes(app);
@@ -54,11 +54,11 @@ app.use((req, res, next) => {
   const gracefulShutdown = (signal: string) => {
     console.log(`🔄 Received ${signal}. Shutting down gracefully...`);
     
-    // Stop the timeout service
+    // Stop the payment timeout job
     const timeoutService = require('./lib/database').getTimeoutService();
     if (timeoutService) {
       timeoutService.stop();
-      console.log('🛑 Timeout service stopped');
+      console.log('🛑 Payment timeout job stopped');
     }
     
     server.close(() => {
@@ -101,6 +101,6 @@ app.use((req, res, next) => {
   server.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
     console.log('🚀 Application started successfully');
-    console.log('⚡ Node.js timeout service running (suitable for Kubernetes deployment)');
+    console.log('⚡ Payment timeout job running (suitable for Kubernetes deployment)');
   });
 })();
