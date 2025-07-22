@@ -1,0 +1,61 @@
+# Node modules (will be installed in container)
+node_modules
+npm-debug.log*
+
+# Build artifacts that will be created in container
+client/dist
+*.tsbuildinfo
+
+# Development files
+.env.local
+.env.development
+*.log
+
+# Git and version control
+.git
+.gitignore
+
+# Documentation (except essential ones)
+attached_assets
+*.md
+!API_DOCUMENTATION.md
+!APPLE_WALLET_API.md
+!MOBILE_APP_API.md
+!HOW_IT_WORKS.md
+!replit.md
+
+# IDE files
+.vscode
+.idea
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test files
+*.test.js
+*.test.ts
+__tests__
+coverage
+
+# Temporary files
+tmp
+temp
+*.tmp
+*.temp
+
+# Docker files
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+
+# Replit specific
+.replit
+replit.nix
+
+# Development tools
+.eslintrc*
+.prettierrc*
+jest.config*
