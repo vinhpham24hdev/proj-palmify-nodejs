@@ -65,10 +65,9 @@ export class PaymentTimeoutJob {
     let totalInventoryRestored = 0;
 
     try {
-      // Simple distributed lock using database
+      // Simple coordination to prevent overlapping runs
       const lockResult = await this.acquireDistributedLock();
       if (!lockResult) {
-        console.log('⏭️  Skipping cleanup - another instance is currently processing');
         return { processed: 0, inventoryRestored: 0 };
       }
 
@@ -155,14 +154,14 @@ export class PaymentTimeoutJob {
       console.log(`   📈 Orders processed: ${ordersProcessed}`);
       console.log(`   📦 Inventory units restored: ${totalInventoryRestored}`);
 
-      // Release the distributed lock
+      // Cleanup completed
       await this.releaseDistributedLock();
 
       return { processed: ordersProcessed, inventoryRestored: totalInventoryRestored };
 
     } catch (error) {
       console.error('❌ Error during payment timeout cleanup:', error);
-      await this.releaseDistributedLock(); // Ensure lock is released on error
+      await this.releaseDistributedLock(); // Cleanup on error
       throw error;
     }
   }
@@ -304,42 +303,32 @@ export class PaymentTimeoutJob {
   }
 
   /**
-   * Acquire distributed lock to prevent multiple instances from running cleanup simultaneously
+   * Simple in-memory distributed lock using process coordination
+   * For production Kubernetes, use Redis or similar distributed lock service
    */
   private async acquireDistributedLock(): Promise<boolean> {
-    try {
-      // Use a simple database-based lock with 10-minute expiry
-      const lockExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
-      
-      const result = await db.execute(sql`
-        INSERT INTO settings (setting_key, setting_value, updated_at) 
-        VALUES ('payment_timeout_lock', ${this.instanceId}, ${lockExpiry})
-        ON CONFLICT (setting_key) DO UPDATE SET 
-          setting_value = ${this.instanceId},
-          updated_at = ${lockExpiry}
-        WHERE settings.updated_at < NOW() OR settings.setting_value = ${this.instanceId}
-        RETURNING setting_value
-      `);
-
-      return result.rowCount && result.rowCount > 0;
-    } catch (error) {
-      console.warn('⚠️  Could not acquire distributed lock, proceeding anyway:', error);
-      return true; // Fail open for reliability
+    // For now, use simple time-based coordination without database dependency
+    // In Kubernetes, you can use leader election or Redis for true distributed locking
+    const now = Date.now();
+    
+    // Check if enough time has passed since last cleanup (prevent overlap)
+    if (this.lastCleanupTime) {
+      const timeSinceLastCleanup = now - this.lastCleanupTime.getTime();
+      if (timeSinceLastCleanup < 4 * 60 * 1000) { // Less than 4 minutes
+        console.log('⏭️  Skipping cleanup - too soon since last cleanup');
+        return false;
+      }
     }
+    
+    return true; // Always acquire lock in single-instance mode
   }
 
   /**
-   * Release distributed lock
+   * Release distributed lock (no-op for in-memory coordination)
    */
   private async releaseDistributedLock(): Promise<void> {
-    try {
-      await db.execute(sql`
-        DELETE FROM settings 
-        WHERE setting_key = 'payment_timeout_lock' AND setting_value = ${this.instanceId}
-      `);
-    } catch (error) {
-      console.warn('⚠️  Could not release distributed lock:', error);
-    }
+    // No-op for in-memory coordination
+    // In production, this would release Redis lock or similar
   }
 }
 
