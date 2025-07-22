@@ -38,8 +38,8 @@ RUN npm ci --include=dev
 # Copy source code
 COPY . .
 
-# Build the application (frontend only, then custom server build)
-RUN vite build && node build.js
+# Build the application (frontend + production server)
+RUN npx vite build && node build.js
 
 # Production stage - Debian slim for runtime
 FROM node:20-bullseye-slim AS production
