@@ -28,15 +28,18 @@ COPY . .
 # Create necessary directories
 RUN mkdir -p server/certificates server/wallet_icons
 
-# Build the application (client and server)
-RUN npm run build
+# Build client with Vite
+RUN npm run vite build
+
+# Build server with custom script that excludes Vite
+RUN node build.js
 
 # Remove dev dependencies after build to reduce image size
 RUN npm prune --production
 
-# Remove Vite config and development-only files that might cause import issues
-RUN rm -f vite.config.ts server/vite.ts
-# Keep production.ts as it's needed for production static serving
+# Remove ALL development-only files that could cause import issues
+RUN rm -f vite.config.ts server/vite.ts server/index.ts
+# Keep only production entry point and production static serving
 
 # Expose port
 EXPOSE 5000
@@ -49,5 +52,5 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 ENV NODE_ENV=production
 ENV PORT=5000
 
-# Run database migrations and start the application
-CMD ["npm", "run", "start"]
+# Start the production application directly
+CMD ["node", "dist/index.production.js"]
