@@ -24,7 +24,7 @@ This is a comprehensive e-commerce platform built with React (frontend) and Expr
 ### Database Design
 - **Primary Database**: PostgreSQL (provider-agnostic - works with Supabase, Railway, Neon, etc.)
 - **Schema Management**: Drizzle migrations with incremental updates
-- **Security**: API-only access with authentication middleware protection
+- **Security**: Row Level Security (RLS) policies enabled on ALL tables with complete API-only access
 - **Access Control**: All direct database connections blocked - clients must use API endpoints exclusively
 - **Architecture**: Hybrid approach with user_metadata for auth basics, profiles for extended user data, customers for commerce features
 - **Tables**: 35+ tables covering users, products, orders, customers, etc.
