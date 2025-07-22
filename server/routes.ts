@@ -41,6 +41,7 @@ import { registerSpecsRoutes } from './api/specs';
 import { registerShippingRoutes } from './api/shipping';
 import { registerAuthRoutes } from './api/auth';
 import { registerRewardPointsRoutes } from './api/reward-points';
+import { registerConfigRoutes } from './api/config';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Note: No local uploads directory - system uses Supabase storage exclusively
@@ -84,6 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerExchangeRatesRoutes(app);
   registerNotificationsSettingsRoutes(app);
   registerRewardPointsRoutes(app);
+  registerConfigRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
@@ -198,41 +200,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // (Notifications settings endpoints moved to notifications-settings API module)
 
-  // Supabase configuration endpoint for frontend
-  app.get('/api/config/supabase', (req, res) => {
-    const config = {
-      url: process.env.SUPABASE_URL || '',
-      anonKey: process.env.SUPABASE_ANON_KEY || ''
-    };
-    
-    // Only return config if both values exist
-    if (config.url && config.anonKey) {
-      res.json(config);
-    } else {
-      res.status(404).json({ error: 'Supabase configuration not available' });
-    }
-  });
-
-  // Health check endpoint for production debugging
-  app.get("/api/health", async (req: Request, res: Response) => {
-    const { supabaseAdmin } = await import('./supabase');
-    
-    res.json({
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      environment: process.env.NODE_ENV || 'development',
-      supabase: {
-        url: !!process.env.SUPABASE_URL,
-        anon_key: !!process.env.SUPABASE_ANON_KEY,
-        service_key: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-        admin_client: !!supabaseAdmin
-      },
-      env_vars: {
-        url_length: process.env.SUPABASE_URL?.length || 0,
-        service_key_length: process.env.SUPABASE_SERVICE_ROLE_KEY?.length || 0
-      }
-    });
-  });
+  // (Config and health endpoints moved to config API module)
 
   // Push Notifications endpoints
   // (Push notifications endpoints moved to push-notifications API module)

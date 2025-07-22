@@ -195,10 +195,11 @@ If you see "The server does not support SSL connections" errors:
 
 ### Frontend Environment Variables
 If you see "VITE_SUPABASE_URL is not configured" errors in Docker:
-- ✅ Fixed: Frontend Supabase client is now optional - authentication flows through backend API
+- ✅ Fixed: Frontend Supabase client fetches configuration from backend `/api/config/supabase` endpoint
+- ✅ Fixed: Health and config endpoints moved to dedicated `server/api/config.ts` module
 - ✅ Fixed: Docker deployment works without frontend environment variables
 - ✅ Fixed: Graceful fallback when Supabase client cannot be initialized
-- ✅ Fixed: All authentication handled by backend API endpoints
+- ✅ Fixed: Clean architecture where frontend gets all configuration from backend API
 
 ### Build Verification
 ```bash
