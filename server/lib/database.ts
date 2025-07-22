@@ -12,14 +12,21 @@ export async function initializeTimeoutService(): Promise<typeof paymentTimeoutJ
     // Start the payment timeout job
     paymentTimeoutJob.start();
     
-    // Get initial statistics
-    const stats = await paymentTimeoutJob.getTimeoutStatistics();
-    console.log(`📊 Payment timeout system ready - ${stats.pendingOrders} orders currently pending`);
+    // Get initial statistics with error handling
+    try {
+      const stats = await paymentTimeoutJob.getTimeoutStatistics();
+      console.log(`📊 Payment timeout system ready - ${stats.pendingOrders} orders currently pending`);
+    } catch (statsError) {
+      console.warn('⚠️  Could not get initial timeout statistics:', statsError.message);
+      console.log('   Timeout job will still run on schedule');
+    }
+    
     console.log('✅ Payment timeout job ready');
     
     return paymentTimeoutJob;
   } catch (error) {
-    console.error('❌ Failed to initialize payment timeout job:', error);
+    console.error('❌ Failed to initialize payment timeout job:', error.message);
+    console.log('   Application will continue without payment timeout service');
     return null;
   }
 }

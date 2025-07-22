@@ -185,6 +185,14 @@ If you see "Cannot find package 'vite'" errors in production:
 - ✅ Fixed: Dockerfile uses npx vite build to ensure CLI availability
 - ✅ Fixed: Dockerfile copies index-production.js as index.js for runtime
 
+### SSL Connection Issues
+If you see "The server does not support SSL connections" errors:
+- ✅ Fixed: Enhanced SSL detection for Supabase, production, and Docker environments
+- ✅ Fixed: Added DOCKER=true environment variable for container detection
+- ✅ Fixed: Robust error handling when no Stripe configuration exists in database
+- ✅ Fixed: Database connection logging for troubleshooting
+- ✅ Fixed: Payment timeout job continues even if Stripe initialization fails
+
 ### Build Verification
 ```bash
 # Clean build with verbose output

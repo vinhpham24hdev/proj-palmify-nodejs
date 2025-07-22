@@ -30,6 +30,8 @@ export class PaymentTimeoutJob {
    */
   private async initializeStripe(): Promise<void> {
     try {
+      console.log('🔍 Checking for Stripe configuration in database...');
+      
       // Get Stripe configuration from stripe_settings table
       const stripeConfig = await db
         .select({
@@ -39,6 +41,8 @@ export class PaymentTimeoutJob {
         .from(stripeSettings)
         .limit(1);
 
+      console.log(`📊 Found ${stripeConfig.length} Stripe configuration records`);
+
       if (stripeConfig.length > 0 && stripeConfig[0].secretKey) {
         const secretKey = stripeConfig[0].secretKey;
         this.stripe = new Stripe(secretKey, {
@@ -47,10 +51,12 @@ export class PaymentTimeoutJob {
         const mode = stripeConfig[0].testMode ? 'test' : 'live';
         console.log(`✅ Stripe client initialized for payment verification (${mode} mode)`);
       } else {
-        console.log('⚠️  Stripe not configured - payment verification will be skipped');
+        console.log('⚠️  Stripe not configured in database - payment verification will be skipped');
+        console.log('   To configure Stripe, add settings to stripe_settings table');
       }
     } catch (error) {
-      console.warn('⚠️  Could not initialize Stripe client:', error);
+      console.warn('⚠️  Could not initialize Stripe client (database connection issue):', error.message);
+      console.log('   Payment timeout job will continue without Stripe verification');
     }
   }
 

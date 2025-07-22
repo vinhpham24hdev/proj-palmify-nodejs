@@ -90,6 +90,7 @@ EXPOSE 5000
 # Environment variables
 ENV NODE_ENV=production
 ENV PORT=5000
+ENV DOCKER=true
 
 # Health check using dedicated health endpoint
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

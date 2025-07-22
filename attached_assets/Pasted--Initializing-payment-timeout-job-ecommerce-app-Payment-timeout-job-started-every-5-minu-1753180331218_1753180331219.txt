@@ -1,0 +1,31 @@
+ 🚀 Initializing payment timeout job...
+ecommerce_app  | ✅ Payment timeout job started (every 5 minutes)
+ecommerce_app  | ⚠️  Could not initialize Stripe client: Error: The server does not support SSL connections
+ecommerce_app  |     at /app/node_modules/pg-pool/index.js:45:11
+ecommerce_app  |     at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+ecommerce_app  |     at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:83:22
+ecommerce_app  |     at async PaymentTimeoutJob.initializeStripe (file:///app/dist/index.js:2349:32)
+ecommerce_app  | ❌ Error getting pending timeouts: Error: The server does not support SSL connections
+ecommerce_app  |     at /app/node_modules/pg-pool/index.js:45:11
+ecommerce_app  |     at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+ecommerce_app  |     at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:83:22
+ecommerce_app  |     at async PaymentTimeoutJob.getPendingTimeouts (file:///app/dist/index.js:2491:33)
+ecommerce_app  |     at async PaymentTimeoutJob.getTimeoutStatistics (file:///app/dist/index.js:2535:35)
+ecommerce_app  |     at async initializeTimeoutService (file:///app/dist/index.js:2632:19)
+ecommerce_app  |     at async file:///app/dist/index.js:12903:5
+ecommerce_app  | ❌ Error getting timeout statistics: Error: The server does not support SSL connections
+ecommerce_app  |     at /app/node_modules/pg-pool/index.js:45:11
+ecommerce_app  |     at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+ecommerce_app  |     at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:83:22
+ecommerce_app  |     at async PaymentTimeoutJob.getPendingTimeouts (file:///app/dist/index.js:2491:33)
+ecommerce_app  |     at async PaymentTimeoutJob.getTimeoutStatistics (file:///app/dist/index.js:2535:35)
+ecommerce_app  |     at async initializeTimeoutService (file:///app/dist/index.js:2632:19)
+ecommerce_app  |     at async file:///app/dist/index.js:12903:5
+ecommerce_app  | ❌ Failed to initialize payment timeout job: Error: The server does not support SSL connections
+ecommerce_app  |     at /app/node_modules/pg-pool/index.js:45:11
+ecommerce_app  |     at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+ecommerce_app  |     at async file:///app/node_modules/drizzle-orm/node-postgres/session.js:83:22
+ecommerce_app  |     at async PaymentTimeoutJob.getPendingTimeouts (file:///app/dist/index.js:2491:33)
+ecommerce_app  |     at async PaymentTimeoutJob.getTimeoutStatistics (file:///app/dist/index.js:2535:35)
+ecommerce_app  |     at async initializeTimeoutService (file:///app/dist/index.js:2632:19)
+ecommerce_app  |     at async file:///app/dist/index.js:12903:5
