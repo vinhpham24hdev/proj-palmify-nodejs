@@ -127,9 +127,9 @@ SESSION_SECRET=your-session-secret
 
 ### Hosting Options
 - **Replit**: Native support with automatic deployment
-- **Docker**: Production-ready containerized deployment with migration-based database updates
-- **Railway/Render**: Full-stack deployment with PostgreSQL
 - **Vercel/Netlify**: Frontend deployment with serverless functions
+- **Railway/Render**: Full-stack deployment with PostgreSQL
+- **Docker**: Containerized deployment with included Dockerfile
 
 ### Production Configuration
 - SSL/TLS termination at load balancer level
