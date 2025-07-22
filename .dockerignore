@@ -1,0 +1,93 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Build outputs (will be generated in container)
+dist
+.vite
+
+# Development files
+.git
+.gitignore
+README.md
+.env.example
+.replit
+replit.nix
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+logs
+*.log
+loglevel=silent
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage
+.nyc_output
+
+# Testing
+.jest
+test-results
+
+# Cache directories
+.npm
+.eslintcache
+.cache
+.parcel-cache
+
+# Optional REPL history
+.node_repl_history
+
+# Output of 'npm pack'
+*.tgz
+
+# Yarn Integrity file
+.yarn-integrity
+
+# Environment variables (use docker-compose or runtime injection)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Temporary folders
+tmp/
+temp/
+
+# Database files (should be external)
+*.sqlite
+*.db
+
+# Backup files
+*.backup
+*.bak
+
+# Documentation drafts
+docs/
+*.md
+!BUILD_GUIDE.md
+
+# Large asset backups (keep only necessary assets)
+attached_assets/*.backup
+attached_assets/old/
