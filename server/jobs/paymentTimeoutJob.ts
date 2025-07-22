@@ -4,6 +4,11 @@ import { orders, orderItems, products, stripeSettings } from '@shared/schema';
 import { eq, and, lt, isNotNull, sql } from 'drizzle-orm';
 import Stripe from 'stripe';
 
+// Import storage modules for success payment processing
+import { ordersStorage } from '../storage/orders';
+import { customersStorage } from '../storage/customers';  
+import { discountsStorage } from '../storage/discounts';
+
 /**
  * Payment Timeout Job for Kubernetes deployment
  * Handles automatic cleanup of expired payment intents and inventory restoration
@@ -142,15 +147,9 @@ export class PaymentTimeoutJob {
         const actualPaymentStatus = await this.verifyStripePaymentStatus(order.paymentIntentId);
         
         if (actualPaymentStatus === 'succeeded') {
-          // Payment actually succeeded - update order to completed
-          await db
-            .update(orders)
-            .set({
-              status: 'completed'
-            })
-            .where(eq(orders.id, order.id));
-          
-          console.log(`✅ Order ${order.orderNumber} payment succeeded - synced to completed`);
+          // Payment actually succeeded - execute full success flow like webhook
+          await this.processSuccessfulPayment(order.id, order.paymentIntentId);
+          console.log(`✅ Order ${order.orderNumber} payment succeeded - processed like webhook`);
           ordersProcessed++;
           continue;
         }
@@ -407,6 +406,121 @@ export class PaymentTimeoutJob {
     } catch (error) {
       console.error(`❌ Error retrieving payment intent ${paymentIntentId}:`, error);
       return 'unknown';
+    }
+  }
+
+  /**
+   * Process successful payment - same logic as Stripe webhook
+   */
+  private async processSuccessfulPayment(orderId: number, paymentIntentId: string | null): Promise<void> {
+    try {
+      // Get order details
+      const order = await ordersStorage.getOrder(orderId);
+      if (!order) {
+        console.error(`Order ${orderId} not found`);
+        return;
+      }
+
+      // Update order status to paid (same as webhook)
+      await ordersStorage.updateOrder(orderId, {
+        status: 'paid',
+        paymentIntentId: paymentIntentId,
+        paidAt: new Date(),
+      });
+
+      // Extract customer email from shipping address
+      const customerEmail = order.shippingAddress?.email;
+      
+      // Record discount usage for successful payment using enhanced order discount details
+      if (customerEmail && order.appliedDiscounts && Array.isArray(order.appliedDiscounts)) {
+        try {
+          for (const discount of order.appliedDiscounts) {
+            // Get discount ID by looking up the discount by code or name
+            let discountId = discount.id;
+            
+            if (!discountId && (discount.code || discount.name)) {
+              // Look up discount by code or name to get the ID
+              const discountEntity = await discountsStorage.getDiscountByCode(discount.code || discount.name);
+              if (!discountEntity) {
+                // Try finding by name if code lookup failed
+                const allDiscounts = await discountsStorage.getDiscounts();
+                const foundDiscount = allDiscounts.find(d => d.name === (discount.code || discount.name));
+                discountId = foundDiscount?.id;
+              } else {
+                discountId = discountEntity.id;
+              }
+            }
+            
+            if (discountId) {
+              await discountsStorage.createDiscountUsage({
+                discountId: discountId,
+                customerEmail: customerEmail,
+                orderId: orderId,
+                discountAmount: discount.discountAmount,
+                usedAt: new Date()
+              });
+              console.log(`📊 Recorded discount usage for discount ${discountId} (${discount.code || discount.name}) on order ${orderId} for customer ${customerEmail}`);
+            } else {
+              console.warn(`⚠️  Could not find discount ID for ${discount.code || discount.name} on order ${orderId}`);
+            }
+          }
+        } catch (discountError) {
+          console.error('❌ Error recording discount usage:', discountError);
+        }
+      } else if (customerEmail) {
+        // Log for orders without any discount information
+        console.log(`📊 Order ${orderId} has no applied discounts - customer: ${customerEmail}`);
+      } else {
+        console.warn(`⚠️  Order ${orderId} has no customer email in shipping address`);
+      }
+
+      // Update customer totalSpent and award reward points for completed order
+      if (order.customerId) {
+        try {
+          // Use only finalTotal as requested - skip if null or empty
+          if (order.finalTotal !== undefined && order.finalTotal !== null && order.finalTotal > 0) {
+            const finalTotalAmount = parseFloat(order.finalTotal.toString());
+            
+            // Update customer's totalSpent
+            const updatedCustomer = await customersStorage.updateCustomerTotalSpent(
+              order.customerId, 
+              finalTotalAmount
+            );
+            
+            if (updatedCustomer) {
+              console.log(`💰 Updated customer ${order.customerId} totalSpent by ${finalTotalAmount} (new total: ${updatedCustomer.totalSpent})`);
+            } else {
+              console.warn(`⚠️  Failed to update totalSpent for customer ${order.customerId}`);
+            }
+
+            // Award reward points (using dynamic import to avoid circular dependencies)
+            try {
+              const { RewardPointsService } = await import('../services/rewardPointsService');
+              const rewardPointsService = new RewardPointsService();
+              const pointsAwarded = await rewardPointsService.awardPointsForOrder(
+                order.customerId, 
+                orderId, 
+                finalTotalAmount
+              );
+              if (pointsAwarded) {
+                console.log(`🎁 Awarded reward points to customer ${order.customerId} for order ${orderId} (finalTotal: ${order.finalTotal})`);
+              }
+            } catch (rewardError) {
+              console.warn(`⚠️  Could not award reward points for order ${orderId}:`, rewardError);
+            }
+          } else {
+            console.log(`📊 No finalTotal found for order ${orderId} - skipping totalSpent update and reward points`);
+          }
+        } catch (error) {
+          console.error('❌ Error updating customer totalSpent or awarding reward points:', error);
+        }
+      } else {
+        console.log(`📊 No customer ID found for order ${orderId} - skipping totalSpent update and reward points`);
+      }
+
+      console.log(`✅ Payment successful processing completed for order ${orderId}`);
+    } catch (error) {
+      console.error(`❌ Error processing successful payment for order ${orderId}:`, error);
     }
   }
 }

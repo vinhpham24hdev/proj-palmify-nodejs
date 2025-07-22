@@ -12,7 +12,11 @@ Handles automatic cleanup of expired payment intents and inventory restoration.
 - Runs every 5 minutes using node-cron
 - **Verifies payment status with Stripe before taking action**
 - Processes orders pending for more than 15 minutes
-- **Syncs orders to 'completed' if Stripe payment succeeded**
+- **Full webhook-equivalent processing for successful payments:**
+  - Updates order status to 'paid' with payment timestamps
+  - Records discount usage tracking
+  - Updates customer totalSpent for membership progression
+  - Awards reward points based on order amount
 - **Extends timeout if payment still processing**
 - Restores inventory only for truly failed payments
 - Updates order status based on actual Stripe status
