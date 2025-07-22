@@ -1,58 +1,52 @@
-import { createPostgresTimeoutService, PostgresTimeoutService } from '../services/postgresTimeoutService';
+import { nodeTimeoutService } from '../services/nodeTimeoutService';
 
 /**
- * Direct PostgreSQL timeout service initialization
- * Works with any PostgreSQL 12+ database instance
+ * Node.js-based timeout service initialization
+ * Suitable for Kubernetes deployments without database-level cron dependencies
  */
 
-let timeoutService: PostgresTimeoutService | null = null;
-
-export async function initializeTimeoutService(): Promise<PostgresTimeoutService | null> {
-  // Get database URL from environment variables
-  const databaseUrl = process.env.DATABASE_URL;
-  
-  if (!databaseUrl) {
-    console.warn('⚠️  No DATABASE_URL found - payment timeout service disabled');
-    console.log('💡 Set DATABASE_URL=postgresql://user:password@host:port/database');
-    return null;
-  }
-
+export async function initializeTimeoutService(): Promise<typeof nodeTimeoutService | null> {
   try {
-    console.log('🚀 Initializing PostgreSQL payment timeout service...');
-    timeoutService = createPostgresTimeoutService(databaseUrl);
-    await timeoutService.initialize();
-    console.log('✅ PostgreSQL payment timeout service ready');
-    return timeoutService;
+    console.log('🚀 Initializing Node.js payment timeout service...');
+    
+    // Start the Node.js cron-based timeout service
+    nodeTimeoutService.start();
+    
+    // Get initial statistics
+    const stats = await nodeTimeoutService.getTimeoutStatistics();
+    console.log(`📊 Timeout system ready - ${stats.pendingOrders} orders currently pending`);
+    console.log('✅ Node.js payment timeout service ready');
+    
+    return nodeTimeoutService;
   } catch (error) {
-    console.error('❌ Failed to initialize PostgreSQL timeout service:', error);
-    console.log('💡 Check your DATABASE_URL and ensure PostgreSQL is accessible');
+    console.error('❌ Failed to initialize Node.js timeout service:', error);
     return null;
   }
 }
 
-export function getTimeoutService(): PostgresTimeoutService | null {
-  return timeoutService;
+export function getTimeoutService(): typeof nodeTimeoutService | null {
+  return nodeTimeoutService.isServiceRunning() ? nodeTimeoutService : null;
 }
 
 /**
- * Execute timeout cleanup using direct PostgreSQL connection
+ * Execute timeout cleanup using Node.js service
  */
 export async function executeTimeoutCleanup(): Promise<void> {
   const service = getTimeoutService();
   if (!service) {
-    throw new Error('Timeout service not initialized - check DATABASE_URL');
+    throw new Error('Timeout service not initialized or not running');
   }
   
   await service.executeTimeoutCleanup();
 }
 
 /**
- * Get pending timeouts using direct PostgreSQL connection
+ * Get pending timeouts using Node.js service
  */
 export async function getPendingTimeouts(): Promise<any[]> {
   const service = getTimeoutService();
   if (!service) {
-    throw new Error('Timeout service not initialized - check DATABASE_URL');
+    throw new Error('Timeout service not initialized or not running');
   }
   
   return await service.getPendingTimeouts();

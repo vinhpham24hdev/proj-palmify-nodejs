@@ -45,10 +45,37 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
-  // Initialize PostgreSQL timeout service
+  // Initialize Node.js timeout service (Kubernetes-compatible)
   await initializeTimeoutService();
   
   const server = await registerRoutes(app);
+  
+  // Graceful shutdown handling for Kubernetes
+  const gracefulShutdown = (signal: string) => {
+    console.log(`🔄 Received ${signal}. Shutting down gracefully...`);
+    
+    // Stop the timeout service
+    const timeoutService = require('./lib/database').getTimeoutService();
+    if (timeoutService) {
+      timeoutService.stop();
+      console.log('🛑 Timeout service stopped');
+    }
+    
+    server.close(() => {
+      console.log('🔄 HTTP server closed');
+      process.exit(0);
+    });
+    
+    // Force close after 30 seconds
+    setTimeout(() => {
+      console.error('⏰ Could not close connections in time, forcefully shutting down');
+      process.exit(1);
+    }, 30000);
+  };
+  
+  // Handle different termination signals
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -73,5 +100,7 @@ app.use((req, res, next) => {
   const port = 5000;
   server.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
+    console.log('🚀 Application started successfully');
+    console.log('⚡ Node.js timeout service running (suitable for Kubernetes deployment)');
   });
 })();
