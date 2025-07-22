@@ -72,9 +72,6 @@ RUN npm ci --only=production && npm cache clean --force
 # Copy built application from builder stage
 COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
 
-# Copy built frontend assets
-COPY --from=builder --chown=nextjs:nodejs /app/client/dist ./client/dist
-
 # Copy source files needed for runtime (schema imports, etc.)
 COPY --from=builder --chown=nextjs:nodejs /app/shared ./shared
 

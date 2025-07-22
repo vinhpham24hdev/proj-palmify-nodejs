@@ -181,6 +181,17 @@ docker run --rm -p 5000:5000 \
 docker build --platform linux/amd64 -t e-commerce-platform .
 ```
 
+### Build Output Structure
+The build process creates:
+```
+dist/
+├── index.js              # Server bundle (esbuild output)
+├── index.js.map          # Source map
+└── public/               # Frontend assets (vite build output)
+    ├── index.html        # Main HTML file
+    └── assets/           # CSS, JS, fonts, images
+```
+
 ### Canvas Build Dependencies
 Production runtime includes:
 - libcairo2, libpango-1.0-0 - Graphics rendering
