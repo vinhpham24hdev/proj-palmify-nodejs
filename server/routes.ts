@@ -84,6 +84,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerExchangeRatesRoutes(app);
   registerNotificationsSettingsRoutes(app);
   registerRewardPointsRoutes(app);
+  
+  // Import and register Drizzle timeout routes
+  const { registerDrizzleTimeoutRoutes } = await import("./api/timeout-drizzle");
+  registerDrizzleTimeoutRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 
