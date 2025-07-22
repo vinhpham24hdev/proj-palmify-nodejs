@@ -11,9 +11,14 @@ if (!connectionString) {
   );
 }
 
+// Configure SSL based on connection string and environment
+// Supabase connections require SSL, enable SSL for Supabase and production environments
+const isSupabase = connectionString?.includes('supabase.com');
+const sslConfig = isSupabase || process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false;
+
 export const pool = new Pool({ 
   connectionString,
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+  ssl: sslConfig
 });
 
 export const db = drizzle({ client: pool, schema });
