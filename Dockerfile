@@ -71,16 +71,16 @@ RUN npm ci --only=production && npm cache clean --force
 
 # Copy built application from builder stage
 COPY --from=builder --chown=nextjs:nodejs /app/dist ./dist
-COPY --from=builder --chown=nextjs:nodejs /app/client/dist ./client/dist
-COPY --from=builder --chown=nextjs:nodejs /app/shared ./shared
-COPY --from=builder --chown=nextjs:nodejs /app/server ./server
 
-# Copy additional necessary files
-COPY --chown=nextjs:nodejs drizzle.config.ts ./
-COPY --chown=nextjs:nodejs tsconfig.json ./
-COPY --chown=nextjs:nodejs tailwind.config.ts ./
-COPY --chown=nextjs:nodejs postcss.config.js ./
-COPY --chown=nextjs:nodejs vite.config.ts ./
+# Copy built frontend assets
+COPY --from=builder --chown=nextjs:nodejs /app/client/dist ./client/dist
+
+# Copy source files needed for runtime (schema imports, etc.)
+COPY --from=builder --chown=nextjs:nodejs /app/shared ./shared
+
+# Copy configuration files
+COPY --from=builder --chown=nextjs:nodejs /app/drizzle.config.ts ./
+COPY --from=builder --chown=nextjs:nodejs /app/package*.json ./
 
 # Set proper permissions
 RUN chown -R nextjs:nodejs /app
@@ -99,4 +99,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 # Start the application with proper init system
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/server/index.js"]
+CMD ["node", "dist/index.js"]

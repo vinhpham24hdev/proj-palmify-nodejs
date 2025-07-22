@@ -168,10 +168,16 @@ gyp info find Python using Python version 3.9.2 found at "/usr/bin/python3"
 # Clean build with verbose output
 docker build --progress=plain --no-cache -t e-commerce-platform .
 
-# Test Python detection
-docker run --rm -it node:20-bullseye-slim python3 --version
+# Test the built container
+docker run --rm -p 5000:5000 \
+  -e DATABASE_URL="postgresql://user:pass@host:port/db" \
+  -e SUPABASE_URL="https://your-project.supabase.co" \
+  -e SUPABASE_ANON_KEY="your-anon-key" \
+  -e SUPABASE_SERVICE_ROLE_KEY="your-service-role-key" \
+  -e SESSION_SECRET="your-session-secret" \
+  e-commerce-platform
 
-# Alternative for ARM64 compatibility
+# Alternative for ARM64 compatibility  
 docker build --platform linux/amd64 -t e-commerce-platform .
 ```
 
