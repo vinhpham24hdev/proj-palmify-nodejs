@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/lib/supabase";
+import { supabasePromise } from "@/lib/supabase";
 import { Eye, EyeOff, Lock, Mail, User, Loader2 } from "lucide-react";
 
 interface SupabaseLoginProps {
@@ -23,27 +23,42 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    // Listen for auth state changes to handle successful login
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('Auth state change in login component:', event, session?.user?.id);
-        
-        if (event === 'SIGNED_IN' && session?.user) {
-          console.log('User signed in successfully, stopping loading');
-          setIsLoading(false);
-          if (onSuccess) {
-            console.log('Calling onSuccess callback');
-            onSuccess();
-          } else {
-            console.log('No onSuccess callback provided');
+    let subscription: any = null;
+    
+    const setupAuthListener = async () => {
+      try {
+        const supabase = await supabasePromise;
+        const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
+          async (event: any, session: any) => {
+            console.log('Auth state change in login component:', event, session?.user?.id);
+            
+            if (event === 'SIGNED_IN' && session?.user) {
+              console.log('User signed in successfully, stopping loading');
+              setIsLoading(false);
+              if (onSuccess) {
+                console.log('Calling onSuccess callback');
+                onSuccess();
+              } else {
+                console.log('No onSuccess callback provided');
+              }
+            } else if (event === 'SIGNED_OUT') {
+              setIsLoading(false);
+            }
           }
-        } else if (event === 'SIGNED_OUT') {
-          setIsLoading(false);
-        }
+        );
+        subscription = authSubscription;
+      } catch (error) {
+        console.log('Login component: Supabase client not available');
       }
-    );
+    };
 
-    return () => subscription.unsubscribe();
+    setupAuthListener();
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+    };
   }, [onSuccess]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -55,6 +70,7 @@ export default function SupabaseLogin({ onSuccess }: SupabaseLoginProps) {
       console.log('Attempting sign in with:', formData.email);
       
       // Sign in only
+      const supabase = await supabasePromise;
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email,
         password: formData.password,
