@@ -153,6 +153,18 @@ The Dockerfile uses **Debian-based Node.js** for reliable native module compilat
 - Standard glibc instead of musl
 - Comprehensive package ecosystem
 
+## Production vs Development Architecture
+
+### Development Mode
+- Uses Vite dev server with HMR for frontend
+- Imports vite-dev.ts module dynamically
+- Requires full dev dependencies
+
+### Production Mode  
+- Serves static files from dist/public/
+- No Vite imports in bundle
+- Only production dependencies needed
+
 ## Troubleshooting Build Issues
 
 ### Python/node-gyp Success Indicators
@@ -162,6 +174,12 @@ gyp info using node-gyp@10.1.0
 gyp info using node@20.19.4 | linux | x64
 gyp info find Python using Python version 3.9.2 found at "/usr/bin/python3"
 ```
+
+### Vite Import Resolution
+If you see "Cannot find package 'vite'" errors in production:
+- ✅ Fixed: Development Vite imports moved to separate vite-dev.ts module
+- ✅ Fixed: Dynamic import in production prevents bundling Vite dependencies  
+- ✅ Fixed: Production only serves static files without Vite server
 
 ### Build Verification
 ```bash
