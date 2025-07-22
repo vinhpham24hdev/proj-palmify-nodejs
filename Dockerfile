@@ -20,12 +20,14 @@ RUN apk add --no-cache \
     pixman-dev \
     pangomm-dev \
     libjpeg-turbo-dev \
-    freetype-dev
+    freetype-dev \
+    && ln -sf python3 /usr/bin/python
 
 # Copy package files for dependency installation
 COPY package*.json ./
 
-# Install dependencies (including devDependencies for build)
+# Set Python path for node-gyp and install dependencies
+ENV PYTHON=/usr/bin/python3
 RUN npm ci --include=dev
 
 # Copy source code

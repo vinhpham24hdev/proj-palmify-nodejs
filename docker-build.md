@@ -141,10 +141,34 @@ spec:
 ## Build Dependencies
 
 The Dockerfile includes build tools for native Node.js modules:
-- **Python3** - Required for node-gyp compilation
+- **Python3** - Required for node-gyp compilation with proper symlink setup
 - **Build tools** - gcc, make, g++ for native compilation  
 - **Canvas dependencies** - Cairo, Pango, JPEG for image processing
-- **Runtime libraries** - Minimal set for production execution  
+- **Runtime libraries** - Minimal set for production execution
+- **Environment setup** - PYTHON env var configured for node-gyp
+
+## Troubleshooting Build Issues
+
+### Common Python/node-gyp Errors
+If you encounter Python-related build errors:
+
+```bash
+# Verify Python is properly installed in container
+docker run --rm e-commerce-platform:latest python3 --version
+
+# Check build logs for specific failures
+docker build --progress=plain --no-cache -t e-commerce-platform .
+
+# Alternative: Use pre-built image with different Node base
+# FROM node:20-bullseye-slim AS builder  # Uses Debian instead of Alpine
+```
+
+### Canvas Build Dependencies
+Canvas module requires specific libraries that are included:
+- Cairo graphics library
+- Pango text rendering
+- JPEG/PNG image support
+- FreeType font rendering  
 
 ## Image Size Optimization
 

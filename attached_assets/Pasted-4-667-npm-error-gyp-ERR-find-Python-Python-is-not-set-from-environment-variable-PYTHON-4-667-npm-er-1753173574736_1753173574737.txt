@@ -1,0 +1,34 @@
+4.667 npm error gyp ERR! find Python Python is not set from environment variable PYTHON
+4.667 npm error gyp ERR! find Python checking if "python3" can be used
+4.667 npm error gyp ERR! find Python - executable path is ""
+4.667 npm error gyp ERR! find Python - "" could not be run
+4.667 npm error gyp ERR! find Python checking if "python" can be used
+4.667 npm error gyp ERR! find Python - executable path is ""
+4.667 npm error gyp ERR! find Python - "" could not be run
+4.667 npm error gyp ERR! find Python 
+4.667 npm error gyp ERR! find Python **********************************************************
+4.667 npm error gyp ERR! find Python You need to install the latest version of Python.
+4.667 npm error gyp ERR! find Python Node-gyp should be able to find and use Python. If not,
+4.667 npm error gyp ERR! find Python you can try one of the following options:
+4.667 npm error gyp ERR! find Python - Use the switch --python="/path/to/pythonexecutable"
+4.667 npm error gyp ERR! find Python (accepted by both node-gyp and npm)
+4.667 npm error gyp ERR! find Python - Set the environment variable PYTHON
+4.667 npm error gyp ERR! find Python - Set the npm configuration variable python:
+4.667 npm error gyp ERR! find Python npm config set python "/path/to/pythonexecutable"
+4.667 npm error gyp ERR! find Python For more information consult the documentation at:
+4.667 npm error gyp ERR! find Python https://github.com/nodejs/node-gyp#installation
+4.667 npm error gyp ERR! find Python **********************************************************
+4.667 npm error gyp ERR! find Python 
+4.667 npm error gyp ERR! configure error 
+4.667 npm error gyp ERR! stack Error: Could not find any Python installation to use
+4.667 npm error gyp ERR! stack at PythonFinder.fail (/usr/local/lib/node_modules/npm/node_modules/node-gyp/lib/find-python.js:306:11)
+4.667 npm error gyp ERR! stack at PythonFinder.findPython (/usr/local/lib/node_modules/npm/node_modules/node-gyp/lib/find-python.js:164:17)
+4.667 npm error gyp ERR! stack at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+4.667 npm error gyp ERR! stack at async configure (/usr/local/lib/node_modules/npm/node_modules/node-gyp/lib/configure.js:27:18)
+4.667 npm error gyp ERR! stack at async run (/usr/local/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js:81:18)
+4.667 npm error gyp ERR! System Linux 6.10.14-linuxkit
+4.667 npm error gyp ERR! command "/usr/local/bin/node" "/usr/local/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js" "rebuild"
+4.667 npm error gyp ERR! cwd /app/node_modules/canvas
+4.667 npm error gyp ERR! node -v v20.19.4
+4.667 npm error gyp ERR! node-gyp -v v10.1.0
+4.667 npm error gyp ERR! not ok
