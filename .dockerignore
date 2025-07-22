@@ -1,0 +1,58 @@
+# Dependencies
+node_modules
+npm-debug.log*
+
+# Development files
+.env.local
+.env.development
+.cache
+
+# Build artifacts
+dist
+.vite
+
+# Version control
+.git
+.gitignore
+
+# Documentation
+README.md
+*.md
+!PRODUCTION_UPDATE_GUIDE.md
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode
+.idea
+*.swp
+*.swo
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage
+
+# Temporary folders
+tmp
+temp
+
+# Replit specific
+.replit
+replit.nix
+
+# Attached assets (not needed in production)
+attached_assets
+
+# Local environment files
+.env.local
