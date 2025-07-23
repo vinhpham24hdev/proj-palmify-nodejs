@@ -276,9 +276,28 @@ export function registerAuthRoutes(app: Express) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
       
-      // Parse and update user data (excluding password for now)
-      const updateSchema = createUserSchema.omit({ password: true }).partial();
+      // Parse and update user data (including optional password)
+      const updateSchema = createUserSchema.partial();
       const userData = updateSchema.parse(req.body);
+      
+      // Handle password update if provided
+      if (userData.password && userData.password.trim()) {
+        if (supabaseAdmin) {
+          const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(id, {
+            password: userData.password
+          });
+          if (authError) {
+            console.error("Error updating password in Supabase Auth:", authError);
+            return res.status(500).json({ message: "Failed to update password" });
+          }
+        }
+        // Remove password from profile update data as it's not stored in profiles table
+        delete userData.password;
+      } else {
+        // Remove empty password field
+        delete userData.password;
+      }
+      
       const [user] = await db.update(profiles).set(userData).where(eq(profiles.id, id)).returning();
       if (!user) {
         return res.status(404).json({ message: "User not found" });

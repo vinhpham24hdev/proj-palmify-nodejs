@@ -23,6 +23,9 @@ const editUserSchema = z.object({
     required_error: "Please select a role",
   }),
   phone: z.string().optional(),
+  password: z.string().optional().refine((val) => !val || val.length >= 6, {
+    message: "Password must be at least 6 characters if provided",
+  }),
 });
 
 type EditUserFormData = z.infer<typeof editUserSchema>;
@@ -45,6 +48,7 @@ export default function EditUser() {
       firstName: "",
       lastName: "",
       phone: "",
+      password: "",
     },
   });
 
@@ -57,6 +61,7 @@ export default function EditUser() {
         lastName: user.lastName || "",
         role: user.role as "staff" | "admin" | "system_admin",
         phone: user.phone || "",
+        password: "", // Always start with empty password field
       });
     }
   }, [user, form]);
@@ -92,9 +97,21 @@ export default function EditUser() {
       <>
         <Header title="Edit User" />
         <main className="p-6">
-          <div className="animate-pulse space-y-6">
-            <div className="h-8 bg-gray-200 rounded w-1/3"></div>
-            <div className="h-64 bg-gray-200 rounded"></div>
+          <div className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/admin/users")}
+                className="h-9 w-9 p-0"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div>
+                <h1 className="text-2xl font-semibold">Loading...</h1>
+                <p className="text-gray-600 dark:text-gray-400">Please wait while we load the user data</p>
+              </div>
+            </div>
           </div>
         </main>
       </>
@@ -237,6 +254,27 @@ export default function EditUser() {
                           <Input placeholder="Enter phone number" {...field} />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>New Password (Optional)</FormLabel>
+                        <FormControl>
+                          <Input 
+                            type="password" 
+                            placeholder="Leave empty to keep current password"
+                            {...field} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        <p className="text-sm text-gray-500">
+                          Enter a new password only if you want to change it. Minimum 6 characters.
+                        </p>
                       </FormItem>
                     )}
                   />
