@@ -87,8 +87,8 @@ export function registerOrdersRoutes(app: Express) {
 
       // Get payment method information
       let paymentMethod = null;
-      if (order.paymentMethod) {
-        paymentMethod = await paymentMethodsStorage.getPaymentMethod(order.paymentMethod);
+      if (order.paymentMethodId) {
+        paymentMethod = await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId);
       }
 
       // Get shipping method information - check both regular and market shipping methods
