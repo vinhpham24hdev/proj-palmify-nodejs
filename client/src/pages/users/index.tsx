@@ -41,7 +41,7 @@ interface PaginatedUsersResponse {
 export default function Users() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(3);
+  const [limit, setLimit] = useState(10);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -114,31 +114,15 @@ export default function Users() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">
-              <div className="flex items-center gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                  <Input
-                    type="text"
-                    placeholder="Search users..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="pl-10 w-64"
-                  />
-                </div>
-                <Select value={limit.toString()} onValueChange={(value) => {
-                  setLimit(parseInt(value));
-                  setPage(1);
-                }}>
-                  <SelectTrigger className="w-24">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <Input
+                  type="text"
+                  placeholder="Search users..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-10 w-64"
+                />
               </div>
               <Button onClick={() => setLocation("/admin/users/add")}>
                 Add User
@@ -293,18 +277,36 @@ export default function Users() {
             </div>
 
             {/* Bottom Pagination */}
-            {pagination && pagination.totalPages > 1 && (
+            {pagination && (
               <div className="flex items-center justify-between px-6 py-3 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
-                <div className="flex items-center text-sm text-gray-700 dark:text-gray-300">
+                <div className="flex items-center gap-4 text-sm text-gray-700 dark:text-gray-300">
                   <span>
                     Page {pagination.page} of {pagination.totalPages}
                   </span>
-                  <span className="ml-2 text-gray-500 dark:text-gray-400">
+                  <span className="text-gray-500 dark:text-gray-400">
                     ({pagination.totalCount} total users)
                   </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-500 dark:text-gray-400">Show:</span>
+                    <Select value={limit.toString()} onValueChange={(value) => {
+                      setLimit(parseInt(value));
+                      setPage(1);
+                    }}>
+                      <SelectTrigger className="w-20 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="10">10</SelectItem>
+                        <SelectItem value="20">20</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 
-                <div className="flex items-center space-x-2">
+                {pagination.totalPages > 1 && (
+                  <div className="flex items-center space-x-2">
                   <Button 
                     variant="outline" 
                     size="sm"
@@ -410,6 +412,7 @@ export default function Users() {
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
+                )}
               </div>
             )}
           </CardContent>
