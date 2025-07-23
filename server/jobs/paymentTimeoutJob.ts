@@ -6,6 +6,8 @@ import Stripe from 'stripe';
 
 // Import shared payment success processing
 import { PaymentSuccessService } from '../services/paymentSuccessService';
+import InventoryService from '../services/inventoryService';
+import { paymentMethodsStorage } from '../storage/payments';
 
 /**
  * Payment Timeout Job for Kubernetes deployment
@@ -55,12 +57,12 @@ export class PaymentTimeoutJob {
         console.log('   To configure Stripe, add settings to stripe_settings table');
       }
     } catch (error) {
-      if (error.message && error.message.includes('SSL')) {
+      if ((error as Error).message && (error as Error).message.includes('SSL')) {
         console.warn('⚠️  Could not initialize Stripe client - SSL connection issue with database');
         console.log('   This usually means the database requires SSL but connection is not configured for it');
         console.log('   Payment timeout job will continue without Stripe verification');
       } else {
-        console.warn('⚠️  Could not initialize Stripe client (database connection issue):', error.message);
+        console.warn('⚠️  Could not initialize Stripe client (database connection issue):', (error as Error).message);
         console.log('   Payment timeout job will continue without Stripe verification');
       }
     }
@@ -173,6 +175,18 @@ export class PaymentTimeoutJob {
         // Payment failed, canceled, or abandoned - proceed with cleanup
         console.log(`💳 Stripe status: ${actualPaymentStatus} - proceeding with cleanup`);
         
+        // Get order details including payment method to determine restoration method
+        const orderDetails = await db
+          .select({
+            paymentMethodId: orders.paymentMethodId
+          })
+          .from(orders)
+          .where(eq(orders.id, order.id))
+          .limit(1);
+
+        const paymentMethod = orderDetails.length > 0 && orderDetails[0].paymentMethodId ? 
+          await paymentMethodsStorage.getPaymentMethod(orderDetails[0].paymentMethodId) : null;
+
         // Get order items for inventory restoration
         const items = await db
           .select({
@@ -187,18 +201,29 @@ export class PaymentTimeoutJob {
             )
           );
 
-        // Restore inventory for each item
-        for (const item of items) {
-          if (item.productId && item.quantity > 0) {
-            // Use raw SQL for atomic inventory increment
-            await db.execute(sql`
-              UPDATE products 
-              SET stock_quantity = COALESCE(stock_quantity, 0) + ${item.quantity}
-              WHERE id = ${item.productId}
-            `);
+        // Restore inventory based on payment method type
+        if (items.length > 0) {
+          const inventoryUpdates = items
+            .filter(item => item.productId && item.quantity > 0)
+            .map(item => ({
+              productId: item.productId!,
+              quantity: item.quantity,
+              orderId: order.id,
+              notes: `Payment timeout restoration: ${order.orderNumber}`
+            }));
 
-            console.log(`📦 Restored ${item.quantity} units for product ID ${item.productId}`);
-            totalInventoryRestored += item.quantity;
+          if (inventoryUpdates.length > 0) {
+            if (paymentMethod?.type === 'integration') {
+              // For integration payments: move reserved back to available
+              await InventoryService.moveReservedToAvailable(inventoryUpdates);
+              console.log(`📦 Moved ${inventoryUpdates.length} reserved items back to available for integration payment order ${order.orderNumber}`);
+            } else {
+              // For manual payments: move reserved back to available (same as integration for timeout)
+              await InventoryService.moveReservedToAvailable(inventoryUpdates);
+              console.log(`📦 Moved ${inventoryUpdates.length} reserved items back to available for manual payment order ${order.orderNumber}`);
+            }
+            
+            totalInventoryRestored += inventoryUpdates.reduce((sum, update) => sum + update.quantity, 0);
           }
         }
 

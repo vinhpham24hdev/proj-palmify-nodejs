@@ -21,6 +21,7 @@ import { settingsStorage } from '../storage/settings';
 import { db } from '../db';
 import { customerRewardPoints } from '../../shared/schema';
 import InventoryService from '../services/inventoryService';
+import { paymentMethodsStorage } from '../storage/payments';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -1423,7 +1424,8 @@ export function registerShopRoutes(app: Express): void {
         paymentMethod, 
         promoCodes = [], 
         shippingMethod,
-        marketId
+        marketId,
+        paymentMethodId
       } = req.body;
       
       // Fetch cart items from database using user's cart
@@ -1504,6 +1506,10 @@ export function registerShopRoutes(app: Express): void {
         validationContext
       );
 
+      // Get payment method details to determine inventory flow
+      const selectedPaymentMethod = paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(paymentMethodId) : null;
+      
       // Create order with full discount details
       const order = await ordersStorage.createOrder({
         customerId: customer.id,
@@ -1529,8 +1535,9 @@ export function registerShopRoutes(app: Express): void {
         shippingAddress: typeof shippingAddress === 'string' ? shippingAddress : JSON.stringify(shippingAddress),
         billingAddress: typeof billingAddress === 'string' ? billingAddress : JSON.stringify(billingAddress || shippingAddress),
         
-        // Methods
-        paymentMethod: "STRIPE", // Hardcoded for now as we only have one payment method
+        // Methods - use actual payment method details
+        paymentMethod: selectedPaymentMethod?.name || paymentMethod || "STRIPE",
+        paymentMethodId: paymentMethodId,
         shippingMethod: typeof shippingMethod === 'object' ? shippingMethod.name || shippingMethod.id : shippingMethod,
         shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : parseInt(shippingMethod) || shippingMethod,
         
@@ -1557,7 +1564,7 @@ export function registerShopRoutes(app: Express): void {
         }
       }
 
-      // Reserve inventory for order items
+      // Handle inventory based on payment method type
       try {
         const inventoryUpdates = [];
         for (const item of cartItems) {
@@ -1566,18 +1573,27 @@ export function registerShopRoutes(app: Express): void {
               productId: item.productId,
               quantity: item.quantity,
               orderId: order.id,
-              notes: `Order reservation: ${order.orderNumber}`
+              notes: selectedPaymentMethod?.type === 'integration' ? 
+                `Initial payment processing: ${order.orderNumber}` :
+                `Manual payment order: ${order.orderNumber}`
             });
           }
         }
         
         if (inventoryUpdates.length > 0) {
-          await InventoryService.reserveInventory(inventoryUpdates);
-          console.log(`Reserved inventory for ${inventoryUpdates.length} products in order ${order.id}`);
+          if (selectedPaymentMethod?.type === 'integration') {
+            // For integration payments (Stripe): decrease available, increase reserved
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            console.log(`Decreased available/increased reserved for ${inventoryUpdates.length} products in integration order ${order.id}`);
+          } else {
+            // For manual payments: use full reservation (as before)
+            await InventoryService.reserveInventory(inventoryUpdates);
+            console.log(`Reserved inventory for ${inventoryUpdates.length} products in manual payment order ${order.id}`);
+          }
         }
       } catch (inventoryError) {
-        console.warn("Could not reserve inventory:", inventoryError);
-        // Note: Order creation continues even if inventory reservation fails
+        console.warn("Could not handle inventory:", inventoryError);
+        // Note: Order creation continues even if inventory handling fails
         // In production, you might want to handle this differently based on business rules
       }
 
@@ -1654,7 +1670,8 @@ export function registerShopRoutes(app: Express): void {
         promoCodes = [], 
         shippingMethod,
         customerInfo = {},
-        marketId
+        marketId,
+        paymentMethodId
       } = req.body;
       
       // Validation
@@ -1833,6 +1850,10 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
+      // Get payment method details to determine inventory flow
+      const selectedPaymentMethod = paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(paymentMethodId) : null;
+
       // Prepare order data with full discount details
       const orderData = {
         orderNumber,
@@ -1843,7 +1864,8 @@ export function registerShopRoutes(app: Express): void {
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
-        paymentMethod: finalPaymentMethod,
+        paymentMethod: selectedPaymentMethod?.name || finalPaymentMethod,
+        paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
         currency: "HKD", // Set currency based on market/region
@@ -1872,7 +1894,7 @@ export function registerShopRoutes(app: Express): void {
         });
       }
 
-      // Reserve inventory for guest order items
+      // Handle inventory based on payment method type for guest orders
       try {
         const inventoryUpdates = [];
         for (const cartItem of enrichedCartItems) {
@@ -1881,18 +1903,27 @@ export function registerShopRoutes(app: Express): void {
               productId: cartItem.productId,
               quantity: cartItem.quantity,
               orderId: order.id,
-              notes: `Guest order reservation: ${order.orderNumber}`
+              notes: selectedPaymentMethod?.type === 'integration' ? 
+                `Guest order initial payment processing: ${order.orderNumber}` :
+                `Guest order manual payment: ${order.orderNumber}`
             });
           }
         }
         
         if (inventoryUpdates.length > 0) {
-          await InventoryService.reserveInventory(inventoryUpdates);
-          console.log(`Reserved inventory for ${inventoryUpdates.length} products in guest order ${order.id}`);
+          if (selectedPaymentMethod?.type === 'integration') {
+            // For integration payments (Stripe): decrease available, increase reserved
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            console.log(`Decreased available/increased reserved for ${inventoryUpdates.length} products in guest integration order ${order.id}`);
+          } else {
+            // For manual payments: use full reservation (as before)
+            await InventoryService.reserveInventory(inventoryUpdates);
+            console.log(`Reserved inventory for ${inventoryUpdates.length} products in guest manual payment order ${order.id}`);
+          }
         }
       } catch (inventoryError) {
-        console.warn("Could not reserve inventory for guest order:", inventoryError);
-        // Note: Order creation continues even if inventory reservation fails
+        console.warn("Could not handle inventory for guest order:", inventoryError);
+        // Note: Order creation continues even if inventory handling fails
         // In production, you might want to handle this differently based on business rules
       }
       

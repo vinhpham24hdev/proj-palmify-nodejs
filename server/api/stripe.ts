@@ -12,6 +12,8 @@ import { sql } from 'drizzle-orm';
 import { db } from '../db';
 import { orders } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
+import InventoryService from '../services/inventoryService';
+import { paymentMethodsStorage } from '../storage/payments';
 
 // Currency mapping function for Stripe compatibility
 function mapCurrencyForStripe(currency?: string): string {
@@ -329,9 +331,28 @@ export function registerStripeRoutes(app: Express) {
         // Continue with payment creation even if database update fails
       }
 
-      // Reserve inventory during payment processing
-      // PostgreSQL timeout cleanup automatically handles abandoned payments after 15 minutes
-      await reserveInventoryForOrder(orderId);
+      // Handle inventory for integration payments during payment processing
+      const paymentMethod = order.paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
+
+      if (paymentMethod?.type === 'integration') {
+        // For integration payments: move available stock to reserved
+        const orderItems = await ordersStorage.getOrderItems(orderId);
+        const inventoryUpdates = orderItems
+          .filter(item => item.productId && item.quantity > 0)
+          .map(item => ({
+            productId: item.productId!,
+            quantity: item.quantity,
+            orderId: orderId,
+            notes: `Integration payment initiated: ${order.orderNumber}`
+          }));
+
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.moveAvailableToReserved(inventoryUpdates);
+          console.log(`Moved ${inventoryUpdates.length} available items to reserved for integration payment order ${orderId}`);
+        }
+      }
+      // For manual payments, inventory is handled during fulfillment, not during payment initiation
 
       console.log(`PaymentIntent created with status: ${paymentIntent.status}`);
 
@@ -445,15 +466,40 @@ export function registerStripeRoutes(app: Express) {
         return;
       }
 
-      // Use shared payment success service
+      // Get order details to determine payment method type
+      const order = await ordersStorage.getOrder(parseInt(orderId));
+      if (!order) {
+        console.error(`Order ${orderId} not found for payment success`);
+        return;
+      }
+
+      const paymentMethod = order.paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
+
+      // Handle inventory for integration payments
+      if (paymentMethod?.type === 'integration') {
+        // For integration payments: move reserved stock to sold
+        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
+        const inventoryUpdates = orderItems
+          .filter(item => item.productId && item.quantity > 0)
+          .map(item => ({
+            productId: item.productId!,
+            quantity: item.quantity,
+            orderId: parseInt(orderId),
+            notes: `Payment success: ${order.orderNumber}`
+          }));
+
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.moveReservedToSold(inventoryUpdates);
+          console.log(`Moved ${inventoryUpdates.length} reserved items to sold for integration payment order ${orderId}`);
+        }
+      }
+
+      // Use shared payment success service for other processing
       const { PaymentSuccessService } = await import('../services/paymentSuccessService');
       await PaymentSuccessService.processSuccessfulPayment(parseInt(orderId), paymentIntent.id);
 
-      // Note: Payment succeeded - Supabase cleanup will skip this order automatically
-      // Note: Inventory already reserved during payment initiation
-      // No need to reserve again here to prevent double reduction
-
-      console.log(`Payment successful for order ${orderId}, inventory reserved`);
+      console.log(`Payment successful for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
     } catch (error) {
       console.error('Error handling payment success:', error);
     }
@@ -468,6 +514,35 @@ export function registerStripeRoutes(app: Express) {
         return;
       }
 
+      // Get order details to determine payment method type
+      const order = await ordersStorage.getOrder(parseInt(orderId));
+      if (!order) {
+        console.error(`Order ${orderId} not found for payment failure`);
+        return;
+      }
+
+      const paymentMethod = order.paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
+
+      // Handle inventory restoration for integration payments
+      if (paymentMethod?.type === 'integration') {
+        // For integration payments: move reserved stock back to available
+        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
+        const inventoryUpdates = orderItems
+          .filter(item => item.productId && item.quantity > 0)
+          .map(item => ({
+            productId: item.productId!,
+            quantity: item.quantity,
+            orderId: parseInt(orderId),
+            notes: `Payment failed: ${order.orderNumber}`
+          }));
+
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.moveReservedToAvailable(inventoryUpdates);
+          console.log(`Moved ${inventoryUpdates.length} reserved items back to available for failed integration payment order ${orderId}`);
+        }
+      }
+
       // Update order status to payment failed
       await ordersStorage.updateOrder(parseInt(orderId), {
         status: 'payment_failed',
@@ -475,12 +550,7 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      // Note: Payment failed - Supabase cleanup will skip this order automatically
-
-      // Restore inventory since payment failed (was reserved during initiation)
-      await restoreInventoryForOrder(parseInt(orderId));
-
-      console.log(`Payment failed for order ${orderId}, inventory restored`);
+      console.log(`Payment failed for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
     } catch (error) {
       console.error('Error handling payment failure:', error);
     }
@@ -495,6 +565,35 @@ export function registerStripeRoutes(app: Express) {
         return;
       }
 
+      // Get order details to determine payment method type
+      const order = await ordersStorage.getOrder(parseInt(orderId));
+      if (!order) {
+        console.error(`Order ${orderId} not found for payment cancellation`);
+        return;
+      }
+
+      const paymentMethod = order.paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
+
+      // Handle inventory restoration for integration payments
+      if (paymentMethod?.type === 'integration') {
+        // For integration payments: move reserved stock back to available
+        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
+        const inventoryUpdates = orderItems
+          .filter(item => item.productId && item.quantity > 0)
+          .map(item => ({
+            productId: item.productId!,
+            quantity: item.quantity,
+            orderId: parseInt(orderId),
+            notes: `Payment canceled: ${order.orderNumber}`
+          }));
+
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.moveReservedToAvailable(inventoryUpdates);
+          console.log(`Moved ${inventoryUpdates.length} reserved items back to available for canceled integration payment order ${orderId}`);
+        }
+      }
+
       // Update order status to payment failed (treated same as failure)
       await ordersStorage.updateOrder(parseInt(orderId), {
         status: 'payment_failed',
@@ -502,12 +601,7 @@ export function registerStripeRoutes(app: Express) {
         paymentFailedAt: new Date(),
       });
 
-      // Note: Payment canceled - Supabase cleanup will skip this order automatically
-
-      // Restore inventory since payment was canceled (was reserved during initiation)
-      await restoreInventoryForOrder(parseInt(orderId));
-
-      console.log(`Payment canceled for order ${orderId}, inventory restored`);
+      console.log(`Payment canceled for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
     } catch (error) {
       console.error('Error handling payment cancellation:', error);
     }

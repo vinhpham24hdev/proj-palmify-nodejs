@@ -291,6 +291,162 @@ export class InventoryService {
   private static async logInventoryChange(change: InsertInventoryChange): Promise<void> {
     await db.insert(inventoryChanges).values(change);
   }
+
+  /**
+   * Decrease available stock and increase reserved stock
+   * Used for integration payments (Stripe) during initial payment processing
+   */
+  static async decreaseAvailableIncreaseReserved(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      try {
+        // Get current inventory
+        const currentInventory = await this.getProductInventory(update.productId);
+        if (!currentInventory) {
+          console.warn(`Product ${update.productId} not found during available/reserved adjustment`);
+          continue;
+        }
+
+        // Check if we have enough available stock
+        if (currentInventory.stockAvailable < update.quantity) {
+          throw new Error(`Insufficient stock available for product ${update.productId}. Required: ${update.quantity}, Available: ${currentInventory.stockAvailable}`);
+        }
+
+        // Calculate new values
+        const newStockAvailable = currentInventory.stockAvailable - update.quantity;
+        const newStockReserved = currentInventory.stockReserved + update.quantity;
+
+        // Update the database
+        await db.update(products)
+          .set({
+            stockAvailable: newStockAvailable,
+            stockReserved: newStockReserved,
+            updatedAt: new Date()
+          })
+          .where(eq(products.id, update.productId));
+
+        // Log the inventory change
+        await this.logInventoryChange({
+          productId: update.productId,
+          changeType: 'integration_payment_init',
+          quantityChanged: update.quantity,
+          stockAvailable: newStockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: currentInventory.stockSold,
+          reason: 'Integration payment initiated',
+          notes: update.notes,
+          orderId: update.orderId
+        });
+
+        console.log(`Integration payment init: Decreased available/increased reserved ${update.quantity} units for product ${update.productId} (Available: ${currentInventory.stockAvailable} → ${newStockAvailable}, Reserved: ${currentInventory.stockReserved} → ${newStockReserved})`);
+      } catch (error) {
+        console.error(`Error adjusting available/reserved stock for product ${update.productId}:`, error);
+        throw error;
+      }
+    }
+  }
+
+  /**
+   * Move reserved stock to sold stock
+   * Used when Stripe webhook confirms payment success
+   */
+  static async moveReservedToSold(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      try {
+        // Get current inventory
+        const currentInventory = await this.getProductInventory(update.productId);
+        if (!currentInventory) {
+          console.warn(`Product ${update.productId} not found during reserved to sold transfer`);
+          continue;
+        }
+
+        // Check if we have enough reserved stock
+        if (currentInventory.stockReserved < update.quantity) {
+          console.warn(`Insufficient reserved stock for product ${update.productId}. Required: ${update.quantity}, Reserved: ${currentInventory.stockReserved}`);
+          continue;
+        }
+
+        // Calculate new values - move from reserved to sold
+        const newStockReserved = currentInventory.stockReserved - update.quantity;
+        const newStockSold = currentInventory.stockSold + update.quantity;
+
+        // Update the database
+        await db.update(products)
+          .set({
+            stockReserved: newStockReserved,
+            stockSold: newStockSold,
+            updatedAt: new Date()
+          })
+          .where(eq(products.id, update.productId));
+
+        // Log the inventory change
+        await this.logInventoryChange({
+          productId: update.productId,
+          changeType: 'payment_success',
+          quantityChanged: update.quantity,
+          stockAvailable: currentInventory.stockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: newStockSold,
+          reason: 'Payment confirmed via webhook',
+          notes: update.notes,
+          orderId: update.orderId
+        });
+
+        console.log(`Payment success: Moved reserved to sold ${update.quantity} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Sold: ${currentInventory.stockSold} → ${newStockSold})`);
+      } catch (error) {
+        console.error(`Error moving reserved to sold for product ${update.productId}:`, error);
+        throw error;
+      }
+    }
+  }
+
+  /**
+   * Move reserved stock back to available stock
+   * Used when payment fails or times out
+   */
+  static async moveReservedToAvailable(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      try {
+        // Get current inventory
+        const currentInventory = await this.getProductInventory(update.productId);
+        if (!currentInventory) {
+          console.warn(`Product ${update.productId} not found during reserved to available recovery`);
+          continue;
+        }
+
+        // Calculate new values - move from reserved back to available
+        const quantityToRestore = Math.min(update.quantity, currentInventory.stockReserved);
+        const newStockReserved = currentInventory.stockReserved - quantityToRestore;
+        const newStockAvailable = currentInventory.stockAvailable + quantityToRestore;
+
+        // Update the database
+        await db.update(products)
+          .set({
+            stockAvailable: newStockAvailable,
+            stockReserved: newStockReserved,
+            updatedAt: new Date()
+          })
+          .where(eq(products.id, update.productId));
+
+        // Log the inventory change
+        await this.logInventoryChange({
+          productId: update.productId,
+          changeType: 'payment_failed',
+          quantityChanged: quantityToRestore,
+          stockAvailable: newStockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: currentInventory.stockSold,
+          reason: 'Payment failed or timed out',
+          notes: update.notes,
+          orderId: update.orderId
+        });
+
+        console.log(`Payment failed: Moved reserved to available ${quantityToRestore} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Available: ${currentInventory.stockAvailable} → ${newStockAvailable})`);
+      } catch (error) {
+        console.error(`Error moving reserved to available for product ${update.productId}:`, error);
+        throw error;
+      }
+    }
+  }
 }
 
 export default InventoryService;
