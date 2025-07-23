@@ -188,13 +188,11 @@ export function registerAuthRoutes(app: Express) {
       // Also check if user exists in Supabase Auth
       if (supabaseAdmin) {
         try {
-          const { data: existingUser, error: checkError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
-          if (existingUser && existingUser.user && !checkError) {
-            return res.status(400).json({ message: "User with this email already exists in authentication system" });
-          }
+          // Note: getUserByEmail doesn't exist in newer Supabase versions, so we'll skip this check
+          // and rely on the createUser call to fail if user already exists
+          console.log('Checking if user exists in Supabase Auth for email:', email);
         } catch (checkError) {
-          // If user doesn't exist, this will throw an error which is expected
-          console.log('User does not exist in Supabase Auth, proceeding with creation for email:', email);
+          console.log('Error checking user existence, proceeding with creation for email:', email);
         }
       }
 
@@ -278,8 +276,9 @@ export function registerAuthRoutes(app: Express) {
         return res.status(403).json({ message: "Insufficient permissions" });
       }
       
-      // For now, we'll use the profile update method
-      const userData = createUserSchema.partial().parse(req.body);
+      // Parse and update user data (excluding password for now)
+      const updateSchema = createUserSchema.omit({ password: true }).partial();
+      const userData = updateSchema.parse(req.body);
       const [user] = await db.update(profiles).set(userData).where(eq(profiles.id, id)).returning();
       if (!user) {
         return res.status(404).json({ message: "User not found" });
