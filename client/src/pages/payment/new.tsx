@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AddManualMethodDialog } from "@/components/payment/AddManualMethodDialog";
+import StripeConfigDialog from "@/components/payment/StripeConfigDialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { PaymentMethod } from "@/types";
@@ -28,6 +29,7 @@ export default function PaymentMethodsNew() {
   const [activeTab, setActiveTab] = useState("integration");
   const [search, setSearch] = useState("");
   const [isManualDialogOpen, setIsManualDialogOpen] = useState(false);
+  const [isStripeConfigOpen, setIsStripeConfigOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: paymentMethods, isLoading } = useQuery<PaymentMethod[]>({
@@ -111,15 +113,7 @@ export default function PaymentMethodsNew() {
 
   const handleConfigureIntegration = (provider: string) => {
     if (provider === "stripe") {
-      toast({
-        title: "Stripe Configuration",
-        description: "Opening Stripe settings to configure API keys and webhook endpoints...",
-      });
-      // TODO: Open Stripe configuration modal with fields for:
-      // - Publishable Key
-      // - Secret Key  
-      // - Webhook Endpoint URL
-      // - Webhook Secret
+      setIsStripeConfigOpen(true);
     } else {
       toast({
         title: "Integration Setup",
@@ -463,6 +457,11 @@ export default function PaymentMethodsNew() {
           onOpenChange={setIsManualDialogOpen}
           onSubmit={(data) => createManualMethodMutation.mutate(data)}
           isLoading={createManualMethodMutation.isPending}
+        />
+
+        <StripeConfigDialog
+          isOpen={isStripeConfigOpen}
+          onOpenChange={setIsStripeConfigOpen}
         />
       </main>
     </>
