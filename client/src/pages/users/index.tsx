@@ -41,7 +41,7 @@ interface PaginatedUsersResponse {
 export default function Users() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const [limit, setLimit] = useState(3);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
