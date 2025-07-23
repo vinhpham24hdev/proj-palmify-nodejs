@@ -250,22 +250,32 @@ export default function ShopCart() {
   // Load guest cart items with product details
   useEffect(() => {
     const loadGuestCart = () => {
-      if (!customer && !productsLoading && allProducts.length > 0) {
+      console.log("LoadGuestCart called - Customer:", !!customer, "ProductsLoading:", productsLoading, "Products Count:", allProducts.length);
+      
+      if (!customer) {
         setIsLoadingGuest(true);
         const guestCart = getGuestCart();
-        console.log("Guest cart from localStorage:", guestCart);
-        const cartWithProducts = guestCart
-          .map((item: any) => {
-            const product = allProducts.find(p => p.id === item.productId);
-            return product ? { ...item, product } : null;
-          })
-          .filter(Boolean);
+        console.log("🛒 Guest cart from localStorage:", guestCart);
         
-        console.log("Guest cart with products:", cartWithProducts);
-        setGuestCartItems(cartWithProducts);
+        if (!productsLoading && allProducts.length > 0) {
+          const cartWithProducts = guestCart
+            .map((item: any) => {
+              const product = allProducts.find(p => p.id === item.productId);
+              console.log(`Looking for product ID ${item.productId}:`, product ? 'Found' : 'Not found');
+              return product ? { ...item, product } : null;
+            })
+            .filter(Boolean);
+          
+          console.log("🎯 Guest cart with products:", cartWithProducts);
+          setGuestCartItems(cartWithProducts);
+        } else if (!productsLoading) {
+          // Products loaded but empty or still loading
+          console.log("📦 Products not available yet, setting empty cart");
+          setGuestCartItems([]);
+        }
         setIsLoadingGuest(false);
-      } else if (!customer && !productsLoading && allProducts.length === 0) {
-        // Products loaded but empty - set guest items to empty
+      } else {
+        // User is authenticated, clear guest cart
         setGuestCartItems([]);
         setIsLoadingGuest(false);
       }
