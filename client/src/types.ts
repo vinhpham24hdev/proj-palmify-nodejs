@@ -53,7 +53,16 @@ export interface PaymentMethod {
   id: number;
   name: string;
   description?: string;
+  type: "integration" | "manual";
+  provider?: "stripe" | "paypal" | "apple_pay" | "google_pay";
+  config?: Record<string, any>;
+  instructions?: string;
+  iconType?: "provider" | "custom";
+  iconName?: string;
   isActive: boolean;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Address {

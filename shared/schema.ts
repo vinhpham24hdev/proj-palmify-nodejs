@@ -178,12 +178,30 @@ export const paymentMethods = pgTable("payment_methods", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
+  type: text("type").notNull().default("manual"), // "integration" or "manual"
+  provider: text("provider"), // For integrations: "stripe", "paypal", etc.
+  config: jsonb("config"), // For integration-specific configuration
+  instructions: text("instructions"), // For manual payment instructions
+  iconType: text("icon_type"), // "provider" (uses provider logo) or "custom" (uses icon_name)
+  iconName: text("icon_name"), // Custom icon name for manual methods
   isActive: boolean("is_active").notNull().default(true),
+  order: integer("order").notNull().default(0), // For ordering in checkout
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const insertPaymentMethodSchema = createInsertSchema(paymentMethods).omit({
   id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  type: z.enum(["integration", "manual"]),
+  provider: z.enum(["stripe", "paypal", "apple_pay", "google_pay"]).optional(),
+  iconType: z.enum(["provider", "custom"]).optional(),
 });
+
+export type PaymentMethod = typeof paymentMethods.$inferSelect;
+export type InsertPaymentMethod = z.infer<typeof insertPaymentMethodSchema>;
 
 // Order Schema
 export const orders = pgTable("orders", {

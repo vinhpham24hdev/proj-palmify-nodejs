@@ -127,9 +127,29 @@ export default function PaymentMethods() {
       <Header title="Payment Methods" />
 
       <main className="p-6">
+        <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-lg font-medium text-blue-900 dark:text-blue-100 mb-2">New Payment Methods Experience</h3>
+              <p className="text-blue-700 dark:text-blue-300 text-sm mb-3">
+                Try our redesigned payment methods interface with better organization for integration and manual payment methods.
+              </p>
+              <Button asChild variant="default" size="sm" className="bg-blue-600 hover:bg-blue-700">
+                <a href="/admin/payment/new">
+                  <i className="ri-magic-line mr-2"></i>
+                  Try New Interface
+                </a>
+              </Button>
+            </div>
+            <div className="text-blue-500">
+              <i className="ri-arrow-right-line text-2xl"></i>
+            </div>
+          </div>
+        </div>
+        
         <Card className="mb-6">
           <CardHeader className="pb-3">
-            <CardTitle>Payment Methods</CardTitle>
+            <CardTitle>Payment Methods (Legacy)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">

@@ -19,6 +19,7 @@ import Brands from "@/pages/brands";
 import Inventory from "@/pages/products/inventory";
 
 import PaymentMethods from "@/pages/payment";
+import PaymentMethodsNew from "@/pages/payment/new";
 import Orders from "@/pages/orders";
 import OrderDetail from "@/pages/orders/detail";
 import FulfillOrder from "@/pages/orders/fulfill";
@@ -188,6 +189,7 @@ function AdminRoutes() {
         
         {/* Other admin routes */}
         <Route path="/admin/brands" component={Brands} />
+        <Route path="/admin/payment/new" component={PaymentMethodsNew} />
         <Route path="/admin/payment" component={PaymentMethods} />
         <Route path="/admin/orders/:orderId/fulfill" component={FulfillOrder} />
         <Route path="/admin/orders/:orderId" component={OrderDetail} />
