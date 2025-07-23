@@ -2,7 +2,7 @@ import { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
 import { db } from "../db";
 import { profiles } from "@shared/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, and } from "drizzle-orm";
 import { supabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth } from '../middleware/auth';
 
@@ -160,15 +160,30 @@ export function registerAuthRoutes(app: Express) {
   app.get("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
     try {
       const id = req.params.id;
-      console.log("Fetching user with ID:", id);
-      const user = await db.select().from(profiles).where(eq(profiles.id, id)).limit(1);
-      console.log("User found:", user[0]);
-      if (user.length === 0) {
+      console.log("Fetching individual user with ID:", id);
+      
+      // Filter for system users only (not customers) and by specific ID
+      const users = await db.select()
+        .from(profiles)
+        .where(
+          and(
+            eq(profiles.id, id),
+            inArray(profiles.role, ["admin", "staff", "manager", "system_admin"])
+          )
+        )
+        .limit(1);
+      
+      console.log("Individual user query result:", users);
+      
+      if (users.length === 0) {
         return res.status(404).json({ message: "User not found" });
       }
-      res.json(user[0]);
+      
+      const user = users[0];
+      console.log("Returning single user:", user);
+      res.json(user);
     } catch (error) {
-      console.error("Error fetching user:", error);
+      console.error("Error fetching individual user:", error);
       res.status(500).json({ message: "Failed to get user", error: (error as any).message });
     }
   });
