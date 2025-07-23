@@ -190,7 +190,15 @@ export function registerAuthRoutes(app: Express) {
       // Check if user already exists in database
       const existingProfile = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
       if (existingProfile.length > 0) {
-        return res.status(400).json({ message: "User with this email already exists" });
+        // If it's an orphaned customer profile with no name, clean it up
+        const profile = existingProfile[0];
+        if (profile.role === 'customer' && !profile.firstName && !profile.lastName) {
+          console.log('Found orphaned customer profile, cleaning up:', profile.id, profile.email);
+          await db.delete(profiles).where(eq(profiles.id, profile.id));
+          console.log('Orphaned profile cleaned up, proceeding with user creation');
+        } else {
+          return res.status(400).json({ message: "User with this email already exists" });
+        }
       }
 
       // Also check if user exists in Supabase Auth
