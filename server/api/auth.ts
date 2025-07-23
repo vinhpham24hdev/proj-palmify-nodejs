@@ -2,7 +2,7 @@ import { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
 import { db } from "../db";
 import { profiles } from "@shared/schema";
-import { eq, inArray, and } from "drizzle-orm";
+import { eq, inArray, and, or, ilike, sql } from "drizzle-orm";
 import { supabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth } from '../middleware/auth';
 
@@ -141,15 +141,85 @@ export function registerAuthRoutes(app: Express) {
   // USER MANAGEMENT ENDPOINTS
   // ===============================
 
-  // Get all system users (admin only) - excludes customers
+  // Get all system users (admin only) - excludes customers with pagination and search
   app.get("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
       console.log('Attempting to get system users from storage...');
-      // Only get users with admin or staff roles, exclude customers
+      
+      // Parse query parameters
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const search = req.query.search as string || '';
+      
+      // Validate pagination parameters
+      if (page < 1) {
+        return res.status(400).json({ message: "Page must be 1 or greater" });
+      }
+      if (limit < 1 || limit > 100) {
+        return res.status(400).json({ message: "Limit must be between 1 and 100" });
+      }
+      
+      const offset = (page - 1) * limit;
+      
+      // Build base query for system users only
+      let baseQuery = db.select().from(profiles)
+        .where(inArray(profiles.role, ['admin', 'staff', 'manager', 'system_admin']));
+      
+      // Build query with search filter if provided
+      let whereClause;
+      if (search.trim()) {
+        const searchTerm = `%${search.trim()}%`;
+        whereClause = and(
+          inArray(profiles.role, ['admin', 'staff', 'manager', 'system_admin']),
+          or(
+            ilike(profiles.firstName, searchTerm),
+            ilike(profiles.lastName, searchTerm),
+            ilike(profiles.email, searchTerm)
+          )
+        );
+      } else {
+        whereClause = inArray(profiles.role, ['admin', 'staff', 'manager', 'system_admin']);
+      }
+      
+      // Get total count for pagination
+      const totalCountResult = await db.select({ count: sql`count(*)` }).from(profiles)
+        .where(
+          search.trim() 
+            ? and(
+                inArray(profiles.role, ['admin', 'staff', 'manager', 'system_admin']),
+                or(
+                  ilike(profiles.firstName, `%${search.trim()}%`),
+                  ilike(profiles.lastName, `%${search.trim()}%`),
+                  ilike(profiles.email, `%${search.trim()}%`)
+                )
+              )
+            : inArray(profiles.role, ['admin', 'staff', 'manager', 'system_admin'])
+        );
+      
+      const totalCount = Number(totalCountResult[0].count);
+      const totalPages = Math.ceil(totalCount / limit);
+      
+      // Get paginated results
       const systemUsers = await db.select().from(profiles)
-        .where(inArray(profiles.role, ['admin', 'staff', 'manager']));
-      console.log('System users retrieved:', systemUsers.length);
-      res.json(systemUsers);
+        .where(whereClause)
+        .limit(limit)
+        .offset(offset)
+        .orderBy(profiles.createdAt);
+      
+      console.log(`System users retrieved: ${systemUsers.length} of ${totalCount} total (page ${page}/${totalPages})`);
+      
+      res.json({
+        users: systemUsers,
+        pagination: {
+          page,
+          limit,
+          totalCount,
+          totalPages,
+          hasNext: page < totalPages,
+          hasPrev: page > 1
+        },
+        search: search || null
+      });
     } catch (error) {
       console.error("Error getting system users:", error);
       res.status(500).json({ message: "Failed to get system users", error: (error as any).message });

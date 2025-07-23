@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Header } from "@/components/layout/header";
@@ -6,10 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { Edit2, Trash2 } from "lucide-react";
+import { Edit2, Trash2, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,15 +24,54 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { Profile } from "@shared/schema";
 
+// Types for paginated response
+interface PaginatedUsersResponse {
+  users: Profile[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+  search: string | null;
+}
+
 export default function Users() {
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1); // Reset to first page on search
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   
-  const { data: users, isLoading } = useQuery<Profile[]>({
-    queryKey: ["/api/users"],
+  const { data: response, isLoading } = useQuery<PaginatedUsersResponse>({
+    queryKey: ["/api/users", { page, limit, search: debouncedSearch }],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: limit.toString(),
+        ...(debouncedSearch && { search: debouncedSearch })
+      });
+      const result = await fetch(`/api/users?${params}`);
+      if (!result.ok) throw new Error('Failed to fetch users');
+      return result.json();
+    },
   });
+
+  const users = response?.users || [];
+  const pagination = response?.pagination;
 
   const deleteUserMutation = useMutation({
     mutationFn: async (userId: string) => {
@@ -51,12 +91,6 @@ export default function Users() {
         variant: "destructive",
       });
     },
-  });
-
-  const filteredUsers = users?.filter(user => {
-    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
-    return fullName.toLowerCase().includes(search.toLowerCase()) ||
-           user.email.toLowerCase().includes(search.toLowerCase());
   });
 
   const getRoleBadgeClass = (role: string) => {
@@ -81,21 +115,71 @@ export default function Users() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row justify-between gap-4 mb-6">
-              <div className="relative flex-1">
-                <Input
-                  type="text"
-                  placeholder="Search users..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-10"
-                />
-                <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
+              <div className="flex items-center gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <Input
+                    type="text"
+                    placeholder="Search users..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-10 w-64"
+                  />
+                </div>
+                <Select value={limit.toString()} onValueChange={(value) => {
+                  setLimit(parseInt(value));
+                  setPage(1);
+                }}>
+                  <SelectTrigger className="w-24">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <Button onClick={() => setLocation("/admin/users/add")}>
-                <i className="ri-user-add-line mr-2"></i>
                 Add User
               </Button>
             </div>
+
+            {/* Pagination Info */}
+            {pagination && (
+              <div className="mb-4 flex items-center justify-between">
+                <p className="text-sm text-gray-500">
+                  Showing {users.length} of {pagination.totalCount} users
+                  {debouncedSearch && ` matching "${debouncedSearch}"`}
+                </p>
+                {pagination.totalPages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(page - 1)}
+                      disabled={!pagination.hasPrev}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </Button>
+                    <span className="text-sm">
+                      Page {pagination.page} of {pagination.totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPage(page + 1)}
+                      disabled={!pagination.hasNext}
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -135,8 +219,8 @@ export default function Users() {
                         </td>
                       </tr>
                     ))
-                  ) : filteredUsers && filteredUsers.length > 0 ? (
-                    filteredUsers.map((user) => (
+                  ) : users && users.length > 0 ? (
+                    users.map((user) => (
                       <tr key={user.id}>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
