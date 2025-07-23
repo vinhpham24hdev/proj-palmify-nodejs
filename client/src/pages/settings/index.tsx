@@ -236,7 +236,7 @@ export default function Settings() {
       ),
       title: 'Users and permissions',
       description: 'Manage what users can see or do in your store',
-      href: '/settings/users'
+      href: '/admin/users'
     },
     {
       id: 'api-docs',
