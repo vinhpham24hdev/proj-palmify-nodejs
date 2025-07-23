@@ -190,15 +190,7 @@ export function registerAuthRoutes(app: Express) {
       // Check if user already exists in database
       const existingProfile = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
       if (existingProfile.length > 0) {
-        // If it's an orphaned customer profile with no name, clean it up
-        const profile = existingProfile[0];
-        if (profile.role === 'customer' && !profile.firstName && !profile.lastName) {
-          console.log('Found orphaned customer profile, cleaning up:', profile.id, profile.email);
-          await db.delete(profiles).where(eq(profiles.id, profile.id));
-          console.log('Orphaned profile cleaned up, proceeding with user creation');
-        } else {
-          return res.status(400).json({ message: "User with this email already exists" });
-        }
+        return res.status(400).json({ message: "User with this email already exists" });
       }
 
       // Also check if user exists in Supabase Auth
@@ -206,7 +198,6 @@ export function registerAuthRoutes(app: Express) {
         try {
           const { data: existingUser, error: checkError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
           if (existingUser && existingUser.user && !checkError) {
-            console.log('Found existing Supabase user:', existingUser.user.id, 'for email:', email);
             return res.status(400).json({ message: "User with this email already exists in authentication system" });
           }
         } catch (checkError) {
@@ -262,19 +253,15 @@ export function registerAuthRoutes(app: Express) {
         });
       } catch (dbError: any) {
         console.error('Database error during profile creation:', dbError);
-        // If profile already exists, this could mean the Supabase user was created but profile insertion failed previously
+        // If profile already exists due to race condition or other issues
         if (dbError.code === '23505') { // Unique constraint violation
           console.error('Profile already exists for user ID:', authUser.user.id, 'details:', dbError.detail);
           
-          // Check if there's actually a profile with this ID in the database
-          const existingProfileById = await db.select().from(profiles).where(eq(profiles.id, authUser.user.id)).limit(1);
-          console.log('Existing profile check result:', existingProfileById.length > 0 ? existingProfileById[0] : 'No profile found');
-          
-          // Delete the Supabase user since we can't complete the process
+          // Clean up the Supabase user since profile creation failed
           if (supabaseAdmin) {
             try {
               await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
-              console.log('Cleaned up Supabase user after profile conflict');
+              console.log('Cleaned up Supabase user after profile creation failed');
             } catch (cleanupError) {
               console.error('Failed to cleanup Supabase user:', cleanupError);
             }
