@@ -1,4 +1,4 @@
-import { Express } from 'express';
+import { Express, Request, Response } from 'express';
 import { adminAuth } from '../middleware/auth';
 import Stripe from 'stripe';
 import { ordersStorage } from '../storage/orders';
@@ -95,7 +95,7 @@ async function restoreInventoryForOrder(orderId: number) {
 
 export function registerStripeRoutes(app: Express) {
   // Admin - Get Stripe settings
-  app.get('/api/stripe-settings', adminAuth, async (req, res) => {
+  app.get('/api/stripe-settings', adminAuth, async (req: Request, res: Response) => {
     try {
       const settings = await stripeStorage.getStripeSettings();
       if (!settings) {
@@ -109,20 +109,38 @@ export function registerStripeRoutes(app: Express) {
   });
 
   // Admin - Update Stripe settings
-  app.patch('/api/stripe-settings', adminAuth, async (req, res) => {
+  app.patch('/api/stripe-settings', adminAuth, async (req: Request, res: Response) => {
     try {
-      const { publishableKey, secretKey, testMode, webhookSecret } = req.body;
+      const { 
+        publishableKey, 
+        secretKey, 
+        testMode, 
+        webhookSecret,
+        livePublishableKey,
+        liveSecretKey,
+        liveWebhookSecret
+      } = req.body;
       
-      // Validate required fields
-      if (!publishableKey || !secretKey) {
-        return res.status(400).json({ error: 'Publishable key and secret key are required' });
+      // Validate current mode requirements
+      const currentKeys = testMode 
+        ? { publishable: publishableKey, secret: secretKey }
+        : { publishable: livePublishableKey, secret: liveSecretKey };
+
+      if (!currentKeys.publishable || !currentKeys.secret) {
+        const mode = testMode ? 'test' : 'live';
+        return res.status(400).json({ 
+          error: `${mode.charAt(0).toUpperCase() + mode.slice(1)} mode publishable key and secret key are required` 
+        });
       }
 
       const updatedSettings = await stripeStorage.updateStripeSettings({
-        publishableKey,
-        secretKey,
+        publishableKey: publishableKey || '',
+        secretKey: secretKey || '',
         testMode: testMode || false,
-        webhookSecret: webhookSecret || ''
+        webhookSecret: webhookSecret || '',
+        livePublishableKey: livePublishableKey || '',
+        liveSecretKey: liveSecretKey || '',
+        liveWebhookSecret: liveWebhookSecret || ''
       });
 
       res.json(updatedSettings);
