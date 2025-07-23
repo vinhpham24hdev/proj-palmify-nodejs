@@ -1,4 +1,5 @@
-import { Switch, Route, Redirect, useLocation } from "wouter";
+import { Switch, Route, Redirect, useLocation, useRouter } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -97,6 +98,16 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+function PaymentRedirect() {
+  const router = useRouter();
+  
+  useEffect(() => {
+    router.navigate('/admin/payment');
+  }, [router]);
+  
+  return <div>Redirecting to Payment Methods...</div>;
+}
+
 function AdminRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
@@ -178,13 +189,7 @@ function AdminRoutes() {
         <Route path="/admin/settings/notifications" component={NotificationsSettings} />
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
-        <Route path="/admin/settings/payments" component={() => {
-          const router = useRouter();
-          useEffect(() => {
-            router.navigate('/admin/payment');
-          }, [router]);
-          return <div>Redirecting to Payment Methods...</div>;
-        }} />
+        <Route path="/admin/settings/payments" component={PaymentRedirect} />
         <Route path="/admin/settings/general" component={GeneralSettings} />
         <Route path="/admin/settings" component={Settings} />
         
