@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation, useRouter } from "wouter";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,24 +36,23 @@ interface SystemSettings {
 export default function AdminSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [location] = useLocation();
-  const navigate = useRouter();
+  const [location, setLocation] = useLocation();
   
   const [activeTab, setActiveTab] = useState("business");
 
   // Set payment tab when accessed via /admin/settings/payments
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
-      // Navigate to payment methods page using router
-      navigate('/admin/payment');
+      // Navigate to payment methods page using setLocation
+      setLocation('/admin/payment');
     }
-  }, [location, navigate]);
+  }, [location, setLocation]);
 
   // Handle tab changes and redirect for payments
   const handleTabChange = (value: string) => {
     if (value === "payments") {
-      // Use router navigation for smooth client-side routing
-      navigate('/admin/payment');
+      // Use setLocation for smooth client-side routing
+      setLocation('/admin/payment');
       return;
     }
     setActiveTab(value);
