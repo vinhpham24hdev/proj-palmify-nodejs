@@ -55,6 +55,7 @@ export default function EditUser() {
   // Update form when user data loads
   React.useEffect(() => {
     if (user) {
+      console.log("Loading user data into form:", user);
       form.reset({
         email: user.email,
         firstName: user.firstName || "",
