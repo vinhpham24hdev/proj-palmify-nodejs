@@ -291,6 +291,127 @@ export default function Users() {
                 </tbody>
               </table>
             </div>
+
+            {/* Bottom Pagination */}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between px-6 py-3 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700">
+                <div className="flex items-center text-sm text-gray-700 dark:text-gray-300">
+                  <span>
+                    Page {pagination.page} of {pagination.totalPages}
+                  </span>
+                  <span className="ml-2 text-gray-500 dark:text-gray-400">
+                    ({pagination.totalCount} total users)
+                  </span>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setPage(page - 1)}
+                    disabled={!pagination.hasPrev || isLoading}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+                  
+                  <div className="flex items-center space-x-1">
+                    {(() => {
+                      const pages = [];
+                      const currentPageNum = pagination.page;
+                      const totalPages = pagination.totalPages;
+                      const maxVisiblePages = 5;
+                      
+                      if (totalPages <= maxVisiblePages) {
+                        for (let i = 1; i <= totalPages; i++) {
+                          pages.push(
+                            <Button
+                              key={i}
+                              variant={currentPageNum === i ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setPage(i)}
+                              disabled={isLoading}
+                              className="min-w-[40px]"
+                            >
+                              {i}
+                            </Button>
+                          );
+                        }
+                      } else {
+                        // Show first page
+                        if (currentPageNum > 3) {
+                          pages.push(
+                            <Button
+                              key={1}
+                              variant={currentPageNum === 1 ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setPage(1)}
+                              disabled={isLoading}
+                              className="min-w-[40px]"
+                            >
+                              1
+                            </Button>
+                          );
+                          if (currentPageNum > 4) {
+                            pages.push(<span key="start-ellipsis" className="px-2">...</span>);
+                          }
+                        }
+                        
+                        // Show pages around current page
+                        const start = Math.max(1, currentPageNum - 2);
+                        const end = Math.min(totalPages, currentPageNum + 2);
+                        
+                        for (let i = start; i <= end; i++) {
+                          pages.push(
+                            <Button
+                              key={i}
+                              variant={currentPageNum === i ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setPage(i)}
+                              disabled={isLoading}
+                              className="min-w-[40px]"
+                            >
+                              {i}
+                            </Button>
+                          );
+                        }
+                        
+                        // Show last page
+                        if (currentPageNum < totalPages - 2) {
+                          if (currentPageNum < totalPages - 3) {
+                            pages.push(<span key="end-ellipsis" className="px-2">...</span>);
+                          }
+                          pages.push(
+                            <Button
+                              key={totalPages}
+                              variant={currentPageNum === totalPages ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setPage(totalPages)}
+                              disabled={isLoading}
+                              className="min-w-[40px]"
+                            >
+                              {totalPages}
+                            </Button>
+                          );
+                        }
+                      }
+                      
+                      return pages;
+                    })()}
+                  </div>
+                  
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setPage(page + 1)}
+                    disabled={!pagination.hasNext || isLoading}
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </main>
