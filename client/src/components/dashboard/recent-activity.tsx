@@ -59,42 +59,58 @@ export function RecentActivity() {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 h-full">
-      <h3 className="text-lg font-medium mb-6 dark:text-gray-200">Recent Activity</h3>
-      {isLoading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-start">
-              <Skeleton className="h-8 w-8 rounded-full mr-3" />
-              <div className="space-y-2 flex-1">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-3 w-24" />
+    <div className="bg-white dark:bg-gray-800 rounded-lg shadow h-full flex flex-col">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+        <h3 className="text-lg font-medium dark:text-gray-200">Recent Activity</h3>
+      </div>
+      
+      <div className="flex-1 overflow-hidden">
+        {isLoading ? (
+          <div className="p-6 space-y-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-start">
+                <Skeleton className="h-8 w-8 rounded-full mr-3" />
+                <div className="space-y-2 flex-1">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : activities && activities.length > 0 ? (
+          <>
+            <div className="flex-1 overflow-y-auto px-6 py-4 h-80 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600 scrollbar-track-transparent">
+              <div className="space-y-4">
+                {activities.map((activity) => (
+                  <div key={activity.id} className="flex items-start group hover:bg-gray-50 dark:hover:bg-gray-700/50 -mx-2 px-2 py-2 rounded-lg transition-colors">
+                    <div className={`h-8 w-8 rounded-full ${getActivityColor(activity.type)} flex items-center justify-center mr-3 flex-shrink-0`}>
+                      <i className={`ri-${getActivityIcon(activity.type)} text-sm`}></i>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium dark:text-gray-300 leading-relaxed">{activity.description}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{formatTime(activity.createdAt)}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      ) : activities && activities.length > 0 ? (
-        <div className="space-y-4">
-          {activities.map((activity) => (
-            <div key={activity.id} className="flex items-start">
-              <div className={`h-8 w-8 rounded-full ${getActivityColor(activity.type)} flex items-center justify-center mr-3`}>
-                <i className={`ri-${getActivityIcon(activity.type)}`}></i>
-              </div>
-              <div>
-                <p className="text-sm font-medium dark:text-gray-300">{activity.description}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">{formatTime(activity.createdAt)}</p>
-              </div>
+            <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+              <button className="w-full text-primary-600 dark:text-primary-400 text-sm font-medium hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
+                View all activity
+              </button>
             </div>
-          ))}
-          <button className="w-full mt-4 text-primary-600 text-sm font-medium">
-            View all activity
-          </button>
-        </div>
-      ) : (
-        <div className="text-center py-8">
-          <p className="text-gray-500 dark:text-gray-400">No recent activity</p>
-        </div>
-      )}
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center py-8">
+              <div className="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i className="ri-file-list-3-line text-gray-400 dark:text-gray-500 text-lg"></i>
+              </div>
+              <p className="text-gray-500 dark:text-gray-400">No recent activity</p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
