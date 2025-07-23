@@ -110,11 +110,22 @@ export default function PaymentMethodsNew() {
   );
 
   const handleConfigureIntegration = (provider: string) => {
-    toast({
-      title: "Configure Integration",
-      description: `Opening ${provider} configuration...`,
-    });
-    // TODO: Open integration configuration modal/page
+    if (provider === "stripe") {
+      toast({
+        title: "Stripe Configuration",
+        description: "Opening Stripe settings to configure API keys and webhook endpoints...",
+      });
+      // TODO: Open Stripe configuration modal with fields for:
+      // - Publishable Key
+      // - Secret Key  
+      // - Webhook Endpoint URL
+      // - Webhook Secret
+    } else {
+      toast({
+        title: "Integration Setup",
+        description: `Opening ${provider} configuration...`,
+      });
+    }
   };
 
   const handleTestIntegration = (method: PaymentMethod) => {
@@ -276,24 +287,11 @@ export default function PaymentMethodsNew() {
                               <div className="flex items-center space-x-1">
                                 <Button
                                   size="sm"
-                                  variant="ghost"
-                                  className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
+                                  variant="outline"
+                                  className="text-xs px-3 py-1 h-7"
                                   onClick={() => handleConfigureIntegration(provider.id)}
                                 >
-                                  <i className="ri-pencil-line text-sm"></i>
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-8 w-8 p-0 text-gray-400 hover:text-red-600"
-                                  onClick={() => {
-                                    if (existingMethod) {
-                                      handleDisconnectIntegration(existingMethod);
-                                    }
-                                  }}
-                                  disabled={!existingMethod}
-                                >
-                                  <i className="ri-delete-bin-line text-sm"></i>
+                                  Config
                                 </Button>
                               </div>
                             </div>
