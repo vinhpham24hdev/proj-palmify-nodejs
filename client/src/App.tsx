@@ -47,6 +47,7 @@ import AddPushNotification from "@/pages/settings/add-push-notification";
 import SettingsUsers from "@/pages/settings/users";
 import AddUser from "@/pages/settings/users/add";
 import Users from "@/pages/users";
+import AddUserAdmin from "@/pages/users/add";
 import ApiDocs from "@/pages/settings/api-docs";
 import MenuSettings from "@/pages/settings/menu";
 import MenusPage from "@/pages/content/menus";
@@ -205,6 +206,7 @@ function AdminRoutes() {
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
         <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
+        <Route path="/admin/users/add" component={AddUserAdmin} />
         <Route path="/admin/users" component={Users} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />

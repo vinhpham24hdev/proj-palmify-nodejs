@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import type { Profile } from "@shared/schema";
 
 export default function Users() {
   const [search, setSearch] = useState("");
+  const [, setLocation] = useLocation();
   
   const { data: users, isLoading } = useQuery<Profile[]>({
     queryKey: ["/api/users"],
@@ -53,7 +55,7 @@ export default function Users() {
                 />
                 <i className="ri-search-line absolute left-3 top-2.5 text-gray-400"></i>
               </div>
-              <Button>
+              <Button onClick={() => setLocation("/admin/users/add")}>
                 <i className="ri-user-add-line mr-2"></i>
                 Add User
               </Button>
