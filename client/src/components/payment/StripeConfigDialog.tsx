@@ -15,6 +15,10 @@ interface StripeSettings {
   secretKey: string;
   testMode: boolean;
   webhookSecret: string;
+  // Production keys
+  livePublishableKey: string;
+  liveSecretKey: string;
+  liveWebhookSecret: string;
 }
 
 interface StripeConfigDialogProps {
@@ -39,6 +43,9 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
     secretKey: "",
     testMode: true,
     webhookSecret: "",
+    livePublishableKey: "",
+    liveSecretKey: "",
+    liveWebhookSecret: "",
   });
 
   // Update local state when backend data loads
@@ -73,10 +80,14 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
   });
 
   const handleSaveSettings = () => {
-    if (!settings.publishableKey.trim() || !settings.secretKey.trim()) {
+    const currentKeys = settings.testMode 
+      ? { publishable: settings.publishableKey, secret: settings.secretKey }
+      : { publishable: settings.livePublishableKey, secret: settings.liveSecretKey };
+
+    if (!currentKeys.publishable.trim() || !currentKeys.secret.trim()) {
       toast({
         title: "Required Fields Missing",
-        description: "Please provide both Publishable Key and Secret Key.",
+        description: `Please provide both ${settings.testMode ? 'Test' : 'Live'} Publishable Key and Secret Key.`,
         variant: "destructive",
       });
       return;
@@ -87,6 +98,9 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
       publishableKey: settings.publishableKey.trim(),
       testMode: settings.testMode,
       webhookSecret: settings.webhookSecret.trim(),
+      livePublishableKey: settings.livePublishableKey.trim(),
+      liveSecretKey: settings.liveSecretKey.trim(),
+      liveWebhookSecret: settings.liveWebhookSecret.trim(),
     });
   };
 
@@ -121,43 +135,40 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
             </CardHeader>
           </Card>
 
-          {/* API Keys */}
+          {/* Test Mode API Keys */}
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">API Keys</CardTitle>
+              <CardTitle className="text-base">Test Mode API Keys</CardTitle>
               <CardDescription className="text-sm">
-                {settings.testMode ? 'Test' : 'Live'} mode API keys for Stripe integration
+                Test API keys for development and testing (safe to use)
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Publishable Key */}
+              {/* Test Publishable Key */}
               <div className="space-y-2">
-                <Label htmlFor="publishableKey" className="text-sm font-medium">
-                  Publishable Key
+                <Label htmlFor="testPublishableKey" className="text-sm font-medium">
+                  Test Publishable Key
                 </Label>
                 <Input
-                  id="publishableKey"
+                  id="testPublishableKey"
                   type="text"
-                  placeholder={settings.testMode ? "pk_test_..." : "pk_live_..."}
+                  placeholder="pk_test_..."
                   value={settings.publishableKey}
                   onChange={(e) => updateSetting('publishableKey', e.target.value)}
                   className="font-mono text-sm"
                 />
-                <p className="text-xs text-gray-500">
-                  Safe to publish in client-side code. Used to identify your account with Stripe.
-                </p>
               </div>
 
-              {/* Secret Key */}
+              {/* Test Secret Key */}
               <div className="space-y-2">
-                <Label htmlFor="secretKey" className="text-sm font-medium">
-                  Secret Key
+                <Label htmlFor="testSecretKey" className="text-sm font-medium">
+                  Test Secret Key
                 </Label>
                 <div className="relative">
                   <Input
-                    id="secretKey"
+                    id="testSecretKey"
                     type={showSecretKey ? "text" : "password"}
-                    placeholder={settings.testMode ? "sk_test_..." : "sk_live_..."}
+                    placeholder="sk_test_..."
                     value={settings.secretKey}
                     onChange={(e) => updateSetting('secretKey', e.target.value)}
                     className="font-mono text-sm pr-10"
@@ -172,9 +183,110 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
                     {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
                 </div>
-                <p className="text-xs text-gray-500">
-                  Keep this secret! Used to authenticate API requests from your server.
-                </p>
+              </div>
+
+              {/* Test Webhook Secret */}
+              <div className="space-y-2">
+                <Label htmlFor="testWebhookSecret" className="text-sm font-medium">
+                  Test Webhook Secret
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="testWebhookSecret"
+                    type={showWebhookSecret ? "text" : "password"}
+                    placeholder="whsec_..."
+                    value={settings.webhookSecret}
+                    onChange={(e) => updateSetting('webhookSecret', e.target.value)}
+                    className="font-mono text-sm pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                    onClick={() => setShowWebhookSecret(!showWebhookSecret)}
+                  >
+                    {showWebhookSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Production Mode API Keys */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Live Mode API Keys</CardTitle>
+              <CardDescription className="text-sm">
+                Production API keys for live transactions (handle with extreme care)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Live Publishable Key */}
+              <div className="space-y-2">
+                <Label htmlFor="livePublishableKey" className="text-sm font-medium">
+                  Live Publishable Key
+                </Label>
+                <Input
+                  id="livePublishableKey"
+                  type="text"
+                  placeholder="pk_live_..."
+                  value={settings.livePublishableKey}
+                  onChange={(e) => updateSetting('livePublishableKey', e.target.value)}
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              {/* Live Secret Key */}
+              <div className="space-y-2">
+                <Label htmlFor="liveSecretKey" className="text-sm font-medium">
+                  Live Secret Key
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="liveSecretKey"
+                    type={showSecretKey ? "text" : "password"}
+                    placeholder="sk_live_..."
+                    value={settings.liveSecretKey}
+                    onChange={(e) => updateSetting('liveSecretKey', e.target.value)}
+                    className="font-mono text-sm pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                    onClick={() => setShowSecretKey(!showSecretKey)}
+                  >
+                    {showSecretKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Live Webhook Secret */}
+              <div className="space-y-2">
+                <Label htmlFor="liveWebhookSecret" className="text-sm font-medium">
+                  Live Webhook Secret
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="liveWebhookSecret"
+                    type={showWebhookSecret ? "text" : "password"}
+                    placeholder="whsec_..."
+                    value={settings.liveWebhookSecret}
+                    onChange={(e) => updateSetting('liveWebhookSecret', e.target.value)}
+                    className="font-mono text-sm pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                    onClick={() => setShowWebhookSecret(!showWebhookSecret)}
+                  >
+                    {showWebhookSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -197,36 +309,7 @@ export default function StripeConfigDialog({ isOpen, onOpenChange }: StripeConfi
                   </code>
                 </div>
                 <p className="text-xs text-gray-500">
-                  Add this URL to your Stripe webhook endpoints in the Stripe Dashboard.
-                </p>
-              </div>
-
-              {/* Webhook Secret */}
-              <div className="space-y-2">
-                <Label htmlFor="webhookSecret" className="text-sm font-medium">
-                  Webhook Secret
-                </Label>
-                <div className="relative">
-                  <Input
-                    id="webhookSecret"
-                    type={showWebhookSecret ? "text" : "password"}
-                    placeholder="whsec_..."
-                    value={settings.webhookSecret}
-                    onChange={(e) => updateSetting('webhookSecret', e.target.value)}
-                    className="font-mono text-sm pr-10"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
-                    onClick={() => setShowWebhookSecret(!showWebhookSecret)}
-                  >
-                    {showWebhookSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </Button>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Used to verify that webhook events are sent by Stripe.
+                  Add this URL to your Stripe webhook endpoints in the Stripe Dashboard for both test and live environments.
                 </p>
               </div>
             </CardContent>

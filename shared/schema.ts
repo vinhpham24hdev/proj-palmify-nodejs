@@ -933,6 +933,10 @@ export const stripeSettings = pgTable("stripe_settings", {
   secretKey: text("secret_key").default(""),
   testMode: boolean("test_mode").default(true),
   webhookSecret: text("webhook_secret").default(""),
+  // Live mode keys
+  livePublishableKey: text("live_publishable_key").default(""),
+  liveSecretKey: text("live_secret_key").default(""),
+  liveWebhookSecret: text("live_webhook_secret").default(""),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
