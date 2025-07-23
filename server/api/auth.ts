@@ -2,7 +2,7 @@ import { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
 import { db } from "../db";
 import { profiles } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { supabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth } from '../middleware/auth';
 
@@ -149,16 +149,18 @@ export function registerAuthRoutes(app: Express) {
   // USER MANAGEMENT ENDPOINTS
   // ===============================
 
-  // Get all users (admin only)
+  // Get all system users (admin only) - excludes customers
   app.get("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
-      console.log('Attempting to get users from storage...');
-      const allUsers = await db.select().from(profiles);
-      console.log('Users retrieved:', allUsers.length);
-      res.json(allUsers);
+      console.log('Attempting to get system users from storage...');
+      // Only get users with admin or staff roles, exclude customers
+      const systemUsers = await db.select().from(profiles)
+        .where(inArray(profiles.role, ['admin', 'staff', 'manager']));
+      console.log('System users retrieved:', systemUsers.length);
+      res.json(systemUsers);
     } catch (error) {
-      console.error("Error getting users:", error);
-      res.status(500).json({ message: "Failed to get users", error: (error as any).message });
+      console.error("Error getting system users:", error);
+      res.status(500).json({ message: "Failed to get system users", error: (error as any).message });
     }
   });
 
