@@ -187,10 +187,23 @@ export function registerAuthRoutes(app: Express) {
       const userData = createUserSchema.parse(req.body);
       const { email, firstName, lastName, role, phone } = userData;
       
-      // Check if user already exists
+      // Check if user already exists in database
       const existingProfile = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
       if (existingProfile.length > 0) {
         return res.status(400).json({ message: "User with this email already exists" });
+      }
+
+      // Also check if user exists in Supabase Auth
+      if (supabaseAdmin) {
+        try {
+          const { data: existingUser, error: checkError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+          if (existingUser && existingUser.user) {
+            return res.status(400).json({ message: "User with this email already exists in authentication system" });
+          }
+        } catch (checkError) {
+          // If user doesn't exist, this will throw an error which is expected
+          console.log('User does not exist in Supabase Auth, proceeding with creation');
+        }
       }
 
       // Generate random password for new user
@@ -219,19 +232,39 @@ export function registerAuthRoutes(app: Express) {
       }
 
       // Create or update profile in database
-      const [profile] = await db.insert(profiles).values({
-        id: authUser.user.id,
-        email,
-        firstName,
-        lastName,
-        role,
-        phone: phone || null
-      }).returning();
+      try {
+        const [profile] = await db.insert(profiles).values({
+          id: authUser.user.id,
+          email,
+          firstName,
+          lastName,
+          role,
+          phone: phone || null
+        }).returning();
 
-      res.status(201).json({
-        ...profile,
-        temporaryPassword: password // Send password to admin so they can share with user
-      });
+        res.status(201).json({
+          ...profile,
+          temporaryPassword: password // Send password to admin so they can share with user
+        });
+      } catch (dbError: any) {
+        // If profile already exists, this could mean the Supabase user was created but profile insertion failed previously
+        if (dbError.code === '23505') { // Unique constraint violation
+          console.error('Profile already exists for user ID:', authUser.user.id);
+          // Delete the Supabase user since we can't complete the process
+          if (supabaseAdmin) {
+            try {
+              await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
+              console.log('Cleaned up Supabase user after profile conflict');
+            } catch (cleanupError) {
+              console.error('Failed to cleanup Supabase user:', cleanupError);
+            }
+          }
+          return res.status(400).json({ 
+            message: "User creation failed due to existing profile. Please try again or contact support." 
+          });
+        }
+        throw dbError; // Re-throw other database errors
+      }
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
