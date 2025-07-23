@@ -47,7 +47,7 @@ export default function AddUser() {
 
   const createUserMutation = useMutation({
     mutationFn: async (userData: UserFormData) => {
-      return apiRequest("POST", "/api/users", userData);
+      return apiRequest("/api/users", "POST", userData);
     },
     onSuccess: (data) => {
       setCreatedUser(data);
