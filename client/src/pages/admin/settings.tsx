@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation, useRoute } from "wouter";
+import { useLocation, useRouter } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,22 +37,23 @@ export default function AdminSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [location] = useLocation();
+  const router = useRouter();
   
   const [activeTab, setActiveTab] = useState("business");
 
   // Set payment tab when accessed via /admin/settings/payments
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
-      // Immediately redirect to payment methods page
-      window.location.href = '/admin/payment';
+      // Navigate to payment methods page using router
+      router.navigate('/admin/payment');
     }
-  }, [location]);
+  }, [location, router]);
 
   // Handle tab changes and redirect for payments
   const handleTabChange = (value: string) => {
     if (value === "payments") {
-      // Use direct navigation instead of window.location
-      window.location.replace('/admin/payment');
+      // Use router navigation for smooth client-side routing
+      router.navigate('/admin/payment');
       return;
     }
     setActiveTab(value);

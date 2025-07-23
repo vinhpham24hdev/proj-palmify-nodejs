@@ -179,7 +179,10 @@ function AdminRoutes() {
         <Route path="/admin/settings/api-docs" component={ApiDocs} />
         <Route path="/admin/settings/menu" component={MenuSettings} />
         <Route path="/admin/settings/payments" component={() => {
-          window.location.href = '/admin/payment';
+          const router = useRouter();
+          useEffect(() => {
+            router.navigate('/admin/payment');
+          }, [router]);
           return <div>Redirecting to Payment Methods...</div>;
         }} />
         <Route path="/admin/settings/general" component={GeneralSettings} />
