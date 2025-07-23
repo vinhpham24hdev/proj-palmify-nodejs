@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { useLocation, useRoute } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,8 @@ export default function AdminSettings() {
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
       setActiveTab("payment");
+      // Redirect to payment methods page
+      window.location.href = '/admin/payment';
     }
   }, [location]);
 
@@ -144,7 +146,11 @@ export default function AdminSettings() {
             <Globe className="h-4 w-4" />
             Sales
           </TabsTrigger>
-          <TabsTrigger value="payments" className="flex items-center gap-2">
+          <TabsTrigger 
+            value="payments" 
+            className="flex items-center gap-2"
+            onClick={() => window.location.href = '/admin/payment'}
+          >
             <CreditCard className="h-4 w-4" />
             Payments
           </TabsTrigger>
