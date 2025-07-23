@@ -51,7 +51,8 @@ export default function AdminSettings() {
   // Handle tab changes and redirect for payments
   const handleTabChange = (value: string) => {
     if (value === "payments") {
-      window.location.href = '/admin/payment';
+      // Use direct navigation instead of window.location
+      window.location.replace('/admin/payment');
       return;
     }
     setActiveTab(value);
