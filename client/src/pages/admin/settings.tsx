@@ -43,8 +43,7 @@ export default function AdminSettings() {
   // Set payment tab when accessed via /admin/settings/payments
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
-      setActiveTab("payments");
-      // Redirect to payment methods page
+      // Immediately redirect to payment methods page
       window.location.href = '/admin/payment';
     }
   }, [location]);
