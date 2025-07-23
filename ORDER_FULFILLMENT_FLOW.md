@@ -103,7 +103,18 @@ curl -X POST http://localhost:5000/api/orders/265/fulfill \
   }'
 ```
 
-**Response**: `200 OK` (Successfully fulfilled)
+**Response**: `200 OK` with JSON response
+```json
+{
+  "success": true,
+  "message": "Order fulfilled successfully",
+  "orderId": 265,
+  "fulfillmentStatus": "fulfilled",
+  "trackingNumber": "1Z999AA1234567890",
+  "shippingCarrier": "UPS",
+  "fulfilledItems": 1
+}
+```
 
 ### 4. Get Fulfillment Batches
 **Purpose**: View fulfillment history and tracking information
@@ -112,6 +123,12 @@ curl -X POST http://localhost:5000/api/orders/265/fulfill \
 curl -X GET http://localhost:5000/api/orders/265/fulfillment-batches \
   -H "Content-Type: application/json"
 ```
+
+**Response**: `200 OK`
+```json
+[]
+```
+*Note: Returns empty array when no fulfillment batch tracking is implemented*
 
 ## Frontend Fulfillment Interface
 

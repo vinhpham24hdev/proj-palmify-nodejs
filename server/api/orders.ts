@@ -87,8 +87,8 @@ export function registerOrdersRoutes(app: Express) {
 
       // Get payment method information
       let paymentMethod = null;
-      if (order.paymentMethodId) {
-        paymentMethod = await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId);
+      if (order.paymentMethod) {
+        paymentMethod = await paymentMethodsStorage.getPaymentMethod(order.paymentMethod);
       }
 
       // Get shipping method information - check both regular and market shipping methods
@@ -213,6 +213,108 @@ export function registerOrdersRoutes(app: Express) {
     } catch (error) {
       console.error("Error updating order:", error);
       res.status(500).json({ message: "Failed to update order" });
+    }
+  });
+
+  // Fulfill order endpoint
+  app.post("/api/orders/:id/fulfill", async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.id);
+      const { trackingNumber, shippingCarrier, notifyCustomer, selectedItems, fulfillQuantities } = req.body;
+
+      // Get order to verify it exists
+      const order = await ordersStorage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      // Get order items
+      const orderItems = await ordersStorage.getOrderItems(orderId);
+      
+      // Update fulfillment status for selected items (or all items if none specified)
+      const itemsToFulfill = selectedItems && selectedItems.length > 0 ? selectedItems : orderItems.map(item => item.id);
+      
+      for (const itemId of itemsToFulfill) {
+        const item = orderItems.find(oi => oi.id === itemId);
+        if (item) {
+          const fulfillQuantity = fulfillQuantities?.[itemId] || item.quantity;
+          
+          // Update item fulfillment status
+          await ordersStorage.updateOrderItem(itemId, {
+            fulfillmentStatus: 'fulfilled',
+            fulfilledQuantity: fulfillQuantity,
+            trackingNumber: trackingNumber || null,
+            shippingCarrier: shippingCarrier || null
+          });
+        }
+      }
+
+      // Check if all items are now fulfilled
+      const updatedItems = await ordersStorage.getOrderItems(orderId);
+      const allItemsFulfilled = updatedItems.every(item => 
+        item.fulfillmentStatus === 'fulfilled' && 
+        (item.fulfilledQuantity || 0) >= item.quantity
+      );
+
+      // Update order fulfillment status
+      const newFulfillmentStatus = allItemsFulfilled ? 'fulfilled' : 'partially_fulfilled';
+      await ordersStorage.updateOrder(orderId, {
+        fulfillmentStatus: newFulfillmentStatus
+      });
+
+      // Create fulfillment batch record (if storage supports it)
+      try {
+        if (ordersStorage.createFulfillmentBatch) {
+          await ordersStorage.createFulfillmentBatch({
+            orderId,
+            trackingNumber: trackingNumber || '',
+            shippingCarrier: shippingCarrier || '',
+            fulfilledAt: new Date(),
+            itemIds: itemsToFulfill,
+            notifyCustomer: notifyCustomer || false
+          });
+        }
+      } catch (batchError) {
+        console.warn("Could not create fulfillment batch:", batchError);
+      }
+
+      res.json({
+        success: true,
+        message: "Order fulfilled successfully",
+        orderId,
+        fulfillmentStatus: newFulfillmentStatus,
+        trackingNumber,
+        shippingCarrier,
+        fulfilledItems: itemsToFulfill.length
+      });
+
+    } catch (error) {
+      console.error("Error fulfilling order:", error);
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to fulfill order",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get fulfillment batches endpoint
+  app.get("/api/orders/:id/fulfillment-batches", async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.id);
+      
+      // Check if order exists
+      const order = await ordersStorage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ message: "Order not found" });
+      }
+
+      // Return empty array if no fulfillment batch support
+      // In a full implementation, this would query fulfillment_batches table
+      res.json([]);
+    } catch (error) {
+      console.error("Error fetching fulfillment batches:", error);
+      res.status(500).json({ message: "Failed to get fulfillment batches" });
     }
   });
 
