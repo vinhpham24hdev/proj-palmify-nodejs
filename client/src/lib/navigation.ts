@@ -63,7 +63,7 @@ export const navigationConfig: NavSection[] = [
       },
       {
         title: "Payment Methods",
-        href: "/admin/payment/new",
+        href: "/admin/payment",
         icon: "bank-card-line"
       },
       {

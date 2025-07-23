@@ -309,7 +309,7 @@ export default function AdminSettings() {
                   </p>
                 </div>
                 <Button 
-                  onClick={() => window.location.href = '/admin/payment/new'}
+                  onClick={() => window.location.href = '/admin/payment'}
                   className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   <CreditCard className="h-4 w-4 mr-2" />
