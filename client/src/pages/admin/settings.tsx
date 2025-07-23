@@ -37,7 +37,7 @@ export default function AdminSettings() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [location] = useLocation();
-  const router = useRouter();
+  const navigate = useRouter();
   
   const [activeTab, setActiveTab] = useState("business");
 
@@ -45,15 +45,15 @@ export default function AdminSettings() {
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
       // Navigate to payment methods page using router
-      router.navigate('/admin/payment');
+      navigate('/admin/payment');
     }
-  }, [location, router]);
+  }, [location, navigate]);
 
   // Handle tab changes and redirect for payments
   const handleTabChange = (value: string) => {
     if (value === "payments") {
       // Use router navigation for smooth client-side routing
-      router.navigate('/admin/payment');
+      navigate('/admin/payment');
       return;
     }
     setActiveTab(value);

@@ -99,11 +99,11 @@ function AdminWrapper({ children }: { children: React.ReactNode }) {
 }
 
 function PaymentRedirect() {
-  const router = useRouter();
+  const navigate = useRouter();
   
   useEffect(() => {
-    router.navigate('/admin/payment');
-  }, [router]);
+    navigate('/admin/payment');
+  }, [navigate]);
   
   return <div>Redirecting to Payment Methods...</div>;
 }
