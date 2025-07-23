@@ -253,24 +253,20 @@ export function registerAuthRoutes(app: Express) {
         });
       } catch (dbError: any) {
         console.error('Database error during profile creation:', dbError);
-        // If profile already exists due to race condition or other issues
-        if (dbError.code === '23505') { // Unique constraint violation
-          console.error('Profile already exists for user ID:', authUser.user.id, 'details:', dbError.detail);
-          
-          // Clean up the Supabase user since profile creation failed
-          if (supabaseAdmin) {
-            try {
-              await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
-              console.log('Cleaned up Supabase user after profile creation failed');
-            } catch (cleanupError) {
-              console.error('Failed to cleanup Supabase user:', cleanupError);
-            }
+        
+        // Clean up the Supabase user since profile creation failed
+        if (supabaseAdmin) {
+          try {
+            await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
+            console.log('Cleaned up Supabase user after profile creation failed');
+          } catch (cleanupError) {
+            console.error('Failed to cleanup Supabase user:', cleanupError);
           }
-          return res.status(400).json({ 
-            message: "User creation failed due to data conflict. Please try again or contact support." 
-          });
         }
-        throw dbError; // Re-throw other database errors
+        
+        return res.status(500).json({ 
+          message: "Failed to create user profile. Please try again." 
+        });
       }
     } catch (error) {
       if (error instanceof ZodError) {
