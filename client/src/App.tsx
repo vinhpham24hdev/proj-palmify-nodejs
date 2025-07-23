@@ -149,7 +149,7 @@ function AdminRoutes() {
         
         {/* User management - specific routes first */}
         <Route path="/admin/users/add" component={AddUserAdmin} />
-        <Route path="/admin/users/:id/edit" component={() => <div>EDIT USER ROUTE WORKS - ID: {window.location.pathname.split('/')[3]}</div>} />
+        <Route path="/admin/users/:id/edit" component={EditUser} />
         <Route path="/admin/users/test" component={() => <div>TEST EDIT ROUTE WORKS</div>} />
         <Route path="/admin/users" component={Users} />
         
@@ -315,6 +315,8 @@ function Router() {
       <Route path="/admin/membership-levels" component={AdminRoutes} />
       <Route path="/admin/reward-points" component={AdminRoutes} />
       <Route path="/admin/users/add" component={AdminRoutes} />
+      <Route path="/admin/users/:id/edit" component={AdminRoutes} />
+      <Route path="/admin/users/test" component={AdminRoutes} />
       <Route path="/admin/users" component={AdminRoutes} />
       <Route path="/admin/referral" component={AdminRoutes} />
       <Route path="/admin/referral-settings" component={AdminRoutes} />
