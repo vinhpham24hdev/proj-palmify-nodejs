@@ -43,11 +43,20 @@ export default function AdminSettings() {
   // Set payment tab when accessed via /admin/settings/payments
   useEffect(() => {
     if (location.includes('/admin/settings/payments')) {
-      setActiveTab("payment");
+      setActiveTab("payments");
       // Redirect to payment methods page
       window.location.href = '/admin/payment';
     }
   }, [location]);
+
+  // Handle tab changes and redirect for payments
+  const handleTabChange = (value: string) => {
+    if (value === "payments") {
+      window.location.href = '/admin/payment';
+      return;
+    }
+    setActiveTab(value);
+  };
 
   // Fetch current system settings
   const { data: systemSettings, isLoading } = useQuery<SystemSettings>({
@@ -132,7 +141,7 @@ export default function AdminSettings() {
         </AlertDescription>
       </Alert>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="business" className="flex items-center gap-2">
             <Store className="h-4 w-4" />
@@ -142,11 +151,7 @@ export default function AdminSettings() {
             <Globe className="h-4 w-4" />
             Sales
           </TabsTrigger>
-          <TabsTrigger 
-            value="payments" 
-            className="flex items-center gap-2"
-            onClick={() => window.location.href = '/admin/payment'}
-          >
+          <TabsTrigger value="payments" className="flex items-center gap-2">
             <CreditCard className="h-4 w-4" />
             Payments
           </TabsTrigger>
