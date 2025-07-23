@@ -207,67 +207,95 @@ export default function PaymentMethodsNew() {
               <CardContent>
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Provider</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                    <TableRow className="border-b">
+                      <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">NAME</TableHead>
+                      <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">DESCRIPTION</TableHead>
+                      <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">STATUS</TableHead>
+                      <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium text-right">ENABLE/DISABLE & ACTIONS</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {integrationProviders.map((provider) => {
                       const existingMethod = integrationMethods.find(m => m.provider === provider.id);
+                      const isActive = existingMethod?.isActive || false;
+                      
                       return (
-                        <TableRow key={provider.id}>
-                          <TableCell className="font-medium">
+                        <TableRow key={provider.id} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                          <TableCell className="font-medium py-4">
                             <div className="flex items-center space-x-3">
-                              <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
-                                <i className={`ri-${provider.icon} text-blue-600`}></i>
+                              <div className="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                                <i className={`ri-${provider.icon} text-sm text-gray-600 dark:text-gray-400`}></i>
                               </div>
-                              <span>{provider.name}</span>
+                              <span className="text-gray-900 dark:text-gray-100">{provider.name}</span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-gray-600 dark:text-gray-400">
+                          <TableCell className="text-gray-500 dark:text-gray-400 py-4">
                             {provider.description}
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-4">
                             {existingMethod ? (
-                              <Badge variant={existingMethod.isActive ? "default" : "secondary"}>
-                                {existingMethod.isActive ? "Connected" : "Disconnected"}
+                              <Badge 
+                                variant={isActive ? "default" : "secondary"}
+                                className={isActive 
+                                  ? "bg-green-100 text-green-800 border-green-200 hover:bg-green-100" 
+                                  : "bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-100"
+                                }
+                              >
+                                {isActive ? "Active" : "Inactive"}
                               </Badge>
                             ) : (
-                              <Badge variant="outline">
-                                Not Connected
+                              <Badge variant="secondary" className="bg-gray-100 text-gray-800 border-gray-200">
+                                Inactive
                               </Badge>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end space-x-2">
-                              {existingMethod ? (
-                                <>
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    onClick={() => handleTestIntegration(existingMethod)}
-                                  >
-                                    Test
-                                  </Button>
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    onClick={() => handleConfigureIntegration(provider.id)}
-                                  >
-                                    Configure
-                                  </Button>
-                                </>
-                              ) : (
-                                <Button 
-                                  size="sm" 
+                          <TableCell className="py-4">
+                            <div className="flex items-center justify-end space-x-3">
+                              <div className="flex items-center space-x-2">
+                                <label className="relative inline-flex items-center cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    className="sr-only peer"
+                                    checked={isActive}
+                                    onChange={() => {
+                                      if (existingMethod) {
+                                        toggleStatusMutation.mutate({ 
+                                          id: existingMethod.id, 
+                                          isActive: !isActive 
+                                        });
+                                      }
+                                    }}
+                                    disabled={!existingMethod}
+                                  />
+                                  <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                                </label>
+                                <span className="text-sm text-gray-500 dark:text-gray-400">
+                                  {isActive ? "Enabled" : "Disabled"}
+                                </span>
+                              </div>
+                              <div className="flex items-center space-x-1">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
                                   onClick={() => handleConfigureIntegration(provider.id)}
                                 >
-                                  Connect
+                                  <i className="ri-pencil-line text-sm"></i>
                                 </Button>
-                              )}
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-8 w-8 p-0 text-gray-400 hover:text-red-600"
+                                  onClick={() => {
+                                    if (existingMethod) {
+                                      handleDisconnectIntegration(existingMethod);
+                                    }
+                                  }}
+                                  disabled={!existingMethod}
+                                >
+                                  <i className="ri-delete-bin-line text-sm"></i>
+                                </Button>
+                              </div>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -318,11 +346,11 @@ export default function PaymentMethodsNew() {
                 ) : filteredManualMethods.length > 0 ? (
                   <Table>
                     <TableHeader>
-                      <TableRow>
-                        <TableHead>Method</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                      <TableRow className="border-b">
+                        <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">NAME</TableHead>
+                        <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">DESCRIPTION</TableHead>
+                        <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium">STATUS</TableHead>
+                        <TableHead className="text-gray-500 uppercase tracking-wide text-xs font-medium text-right">ENABLE/DISABLE & ACTIONS</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -337,50 +365,67 @@ export default function PaymentMethodsNew() {
                         };
 
                         return (
-                          <TableRow key={method.id}>
-                            <TableCell className="font-medium">
+                          <TableRow key={method.id} className="border-b hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                            <TableCell className="font-medium py-4">
                               <div className="flex items-center space-x-3">
-                                <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                                  <i className={`ri-${method.iconName || getPaymentIcon(method.name)} text-gray-600 dark:text-gray-400`}></i>
+                                <div className="w-6 h-6 rounded bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                                  <i className={`ri-${method.iconName || getPaymentIcon(method.name)} text-sm text-gray-600 dark:text-gray-400`}></i>
                                 </div>
-                                <span>{method.name}</span>
+                                <span className="text-gray-900 dark:text-gray-100">{method.name}</span>
                               </div>
                             </TableCell>
-                            <TableCell className="text-gray-600 dark:text-gray-400">
+                            <TableCell className="text-gray-500 dark:text-gray-400 py-4">
                               {method.description || "No description"}
                             </TableCell>
-                            <TableCell>
-                              <Badge variant={method.isActive ? "default" : "secondary"}>
+                            <TableCell className="py-4">
+                              <Badge 
+                                variant={method.isActive ? "default" : "secondary"}
+                                className={method.isActive 
+                                  ? "bg-green-100 text-green-800 border-green-200 hover:bg-green-100" 
+                                  : "bg-gray-100 text-gray-800 border-gray-200 hover:bg-gray-100"
+                                }
+                              >
                                 {method.isActive ? "Active" : "Inactive"}
                               </Badge>
                             </TableCell>
-                            <TableCell className="text-right">
-                              <div className="flex justify-end space-x-2">
-                                <Button 
-                                  size="sm" 
-                                  variant="outline"
-                                  onClick={() => handleEditManualMethod(method)}
-                                >
-                                  Edit
-                                </Button>
-                                <Button 
-                                  size="sm" 
-                                  variant={method.isActive ? "secondary" : "default"}
-                                  onClick={() => toggleStatusMutation.mutate({ 
-                                    id: method.id, 
-                                    isActive: !method.isActive 
-                                  })}
-                                  disabled={toggleStatusMutation.isPending}
-                                >
-                                  {method.isActive ? "Disable" : "Enable"}
-                                </Button>
-                                <Button 
-                                  size="sm" 
-                                  variant="destructive"
-                                  onClick={() => handleDeleteManualMethod(method)}
-                                >
-                                  Delete
-                                </Button>
+                            <TableCell className="py-4">
+                              <div className="flex items-center justify-end space-x-3">
+                                <div className="flex items-center space-x-2">
+                                  <label className="relative inline-flex items-center cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      className="sr-only peer"
+                                      checked={method.isActive}
+                                      onChange={() => toggleStatusMutation.mutate({ 
+                                        id: method.id, 
+                                        isActive: !method.isActive 
+                                      })}
+                                      disabled={toggleStatusMutation.isPending}
+                                    />
+                                    <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                                  </label>
+                                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                                    {method.isActive ? "Enabled" : "Disabled"}
+                                  </span>
+                                </div>
+                                <div className="flex items-center space-x-1">
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-8 w-8 p-0 text-gray-400 hover:text-gray-600"
+                                    onClick={() => handleEditManualMethod(method)}
+                                  >
+                                    <i className="ri-pencil-line text-sm"></i>
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-8 w-8 p-0 text-gray-400 hover:text-red-600"
+                                    onClick={() => handleDeleteManualMethod(method)}
+                                  >
+                                    <i className="ri-delete-bin-line text-sm"></i>
+                                  </Button>
+                                </div>
                               </div>
                             </TableCell>
                           </TableRow>
