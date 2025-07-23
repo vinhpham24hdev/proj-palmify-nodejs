@@ -295,79 +295,34 @@ export default function AdminSettings() {
         <TabsContent value="payments" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Stripe Payment Configuration</CardTitle>
+              <CardTitle>Payment Configuration</CardTitle>
               <CardDescription>
-                Configure Stripe API keys for payment processing. Test mode allows safe testing without processing real payments.
+                Manage your payment methods and processing options. Configure multiple payment providers and options for your customers.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Test Mode</Label>
-                  <p className="text-sm text-gray-500">Use test API keys for development and testing</p>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between p-6 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50">
+                <div className="space-y-1">
+                  <h3 className="font-medium text-gray-900 dark:text-gray-100">Payment Methods</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Configure Stripe, manual payment methods, and other payment options
+                  </p>
                 </div>
-                <Switch
-                  checked={settings.stripeTestMode}
-                  onCheckedChange={(checked) => updateSetting("stripeTestMode", checked)}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="stripePublishableKey">
-                  Stripe Publishable Key {settings.stripeTestMode ? "(Test)" : "(Live)"}
-                </Label>
-                <Input
-                  id="stripePublishableKey"
-                  type="password"
-                  value={settings.stripePublishableKey}
-                  onChange={(e) => updateSetting("stripePublishableKey", e.target.value)}
-                  placeholder={settings.stripeTestMode ? "pk_test_..." : "pk_live_..."}
-                />
-                <p className="text-sm text-gray-500">
-                  Public key used in frontend payment forms. Safe to expose in client-side code.
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="stripeSecretKey">
-                  Stripe Secret Key {settings.stripeTestMode ? "(Test)" : "(Live)"}
-                </Label>
-                <Input
-                  id="stripeSecretKey"
-                  type="password"
-                  value={settings.stripeSecretKey}
-                  onChange={(e) => updateSetting("stripeSecretKey", e.target.value)}
-                  placeholder={settings.stripeTestMode ? "sk_test_..." : "sk_live_..."}
-                />
-                <p className="text-sm text-gray-500">
-                  Secret key used for server-side payment processing. Keep this secure and never expose in frontend code.
-                </p>
+                <Button 
+                  onClick={() => window.location.href = '/admin/payment/new'}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  Manage Payment Methods
+                </Button>
               </div>
 
               <Alert>
                 <Shield className="h-4 w-4" />
                 <AlertDescription>
-                  {settings.stripeTestMode ? (
-                    <>
-                      <strong>Test Mode Active:</strong> No real payments will be processed. Use test card numbers like 4242 4242 4242 4242 for testing.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Live Mode Active:</strong> Real payments will be processed. Ensure you're using live API keys from your Stripe dashboard.
-                    </>
-                  )}
+                  <strong>Payment Settings Moved:</strong> All payment configuration including Stripe API keys, test/live mode settings, and payment method management is now available in the dedicated Payment Methods section.
                 </AlertDescription>
               </Alert>
-
-              <div className="pt-4 border-t">
-                <h4 className="text-sm font-medium mb-2">Quick Setup Guide:</h4>
-                <ol className="text-sm text-gray-600 space-y-1">
-                  <li>1. Create a Stripe account at <code className="bg-gray-100 px-1 rounded">stripe.com</code></li>
-                  <li>2. Get your API keys from the Stripe Dashboard → Developers → API keys</li>
-                  <li>3. Start with test keys (pk_test_... and sk_test_...) in test mode</li>
-                  <li>4. Switch to live keys when ready for production</li>
-                </ol>
-              </div>
             </CardContent>
           </Card>
         </TabsContent>
