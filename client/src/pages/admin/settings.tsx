@@ -30,9 +30,7 @@ interface SystemSettings {
   enableEmailReceipts: boolean;
   maxLoginAttempts: number;
   sessionTimeout: number;
-  stripeSecretKey: string;
-  stripePublishableKey: string;
-  stripeTestMode: boolean;
+
 }
 
 export default function AdminSettings() {
@@ -72,9 +70,7 @@ export default function AdminSettings() {
     enableEmailReceipts: true,
     maxLoginAttempts: 5,
     sessionTimeout: 30,
-    stripeSecretKey: "",
-    stripePublishableKey: "",
-    stripeTestMode: true,
+
   });
 
   // Update local state when backend data loads
@@ -298,40 +294,7 @@ export default function AdminSettings() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="payments" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Payment Configuration</CardTitle>
-              <CardDescription>
-                Manage your payment methods and processing options. Configure multiple payment providers and options for your customers.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-6 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50">
-                <div className="space-y-1">
-                  <h3 className="font-medium text-gray-900 dark:text-gray-100">Payment Methods</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Configure Stripe, manual payment methods, and other payment options
-                  </p>
-                </div>
-                <Button 
-                  onClick={() => window.location.href = '/admin/payment'}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  Manage Payment Methods
-                </Button>
-              </div>
 
-              <Alert>
-                <Shield className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>Payment Settings Moved:</strong> All payment configuration including Stripe API keys, test/live mode settings, and payment method management is now available in the dedicated Payment Methods section.
-                </AlertDescription>
-              </Alert>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
         <TabsContent value="inventory" className="space-y-6">
           <Card>
