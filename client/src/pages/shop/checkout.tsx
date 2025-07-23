@@ -297,6 +297,7 @@ interface CheckoutFormData {
   email: string;
   saveAsDefault: boolean;
   paymentMethod: string;
+  paymentMethodId: number | null;
   emailNewsOffers: boolean;
   shippingMethod: string;
   selectedRegion: string;
@@ -322,6 +323,11 @@ interface PaymentMethod {
   id: number;
   name: string;
   description?: string;
+  type: 'manual' | 'integration';
+  provider?: string;
+  iconType?: string;
+  iconName?: string;
+  instructions?: string;
   isActive: boolean;
 }
 
@@ -632,6 +638,7 @@ export default function Checkout() {
     email: "",
     saveAsDefault: false,
     paymentMethod: "",
+    paymentMethodId: null,
     emailNewsOffers: false,
     shippingMethod: "",
     selectedRegion: ""
@@ -769,12 +776,14 @@ export default function Checkout() {
   // Set default payment method when payment methods are loaded
   useEffect(() => {
     if (paymentMethods.length > 0 && !formData.paymentMethod) {
+      const defaultMethod = paymentMethods[0];
       setFormData(prev => ({
         ...prev,
-        paymentMethod: paymentMethods[0].id.toString()
+        paymentMethod: defaultMethod.name,
+        paymentMethodId: defaultMethod.id
       }));
     }
-  }, []);
+  }, [paymentMethods, formData.paymentMethod]);
 
   // Function to get payment method icons
   const getPaymentIcon = (name: string) => {
@@ -1056,7 +1065,8 @@ export default function Checkout() {
       }),
       shippingAddress,
       billingAddress: shippingAddress, // Use same as shipping for now
-      paymentMethod: "stripe", // Stripe payment method will be handled separately
+      paymentMethod: formData.paymentMethod,
+      paymentMethodId: formData.paymentMethodId,
       shippingMethod: formData.shippingMethod, // This will be resolved by backend by ID or name
       marketId: selectedMarket?.id, // Add marketId for proper shipping calculation
       country: getCountryCode(), // Add country for shipping calculation
@@ -1446,27 +1456,122 @@ export default function Checkout() {
             </Card>
           </div>
 
-          {/* Credit Card Payment Section */}
+          {/* Payment Method Selection */}
           <div>
             <h2 className="text-lg font-semibold mb-4">PAYMENT</h2>
             <div className="space-y-4">
-              <div className="flex items-center space-x-2 text-sm text-gray-600 mb-4">
-                <Shield className="w-4 h-4" />
-                <Lock className="w-4 h-4" />
-                <span>Secure payment with Stripe</span>
+              {/* Payment Methods */}
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Choose Payment Method</Label>
+                <RadioGroup 
+                  value={formData.paymentMethodId?.toString() || ""}
+                  onValueChange={(value) => {
+                    const selectedMethod = paymentMethods.find(method => method.id.toString() === value);
+                    if (selectedMethod) {
+                      setFormData(prev => ({
+                        ...prev,
+                        paymentMethod: selectedMethod.name,
+                        paymentMethodId: selectedMethod.id
+                      }));
+                    }
+                  }}
+                  className="space-y-2"
+                >
+                  {paymentMethods.map((method) => (
+                    <div key={method.id} className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
+                      <RadioGroupItem value={method.id.toString()} id={`payment-${method.id}`} />
+                      <Label 
+                        htmlFor={`payment-${method.id}`} 
+                        className="flex-1 cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="font-medium">{method.name}</div>
+                            {method.description && (
+                              <div className="text-sm text-gray-600 dark:text-gray-400">
+                                {method.description}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            {method.type === 'integration' && (
+                              <div className="flex items-center space-x-1 text-xs text-green-600">
+                                <Shield className="w-3 h-3" />
+                                <span>Secure</span>
+                              </div>
+                            )}
+                            {method.type === 'manual' && (
+                              <div className="text-xs text-gray-600">
+                                Manual
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
               </div>
-              
-              <Elements stripe={getStripePromise()}>
-                <CreditCardForm 
-                  onPaymentSuccess={handlePaymentSuccess}
-                  orderId={createdOrderId}
-                  isProcessing={isProcessingPayment}
-                  setIsProcessing={setIsProcessingPayment}
-                  onCreateOrder={handleSubmit}
-                  canPlaceOrder={canPlaceOrder}
-                  orderCreated={!!createdOrderId}
-                />
-              </Elements>
+
+              {/* Show Stripe form only when Stripe is selected */}
+              {formData.paymentMethodId && 
+               paymentMethods.find(m => m.id === formData.paymentMethodId)?.type === 'integration' && 
+               paymentMethods.find(m => m.id === formData.paymentMethodId)?.provider === 'stripe' && (
+                <div className="space-y-4 pt-4 border-t">
+                  <div className="flex items-center space-x-2 text-sm text-gray-600 mb-4">
+                    <Shield className="w-4 h-4" />
+                    <Lock className="w-4 h-4" />
+                    <span>Secure payment with Stripe</span>
+                  </div>
+                  
+                  <Elements stripe={getStripePromise()}>
+                    <CreditCardForm 
+                      onPaymentSuccess={handlePaymentSuccess}
+                      orderId={createdOrderId}
+                      isProcessing={isProcessingPayment}
+                      setIsProcessing={setIsProcessingPayment}
+                      onCreateOrder={handleSubmit}
+                      canPlaceOrder={canPlaceOrder}
+                      orderCreated={!!createdOrderId}
+                    />
+                  </Elements>
+                </div>
+              )}
+
+              {/* Show manual payment instructions */}
+              {formData.paymentMethodId && 
+               paymentMethods.find(m => m.id === formData.paymentMethodId)?.type === 'manual' && (
+                <div className="space-y-4 pt-4 border-t">
+                  <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                    <div className="flex items-center space-x-2 text-amber-800 dark:text-amber-200 mb-2">
+                      <Shield className="w-4 h-4" />
+                      <span className="font-medium">Manual Payment Selected</span>
+                    </div>
+                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                      Your order will be created and marked as pending payment. You can complete payment using the selected method during order fulfillment.
+                    </p>
+                  </div>
+                  
+                  <Button 
+                    onClick={handleSubmit}
+                    disabled={!canPlaceOrder}
+                    className="w-full"
+                    size="lg"
+                  >
+                    {createOrderMutation.isPending ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Creating Order...
+                      </>
+                    ) : (
+                      <>
+                        <Package className="w-4 h-4 mr-2" />
+                        Place Order
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         </div>
