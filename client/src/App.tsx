@@ -148,6 +148,7 @@ function AdminRoutes() {
         
         {/* User management - specific routes first */}
         <Route path="/admin/users/add" component={AddUserAdmin} />
+        <Route path="/admin/users/test" component={() => <div className="p-6">TEST USER ROUTE WORKS</div>} />
         <Route path="/admin/users" component={Users} />
         
         {/* Product management - specific routes first */}
