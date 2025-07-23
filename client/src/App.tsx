@@ -149,6 +149,7 @@ function AdminRoutes() {
         
         {/* User management - specific routes first */}
         <Route path="/admin/users/add" component={AddUserAdmin} />
+        <Route path="/admin/users/:id/edit" component={EditUser} />
         <Route path="/admin/users" component={Users} />
         
         {/* Product management - specific routes first */}
@@ -211,8 +212,6 @@ function AdminRoutes() {
         <Route path="/admin/membership-levels" component={MembershipLevelsPage} />
         <Route path="/admin/reward-points" component={RewardPointsSettings} />
         <Route path="/admin/referral-settings" component={ReferralSettingsPage} />
-        <Route path="/admin/users/:id/edit" component={EditUser} />
-        <Route path="/admin/users" component={Users} />
         <Route path="/admin/markets/:id" component={MarketDetailPage} />
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
