@@ -42,6 +42,7 @@ import { registerShippingRoutes } from './api/shipping';
 import { registerAuthRoutes } from './api/auth';
 import { registerRewardPointsRoutes } from './api/reward-points';
 import { registerConfigRoutes } from './api/config';
+import { registerInventoryRoutes } from './api/inventory-routes';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Note: No local uploads directory - system uses Supabase storage exclusively
@@ -86,6 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerNotificationsSettingsRoutes(app);
   registerRewardPointsRoutes(app);
   registerConfigRoutes(app);
+  registerInventoryRoutes(app);
 
   // Remove session middleware - using simplified auth instead
 

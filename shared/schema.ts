@@ -148,7 +148,10 @@ export const products = pgTable("products", {
   price: doublePrecision("price").notNull(),
   comparePrice: doublePrecision("compare_price"),
   costPerItem: doublePrecision("cost_per_item"),
-  stockQuantity: integer("stock_quantity").notNull().default(0),
+  // New 3-field inventory system
+  stockAvailable: integer("stock_available").notNull().default(0),
+  stockReserved: integer("stock_reserved").notNull().default(0),
+  stockSold: integer("stock_sold").notNull().default(0),
   trackQuantity: boolean("track_quantity").notNull().default(true),
   chargeTax: boolean("charge_tax").notNull().default(true),
   continueSelling: boolean("continue_selling").notNull().default(false),
@@ -274,10 +277,32 @@ export const insertActivitySchema = createInsertSchema(activities).omit({
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 
+// Inventory Changes Audit Table
+export const inventoryChanges = pgTable("inventory_changes", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").references(() => orders.id),
+  changeType: text("change_type").notNull(), // "reserve", "release", "finalize", "adjustment", "initial"
+  reason: text("reason").notNull(), // "order_placed", "order_cancelled", "order_fulfilled", "admin_adjustment", "migration"
+  stockAvailableBefore: integer("stock_available_before").notNull(),
+  stockReservedBefore: integer("stock_reserved_before").notNull(),
+  stockSoldBefore: integer("stock_sold_before").notNull(),
+  stockAvailableAfter: integer("stock_available_after").notNull(),
+  stockReservedAfter: integer("stock_reserved_after").notNull(),
+  stockSoldAfter: integer("stock_sold_after").notNull(),
+  quantityChanged: integer("quantity_changed").notNull(),
+  adminUserId: text("admin_user_id"), // User who made the change (for admin adjustments)
+  notes: text("notes"), // Additional context
+  createdAt: timestamp("created_at").defaultNow(),
+});
 
+export const insertInventoryChangeSchema = createInsertSchema(inventoryChanges).omit({
+  id: true,
+  createdAt: true,
+});
 
-export type PaymentMethod = typeof paymentMethods.$inferSelect;
-export type InsertPaymentMethod = z.infer<typeof insertPaymentMethodSchema>;
+export type InventoryChange = typeof inventoryChanges.$inferSelect;
+export type InsertInventoryChange = z.infer<typeof insertInventoryChangeSchema>;
 
 export type Order = typeof orders.$inferSelect;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;

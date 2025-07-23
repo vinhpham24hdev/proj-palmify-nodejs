@@ -7,6 +7,7 @@ import { customersStorage } from '../storage/customers';
 import { db } from "../db";
 import { orders, customers } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
+import InventoryService from '../services/inventoryService';
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
@@ -178,6 +179,29 @@ export function registerOrdersRoutes(app: Express) {
         });
       }
 
+      // Release reserved inventory for cancelled order
+      try {
+        const orderItems = await ordersStorage.getOrderItems(orderId);
+        const inventoryUpdates = [];
+        for (const item of orderItems) {
+          if (item.productId) {
+            inventoryUpdates.push({
+              productId: item.productId,
+              quantity: item.quantity,
+              orderId: orderId,
+              notes: `Cancellation of order ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.releaseReservedInventory(inventoryUpdates);
+          console.log(`Released reserved inventory for ${inventoryUpdates.length} products in cancelled order ${orderId}`);
+        }
+      } catch (inventoryError) {
+        console.warn("Could not release reserved inventory:", inventoryError);
+      }
+
       // Cancel order
       await ordersStorage.updateOrder(orderId, {
         status: 'cancelled',
@@ -261,6 +285,30 @@ export function registerOrdersRoutes(app: Express) {
       await ordersStorage.updateOrder(orderId, {
         fulfillmentStatus: newFulfillmentStatus
       });
+
+      // Finalize inventory for fulfilled items (move from reserved to sold)
+      try {
+        const inventoryUpdates = [];
+        for (const itemId of itemsToFulfill) {
+          const item = orderItems.find(oi => oi.id === itemId);
+          if (item && item.productId) {
+            const fulfillQuantity = fulfillQuantities?.[itemId] || item.quantity;
+            inventoryUpdates.push({
+              productId: item.productId,
+              quantity: fulfillQuantity,
+              orderId: orderId,
+              notes: `Fulfillment of order ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.finalizeInventory(inventoryUpdates);
+          console.log(`Finalized inventory for ${inventoryUpdates.length} products in order ${orderId}`);
+        }
+      } catch (inventoryError) {
+        console.warn("Could not finalize inventory:", inventoryError);
+      }
 
       // Create fulfillment batch record (if storage supports it)
       try {

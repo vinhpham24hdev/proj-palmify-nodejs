@@ -18,6 +18,7 @@ import CollectionForm from "@/pages/products/collection-form";
 import Categories from "@/pages/products/categories";
 import Brands from "@/pages/brands";
 import Inventory from "@/pages/products/inventory";
+import InventoryManagement from "@/pages/admin/inventory";
 
 import PaymentMethodsNew from "@/pages/payment/new";
 import Orders from "@/pages/orders";
@@ -204,6 +205,7 @@ function AdminRoutes() {
         <Route path="/admin/settings/test" component={() => <div>TEST ROUTE WORKS</div>} />
         
         {/* Other admin routes */}
+        <Route path="/admin/inventory" component={InventoryManagement} />
         <Route path="/admin/brands" component={Brands} />
         <Route path="/admin/payment" component={PaymentMethodsNew} />
         <Route path="/admin/orders/:orderId/fulfill" component={FulfillOrder} />

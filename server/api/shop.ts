@@ -20,6 +20,7 @@ import { referralsStorage } from '../storage/referrals';
 import { settingsStorage } from '../storage/settings';
 import { db } from '../db';
 import { customerRewardPoints } from '../../shared/schema';
+import InventoryService from '../services/inventoryService';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -1556,6 +1557,30 @@ export function registerShopRoutes(app: Express): void {
         }
       }
 
+      // Reserve inventory for order items
+      try {
+        const inventoryUpdates = [];
+        for (const item of cartItems) {
+          if (item.productId) {
+            inventoryUpdates.push({
+              productId: item.productId,
+              quantity: item.quantity,
+              orderId: order.id,
+              notes: `Order reservation: ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.reserveInventory(inventoryUpdates);
+          console.log(`Reserved inventory for ${inventoryUpdates.length} products in order ${order.id}`);
+        }
+      } catch (inventoryError) {
+        console.warn("Could not reserve inventory:", inventoryError);
+        // Note: Order creation continues even if inventory reservation fails
+        // In production, you might want to handle this differently based on business rules
+      }
+
       // Clear user's cart after successful order creation
       await shopStorage.clearCart(customerId);
 
@@ -1845,6 +1870,30 @@ export function registerShopRoutes(app: Express): void {
           totalPrice: cartItem.product.price * cartItem.quantity,
           totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
         });
+      }
+
+      // Reserve inventory for guest order items
+      try {
+        const inventoryUpdates = [];
+        for (const cartItem of enrichedCartItems) {
+          if (cartItem.productId) {
+            inventoryUpdates.push({
+              productId: cartItem.productId,
+              quantity: cartItem.quantity,
+              orderId: order.id,
+              notes: `Guest order reservation: ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.reserveInventory(inventoryUpdates);
+          console.log(`Reserved inventory for ${inventoryUpdates.length} products in guest order ${order.id}`);
+        }
+      } catch (inventoryError) {
+        console.warn("Could not reserve inventory for guest order:", inventoryError);
+        // Note: Order creation continues even if inventory reservation fails
+        // In production, you might want to handle this differently based on business rules
       }
       
       // Log activity
