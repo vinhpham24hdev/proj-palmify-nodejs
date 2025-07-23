@@ -20,7 +20,44 @@ function handleZodError(error: ZodError, res: Response) {
 // Register payment methods API routes
 export function registerPaymentMethodsRoutes(app: Express) {
   
-  // GET /api/payment-methods - Get all payment methods
+  // GET /api/payment-methods/active - Get active payment methods for client apps (must come before :id route)
+  app.get("/api/payment-methods/active", async (req: Request, res: Response) => {
+    try {
+      const allPaymentMethods = await paymentMethodsStorage.getPaymentMethods();
+      
+      // Filter only active payment methods and optimize for client use
+      const activePaymentMethods = allPaymentMethods
+        .filter(method => method.isActive)
+        .sort((a, b) => (a.order || 0) - (b.order || 0))
+        .map(method => ({
+          id: method.id,
+          name: method.name,
+          description: method.description,
+          type: method.type,
+          provider: method.provider,
+          iconType: method.iconType,
+          iconName: method.iconName,
+          instructions: method.instructions,
+          order: method.order || 0
+        }));
+
+      res.json({
+        success: true,
+        data: activePaymentMethods,
+        count: activePaymentMethods.length
+      });
+    } catch (error) {
+      console.error("Error fetching active payment methods:", error);
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to get active payment methods",
+        data: [],
+        count: 0 
+      });
+    }
+  });
+
+  // GET /api/payment-methods - Get all payment methods (admin)
   app.get("/api/payment-methods", async (req: Request, res: Response) => {
     try {
       const paymentMethods = await paymentMethodsStorage.getPaymentMethods();
