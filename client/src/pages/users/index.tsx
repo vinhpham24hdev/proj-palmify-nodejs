@@ -6,20 +6,20 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/layout/user-avatar";
-import type { User } from "@/types";
+import type { Profile } from "@shared/schema";
 
 export default function Users() {
   const [search, setSearch] = useState("");
   
-  const { data: users, isLoading } = useQuery<User[]>({
+  const { data: users, isLoading } = useQuery<Profile[]>({
     queryKey: ["/api/users"],
   });
 
-  const filteredUsers = users?.filter(user => 
-    user.name.toLowerCase().includes(search.toLowerCase()) ||
-    user.email.toLowerCase().includes(search.toLowerCase()) ||
-    user.username.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredUsers = users?.filter(user => {
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+    return fullName.toLowerCase().includes(search.toLowerCase()) ||
+           user.email.toLowerCase().includes(search.toLowerCase());
+  });
 
   const getRoleBadgeClass = (role: string) => {
     switch (role) {
@@ -64,7 +64,7 @@ export default function Users() {
                 <thead className="bg-gray-50 dark:bg-gray-800">
                   <tr>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">User</th>
-                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Username</th>
+                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">User ID</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Email</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Role</th>
                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">Actions</th>
@@ -102,12 +102,12 @@ export default function Users() {
                       <tr key={user.id}>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
-                            <UserAvatar name={user.name} size="md" className="mr-3" />
-                            <span className="text-sm font-medium text-gray-900 dark:text-gray-200">{user.name}</span>
+                            <UserAvatar name={`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email} size="md" className="mr-3" />
+                            <span className="text-sm font-medium text-gray-900 dark:text-gray-200">{`${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email}</span>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <p className="text-sm text-gray-900 dark:text-gray-200">{user.username}</p>
+                          <p className="text-sm text-gray-900 dark:text-gray-200">{user.id}</p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm text-gray-900 dark:text-gray-200">{user.email}</p>

@@ -21,7 +21,7 @@ export const navigationConfig: NavSection[] = [
       },
       {
         title: "Users",
-        href: "/admin/settings/users",
+        href: "/admin/users",
         icon: "team-line"
       },
       {

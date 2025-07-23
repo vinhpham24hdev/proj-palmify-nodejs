@@ -183,8 +183,7 @@ function AdminRoutes() {
         <Route path="/admin/content/menus" component={MenusPage} />
         
         {/* Settings - specific routes first */}
-        <Route path="/admin/settings/users/add" component={AddUser} />
-        <Route path="/admin/settings/users" component={SettingsUsers} />
+
         <Route path="/admin/settings/push-notifications/add" component={AddPushNotification} />
         <Route path="/admin/settings/push-notifications" component={PushNotifications} />
         <Route path="/admin/settings/notifications" component={NotificationsSettings} />
@@ -315,8 +314,7 @@ function Router() {
       <Route path="/admin/markets/:id" component={AdminRoutes} />
       <Route path="/admin/markets" component={AdminRoutes} />
       <Route path="/admin/shipping-markets" component={AdminRoutes} />
-      <Route path="/admin/settings/users/add" component={AdminRoutes} />
-      <Route path="/admin/settings/users" component={AdminRoutes} />
+
       <Route path="/admin/settings/push-notifications/add" component={AdminRoutes} />
       <Route path="/admin/settings/push-notifications" component={AdminRoutes} />
       <Route path="/admin/settings/notifications" component={AdminRoutes} />
