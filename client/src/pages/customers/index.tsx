@@ -104,9 +104,11 @@ export default function Customers() {
   );
   
   // Get real customer order data from the API
-  const { data: orders = [] } = useQuery({
+  const { data: ordersResponse } = useQuery({
     queryKey: ["/api/orders"],
   });
+  
+  const orders = ordersResponse?.orders || [];
 
   const getCustomerOrderData = (customerId: string) => {
     // Filter orders for this specific customer
