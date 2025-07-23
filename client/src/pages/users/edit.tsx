@@ -37,7 +37,7 @@ export default function EditUser() {
   const { toast } = useToast();
 
   const { data: user, isLoading } = useQuery<Profile>({
-    queryKey: ["/api/users", id],
+    queryKey: [`/api/users/${id}`],
     enabled: !!id,
   });
 
@@ -77,7 +77,7 @@ export default function EditUser() {
         description: "User information has been updated successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/users", id] });
+      queryClient.invalidateQueries({ queryKey: [`/api/users/${id}`] });
       setLocation("/admin/users");
     },
     onError: (error: any) => {
