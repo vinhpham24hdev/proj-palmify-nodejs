@@ -288,11 +288,7 @@ export default function Settings() {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="font-medium">{card.title}</h3>
-                  {card.badge && (
-                    <span className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded dark:bg-blue-900 dark:text-blue-100">
-                      {card.badge}
-                    </span>
-                  )}
+                  {/* Badge support removed for cleaner interface */}
                 </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                   {card.description}
