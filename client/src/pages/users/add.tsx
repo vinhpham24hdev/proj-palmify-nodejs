@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Shield, User, Check, Copy } from "lucide-react";
+import { ArrowLeft, Shield, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
@@ -20,6 +20,7 @@ const userFormSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(["staff", "admin", "system_admin"], {
     required_error: "Please select a role",
   }),
@@ -33,7 +34,6 @@ export default function AddUser() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [createdUser, setCreatedUser] = useState<any>(null);
-  const [copiedPassword, setCopiedPassword] = useState(false);
 
   const form = useForm<UserFormData>({
     resolver: zodResolver(userFormSchema),
@@ -41,6 +41,7 @@ export default function AddUser() {
       email: "",
       firstName: "",
       lastName: "",
+      password: "",
       phone: "",
     },
   });
@@ -53,7 +54,7 @@ export default function AddUser() {
       setCreatedUser(data);
       toast({
         title: "User Created Successfully",
-        description: "Admin user account has been created with temporary password",
+        description: "Admin user account has been created successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
     },
@@ -70,17 +71,7 @@ export default function AddUser() {
     createUserMutation.mutate(data);
   };
 
-  const copyPassword = async () => {
-    if (createdUser?.temporaryPassword) {
-      await navigator.clipboard.writeText(createdUser.temporaryPassword);
-      setCopiedPassword(true);
-      toast({
-        title: "Password Copied",
-        description: "Temporary password copied to clipboard",
-      });
-      setTimeout(() => setCopiedPassword(false), 2000);
-    }
-  };
+
 
   if (createdUser) {
     return (
@@ -131,31 +122,15 @@ export default function AddUser() {
                   </div>
 
                   <div>
-                    <Label className="font-medium">Temporary Password</Label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <code className="bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded text-sm font-mono">
-                        {createdUser.temporaryPassword}
-                      </code>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={copyPassword}
-                        className="h-9"
-                      >
-                        {copiedPassword ? (
-                          <Check className="h-4 w-4" />
-                        ) : (
-                          <Copy className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </div>
+                    <Label className="font-medium">Account Status</Label>
+                    <p className="text-lg text-green-600 dark:text-green-400">Account created successfully</p>
                   </div>
                 </div>
 
                 <Alert>
                   <Shield className="h-4 w-4" />
                   <AlertDescription>
-                    The user must change this temporary password on their first login for security.
+                    The user can now log in with their email and the password you set.
                   </AlertDescription>
                 </Alert>
 
@@ -253,6 +228,20 @@ export default function AddUser() {
                         <FormLabel>Email Address</FormLabel>
                         <FormControl>
                           <Input type="email" placeholder="Enter email address" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <Input type="password" placeholder="Enter password (min 6 characters)" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

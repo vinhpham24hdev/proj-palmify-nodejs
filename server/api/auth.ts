@@ -11,22 +11,14 @@ const createUserSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
   role: z.enum(["staff", "admin", "system_admin"], {
     required_error: "Please select a role",
   }),
   phone: z.string().optional(),
 });
 
-// Helper function to generate random password for new users
-function generateRandomPassword(): string {
-  const length = 12;
-  const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
-  let password = "";
-  for (let i = 0; i < length; i++) {
-    password += charset.charAt(Math.floor(Math.random() * charset.length));
-  }
-  return password;
-}
+
 
 export function registerAuthRoutes(app: Express) {
   // Error handler for validation errors
@@ -185,7 +177,7 @@ export function registerAuthRoutes(app: Express) {
   app.post("/api/users", adminAuth, async (req: Request, res: Response) => {
     try {
       const userData = createUserSchema.parse(req.body);
-      const { email, firstName, lastName, role, phone } = userData;
+      const { email, firstName, lastName, password, role, phone } = userData;
       
       // Check if user already exists in database
       const existingProfile = await db.select().from(profiles).where(eq(profiles.email, email)).limit(1);
@@ -206,8 +198,7 @@ export function registerAuthRoutes(app: Express) {
         }
       }
 
-      // Generate random password for new user
-      const password = generateRandomPassword();
+      // Use the password provided by the admin
 
       // Check if Supabase Admin is available
       if (!supabaseAdmin) {
@@ -248,8 +239,7 @@ export function registerAuthRoutes(app: Express) {
 
         console.log('Profile created successfully for user:', authUser.user.id);
         res.status(201).json({
-          ...profile,
-          temporaryPassword: password // Send password to admin so they can share with user
+          ...profile
         });
       } catch (dbError: any) {
         console.error('Database error during profile creation:', dbError);
