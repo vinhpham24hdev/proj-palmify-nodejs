@@ -6,8 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { IntegrationMethodCard } from "@/components/payment/IntegrationMethodCard";
-import { ManualMethodCard } from "@/components/payment/ManualMethodCard";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AddManualMethodDialog } from "@/components/payment/AddManualMethodDialog";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -22,30 +21,6 @@ const integrationProviders = [
     icon: "bank-card-line",
     logoUrl: "https://images.unsplash.com/photo-1556742393-d75f468bfcb0?w=40&h=40&fit=crop&crop=center",
     isAvailable: true,
-  },
-  {
-    id: "paypal",
-    name: "PayPal",
-    description: "PayPal, Pay Later, and alternative payment methods",
-    icon: "paypal-line",
-    logoUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=40&h=40&fit=crop&crop=center",
-    isAvailable: true,
-  },
-  {
-    id: "apple_pay",
-    name: "Apple Pay",
-    description: "Fast and secure payments with Apple Pay",
-    icon: "apple-line",
-    logoUrl: "https://images.unsplash.com/photo-1605792657660-596af9009665?w=40&h=40&fit=crop&crop=center",
-    isAvailable: false,
-  },
-  {
-    id: "google_pay",
-    name: "Google Pay",
-    description: "Quick checkout with Google Pay",
-    icon: "google-line", 
-    logoUrl: "https://images.unsplash.com/photo-1573804633927-bfcbcd909acd?w=40&h=40&fit=crop&crop=center",
-    isAvailable: false,
   },
 ];
 
@@ -230,21 +205,76 @@ export default function PaymentMethodsNew() {
                 </p>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {integrationProviders.map((provider) => {
-                    const existingMethod = integrationMethods.find(m => m.provider === provider.id);
-                    return (
-                      <IntegrationMethodCard
-                        key={provider.id}
-                        method={existingMethod}
-                        provider={provider}
-                        onConfigure={handleConfigureIntegration}
-                        onTest={handleTestIntegration}
-                        onDisconnect={handleDisconnectIntegration}
-                      />
-                    );
-                  })}
-                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Provider</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {integrationProviders.map((provider) => {
+                      const existingMethod = integrationMethods.find(m => m.provider === provider.id);
+                      return (
+                        <TableRow key={provider.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center">
+                                <i className={`ri-${provider.icon} text-blue-600`}></i>
+                              </div>
+                              <span>{provider.name}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-gray-600 dark:text-gray-400">
+                            {provider.description}
+                          </TableCell>
+                          <TableCell>
+                            {existingMethod ? (
+                              <Badge variant={existingMethod.isActive ? "default" : "secondary"}>
+                                {existingMethod.isActive ? "Connected" : "Disconnected"}
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline">
+                                Not Connected
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end space-x-2">
+                              {existingMethod ? (
+                                <>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    onClick={() => handleTestIntegration(existingMethod)}
+                                  >
+                                    Test
+                                  </Button>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    onClick={() => handleConfigureIntegration(provider.id)}
+                                  >
+                                    Configure
+                                  </Button>
+                                </>
+                              ) : (
+                                <Button 
+                                  size="sm" 
+                                  onClick={() => handleConfigureIntegration(provider.id)}
+                                >
+                                  Connect
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </TabsContent>
@@ -286,18 +316,78 @@ export default function PaymentMethodsNew() {
                     ))}
                   </div>
                 ) : filteredManualMethods.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredManualMethods.map((method) => (
-                      <ManualMethodCard
-                        key={method.id}
-                        method={method}
-                        onEdit={handleEditManualMethod}
-                        onToggleStatus={(id, isActive) => toggleStatusMutation.mutate({ id, isActive })}
-                        onDelete={handleDeleteManualMethod}
-                        isUpdating={toggleStatusMutation.isPending}
-                      />
-                    ))}
-                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Method</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredManualMethods.map((method) => {
+                        const getPaymentIcon = (name: string) => {
+                          const nameLower = name.toLowerCase();
+                          if (nameLower.includes("credit") || nameLower.includes("card")) return "bank-card-line";
+                          if (nameLower.includes("paypal")) return "paypal-line";
+                          if (nameLower.includes("bank")) return "bank-line";
+                          if (nameLower.includes("cash")) return "money-dollar-box-line";
+                          return "wallet-3-line";
+                        };
+
+                        return (
+                          <TableRow key={method.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center space-x-3">
+                                <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                                  <i className={`ri-${method.iconName || getPaymentIcon(method.name)} text-gray-600 dark:text-gray-400`}></i>
+                                </div>
+                                <span>{method.name}</span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-gray-600 dark:text-gray-400">
+                              {method.description || "No description"}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={method.isActive ? "default" : "secondary"}>
+                                {method.isActive ? "Active" : "Inactive"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end space-x-2">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => handleEditManualMethod(method)}
+                                >
+                                  Edit
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant={method.isActive ? "secondary" : "default"}
+                                  onClick={() => toggleStatusMutation.mutate({ 
+                                    id: method.id, 
+                                    isActive: !method.isActive 
+                                  })}
+                                  disabled={toggleStatusMutation.isPending}
+                                >
+                                  {method.isActive ? "Disable" : "Enable"}
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="destructive"
+                                  onClick={() => handleDeleteManualMethod(method)}
+                                >
+                                  Delete
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
                 ) : (
                   <div className="text-center py-12">
                     <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
