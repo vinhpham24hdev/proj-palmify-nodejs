@@ -64,9 +64,7 @@ export default function Users() {
         limit: limit.toString(),
         ...(debouncedSearch && { search: debouncedSearch })
       });
-      const result = await fetch(`/api/users?${params}`);
-      if (!result.ok) throw new Error('Failed to fetch users');
-      return result.json();
+      return apiRequest(`/api/users?${params}`, "GET");
     },
   });
 
@@ -79,6 +77,7 @@ export default function Users() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/users", { page, limit, search: debouncedSearch }] });
       toast({
         title: "Success",
         description: "User deleted successfully",
