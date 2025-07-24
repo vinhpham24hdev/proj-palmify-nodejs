@@ -9,6 +9,7 @@ import { initializeStorageBuckets, supabaseAdmin } from "./supabase";
 
 // Authentication middleware for remaining endpoints
 import { adminAuth } from './middleware/auth';
+import { setupInitializationRoutes } from './api/initialization';
 
 // Import API modules
 import { registerStripeRoutes } from './api/stripe';
@@ -50,6 +51,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Initialize Supabase Storage buckets
   try {
     await initializeStorageBuckets();
+  
+  // Setup initialization API routes
+  setupInitializationRoutes(app);
     console.log('Supabase Storage buckets initialized');
   } catch (error) {
     console.warn('Warning: Could not initialize storage buckets:', error);

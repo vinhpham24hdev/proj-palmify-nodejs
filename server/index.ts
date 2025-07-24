@@ -45,10 +45,13 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
-  // Initialize default admin account if needed
-  const { initializeDefaultAdmin, shouldCreateDefaultAdmin } = await import("./lib/initializeAdmin");
-  if (shouldCreateDefaultAdmin()) {
-    await initializeDefaultAdmin();
+  // Initialize system defaults for fresh deployment
+  const { initializeSystemDefaults, needsInitialization } = await import("./lib/systemInitializer");
+  if (await needsInitialization()) {
+    console.log('🔧 Fresh system detected - initializing defaults...');
+    await initializeSystemDefaults();
+  } else {
+    console.log('✅ System already initialized - skipping defaults setup');
   }
   
   // Initialize payment timeout job (Kubernetes-compatible)
