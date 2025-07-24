@@ -477,11 +477,18 @@ export default function Inventory() {
                             )}
                             <div>
                               <p className="font-medium">{item.product.name}</p>
-                              {!item.product.isActive && (
-                                <Badge variant="secondary" className="text-xs mt-1">
-                                  Inactive
-                                </Badge>
-                              )}
+                              <div className="flex items-center gap-2 mt-1">
+                                {!item.product.isActive && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Inactive
+                                  </Badge>
+                                )}
+                                {item.product.continueSelling && (
+                                  <Badge variant="outline" className="text-xs text-blue-600 border-blue-600">
+                                    Continue Selling
+                                  </Badge>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </td>
@@ -489,7 +496,21 @@ export default function Inventory() {
                           {item.product.sku || "No SKU"}
                         </td>
                         <td className="p-4 text-center">
-                          <span className="font-medium">{item.available}</span>
+                          <div className="flex items-center justify-center gap-2">
+                            <span className={`font-medium ${item.available < 0 ? 'text-red-600' : ''}`}>
+                              {item.available}
+                            </span>
+                            {item.available < 0 && item.product.continueSelling && (
+                              <Badge variant="outline" className="text-xs text-orange-600 border-orange-600">
+                                Overselling
+                              </Badge>
+                            )}
+                            {item.available <= 0 && !item.product.continueSelling && (
+                              <Badge variant="outline" className="text-xs text-red-600 border-red-600">
+                                Out of Stock
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                         <td className="p-4 text-center">
                           <span className="text-orange-600 font-medium">{item.committed}</span>

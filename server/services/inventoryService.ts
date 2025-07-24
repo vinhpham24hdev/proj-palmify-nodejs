@@ -220,9 +220,14 @@ export class InventoryService {
       case "reserve":
         // Order placed: move from available to reserved
         if (before.stockAvailable < quantity) {
-          throw new Error(
-            `Insufficient inventory for product ${productId}. Available: ${before.stockAvailable}, Required: ${quantity}`
-          );
+          // Check if product allows overselling (continue selling when out of stock)
+          if (!product[0].continueSelling) {
+            throw new Error(
+              `Insufficient inventory for product ${productId}. Available: ${before.stockAvailable}, Required: ${quantity}. Continue selling is disabled.`
+            );
+          }
+          // Allow overselling by going into negative available stock
+          console.log(`Warning: Product ${productId} overselling. Available: ${before.stockAvailable}, Required: ${quantity}. Continue selling enabled.`);
         }
         after.stockAvailable = before.stockAvailable - quantity;
         after.stockReserved = before.stockReserved + quantity;
@@ -334,9 +339,23 @@ export class InventoryService {
           continue;
         }
 
-        // Check if we have enough available stock
+        // Get product details to check continueSelling setting
+        const product = await db
+          .select()
+          .from(products)
+          .where(eq(products.id, update.productId))
+          .limit(1);
+        
+        if (!product.length) {
+          throw new Error(`Product with ID ${update.productId} not found`);
+        }
+        
+        // Check if we have enough available stock or allow overselling
         if (currentInventory.stockAvailable < update.quantity) {
-          throw new Error(`Insufficient stock available for product ${update.productId}. Required: ${update.quantity}, Available: ${currentInventory.stockAvailable}`);
+          if (!product[0].continueSelling) {
+            throw new Error(`Insufficient stock available for product ${update.productId}. Required: ${update.quantity}, Available: ${currentInventory.stockAvailable}. Continue selling is disabled.`);
+          }
+          console.log(`Warning: Product ${update.productId} overselling. Available: ${currentInventory.stockAvailable}, Required: ${update.quantity}. Continue selling enabled.`);
         }
 
         // Calculate new values
@@ -362,7 +381,7 @@ export class InventoryService {
           stockAvailableAfter: newStockAvailable,
           stockReservedAfter: newStockReserved,
           stockSoldAfter: currentInventory.stockSold,
-          reason: 'Integration payment initiated',
+          reason: newStockAvailable < 0 ? 'Integration payment initiated - overselling allowed' : 'Integration payment initiated',
           notes: update.notes,
           orderId: update.orderId
         });
