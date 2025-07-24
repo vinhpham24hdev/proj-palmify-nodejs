@@ -8,6 +8,7 @@ import { db } from "../db";
 import { orders, customers } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import InventoryService from '../services/inventoryService';
+import { adminAuth } from '../middleware/auth';
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
@@ -303,8 +304,16 @@ export function registerOrdersRoutes(app: Express) {
         }
         
         if (inventoryUpdates.length > 0) {
-          await InventoryService.finalizeInventory(inventoryUpdates);
-          console.log(`Finalized inventory for ${inventoryUpdates.length} products in order ${orderId}`);
+          // Add admin user ID to inventory updates for fulfillment
+          const adminUserId = (req as any).user?.id;
+          const updatesWithAdmin = inventoryUpdates.map(update => ({
+            ...update,
+            adminUserId: adminUserId,
+            notes: `${update.notes} - fulfilled by admin`
+          }));
+          
+          await InventoryService.finalizeInventory(updatesWithAdmin);
+          console.log(`Finalized inventory for ${inventoryUpdates.length} products in order ${orderId} by admin ${adminUserId}`);
         }
       } catch (inventoryError) {
         console.warn("Could not finalize inventory:", inventoryError);
@@ -367,9 +376,10 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment confirmation endpoint
-  app.post("/api/orders/:id/confirm-payment", async (req, res) => {
+  app.post("/api/orders/:id/confirm-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
+      const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request
       
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
@@ -399,7 +409,7 @@ export function registerOrdersRoutes(app: Express) {
         paidAt: new Date(),
       });
 
-      console.log(`Manual payment confirmed for order ${orderId} (${order.orderNumber})`);
+      console.log(`Manual payment confirmed for order ${orderId} (${order.orderNumber}) by admin ${adminUserId}`);
 
       res.json({
         success: true,
@@ -418,9 +428,10 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment rejection endpoint
-  app.post("/api/orders/:id/reject-payment", async (req, res) => {
+  app.post("/api/orders/:id/reject-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
+      const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request
       
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
@@ -454,14 +465,15 @@ export function registerOrdersRoutes(app: Express) {
               productId: item.productId,
               quantity: item.quantity,
               orderId: orderId,
-              notes: `Manual payment rejection for order ${order.orderNumber}`
+              adminUserId: adminUserId, // Track which admin rejected the payment
+              notes: `Manual payment rejection for order ${order.orderNumber} by admin`
             });
           }
         }
         
         if (inventoryUpdates.length > 0) {
           await InventoryService.releaseReservedInventory(inventoryUpdates);
-          console.log(`Released reserved inventory for ${inventoryUpdates.length} products in rejected payment order ${orderId}`);
+          console.log(`Released reserved inventory for ${inventoryUpdates.length} products in rejected payment order ${orderId} by admin ${adminUserId}`);
         }
       } catch (inventoryError) {
         console.warn("Could not release reserved inventory:", inventoryError);
@@ -473,7 +485,7 @@ export function registerOrdersRoutes(app: Express) {
         failedAt: new Date(),
       });
 
-      console.log(`Manual payment rejected for order ${orderId} (${order.orderNumber})`);
+      console.log(`Manual payment rejected for order ${orderId} (${order.orderNumber}) by admin ${adminUserId}`);
 
       res.json({
         success: true,
