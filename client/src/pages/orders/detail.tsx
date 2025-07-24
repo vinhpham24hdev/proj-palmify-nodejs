@@ -1027,24 +1027,30 @@ export default function OrderDetail() {
                 <div className="space-y-4">
                   {/* Full Name - clickable for registered customers */}
                   <div>
-                    {!customer.id.startsWith('guest-') ? (
-                      <Link 
-                        href={`/admin/customers/${customer.id}`}
-                        className="text-blue-600 hover:text-blue-800 font-medium text-lg"
-                      >
-                        {customer.firstName} {customer.lastName}
-                      </Link>
-                    ) : (
-                      <span className="font-medium text-lg text-gray-700">
-                        {customer.firstName} {customer.lastName}
+                    <div className="text-sm">
+                      <span className="font-bold text-gray-700">Name:</span>{' '}
+                      {!customer.id.startsWith('guest-') ? (
+                        <Link 
+                          href={`/admin/customers/${customer.id}`}
+                          className="text-blue-600 hover:text-blue-800 font-medium"
+                        >
+                          {customer.firstName} {customer.lastName}
+                        </Link>
+                      ) : (
+                        <span className="font-medium text-gray-900">
+                          {customer.firstName} {customer.lastName}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm mt-1">
+                      <span className="font-bold text-gray-700">Type:</span>{' '}
+                      <span className="text-gray-600">
+                        {!customer.id.startsWith('guest-') ? 
+                          `Registered customer (${customer.totalOrders || 1} order${(customer.totalOrders || 1) > 1 ? 's' : ''})` : 
+                          'Guest customer'
+                        }
                       </span>
-                    )}
-                    <p className="text-sm text-gray-500 mt-1">
-                      {!customer.id.startsWith('guest-') ? 
-                        `${customer.totalOrders || 1} order${(customer.totalOrders || 1) > 1 ? 's' : ''}` : 
-                        'Guest customer'
-                      }
-                    </p>
+                    </div>
                   </div>
 
                   {/* Contact Information - only for registered customers */}
@@ -1060,15 +1066,15 @@ export default function OrderDetail() {
                       </div>
                       <div className="space-y-1">
                         <p className="text-sm">
-                          <span className="font-medium text-gray-700">Email:</span>{' '}
+                          <span className="font-bold text-gray-700">Email:</span>{' '}
                           <span className="text-blue-600 hover:text-blue-800 cursor-pointer">
                             {customer.email}
                           </span>
                         </p>
                         {customer.phone && (
                           <p className="text-sm">
-                            <span className="font-medium text-gray-700">Phone:</span>{' '}
-                            <span className="text-gray-700">{customer.phone}</span>
+                            <span className="font-bold text-gray-700">Phone:</span>{' '}
+                            <span className="text-gray-900">{customer.phone}</span>
                           </p>
                         )}
                       </div>
@@ -1098,51 +1104,51 @@ export default function OrderDetail() {
             <CardContent>
               <div className="text-sm space-y-2">
                 <div>
-                  <span className="font-medium text-gray-700">Name:</span>{' '}
+                  <span className="font-bold text-gray-700">Name:</span>{' '}
                   <span className="text-gray-900">
                     {order.shippingAddress.firstName} {order.shippingAddress.lastName}
                   </span>
                 </div>
                 
                 <div>
-                  <span className="font-medium text-gray-700">Address:</span>{' '}
+                  <span className="font-bold text-gray-700">Address:</span>{' '}
                   <span className="text-gray-900">{order.shippingAddress.address}</span>
                 </div>
                 
                 {order.shippingAddress.apartment && (
                   <div>
-                    <span className="font-medium text-gray-700">Apartment/Unit:</span>{' '}
+                    <span className="font-bold text-gray-700">Apartment/Unit:</span>{' '}
                     <span className="text-gray-900">{order.shippingAddress.apartment}</span>
                   </div>
                 )}
                 
                 <div>
-                  <span className="font-medium text-gray-700">City:</span>{' '}
+                  <span className="font-bold text-gray-700">City:</span>{' '}
                   <span className="text-gray-900">{order.shippingAddress.city}</span>
                 </div>
                 
                 <div>
-                  <span className="font-medium text-gray-700">State/Province:</span>{' '}
+                  <span className="font-bold text-gray-700">State/Province:</span>{' '}
                   <span className="text-gray-900">{order.shippingAddress.state}</span>
                 </div>
                 
                 <div>
-                  <span className="font-medium text-gray-700">Postal Code:</span>{' '}
+                  <span className="font-bold text-gray-700">Postal Code:</span>{' '}
                   <span className="text-gray-900">{order.shippingAddress.zipCode}</span>
                 </div>
                 
                 <div>
-                  <span className="font-medium text-gray-700">Country:</span>{' '}
+                  <span className="font-bold text-gray-700">Country:</span>{' '}
                   <span className="text-gray-900">{getCountryName(order.shippingAddress.country)}</span>
                 </div>
                 
                 <div className="pt-1 border-t border-gray-100">
-                  <span className="font-medium text-gray-700">Phone:</span>{' '}
+                  <span className="font-bold text-gray-700">Phone:</span>{' '}
                   <span className="text-gray-900">{order.shippingAddress.phone}</span>
                 </div>
                 
                 <div>
-                  <span className="font-medium text-gray-700">Email:</span>{' '}
+                  <span className="font-bold text-gray-700">Email:</span>{' '}
                   <span className="text-blue-600">{order.shippingAddress.email}</span>
                 </div>
               </div>
