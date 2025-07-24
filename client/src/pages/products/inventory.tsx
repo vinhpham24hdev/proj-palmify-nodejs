@@ -167,22 +167,8 @@ export default function Inventory() {
     onHand: (product.stockAvailable || 0) + (product.stockReserved || 0)
   }));
 
-  // Filter inventory items based on active tab
-  const inventoryItems = allInventoryItems.filter(item => {
-    switch (activeTab) {
-      case "low":
-        return item.available > 0 && item.available <= 10; // Low stock
-      case "out":
-        return item.available <= 0 && !item.product.continueSelling; // Truly out of stock
-      case "continue_selling":
-        return item.product.continueSelling; // All products with continue selling enabled
-      case "overselling":
-        return item.available < 0 && item.product.continueSelling; // Currently overselling
-      case "all":
-      default:
-        return true; // All items
-    }
-  });
+  // Show all inventory items (no filtering)
+  const inventoryItems = allInventoryItems;
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -291,30 +277,6 @@ export default function Inventory() {
 
 
 
-        {/* Inventory Status Tabs */}
-        <Card>
-          <CardContent className="p-4">
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid grid-cols-5 w-full max-w-2xl">
-                <TabsTrigger value="all" className="text-xs">
-                  All ({allInventoryItems.length})
-                </TabsTrigger>
-                <TabsTrigger value="low" className="text-xs">
-                  Low Stock ({allInventoryItems.filter(item => item.available > 0 && item.available <= 10).length})
-                </TabsTrigger>
-                <TabsTrigger value="out" className="text-xs">
-                  Out of Stock ({allInventoryItems.filter(item => item.available <= 0 && !item.product.continueSelling).length})
-                </TabsTrigger>
-                <TabsTrigger value="continue_selling" className="text-xs">
-                  Continue Selling ({allInventoryItems.filter(item => item.product.continueSelling).length})
-                </TabsTrigger>
-                <TabsTrigger value="overselling" className="text-xs">
-                  Overselling ({allInventoryItems.filter(item => item.available < 0 && item.product.continueSelling).length})
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </CardContent>
-        </Card>
 
         {/* Search and Filter Controls */}
         <Card>
