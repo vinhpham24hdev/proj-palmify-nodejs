@@ -5,8 +5,7 @@ import {
   paymentMethods,
   membershipLevels,
   rewardPointsSettings,
-  referralSettings,
-  systemSettings
+  referralSettings
 } from "@shared/schema";
 import { supabaseAdmin } from '../supabase';
 import { eq } from "drizzle-orm";
@@ -41,8 +40,7 @@ export async function initializeSystemDefaults(): Promise<void> {
     // 7. Initialize Referral Settings
     await initializeReferralSettings();
     
-    // 8. Initialize System Settings
-    await initializeSystemSettings();
+    // 8. System Settings - Let client handle configuration
     
     console.log('✅ System initialization completed successfully');
     
@@ -240,35 +238,8 @@ async function initializeReferralSettings(): Promise<void> {
   console.log('   Created default referral settings');
 }
 
-async function initializeSystemSettings(): Promise<void> {
-  console.log('⚙️ Initializing system settings...');
-  
-  const existingSettings = await db.select().from(systemSettings).limit(1);
-  if (existingSettings.length > 0) {
-    console.log('   System settings already exist - skipping');
-    return;
-  }
-  
-  const defaultSystemSettings = {
-    businessName: 'K-Beauty Shop',
-    businessEmail: 'admin@k-beauty-shop.com',
-    businessPhone: '+1 (555) 123-4567',
-    businessAddress: '123 Beauty Street, Beauty City, BC 12345',
-    taxRate: 8.5,
-    currency: 'USD',
-    timezone: 'America/New_York',
-    enableNotifications: true,
-    enableInventoryAlerts: true,
-    lowStockThreshold: 10,
-    enableGuestCheckout: true,
-    enableEmailReceipts: true,
-    maxLoginAttempts: 5,
-    sessionTimeout: 30
-  };
-  
-  await db.insert(systemSettings).values(defaultSystemSettings);
-  console.log('   Created default system settings');
-}
+// System settings initialization removed - client will handle configuration
+// This allows for customized business setup through the admin interface
 
 /**
  * Check if system needs initialization
@@ -303,8 +274,8 @@ export async function getInitializationStatus(): Promise<{
     // { name: 'Shipping Methods', table: shippingMethods }, // Table not found in schema
     { name: 'Membership Levels', table: membershipLevels },
     { name: 'Reward Points Settings', table: rewardPointsSettings },
-    { name: 'Referral Settings', table: referralSettings },
-    { name: 'System Settings', table: systemSettings }
+    { name: 'Referral Settings', table: referralSettings }
+    // System Settings - handled by client interface
   ];
   
   const status = await Promise.all(
@@ -317,7 +288,7 @@ export async function getInitializationStatus(): Promise<{
         const result = await query;
         return {
           name: component.name,
-          status: result.length > 0 ? 'present' : 'missing' as const
+          status: (result.length > 0 ? 'present' : 'missing') as const
         };
       } catch (error) {
         return {

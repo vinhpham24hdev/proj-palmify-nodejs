@@ -65,13 +65,9 @@ This guide covers all components that need to be initialized for a fresh e-comme
 
 ### 8. System Settings
 - **Purpose**: Basic system configuration
-- **Default Settings**:
-  - **Site Name**: K-Beauty Shop
-  - **Currency**: USD
-  - **Timezone**: UTC
-  - **Order Prefix**: ORD-
-  - **Features**: Email notifications, inventory tracking, guest checkout enabled
-- **Status**: ✅ Auto-created if none exist
+- **Configuration Method**: Manual setup through admin interface
+- **Settings Include**: Business info, tax rates, currencies, feature toggles
+- **Status**: ⚙️ Client-configured (not auto-initialized)
 
 ## 🔧 Manual Configuration Required
 
@@ -146,7 +142,7 @@ const status = await getInitializationStatus();
 - [ ] Configure payment methods (enable/disable as needed)
 - [ ] Set up Stripe integration if using credit card payments
 - [ ] Review shipping methods and pricing
-- [ ] Customize system settings (site name, currency, etc.)
+- [ ] Configure system settings through admin interface (business info, features, etc.)
 
 ### Optional Customizations
 - [ ] Add more product categories
@@ -161,7 +157,7 @@ const status = await getInitializationStatus();
 
 ✅ **Automatic Initialization**: Fully implemented and active
 ✅ **Admin Account**: Auto-creation working (currently 7 admin accounts detected)
-✅ **All Components**: Categories, payments, shipping, membership, rewards, referrals, settings
+✅ **All Components**: Categories, payments, membership, rewards, referrals (settings via client)
 ✅ **Safety Mechanisms**: Duplicate prevention, error handling, graceful failure
 ✅ **Production Ready**: System guarantees functional state on fresh deployment
 
