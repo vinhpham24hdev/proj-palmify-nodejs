@@ -42,7 +42,6 @@ import ReferralSettingsPage from "@/pages/admin/referral-settings";
 import ReferralListPage from "@/pages/admin/referral-list";
 import Settings from "@/pages/settings";
 import GeneralSettings from "@/pages/settings/general";
-import SystemConfiguration from "@/pages/admin/system-configuration";
 import NotificationsSettings from "@/pages/settings/notifications";
 import PushNotifications from "@/pages/settings/push-notifications";
 import AddPushNotification from "@/pages/settings/add-push-notification";
@@ -200,7 +199,6 @@ function AdminRoutes() {
         <Route path="/admin/settings/menu" component={MenuSettings} />
         <Route path="/admin/settings/payments" component={PaymentRedirect} />
         <Route path="/admin/settings/general" component={GeneralSettings} />
-        <Route path="/admin/system-configuration" component={SystemConfiguration} />
         <Route path="/admin/settings" component={Settings} />
         
         {/* Test route for debugging */}
