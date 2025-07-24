@@ -47,21 +47,36 @@ export async function getAllInventoryChanges(req: Request, res: Response) {
     const offset = parseInt(req.query.offset as string) || 0;
     const sort = req.query.sort as string || 'desc';
 
-    // Get inventory changes with product information
+    // Get inventory changes with product information using Drizzle ORM
     const { db } = await import("../db");
+    const { inventoryChanges, products } = await import("@shared/schema");
+    const { desc, asc, eq } = await import("drizzle-orm");
     
-    const query = `
-      SELECT 
-        ic.*,
-        p.name as product_name,
-        p.sku as product_sku
-      FROM inventory_changes ic
-      LEFT JOIN products p ON ic.product_id = p.id
-      ORDER BY ic.created_at ${sort === 'asc' ? 'ASC' : 'DESC'}
-      LIMIT $1 OFFSET $2
-    `;
-    
-    const changes = await db.any(query, [limit, offset]);
+    const changes = await db
+      .select({
+        id: inventoryChanges.id,
+        product_id: inventoryChanges.productId,
+        order_id: inventoryChanges.orderId,
+        change_type: inventoryChanges.changeType,
+        reason: inventoryChanges.reason,
+        stock_available_before: inventoryChanges.stockAvailableBefore,
+        stock_reserved_before: inventoryChanges.stockReservedBefore,
+        stock_sold_before: inventoryChanges.stockSoldBefore,
+        stock_available_after: inventoryChanges.stockAvailableAfter,
+        stock_reserved_after: inventoryChanges.stockReservedAfter,
+        stock_sold_after: inventoryChanges.stockSoldAfter,
+        quantity_changed: inventoryChanges.quantityChanged,
+        admin_user_id: inventoryChanges.adminUserId,
+        notes: inventoryChanges.notes,
+        created_at: inventoryChanges.createdAt,
+        product_name: products.name,
+        product_sku: products.sku
+      })
+      .from(inventoryChanges)
+      .leftJoin(products, eq(inventoryChanges.productId, products.id))
+      .orderBy(sort === 'asc' ? asc(inventoryChanges.createdAt) : desc(inventoryChanges.createdAt))
+      .limit(limit)
+      .offset(offset);
     
     // Transform the data to match frontend interface
     const transformedChanges = changes.map((change: any) => ({

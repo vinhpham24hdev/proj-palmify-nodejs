@@ -84,8 +84,9 @@ export default function Inventory() {
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
-  const [showChangesLog, setShowChangesLog] = useState(false);
   const [selectedProductForHistory, setSelectedProductForHistory] = useState<number | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize] = useState(10);
 
   // Fetch products with filtering and pagination
   const { data: productsResponse = { products: [], total: 0, totalPages: 0 }, isLoading } = useQuery({
@@ -138,38 +139,19 @@ export default function Inventory() {
     select: (data: any[]) => data || []
   });
 
-  // Fetch recent inventory changes
-  const { data: inventoryChanges = [], isError: inventoryChangesError } = useQuery({
-    queryKey: ["/api/inventory-changes"],
-    queryFn: async () => {
-      const supabase = (await import("@/lib/supabase")).supabase;
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      
-      const response = await fetch("/api/inventory-changes?limit=50&sort=desc", {
-        headers: token ? {
-          'Authorization': `Bearer ${token}`,
-        } : {}
-      });
-      if (!response.ok) {
-        throw new Error('Failed to fetch inventory changes');
-      }
-      return response.json();
-    },
-    select: (data: InventoryChange[]) => Array.isArray(data) ? data : [],
-    enabled: showChangesLog
-  });
+  // Remove the global inventory changes query since we're removing the show/hide button
 
   // Fetch product-specific inventory history
   const { data: productHistory = [] } = useQuery({
-    queryKey: ["/api/inventory/history", selectedProductForHistory],
+    queryKey: ["/api/inventory/history", selectedProductForHistory, historyPage],
     queryFn: async () => {
       if (!selectedProductForHistory) return [];
       const supabase = (await import("@/lib/supabase")).supabase;
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
       
-      const response = await fetch(`/api/inventory/history/${selectedProductForHistory}?limit=20`, {
+      const offset = (historyPage - 1) * historyPageSize;
+      const response = await fetch(`/api/inventory/history/${selectedProductForHistory}?limit=${historyPageSize}&offset=${offset}`, {
         headers: token ? {
           'Authorization': `Bearer ${token}`,
         } : {}
@@ -334,13 +316,6 @@ export default function Inventory() {
             <h1 className="text-2xl font-semibold">Inventory</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline"
-              onClick={() => setShowChangesLog(!showChangesLog)}
-            >
-              <Activity className="w-4 h-4 mr-2" />
-              {showChangesLog ? 'Hide Changes Log' : 'Show Changes Log'}
-            </Button>
             <Button variant="outline">
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -621,7 +596,10 @@ export default function Inventory() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setSelectedProductForHistory(item.id)}
+                                onClick={() => {
+                                setSelectedProductForHistory(item.id);
+                                setHistoryPage(1); // Reset to first page when changing products
+                              }}
                               >
                                 <History className="w-4 h-4 mr-1" />
                                 History
@@ -634,128 +612,157 @@ export default function Inventory() {
                                   Inventory History: {item.product.name}
                                 </DialogTitle>
                               </DialogHeader>
-                              <div className="mt-4">
+                              <div className="mt-4 space-y-4">
                                 {selectedProductForHistory === item.id && (
-                                  <div className="overflow-x-auto">
-                                    <table className="w-full">
-                                      <thead className="border-b bg-muted/30">
-                                        <tr>
-                                          <th className="text-left p-3 font-medium text-sm">Date & Time</th>
-                                          <th className="text-left p-3 font-medium text-sm">Change Type</th>
-                                          <th className="text-left p-3 font-medium text-sm">Reason</th>
-                                          <th className="text-center p-3 font-medium text-sm">Qty Changed</th>
-                                          <th className="text-center p-3 font-medium text-sm">Available</th>
-                                          <th className="text-center p-3 font-medium text-sm">Reserved</th>
-                                          <th className="text-center p-3 font-medium text-sm">Sold</th>
-                                          <th className="text-left p-3 font-medium text-sm">Order</th>
-                                          <th className="text-left p-3 font-medium text-sm">Notes</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {productHistory.length === 0 ? (
+                                  <>
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full">
+                                        <thead className="border-b bg-muted/30">
                                           <tr>
-                                            <td colSpan={9} className="text-center p-6 text-muted-foreground">
-                                              No inventory changes found for this product
-                                            </td>
+                                            <th className="text-left p-3 font-medium text-sm">Date & Time</th>
+                                            <th className="text-left p-3 font-medium text-sm">Change Type</th>
+                                            <th className="text-left p-3 font-medium text-sm">Reason</th>
+                                            <th className="text-center p-3 font-medium text-sm">Qty Changed</th>
+                                            <th className="text-center p-3 font-medium text-sm">Available</th>
+                                            <th className="text-center p-3 font-medium text-sm">Reserved</th>
+                                            <th className="text-center p-3 font-medium text-sm">Sold</th>
+                                            <th className="text-left p-3 font-medium text-sm">Order</th>
+                                            <th className="text-left p-3 font-medium text-sm">Notes</th>
                                           </tr>
-                                        ) : (
-                                          productHistory.map((change) => (
-                                            <tr key={change.id} className="border-b hover:bg-muted/30">
-                                              <td className="p-3">
-                                                <div className="text-xs">
-                                                  <div className="font-medium">
-                                                    {new Date(change.createdAt).toLocaleDateString()}
-                                                  </div>
-                                                  <div className="text-muted-foreground">
-                                                    {new Date(change.createdAt).toLocaleTimeString()}
-                                                  </div>
-                                                </div>
-                                              </td>
-                                              <td className="p-3">
-                                                <Badge 
-                                                  variant={
-                                                    change.changeType === 'reserve' ? 'secondary' :
-                                                    change.changeType === 'release' ? 'outline' :
-                                                    change.changeType === 'finalize' ? 'default' :
-                                                    change.changeType === 'adjustment' ? 'destructive' : 'secondary'
-                                                  }
-                                                  className="text-xs"
-                                                >
-                                                  {change.changeType}
-                                                </Badge>
-                                              </td>
-                                              <td className="p-3">
-                                                <span className="text-xs">{change.reason}</span>
-                                              </td>
-                                              <td className="p-3 text-center">
-                                                <span className={`font-medium text-xs ${
-                                                  change.quantityChanged > 0 ? 'text-green-600' : 
-                                                  change.quantityChanged < 0 ? 'text-red-600' : 
-                                                  'text-muted-foreground'
-                                                }`}>
-                                                  {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
-                                                </span>
-                                              </td>
-                                              <td className="p-3 text-center">
-                                                <div className="text-xs">
-                                                  <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
-                                                  <span className="mx-1">→</span>
-                                                  <span className={`font-medium ${
-                                                    change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
-                                                    change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
-                                                    ''
-                                                  }`}>
-                                                    {change.stockAvailableAfter}
-                                                  </span>
-                                                </div>
-                                              </td>
-                                              <td className="p-3 text-center">
-                                                <div className="text-xs">
-                                                  <span className="text-muted-foreground">{change.stockReservedBefore}</span>
-                                                  <span className="mx-1">→</span>
-                                                  <span className={`font-medium ${
-                                                    change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
-                                                    change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
-                                                    ''
-                                                  }`}>
-                                                    {change.stockReservedAfter}
-                                                  </span>
-                                                </div>
-                                              </td>
-                                              <td className="p-3 text-center">
-                                                <div className="text-xs">
-                                                  <span className="text-muted-foreground">{change.stockSoldBefore}</span>
-                                                  <span className="mx-1">→</span>
-                                                  <span className={`font-medium ${
-                                                    change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
-                                                    ''
-                                                  }`}>
-                                                    {change.stockSoldAfter}
-                                                  </span>
-                                                </div>
-                                              </td>
-                                              <td className="p-3">
-                                                {change.orderId ? (
-                                                  <span className="text-xs text-blue-600">
-                                                    #{change.orderId}
-                                                  </span>
-                                                ) : (
-                                                  <span className="text-xs text-muted-foreground">-</span>
-                                                )}
-                                              </td>
-                                              <td className="p-3">
-                                                {change.notes ? (
-                                                  <span className="text-xs">{change.notes}</span>
-                                                ) : (
-                                                  <span className="text-xs text-muted-foreground">-</span>
-                                                )}
+                                        </thead>
+                                        <tbody>
+                                          {productHistory.length === 0 ? (
+                                            <tr>
+                                              <td colSpan={9} className="text-center p-6 text-muted-foreground">
+                                                No inventory changes found for this product
                                               </td>
                                             </tr>
-                                          ))
-                                        )}
-                                      </tbody>
-                                    </table>
-                                  </div>
+                                          ) : (
+                                            productHistory.map((change) => (
+                                              <tr key={change.id} className="border-b hover:bg-muted/30">
+                                                <td className="p-3">
+                                                  <div className="text-xs">
+                                                    <div className="font-medium">
+                                                      {new Date(change.createdAt).toLocaleDateString()}
+                                                    </div>
+                                                    <div className="text-muted-foreground">
+                                                      {new Date(change.createdAt).toLocaleTimeString()}
+                                                    </div>
+                                                  </div>
+                                                </td>
+                                                <td className="p-3">
+                                                  <Badge 
+                                                    variant={
+                                                      change.changeType === 'reserve' ? 'secondary' :
+                                                      change.changeType === 'release' ? 'outline' :
+                                                      change.changeType === 'finalize' ? 'default' :
+                                                      change.changeType === 'adjustment' ? 'destructive' : 'secondary'
+                                                    }
+                                                    className="text-xs"
+                                                  >
+                                                    {change.changeType}
+                                                  </Badge>
+                                                </td>
+                                                <td className="p-3">
+                                                  <span className="text-xs">{change.reason}</span>
+                                                </td>
+                                                <td className="p-3 text-center">
+                                                  <span className={`font-medium text-xs ${
+                                                    change.quantityChanged > 0 ? 'text-green-600' : 
+                                                    change.quantityChanged < 0 ? 'text-red-600' : 
+                                                    'text-muted-foreground'
+                                                  }`}>
+                                                    {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
+                                                  </span>
+                                                </td>
+                                                <td className="p-3 text-center">
+                                                  <div className="text-xs">
+                                                    <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
+                                                    <span className="mx-1">→</span>
+                                                    <span className={`font-medium ${
+                                                      change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
+                                                      change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
+                                                      ''
+                                                    }`}>
+                                                      {change.stockAvailableAfter}
+                                                    </span>
+                                                  </div>
+                                                </td>
+                                                <td className="p-3 text-center">
+                                                  <div className="text-xs">
+                                                    <span className="text-muted-foreground">{change.stockReservedBefore}</span>
+                                                    <span className="mx-1">→</span>
+                                                    <span className={`font-medium ${
+                                                      change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
+                                                      change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
+                                                      ''
+                                                    }`}>
+                                                      {change.stockReservedAfter}
+                                                    </span>
+                                                  </div>
+                                                </td>
+                                                <td className="p-3 text-center">
+                                                  <div className="text-xs">
+                                                    <span className="text-muted-foreground">{change.stockSoldBefore}</span>
+                                                    <span className="mx-1">→</span>
+                                                    <span className={`font-medium ${
+                                                      change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
+                                                      ''
+                                                    }`}>
+                                                      {change.stockSoldAfter}
+                                                    </span>
+                                                  </div>
+                                                </td>
+                                                <td className="p-3">
+                                                  {change.orderId ? (
+                                                    <span className="text-xs text-blue-600">
+                                                      #{change.orderId}
+                                                    </span>
+                                                  ) : (
+                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                  )}
+                                                </td>
+                                                <td className="p-3">
+                                                  {change.notes ? (
+                                                    <span className="text-xs">{change.notes}</span>
+                                                  ) : (
+                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                  )}
+                                                </td>
+                                              </tr>
+                                            ))
+                                          )}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                    
+                                    {/* Pagination Controls */}
+                                    <div className="flex items-center justify-between px-2">
+                                      <div className="text-sm text-muted-foreground">
+                                        Page {historyPage} (showing up to {historyPageSize} entries)
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setHistoryPage(Math.max(1, historyPage - 1))}
+                                          disabled={historyPage <= 1}
+                                        >
+                                          <ChevronLeft className="w-4 h-4" />
+                                          Previous
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setHistoryPage(historyPage + 1)}
+                                          disabled={productHistory.length < historyPageSize}
+                                        >
+                                          Next
+                                          <ChevronRight className="w-4 h-4" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </>
                                 )}
                               </div>
                             </DialogContent>
@@ -770,148 +777,7 @@ export default function Inventory() {
           </CardContent>
         </Card>
 
-        {/* Inventory Changes Log */}
-        {showChangesLog && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="w-5 h-5" />
-                Recent Inventory Changes
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="border-b bg-muted/30">
-                    <tr>
-                      <th className="text-left p-4 font-medium">Date & Time</th>
-                      <th className="text-left p-4 font-medium">Product</th>
-                      <th className="text-left p-4 font-medium">Change Type</th>
-                      <th className="text-left p-4 font-medium">Reason</th>
-                      <th className="text-center p-4 font-medium">Quantity</th>
-                      <th className="text-center p-4 font-medium">Available</th>
-                      <th className="text-center p-4 font-medium">Reserved</th>
-                      <th className="text-center p-4 font-medium">Sold</th>
-                      <th className="text-left p-4 font-medium">Order</th>
-                      <th className="text-left p-4 font-medium">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {inventoryChanges.length === 0 ? (
-                      <tr>
-                        <td colSpan={10} className="text-center p-8 text-muted-foreground">
-                          No inventory changes found
-                        </td>
-                      </tr>
-                    ) : (
-                      inventoryChanges.map((change) => (
-                        <tr key={change.id} className="border-b hover:bg-muted/30">
-                          <td className="p-4">
-                            <div className="text-sm">
-                              <div className="font-medium">
-                                {new Date(change.createdAt).toLocaleDateString()}
-                              </div>
-                              <div className="text-muted-foreground">
-                                {new Date(change.createdAt).toLocaleTimeString()}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <div>
-                              <p className="font-medium">{change.product?.name || `Product #${change.productId}`}</p>
-                              {change.product?.sku && (
-                                <p className="text-sm text-muted-foreground">SKU: {change.product.sku}</p>
-                              )}
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            <Badge 
-                              variant={
-                                change.changeType === 'reserve' ? 'secondary' :
-                                change.changeType === 'release' ? 'outline' :
-                                change.changeType === 'finalize' ? 'default' :
-                                change.changeType === 'adjustment' ? 'destructive' : 'secondary'
-                              }
-                              className="text-xs"
-                            >
-                              {change.changeType}
-                            </Badge>
-                          </td>
-                          <td className="p-4">
-                            <span className="text-sm">{change.reason}</span>
-                          </td>
-                          <td className="p-4 text-center">
-                            <span className={`font-medium ${
-                              change.quantityChanged > 0 ? 'text-green-600' : 
-                              change.quantityChanged < 0 ? 'text-red-600' : 
-                              'text-muted-foreground'
-                            }`}>
-                              {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
-                            </span>
-                          </td>
-                          <td className="p-4 text-center">
-                            <div className="text-sm">
-                              <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
-                              <span className="mx-1">→</span>
-                              <span className={`font-medium ${
-                                change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
-                                change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
-                                ''
-                              }`}>
-                                {change.stockAvailableAfter}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-4 text-center">
-                            <div className="text-sm">
-                              <span className="text-muted-foreground">{change.stockReservedBefore}</span>
-                              <span className="mx-1">→</span>
-                              <span className={`font-medium ${
-                                change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
-                                change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
-                                ''
-                              }`}>
-                                {change.stockReservedAfter}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-4 text-center">
-                            <div className="text-sm">
-                              <span className="text-muted-foreground">{change.stockSoldBefore}</span>
-                              <span className="mx-1">→</span>
-                              <span className={`font-medium ${
-                                change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
-                                ''
-                              }`}>
-                                {change.stockSoldAfter}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="p-4">
-                            {change.orderId ? (
-                              <span className="text-sm text-blue-600">
-                                #{change.orderId}
-                              </span>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">-</span>
-                            )}
-                          </td>
-                          <td className="p-4">
-                            {change.notes ? (
-                              <span className="text-sm">{change.notes}</span>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+
 
         {/* Pagination */}
         <Card>
