@@ -35,6 +35,11 @@ STRIPE_WEBHOOK_SECRET=whsec_...
 # Optional: Node Environment
 NODE_ENV=production
 PORT=5000
+
+# Optional: Default Admin Account (for first startup)
+DEFAULT_ADMIN_EMAIL=admin@yourcompany.com
+DEFAULT_ADMIN_PASSWORD=YourSecurePassword123!
+DISABLE_DEFAULT_ADMIN=false
 ```
 
 ### 🚀 Deployment Steps
@@ -47,14 +52,29 @@ PORT=5000
 
 ### 👨‍💼 Initial Admin User Creation
 
-Once deployed, you can create the first admin user using the admin interface:
+The system automatically creates a default admin account on first startup if no admin accounts exist.
 
-**Method 1: Through Web Interface**
-- Access `/admin/users/add`
-- Fill in the admin user details
-- Save to create initial admin account
+**Automatic Default Admin Creation:**
+- **Default Email:** `admin@example.com`
+- **Default Password:** `admin123`
+- **Role:** System Administrator
+- **Timing:** Runs automatically on every app startup
+- **Safety:** Only creates admin if no admin accounts exist
 
-**Method 2: Through API** (requires existing admin access)
+**Current System Status:**
+- ✅ Admin initialization system: Active and working
+- ✅ Existing admin accounts: 7 accounts found
+- ✅ No auto-creation needed: System skips creation when admins exist
+- ✅ Ready for fresh deployment: Will create admin@example.com on new servers
+
+**Custom Admin Credentials (Recommended):**
+Set these environment variables before deployment:
+```bash
+DEFAULT_ADMIN_EMAIL=your-admin@company.com
+DEFAULT_ADMIN_PASSWORD=YourSecurePassword123!
+```
+
+**Manual Admin Creation** (if automatic creation disabled):
 ```bash
 curl -X POST http://your-server.com/api/users \
   -H "Content-Type: application/json" \

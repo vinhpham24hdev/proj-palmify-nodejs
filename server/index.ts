@@ -45,6 +45,12 @@ app.use((req, res, next) => {
 (async () => {
   // Database initialization handled by Supabase migrations
   
+  // Initialize default admin account if needed
+  const { initializeDefaultAdmin, shouldCreateDefaultAdmin } = await import("./lib/initializeAdmin");
+  if (shouldCreateDefaultAdmin()) {
+    await initializeDefaultAdmin();
+  }
+  
   // Initialize payment timeout job (Kubernetes-compatible)
   await initializeTimeoutService();
   
