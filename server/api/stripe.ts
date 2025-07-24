@@ -374,24 +374,10 @@ export function registerStripeRoutes(app: Express) {
           
           console.log(`Order ${orderId} automatically marked as paid (PaymentIntent succeeded immediately)`, updateResult);
 
-          // Finalize payment for integration payments using centralized service
+          // Use centralized PaymentProcessingService for immediate success
           if (paymentMethod?.type === 'integration') {
-            // Note: Avoid duplicate processing - the centralized service already handles order status update
-            // Just handle inventory finalization for immediate success
-            const orderItems = await ordersStorage.getOrderItems(orderId);
-            const inventoryUpdates = orderItems
-              .filter(item => item.productId && item.quantity > 0)
-              .map(item => ({
-                productId: item.productId!,
-                quantity: item.quantity,
-                orderId: orderId,
-                notes: `Payment succeeded immediately: ${order.orderNumber}`
-              }));
-
-            if (inventoryUpdates.length > 0) {
-              await InventoryService.moveReservedToSold(inventoryUpdates);
-              console.log(`Finalized inventory for immediate payment success: moved ${inventoryUpdates.length} reserved items to sold for order ${orderId}`);
-            }
+            await PaymentProcessingService.handlePaymentSuccess(orderId, paymentIntent.id);
+            console.log(`Processed immediate payment success for order ${orderId} using centralized service`);
           }
         } catch (error) {
           console.error('Error updating order status to paid:', error);

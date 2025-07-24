@@ -1911,7 +1911,7 @@ export function registerShopRoutes(app: Express): void {
           if (selectedPaymentMethod?.type === 'integration') {
             // For integration payments (Stripe): decrease available, increase reserved
             await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
-            console.log(`Decreased available/increased reserved for ${inventoryUpdates.length} products in guest integration order ${order.id}`);
+            console.log(`Moved available to reserved for ${inventoryUpdates.length} products in guest integration order ${order.id}`);
           } else {
             // For manual payments: use full reservation (as before)
             await InventoryService.reserveInventory(inventoryUpdates);
