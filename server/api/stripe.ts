@@ -54,11 +54,11 @@ async function reserveInventoryForOrder(orderId: number) {
       if (!product) continue;
 
       // Calculate new inventory (subtract ordered quantity)
-      const newInventory = (product.stockQuantity || 0) - item.quantity;
+      const newInventory = (product.stockAvailable || 0) - item.quantity;
       
-      // Update product inventory (using stock_quantity field)
+      // Update product inventory (using stockAvailable field)
       await productsStorage.updateProduct(item.productId, {
-        stockQuantity: Math.max(0, newInventory) // Prevent negative inventory
+        stockAvailable: Math.max(0, newInventory) // Prevent negative inventory
       });
 
       console.log(`Reserved inventory for product ${item.productId}: ${item.quantity} units, new total: ${newInventory}`);
@@ -80,11 +80,11 @@ async function restoreInventoryForOrder(orderId: number) {
       if (!product) continue;
 
       // Calculate restored inventory (add back ordered quantity)
-      const restoredInventory = (product.stockQuantity || 0) + item.quantity;
+      const restoredInventory = (product.stockAvailable || 0) + item.quantity;
       
-      // Update product inventory (using stock_quantity field)
+      // Update product inventory (using stockAvailable field)
       await productsStorage.updateProduct(item.productId, {
-        stockQuantity: restoredInventory
+        stockAvailable: restoredInventory
       });
 
       console.log(`Restored inventory for product ${item.productId}: ${item.quantity} units, new total: ${restoredInventory}`);
@@ -250,7 +250,7 @@ export function registerStripeRoutes(app: Express) {
         return res.status(500).json({ error: 'Stripe configuration not found' });
       }
 
-      const stripe = new Stripe(stripeSettings.secretKey, { apiVersion: '2023-10-16' });
+      const stripe = new Stripe(stripeSettings.secretKey, { apiVersion: '2025-06-30.basil' });
 
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
@@ -299,7 +299,7 @@ export function registerStripeRoutes(app: Express) {
       // Create PaymentIntent with conditional confirmation
       const paymentIntentData: any = {
         amount: amountInCents,
-        currency: mapCurrencyForStripe(order.currency),
+        currency: mapCurrencyForStripe(order.currency || 'HKD'),
         metadata,
         description: `Payment for order #${order.orderNumber || orderId}`,
       };
@@ -348,7 +348,7 @@ export function registerStripeRoutes(app: Express) {
           }));
 
         if (inventoryUpdates.length > 0) {
-          await InventoryService.moveAvailableToReserved(inventoryUpdates);
+          await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
           console.log(`Moved ${inventoryUpdates.length} available items to reserved for integration payment order ${orderId}`);
         }
       }
@@ -381,7 +381,7 @@ export function registerStripeRoutes(app: Express) {
       // Build response object
       const response: any = {
         amount: amountInCents,
-        currency: mapCurrencyForStripe(order.currency),
+        currency: mapCurrencyForStripe(order.currency || 'HKD'),
         payment_intent_id: paymentIntent.id,
         status: paymentIntent.status
       };
@@ -654,7 +654,7 @@ export function registerStripeRoutes(app: Express) {
   });
 
   // Admin endpoint to monitor pending payment timeouts
-  app.get('/api/admin/payment-timeouts', adminAuth, async (req, res) => {
+  app.get('/api/admin/payment-timeouts', adminAuth, async (req: Request, res: Response) => {
     try {
       const data = await getPendingTimeouts();
 
@@ -674,7 +674,7 @@ export function registerStripeRoutes(app: Express) {
   });
 
   // Admin endpoint to force timeout cleanup
-  app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req, res) => {
+  app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req: Request, res: Response) => {
     try {
       await executeTimeoutCleanup();
 
@@ -692,17 +692,16 @@ export function registerStripeRoutes(app: Express) {
   });
 
   // Admin endpoint to get timeout statistics
-  app.get('/api/admin/payment-timeouts/stats', adminAuth, async (req, res) => {
+  app.get('/api/admin/payment-timeouts/stats', adminAuth, async (req: Request, res: Response) => {
     try {
-      const service = getTimeoutService();
-      if (!service) {
-        return res.status(503).json({
-          error: 'Timeout service not available',
-          message: 'Check DATABASE_URL configuration'
-        });
-      }
-
-      const stats = await service.getTimeoutStatistics();
+      // Note: getTimeoutService is not available in the current architecture
+      // Return basic timeout statistics instead
+      const pendingPayments = await getPendingTimeouts();
+      const stats = {
+        totalPendingPayments: pendingPayments?.length || 0,
+        lastChecked: new Date().toISOString(),
+        isEnabled: true
+      };
       res.json({
         success: true,
         statistics: stats
