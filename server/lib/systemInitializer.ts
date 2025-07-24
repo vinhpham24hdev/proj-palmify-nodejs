@@ -286,9 +286,10 @@ export async function getInitializationStatus(): Promise<{
           : db.select().from(component.table).limit(1);
         
         const result = await query;
+        const status: 'present' | 'missing' = result.length > 0 ? 'present' : 'missing';
         return {
           name: component.name,
-          status: (result.length > 0 ? 'present' : 'missing') as const
+          status
         };
       } catch (error) {
         return {
