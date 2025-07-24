@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, ShoppingCart, Star, Heart, Minus, Plus, LogOut } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Star, Heart, Minus, Plus, LogOut, AlertTriangle, XCircle, Clock } from "lucide-react";
 import { Product } from "@shared/schema";
 import { useShopAuth } from "@/hooks/useShopAuth";
 
@@ -318,16 +318,42 @@ export default function ProductDetail() {
                 <span className="text-sm text-gray-600 dark:text-gray-400">(4.0) 127 reviews</span>
               </div>
 
-              {product.stockQuantity <= 5 && product.stockQuantity > 0 && (
+              {/* Stock status indicators */}
+              {product.stockAvailable > 0 && product.stockAvailable <= 5 && (
                 <Badge variant="destructive" className="mb-4">
-                  Only {product.stockQuantity} left in stock
+                  Only {product.stockAvailable} left in stock
                 </Badge>
               )}
               
-              {product.stockQuantity === 0 && (
-                <Badge variant="destructive" className="mb-4">
-                  Out of Stock
-                </Badge>
+              {/* Backorder messaging for continue selling products */}
+              {product.stockAvailable <= 0 && product.continueSelling && (
+                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-5 h-5 text-orange-600" />
+                    <div>
+                      <p className="font-medium text-orange-800">Available on Backorder</p>
+                      <p className="text-sm text-orange-600">
+                        This item is currently out of stock but you can still order it. 
+                        We'll ship it as soon as it's available.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Out of stock for products without continue selling */}
+              {product.stockAvailable <= 0 && !product.continueSelling && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-center gap-2">
+                    <XCircle className="w-5 h-5 text-red-600" />
+                    <div>
+                      <p className="font-medium text-red-800">Out of Stock</p>
+                      <p className="text-sm text-red-600">
+                        This item is currently unavailable.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
 
@@ -367,7 +393,7 @@ export default function ProductDetail() {
                     variant="outline"
                     size="sm"
                     onClick={() => handleQuantityChange(1)}
-                    disabled={quantity >= product.stockQuantity}
+                    disabled={!product.continueSelling && quantity >= (product.stockAvailable || 0)}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -380,14 +406,19 @@ export default function ProductDetail() {
                   size="lg"
                   onClick={handleAddToCart}
                   disabled={
-                    product.stockQuantity === 0 || 
+                    (product.stockAvailable <= 0 && !product.continueSelling) || 
                     addToCartMutation.isPending
                   }
                 >
                   {addToCartMutation.isPending ? (
                     "Adding..."
-                  ) : product.stockQuantity === 0 ? (
+                  ) : (product.stockAvailable <= 0 && !product.continueSelling) ? (
                     "Out of Stock"
+                  ) : (product.stockAvailable <= 0 && product.continueSelling) ? (
+                    <>
+                      <ShoppingCart className="h-4 w-4 mr-2" />
+                      Add to Backorder
+                    </>
                   ) : (
                     <>
                       <ShoppingCart className="h-4 w-4 mr-2" />
