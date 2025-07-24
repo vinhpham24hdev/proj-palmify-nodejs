@@ -487,6 +487,7 @@ export default function Inventory() {
                     </th>
                     <th className="text-left p-4 font-medium">SKU</th>
                     <th className="text-center p-4 font-medium">Available</th>
+                    <th className="text-center p-4 font-medium">Out of Stock</th>
                     <th className="text-center p-4 font-medium">Reserved</th>
                     <th className="text-center p-4 font-medium">Sold</th>
                     <th className="text-center p-4 font-medium">Total Stock</th>
@@ -495,7 +496,7 @@ export default function Inventory() {
                 <tbody>
                   {inventoryItems.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="text-center p-8 text-muted-foreground">
+                      <td colSpan={8} className="text-center p-8 text-muted-foreground">
                         No inventory items found
                       </td>
                     </tr>
@@ -544,13 +545,8 @@ export default function Inventory() {
                           {item.product.sku || "No SKU"}
                         </td>
                         <td className="p-4 text-center">
-                          <div className="flex flex-col items-center gap-1">
-                            <span className={`text-lg font-bold ${
-                              item.available < 0 ? 'text-orange-600' : 
-                              item.available === 0 ? 'text-red-600' : 
-                              item.available <= 10 ? 'text-yellow-600' : 
-                              'text-green-600'
-                            }`}>
+                          <div className="flex items-center justify-center gap-2">
+                            <span className={`font-medium ${item.available < 0 ? 'text-red-600' : ''}`}>
                               {item.available}
                             </span>
                             {item.available < 0 && item.product.continueSelling && (
@@ -559,25 +555,25 @@ export default function Inventory() {
                               </Badge>
                             )}
                             {item.available <= 0 && !item.product.continueSelling && (
-                              <Badge variant="destructive" className="text-xs">
+                              <Badge variant="outline" className="text-xs text-red-600 border-red-600">
                                 Out of Stock
-                              </Badge>
-                            )}
-                            {item.available > 0 && item.available <= 10 && (
-                              <Badge variant="outline" className="text-xs text-yellow-600 border-yellow-600">
-                                Low Stock
                               </Badge>
                             )}
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-orange-600 font-bold text-lg">{item.committed}</span>
+                          <span className={`font-medium ${item.available < 0 ? 'text-red-600' : 'text-muted-foreground'}`}>
+                            {item.available < 0 ? Math.abs(item.available) : 0}
+                          </span>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-green-600 font-bold text-lg">{item.product.stockSold || 0}</span>
+                          <span className="text-orange-600 font-medium">{item.committed}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="font-bold text-lg">{item.onHand}</span>
+                          <span className="text-green-600 font-medium">{item.product.stockSold || 0}</span>
+                        </td>
+                        <td className="p-4 text-center">
+                          <span className="font-medium">{item.onHand}</span>
                         </td>
                       </tr>
                     ))
