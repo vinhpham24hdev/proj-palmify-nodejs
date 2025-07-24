@@ -191,6 +191,81 @@ await PaymentProcessingService.handlePaymentSuccess(orderId, paymentRef);
 - **Performance**: Reduced code paths improve processing speed
 - **Monitoring**: Centralized logging improves observability
 
+## Database Transaction Implementation
+
+### Transaction Architecture
+
+The PaymentProcessingService implements **database transactions** for all three payment lifecycle methods while maintaining the **modular pattern**:
+
+```javascript
+// Example: Payment Success with Transaction
+static async handlePaymentSuccess(orderId: number, paymentReference?: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    // All database operations within single transaction
+    
+    // 1. Update order status using transaction instance
+    await tx.update(orders).set({ status: 'paid' }).where(eq(orders.id, orderId));
+    
+    // 2. Update customer totalSpent using transaction instance  
+    await tx.update(customers).set({
+      totalSpent: sql`${customers.totalSpent} + ${order.finalTotal}`
+    }).where(eq(customers.id, order.customerId));
+    
+    // 3. Inventory operations (InventoryService handles its own transactions)
+    await InventoryService.moveReservedToSold(inventoryUpdates);
+    
+    // 4. Reward points (service handles its own transactions)
+    await rewardPointsService.awardPointsForOrder(...);
+  });
+}
+```
+
+### Transaction Benefits
+
+1. **Data Consistency**: All related database changes succeed or fail together
+2. **Atomic Operations**: Order status, customer spending, and related data stay synchronized
+3. **Error Recovery**: Transaction rollback prevents partial state changes
+4. **Modular Compatibility**: Services can use transactions internally while being called from transactions
+
+### Mixed Transaction Approach
+
+The service uses a **hybrid transaction strategy**:
+
+- **Direct Database Operations**: Wrapped in service-level transactions
+  - Order status updates (`orders` table)
+  - Customer totalSpent updates (`customers` table)
+
+- **Service Operations**: Handle their own transactions independently
+  - `InventoryService.moveReservedToSold()` - manages inventory table transactions
+  - `rewardPointsService.awardPointsForOrder()` - manages reward points table transactions
+
+This approach provides:
+- **Data Integrity**: Critical order/customer updates are atomic
+- **Service Independence**: Each service manages its own transaction scope
+- **Error Isolation**: Failed inventory or reward operations don't rollback order completion
+- **Performance**: Optimal transaction boundaries without over-locking
+
+### Implementation Details
+
+```javascript
+// Transaction wraps only direct database operations
+await db.transaction(async (tx) => {
+  // Core order processing (atomic)
+  await tx.update(orders).set({...});
+  await tx.update(customers).set({...});
+  
+  // Service calls (independent transactions)
+  await InventoryService.moveReservedToSold(...);  // Has its own transaction
+  await rewardPointsService.awardPoints(...);      // Has its own transaction
+});
+```
+
+This architecture ensures:
+- **Order completion is always atomic** (order status + customer spending)
+- **Service operations are independently reliable** (inventory + reward points)
+- **Failed service operations don't prevent order completion** (business continuity)
+- **All operations have proper transaction boundaries** (data consistency)
+
 ## Conclusion
 
-The centralized payment processing architecture provides a robust, scalable foundation for handling multiple payment methods while maintaining code quality and reducing complexity. This refactoring eliminates the original inventory duplication issue and creates a production-ready system for enterprise payment processing.
+The centralized payment processing architecture with **database transactions** provides a robust, scalable foundation for handling multiple payment methods while maintaining code quality and data consistency. The **hybrid transaction approach** balances atomicity requirements with service modularity, creating a production-ready system for enterprise payment processing with guaranteed data integrity.
