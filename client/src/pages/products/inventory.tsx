@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight, AlertTriangle, Package, TrendingDown, ShoppingCart, Clock, Activity, Eye } from "lucide-react";
+import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight, AlertTriangle, Package, TrendingDown, ShoppingCart, Clock, Activity, Eye, History } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
@@ -84,6 +85,7 @@ export default function Inventory() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
   const [showChangesLog, setShowChangesLog] = useState(false);
+  const [selectedProductForHistory, setSelectedProductForHistory] = useState<number | null>(null);
 
   // Fetch products with filtering and pagination
   const { data: productsResponse = { products: [], total: 0, totalPages: 0 }, isLoading } = useQuery({
@@ -137,12 +139,48 @@ export default function Inventory() {
   });
 
   // Fetch recent inventory changes
-  const { data: inventoryChanges = [] } = useQuery({
+  const { data: inventoryChanges = [], isError: inventoryChangesError } = useQuery({
     queryKey: ["/api/inventory-changes"],
-    queryFn: () => 
-      fetch("/api/inventory-changes?limit=50&sort=desc")
-        .then(res => res.json()),
-    select: (data: InventoryChange[]) => data || []
+    queryFn: async () => {
+      const supabase = (await import("@/lib/supabase")).supabase;
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      
+      const response = await fetch("/api/inventory-changes?limit=50&sort=desc", {
+        headers: token ? {
+          'Authorization': `Bearer ${token}`,
+        } : {}
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch inventory changes');
+      }
+      return response.json();
+    },
+    select: (data: InventoryChange[]) => Array.isArray(data) ? data : [],
+    enabled: showChangesLog
+  });
+
+  // Fetch product-specific inventory history
+  const { data: productHistory = [] } = useQuery({
+    queryKey: ["/api/inventory/history", selectedProductForHistory],
+    queryFn: async () => {
+      if (!selectedProductForHistory) return [];
+      const supabase = (await import("@/lib/supabase")).supabase;
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      
+      const response = await fetch(`/api/inventory/history/${selectedProductForHistory}?limit=20`, {
+        headers: token ? {
+          'Authorization': `Bearer ${token}`,
+        } : {}
+      });
+      if (!response.ok) {
+        throw new Error('Failed to fetch product history');
+      }
+      return response.json();
+    },
+    select: (data: InventoryChange[]) => Array.isArray(data) ? data : [],
+    enabled: !!selectedProductForHistory
   });
 
   // Reset to first page helper
@@ -492,6 +530,7 @@ export default function Inventory() {
                     <th className="text-center p-4 font-medium">Reserved</th>
                     <th className="text-center p-4 font-medium">Sold</th>
                     <th className="text-center p-4 font-medium">Total Stock</th>
+                    <th className="text-center p-4 font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -575,6 +614,152 @@ export default function Inventory() {
                         </td>
                         <td className="p-4 text-center">
                           <span className="font-medium">{item.onHand}</span>
+                        </td>
+                        <td className="p-4 text-center">
+                          <Dialog>
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedProductForHistory(item.id)}
+                              >
+                                <History className="w-4 h-4 mr-1" />
+                                History
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                              <DialogHeader>
+                                <DialogTitle className="flex items-center gap-2">
+                                  <History className="w-5 h-5" />
+                                  Inventory History: {item.product.name}
+                                </DialogTitle>
+                              </DialogHeader>
+                              <div className="mt-4">
+                                {selectedProductForHistory === item.id && (
+                                  <div className="overflow-x-auto">
+                                    <table className="w-full">
+                                      <thead className="border-b bg-muted/30">
+                                        <tr>
+                                          <th className="text-left p-3 font-medium text-sm">Date & Time</th>
+                                          <th className="text-left p-3 font-medium text-sm">Change Type</th>
+                                          <th className="text-left p-3 font-medium text-sm">Reason</th>
+                                          <th className="text-center p-3 font-medium text-sm">Qty Changed</th>
+                                          <th className="text-center p-3 font-medium text-sm">Available</th>
+                                          <th className="text-center p-3 font-medium text-sm">Reserved</th>
+                                          <th className="text-center p-3 font-medium text-sm">Sold</th>
+                                          <th className="text-left p-3 font-medium text-sm">Order</th>
+                                          <th className="text-left p-3 font-medium text-sm">Notes</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {productHistory.length === 0 ? (
+                                          <tr>
+                                            <td colSpan={9} className="text-center p-6 text-muted-foreground">
+                                              No inventory changes found for this product
+                                            </td>
+                                          </tr>
+                                        ) : (
+                                          productHistory.map((change) => (
+                                            <tr key={change.id} className="border-b hover:bg-muted/30">
+                                              <td className="p-3">
+                                                <div className="text-xs">
+                                                  <div className="font-medium">
+                                                    {new Date(change.createdAt).toLocaleDateString()}
+                                                  </div>
+                                                  <div className="text-muted-foreground">
+                                                    {new Date(change.createdAt).toLocaleTimeString()}
+                                                  </div>
+                                                </div>
+                                              </td>
+                                              <td className="p-3">
+                                                <Badge 
+                                                  variant={
+                                                    change.changeType === 'reserve' ? 'secondary' :
+                                                    change.changeType === 'release' ? 'outline' :
+                                                    change.changeType === 'finalize' ? 'default' :
+                                                    change.changeType === 'adjustment' ? 'destructive' : 'secondary'
+                                                  }
+                                                  className="text-xs"
+                                                >
+                                                  {change.changeType}
+                                                </Badge>
+                                              </td>
+                                              <td className="p-3">
+                                                <span className="text-xs">{change.reason}</span>
+                                              </td>
+                                              <td className="p-3 text-center">
+                                                <span className={`font-medium text-xs ${
+                                                  change.quantityChanged > 0 ? 'text-green-600' : 
+                                                  change.quantityChanged < 0 ? 'text-red-600' : 
+                                                  'text-muted-foreground'
+                                                }`}>
+                                                  {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
+                                                </span>
+                                              </td>
+                                              <td className="p-3 text-center">
+                                                <div className="text-xs">
+                                                  <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
+                                                  <span className="mx-1">→</span>
+                                                  <span className={`font-medium ${
+                                                    change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
+                                                    change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
+                                                    ''
+                                                  }`}>
+                                                    {change.stockAvailableAfter}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="p-3 text-center">
+                                                <div className="text-xs">
+                                                  <span className="text-muted-foreground">{change.stockReservedBefore}</span>
+                                                  <span className="mx-1">→</span>
+                                                  <span className={`font-medium ${
+                                                    change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
+                                                    change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
+                                                    ''
+                                                  }`}>
+                                                    {change.stockReservedAfter}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="p-3 text-center">
+                                                <div className="text-xs">
+                                                  <span className="text-muted-foreground">{change.stockSoldBefore}</span>
+                                                  <span className="mx-1">→</span>
+                                                  <span className={`font-medium ${
+                                                    change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
+                                                    ''
+                                                  }`}>
+                                                    {change.stockSoldAfter}
+                                                  </span>
+                                                </div>
+                                              </td>
+                                              <td className="p-3">
+                                                {change.orderId ? (
+                                                  <span className="text-xs text-blue-600">
+                                                    #{change.orderId}
+                                                  </span>
+                                                ) : (
+                                                  <span className="text-xs text-muted-foreground">-</span>
+                                                )}
+                                              </td>
+                                              <td className="p-3">
+                                                {change.notes ? (
+                                                  <span className="text-xs">{change.notes}</span>
+                                                ) : (
+                                                  <span className="text-xs text-muted-foreground">-</span>
+                                                )}
+                                              </td>
+                                            </tr>
+                                          ))
+                                        )}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                )}
+                              </div>
+                            </DialogContent>
+                          </Dialog>
                         </td>
                       </tr>
                     ))
