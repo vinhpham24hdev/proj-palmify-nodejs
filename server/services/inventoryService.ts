@@ -344,8 +344,7 @@ export class InventoryService {
         await db.update(products)
           .set({
             stockAvailable: newStockAvailable,
-            stockReserved: newStockReserved,
-            updatedAt: new Date()
+            stockReserved: newStockReserved
           })
           .where(eq(products.id, update.productId));
 
@@ -354,9 +353,12 @@ export class InventoryService {
           productId: update.productId,
           changeType: 'integration_payment_init',
           quantityChanged: update.quantity,
-          stockAvailable: newStockAvailable,
-          stockReserved: newStockReserved,
-          stockSold: currentInventory.stockSold,
+          stockAvailableBefore: currentInventory.stockAvailable,
+          stockReservedBefore: currentInventory.stockReserved,
+          stockSoldBefore: currentInventory.stockSold,
+          stockAvailableAfter: newStockAvailable,
+          stockReservedAfter: newStockReserved,
+          stockSoldAfter: currentInventory.stockSold,
           reason: 'Integration payment initiated',
           notes: update.notes,
           orderId: update.orderId
@@ -398,8 +400,7 @@ export class InventoryService {
         await db.update(products)
           .set({
             stockReserved: newStockReserved,
-            stockSold: newStockSold,
-            updatedAt: new Date()
+            stockSold: newStockSold
           })
           .where(eq(products.id, update.productId));
 
@@ -408,9 +409,12 @@ export class InventoryService {
           productId: update.productId,
           changeType: 'payment_success',
           quantityChanged: update.quantity,
-          stockAvailable: currentInventory.stockAvailable,
-          stockReserved: newStockReserved,
-          stockSold: newStockSold,
+          stockAvailableBefore: currentInventory.stockAvailable,
+          stockReservedBefore: currentInventory.stockReserved,
+          stockSoldBefore: currentInventory.stockSold,
+          stockAvailableAfter: currentInventory.stockAvailable,
+          stockReservedAfter: newStockReserved,
+          stockSoldAfter: newStockSold,
           reason: 'Payment confirmed via webhook',
           notes: update.notes,
           orderId: update.orderId
@@ -447,8 +451,7 @@ export class InventoryService {
         await db.update(products)
           .set({
             stockAvailable: newStockAvailable,
-            stockReserved: newStockReserved,
-            updatedAt: new Date()
+            stockReserved: newStockReserved
           })
           .where(eq(products.id, update.productId));
 
@@ -457,9 +460,12 @@ export class InventoryService {
           productId: update.productId,
           changeType: 'payment_failed',
           quantityChanged: quantityToRestore,
-          stockAvailable: newStockAvailable,
-          stockReserved: newStockReserved,
-          stockSold: currentInventory.stockSold,
+          stockAvailableBefore: currentInventory.stockAvailable,
+          stockReservedBefore: currentInventory.stockReserved,
+          stockSoldBefore: currentInventory.stockSold,
+          stockAvailableAfter: newStockAvailable,
+          stockReservedAfter: newStockReserved,
+          stockSoldAfter: currentInventory.stockSold,
           reason: 'Payment failed or timed out',
           notes: update.notes,
           orderId: update.orderId
