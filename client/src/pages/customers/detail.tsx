@@ -39,11 +39,14 @@ export default function CustomerDetail() {
   });
 
   // Get real customer order data from the API
-  const { data: orders = [] } = useQuery({
+  const { data: ordersResponse } = useQuery({
     queryKey: ["/api/orders"],
     staleTime: 0, // Always fetch fresh data
     refetchOnMount: true,
   });
+
+  // Extract orders array from response - handle both array and object responses
+  const orders = Array.isArray(ordersResponse) ? ordersResponse : (ordersResponse?.orders || []);
 
   // Get customer tags
   const { data: customerTags = [] } = useQuery<Tag[]>({
@@ -150,7 +153,7 @@ export default function CustomerDetail() {
 
   const getCustomerOrderData = (customerId: string) => {
     // Filter orders for this specific customer
-    const customerOrders = (orders as any[]).filter((order: any) => order.customerId === customerId);
+    const customerOrders = orders.filter((order: any) => order.customerId === customerId);
     
     const orderCount = customerOrders.length;
     const totalSpent = customerOrders.reduce((sum: number, order: any) => sum + (order.finalTotal || 0), 0);
