@@ -289,65 +289,7 @@ export default function Inventory() {
           </div>
         </div>
 
-        {/* Inventory Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Total Products</p>
-                  <p className="text-2xl font-bold">{productsResponse.total}</p>
-                </div>
-                <Package className="w-8 h-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
 
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Out of Stock</p>
-                  <p className="text-2xl font-bold text-red-600">
-                    {allInventoryItems.filter(item => item.available <= 0 && !item.product.continueSelling).length}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">Cannot sell</p>
-                </div>
-                <TrendingDown className="w-8 h-8 text-red-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Continue Selling</p>
-                  <p className="text-2xl font-bold text-blue-600">
-                    {allInventoryItems.filter(item => item.product.continueSelling).length}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">Overselling enabled</p>
-                </div>
-                <ShoppingCart className="w-8 h-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Currently Overselling</p>
-                  <p className="text-2xl font-bold text-orange-600">
-                    {allInventoryItems.filter(item => item.available < 0 && item.product.continueSelling).length}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">Negative stock</p>
-                </div>
-                <AlertTriangle className="w-8 h-8 text-orange-600" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
         {/* Inventory Status Tabs */}
         <Card>
@@ -602,8 +544,13 @@ export default function Inventory() {
                           {item.product.sku || "No SKU"}
                         </td>
                         <td className="p-4 text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <span className={`font-medium ${item.available < 0 ? 'text-red-600' : ''}`}>
+                          <div className="flex flex-col items-center gap-1">
+                            <span className={`text-lg font-bold ${
+                              item.available < 0 ? 'text-orange-600' : 
+                              item.available === 0 ? 'text-red-600' : 
+                              item.available <= 10 ? 'text-yellow-600' : 
+                              'text-green-600'
+                            }`}>
                               {item.available}
                             </span>
                             {item.available < 0 && item.product.continueSelling && (
@@ -612,20 +559,25 @@ export default function Inventory() {
                               </Badge>
                             )}
                             {item.available <= 0 && !item.product.continueSelling && (
-                              <Badge variant="outline" className="text-xs text-red-600 border-red-600">
+                              <Badge variant="destructive" className="text-xs">
                                 Out of Stock
+                              </Badge>
+                            )}
+                            {item.available > 0 && item.available <= 10 && (
+                              <Badge variant="outline" className="text-xs text-yellow-600 border-yellow-600">
+                                Low Stock
                               </Badge>
                             )}
                           </div>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-orange-600 font-medium">{item.committed}</span>
+                          <span className="text-orange-600 font-bold text-lg">{item.committed}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-green-600 font-medium">{item.product.stockSold || 0}</span>
+                          <span className="text-green-600 font-bold text-lg">{item.product.stockSold || 0}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="font-medium">{item.onHand}</span>
+                          <span className="font-bold text-lg">{item.onHand}</span>
                         </td>
                       </tr>
                     ))
