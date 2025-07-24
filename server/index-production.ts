@@ -1,21 +1,63 @@
-import type { Request, Response, NextFunction } from "express";
-import express from "express";
+import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic, log } from "./production-static";
 import { initializeTimeoutService } from "./lib/database";
 
 const app = express();
 
+// Special handling for Stripe webhooks - raw body needed for signature verification
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }));
+
+// Default JSON parsing for all other routes
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: false, limit: '50mb' }));
+
+app.use((req, res, next) => {
+  const start = Date.now();
+  const path = req.path;
+  let capturedJsonResponse: Record<string, any> | undefined = undefined;
+
+  const originalResJson = res.json;
+  res.json = function (bodyJson, ...args) {
+    capturedJsonResponse = bodyJson;
+    return originalResJson.apply(res, [bodyJson, ...args]);
+  };
+
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    if (path.startsWith("/api")) {
+      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
+      if (capturedJsonResponse) {
+        logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
+      }
+
+      if (logLine.length > 80) {
+        logLine = logLine.slice(0, 79) + "…";
+      }
+
+      log(logLine);
+    }
+  });
+
+  next();
+});
+
 (async () => {
   app.set("trust proxy", true);
-
-  // Initialize payment timeout service
-  try {
-    await initializeTimeoutService();
-  } catch (error) {
-    console.error('Failed to initialize timeout service:', error);
-    process.exit(1);
+  
+  // Database initialization handled by Supabase migrations
+  
+  // Initialize system defaults for fresh deployment
+  const { initializeSystemDefaults, needsInitialization } = await import("./lib/systemInitializer");
+  if (await needsInitialization()) {
+    console.log('🔧 Fresh system detected - initializing defaults...');
+    await initializeSystemDefaults();
+  } else {
+    console.log('✅ System already initialized - skipping defaults setup');
   }
+  
+  // Initialize payment timeout job (Kubernetes-compatible)
+  await initializeTimeoutService();
   
   const server = await registerRoutes(app);
   
@@ -63,7 +105,7 @@ const app = express();
   const port = 5000;
   server.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
-    console.log('🚀 Application started successfully (production mode)');
+    console.log('🚀 Application started successfully');
     console.log('⚡ Payment timeout job running (suitable for Kubernetes deployment)');
   });
 })();
