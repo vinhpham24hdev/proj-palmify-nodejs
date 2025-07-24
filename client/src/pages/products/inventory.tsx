@@ -605,52 +605,83 @@ export default function Inventory() {
                                 History
                               </Button>
                             </DialogTrigger>
-                            <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                            <DialogContent className="max-w-7xl w-[95vw] h-[85vh] flex flex-col">
                               <DialogHeader>
                                 <DialogTitle className="flex items-center gap-2">
                                   <History className="w-5 h-5" />
                                   Inventory History: {item.product.name}
                                 </DialogTitle>
+                                <div className="text-sm text-muted-foreground">
+                                  Complete audit trail of all stock changes for this product
+                                </div>
                               </DialogHeader>
-                              <div className="mt-4 space-y-4">
+                              <div className="flex-1 flex flex-col min-h-0 mt-4">
                                 {selectedProductForHistory === item.id && (
                                   <>
-                                    <div className="overflow-x-auto">
+                                    {/* Pagination Controls - Top */}
+                                    <div className="flex items-center justify-between px-2 pb-4 border-b">
+                                      <div className="text-sm text-muted-foreground">
+                                        Page {historyPage} (showing up to {historyPageSize} entries)
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setHistoryPage(Math.max(1, historyPage - 1))}
+                                          disabled={historyPage <= 1}
+                                        >
+                                          <ChevronLeft className="w-4 h-4 mr-1" />
+                                          Previous
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => setHistoryPage(historyPage + 1)}
+                                          disabled={productHistory.length < historyPageSize}
+                                        >
+                                          Next
+                                          <ChevronRight className="w-4 h-4 ml-1" />
+                                        </Button>
+                                      </div>
+                                    </div>
+
+                                    {/* Table Container - Scrollable */}
+                                    <div className="flex-1 overflow-auto">
                                       <table className="w-full">
-                                        <thead className="border-b bg-muted/30">
+                                        <thead className="sticky top-0 border-b bg-background">
                                           <tr>
-                                            <th className="text-left p-3 font-medium text-sm">Date & Time</th>
-                                            <th className="text-left p-3 font-medium text-sm">Change Type</th>
-                                            <th className="text-left p-3 font-medium text-sm">Reason</th>
-                                            <th className="text-center p-3 font-medium text-sm">Qty Changed</th>
-                                            <th className="text-center p-3 font-medium text-sm">Available</th>
-                                            <th className="text-center p-3 font-medium text-sm">Reserved</th>
-                                            <th className="text-center p-3 font-medium text-sm">Sold</th>
-                                            <th className="text-left p-3 font-medium text-sm">Order</th>
-                                            <th className="text-left p-3 font-medium text-sm">Notes</th>
+                                            <th className="text-left p-4 font-medium">Date & Time</th>
+                                            <th className="text-left p-4 font-medium">Change Type</th>
+                                            <th className="text-left p-4 font-medium">Reason</th>
+                                            <th className="text-center p-4 font-medium">Qty Changed</th>
+                                            <th className="text-center p-4 font-medium">Available</th>
+                                            <th className="text-center p-4 font-medium">Reserved</th>
+                                            <th className="text-center p-4 font-medium">Sold</th>
+                                            <th className="text-left p-4 font-medium">Order</th>
+                                            <th className="text-left p-4 font-medium">Notes</th>
                                           </tr>
                                         </thead>
                                         <tbody>
                                           {productHistory.length === 0 ? (
                                             <tr>
-                                              <td colSpan={9} className="text-center p-6 text-muted-foreground">
+                                              <td colSpan={9} className="text-center p-8 text-muted-foreground">
                                                 No inventory changes found for this product
                                               </td>
                                             </tr>
                                           ) : (
                                             productHistory.map((change) => (
                                               <tr key={change.id} className="border-b hover:bg-muted/30">
-                                                <td className="p-3">
-                                                  <div className="text-xs">
+                                                <td className="p-4">
+                                                  <div className="text-sm">
                                                     <div className="font-medium">
                                                       {new Date(change.createdAt).toLocaleDateString()}
                                                     </div>
-                                                    <div className="text-muted-foreground">
+                                                    <div className="text-muted-foreground text-xs">
                                                       {new Date(change.createdAt).toLocaleTimeString()}
                                                     </div>
                                                   </div>
                                                 </td>
-                                                <td className="p-3">
+                                                <td className="p-4">
                                                   <Badge 
                                                     variant={
                                                       change.changeType === 'reserve' ? 'secondary' :
@@ -663,11 +694,11 @@ export default function Inventory() {
                                                     {change.changeType}
                                                   </Badge>
                                                 </td>
-                                                <td className="p-3">
-                                                  <span className="text-xs">{change.reason}</span>
+                                                <td className="p-4">
+                                                  <span className="text-sm">{change.reason}</span>
                                                 </td>
-                                                <td className="p-3 text-center">
-                                                  <span className={`font-medium text-xs ${
+                                                <td className="p-4 text-center">
+                                                  <span className={`font-medium text-sm ${
                                                     change.quantityChanged > 0 ? 'text-green-600' : 
                                                     change.quantityChanged < 0 ? 'text-red-600' : 
                                                     'text-muted-foreground'
@@ -675,10 +706,10 @@ export default function Inventory() {
                                                     {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
                                                   </span>
                                                 </td>
-                                                <td className="p-3 text-center">
-                                                  <div className="text-xs">
+                                                <td className="p-4 text-center">
+                                                  <div className="text-sm">
                                                     <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
-                                                    <span className="mx-1">→</span>
+                                                    <span className="mx-2">→</span>
                                                     <span className={`font-medium ${
                                                       change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
                                                       change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
@@ -688,10 +719,10 @@ export default function Inventory() {
                                                     </span>
                                                   </div>
                                                 </td>
-                                                <td className="p-3 text-center">
-                                                  <div className="text-xs">
+                                                <td className="p-4 text-center">
+                                                  <div className="text-sm">
                                                     <span className="text-muted-foreground">{change.stockReservedBefore}</span>
-                                                    <span className="mx-1">→</span>
+                                                    <span className="mx-2">→</span>
                                                     <span className={`font-medium ${
                                                       change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
                                                       change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
@@ -701,10 +732,10 @@ export default function Inventory() {
                                                     </span>
                                                   </div>
                                                 </td>
-                                                <td className="p-3 text-center">
-                                                  <div className="text-xs">
+                                                <td className="p-4 text-center">
+                                                  <div className="text-sm">
                                                     <span className="text-muted-foreground">{change.stockSoldBefore}</span>
-                                                    <span className="mx-1">→</span>
+                                                    <span className="mx-2">→</span>
                                                     <span className={`font-medium ${
                                                       change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
                                                       ''
@@ -713,20 +744,20 @@ export default function Inventory() {
                                                     </span>
                                                   </div>
                                                 </td>
-                                                <td className="p-3">
+                                                <td className="p-4">
                                                   {change.orderId ? (
-                                                    <span className="text-xs text-blue-600">
+                                                    <span className="text-sm text-blue-600 font-medium">
                                                       #{change.orderId}
                                                     </span>
                                                   ) : (
-                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                    <span className="text-sm text-muted-foreground">-</span>
                                                   )}
                                                 </td>
-                                                <td className="p-3">
+                                                <td className="p-4">
                                                   {change.notes ? (
-                                                    <span className="text-xs">{change.notes}</span>
+                                                    <span className="text-sm">{change.notes}</span>
                                                   ) : (
-                                                    <span className="text-xs text-muted-foreground">-</span>
+                                                    <span className="text-sm text-muted-foreground">-</span>
                                                   )}
                                                 </td>
                                               </tr>
@@ -735,11 +766,11 @@ export default function Inventory() {
                                         </tbody>
                                       </table>
                                     </div>
-                                    
-                                    {/* Pagination Controls */}
-                                    <div className="flex items-center justify-between px-2">
+
+                                    {/* Pagination Controls - Bottom */}
+                                    <div className="flex items-center justify-between px-2 pt-4 border-t bg-background">
                                       <div className="text-sm text-muted-foreground">
-                                        Page {historyPage} (showing up to {historyPageSize} entries)
+                                        {productHistory.length > 0 ? `Showing ${productHistory.length} of entries on page ${historyPage}` : 'No entries found'}
                                       </div>
                                       <div className="flex items-center gap-2">
                                         <Button
@@ -748,9 +779,10 @@ export default function Inventory() {
                                           onClick={() => setHistoryPage(Math.max(1, historyPage - 1))}
                                           disabled={historyPage <= 1}
                                         >
-                                          <ChevronLeft className="w-4 h-4" />
+                                          <ChevronLeft className="w-4 h-4 mr-1" />
                                           Previous
                                         </Button>
+                                        <span className="text-sm px-2">Page {historyPage}</span>
                                         <Button
                                           variant="outline"
                                           size="sm"
@@ -758,7 +790,7 @@ export default function Inventory() {
                                           disabled={productHistory.length < historyPageSize}
                                         >
                                           Next
-                                          <ChevronRight className="w-4 h-4" />
+                                          <ChevronRight className="w-4 h-4 ml-1" />
                                         </Button>
                                       </div>
                                     </div>
