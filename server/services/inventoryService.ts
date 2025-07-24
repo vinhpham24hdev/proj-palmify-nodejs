@@ -293,6 +293,31 @@ export class InventoryService {
   }
 
   /**
+   * Get current inventory for a product
+   */
+  private static async getProductInventory(productId: number): Promise<InventorySnapshot | null> {
+    const product = await db
+      .select({
+        stockAvailable: products.stockAvailable,
+        stockReserved: products.stockReserved,
+        stockSold: products.stockSold,
+      })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+
+    if (!product.length) {
+      return null;
+    }
+
+    return {
+      stockAvailable: product[0].stockAvailable,
+      stockReserved: product[0].stockReserved,
+      stockSold: product[0].stockSold,
+    };
+  }
+
+  /**
    * Decrease available stock and increase reserved stock
    * Used for integration payments (Stripe) during initial payment processing
    */
