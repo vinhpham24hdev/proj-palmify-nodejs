@@ -356,7 +356,7 @@ export function registerStripeRoutes(app: Express) {
 
       console.log(`PaymentIntent created with status: ${paymentIntent.status}`);
 
-      // If payment succeeded immediately, update order status to paid
+      // If payment succeeded immediately, update order status to paid and finalize inventory
       if (paymentIntent.status === 'succeeded') {
         try {
           console.log(`PaymentIntent ${paymentIntent.id} succeeded immediately, updating order ${orderId} to paid status`);
@@ -372,6 +372,24 @@ export function registerStripeRoutes(app: Express) {
             .returning();
           
           console.log(`Order ${orderId} automatically marked as paid (PaymentIntent succeeded immediately)`, updateResult);
+
+          // Finalize inventory for integration payments (move reserved to sold)
+          if (paymentMethod?.type === 'integration') {
+            const orderItems = await ordersStorage.getOrderItems(orderId);
+            const inventoryUpdates = orderItems
+              .filter(item => item.productId && item.quantity > 0)
+              .map(item => ({
+                productId: item.productId!,
+                quantity: item.quantity,
+                orderId: orderId,
+                notes: `Payment succeeded immediately: ${order.orderNumber}`
+              }));
+
+            if (inventoryUpdates.length > 0) {
+              await InventoryService.moveReservedToSold(inventoryUpdates);
+              console.log(`Finalized inventory: moved ${inventoryUpdates.length} reserved items to sold for immediate payment success order ${orderId}`);
+            }
+          }
         } catch (error) {
           console.error('Error updating order status to paid:', error);
           // Continue even if status update fails - webhook will handle it

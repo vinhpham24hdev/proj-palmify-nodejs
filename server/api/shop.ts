@@ -1573,18 +1573,15 @@ export function registerShopRoutes(app: Express): void {
               productId: item.productId,
               quantity: item.quantity,
               orderId: order.id,
-              notes: selectedPaymentMethod?.type === 'integration' ? 
-                `Initial payment processing: ${order.orderNumber}` :
-                `Manual payment order: ${order.orderNumber}`
+              notes: `Manual payment order: ${order.orderNumber}`
             });
           }
         }
         
         if (inventoryUpdates.length > 0) {
           if (selectedPaymentMethod?.type === 'integration') {
-            // For integration payments (Stripe): decrease available, increase reserved
-            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
-            console.log(`Decreased available/increased reserved for ${inventoryUpdates.length} products in integration order ${order.id}`);
+            // For integration payments (Stripe): inventory will be handled during payment initiation
+            console.log(`Skipping inventory adjustment for integration payment order ${order.id} - will be handled during payment processing`);
           } else {
             // For manual payments: use full reservation (as before)
             await InventoryService.reserveInventory(inventoryUpdates);
