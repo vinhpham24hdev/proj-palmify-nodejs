@@ -14,6 +14,7 @@ import { orders } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 import InventoryService from '../services/inventoryService';
 import { paymentMethodsStorage } from '../storage/payments';
+import { PaymentProcessingService } from '../services/paymentProcessingService';
 
 // Currency mapping function for Stripe compatibility
 function mapCurrencyForStripe(currency?: string): string {
@@ -373,8 +374,10 @@ export function registerStripeRoutes(app: Express) {
           
           console.log(`Order ${orderId} automatically marked as paid (PaymentIntent succeeded immediately)`, updateResult);
 
-          // Finalize inventory for integration payments (move reserved to sold)
+          // Finalize payment for integration payments using centralized service
           if (paymentMethod?.type === 'integration') {
+            // Note: Avoid duplicate processing - the centralized service already handles order status update
+            // Just handle inventory finalization for immediate success
             const orderItems = await ordersStorage.getOrderItems(orderId);
             const inventoryUpdates = orderItems
               .filter(item => item.productId && item.quantity > 0)
@@ -387,7 +390,7 @@ export function registerStripeRoutes(app: Express) {
 
             if (inventoryUpdates.length > 0) {
               await InventoryService.moveReservedToSold(inventoryUpdates);
-              console.log(`Finalized inventory: moved ${inventoryUpdates.length} reserved items to sold for immediate payment success order ${orderId}`);
+              console.log(`Finalized inventory for immediate payment success: moved ${inventoryUpdates.length} reserved items to sold for order ${orderId}`);
             }
           }
         } catch (error) {
@@ -451,21 +454,36 @@ export function registerStripeRoutes(app: Express) {
       return res.status(400).send(`Webhook Error: ${err}`);
     }
 
-    // Handle the event
+    // Handle the event using centralized payment processing service
     switch (event.type) {
       case 'payment_intent.succeeded':
         const paymentIntentSucceeded = event.data.object;
-        await handlePaymentSuccess(paymentIntentSucceeded);
+        const orderIdSucceeded = paymentIntentSucceeded.metadata?.orderId;
+        if (orderIdSucceeded) {
+          await PaymentProcessingService.handlePaymentSuccess(parseInt(orderIdSucceeded), paymentIntentSucceeded.id);
+        } else {
+          console.error('No orderId found in payment intent metadata for succeeded payment');
+        }
         break;
         
       case 'payment_intent.payment_failed':
         const paymentIntentFailed = event.data.object;
-        await handlePaymentFailure(paymentIntentFailed);
+        const orderIdFailed = paymentIntentFailed.metadata?.orderId;
+        if (orderIdFailed) {
+          await PaymentProcessingService.handlePaymentFailure(parseInt(orderIdFailed), paymentIntentFailed.last_payment_error?.message || 'Payment failed');
+        } else {
+          console.error('No orderId found in payment intent metadata for failed payment');
+        }
         break;
         
       case 'payment_intent.canceled':
         const paymentIntentCanceled = event.data.object;
-        await handlePaymentCancellation(paymentIntentCanceled);
+        const orderIdCanceled = paymentIntentCanceled.metadata?.orderId;
+        if (orderIdCanceled) {
+          await PaymentProcessingService.handlePaymentCancellation(parseInt(orderIdCanceled), 'Payment cancelled by customer');
+        } else {
+          console.error('No orderId found in payment intent metadata for cancelled payment');
+        }
         break;
         
       default:
@@ -475,155 +493,9 @@ export function registerStripeRoutes(app: Express) {
     res.json({ received: true });
   });
 
-  // Helper function to handle successful payments
-  async function handlePaymentSuccess(paymentIntent: any) {
-    try {
-      const orderId = paymentIntent.metadata?.orderId;
-      if (!orderId) {
-        console.error('No orderId found in payment intent metadata');
-        return;
-      }
 
-      // Get order details to determine payment method type
-      const order = await ordersStorage.getOrder(parseInt(orderId));
-      if (!order) {
-        console.error(`Order ${orderId} not found for payment success`);
-        return;
-      }
 
-      const paymentMethod = order.paymentMethodId ? 
-        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
 
-      // Handle inventory for integration payments
-      if (paymentMethod?.type === 'integration') {
-        // For integration payments: move reserved stock to sold
-        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
-        const inventoryUpdates = orderItems
-          .filter(item => item.productId && item.quantity > 0)
-          .map(item => ({
-            productId: item.productId!,
-            quantity: item.quantity,
-            orderId: parseInt(orderId),
-            notes: `Payment success: ${order.orderNumber}`
-          }));
-
-        if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToSold(inventoryUpdates);
-          console.log(`Moved ${inventoryUpdates.length} reserved items to sold for integration payment order ${orderId}`);
-        }
-      }
-
-      // Use shared payment success service for other processing
-      const { PaymentSuccessService } = await import('../services/paymentSuccessService');
-      await PaymentSuccessService.processSuccessfulPayment(parseInt(orderId), paymentIntent.id);
-
-      console.log(`Payment successful for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
-    } catch (error) {
-      console.error('Error handling payment success:', error);
-    }
-  }
-
-  // Helper function to handle failed payments
-  async function handlePaymentFailure(paymentIntent: any) {
-    try {
-      const orderId = paymentIntent.metadata?.orderId;
-      if (!orderId) {
-        console.error('No orderId found in payment intent metadata');
-        return;
-      }
-
-      // Get order details to determine payment method type
-      const order = await ordersStorage.getOrder(parseInt(orderId));
-      if (!order) {
-        console.error(`Order ${orderId} not found for payment failure`);
-        return;
-      }
-
-      const paymentMethod = order.paymentMethodId ? 
-        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
-
-      // Handle inventory restoration for integration payments
-      if (paymentMethod?.type === 'integration') {
-        // For integration payments: move reserved stock back to available
-        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
-        const inventoryUpdates = orderItems
-          .filter(item => item.productId && item.quantity > 0)
-          .map(item => ({
-            productId: item.productId!,
-            quantity: item.quantity,
-            orderId: parseInt(orderId),
-            notes: `Payment failed: ${order.orderNumber}`
-          }));
-
-        if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToAvailable(inventoryUpdates);
-          console.log(`Moved ${inventoryUpdates.length} reserved items back to available for failed integration payment order ${orderId}`);
-        }
-      }
-
-      // Update order status to payment failed
-      await ordersStorage.updateOrder(parseInt(orderId), {
-        status: 'payment_failed',
-        paymentIntentId: paymentIntent.id,
-        paymentFailedAt: new Date(),
-      });
-
-      console.log(`Payment failed for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
-    } catch (error) {
-      console.error('Error handling payment failure:', error);
-    }
-  }
-
-  // Helper function to handle payment cancellations
-  async function handlePaymentCancellation(paymentIntent: any) {
-    try {
-      const orderId = paymentIntent.metadata?.orderId;
-      if (!orderId) {
-        console.error('No orderId found in payment intent metadata');
-        return;
-      }
-
-      // Get order details to determine payment method type
-      const order = await ordersStorage.getOrder(parseInt(orderId));
-      if (!order) {
-        console.error(`Order ${orderId} not found for payment cancellation`);
-        return;
-      }
-
-      const paymentMethod = order.paymentMethodId ? 
-        await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId) : null;
-
-      // Handle inventory restoration for integration payments
-      if (paymentMethod?.type === 'integration') {
-        // For integration payments: move reserved stock back to available
-        const orderItems = await ordersStorage.getOrderItems(parseInt(orderId));
-        const inventoryUpdates = orderItems
-          .filter(item => item.productId && item.quantity > 0)
-          .map(item => ({
-            productId: item.productId!,
-            quantity: item.quantity,
-            orderId: parseInt(orderId),
-            notes: `Payment canceled: ${order.orderNumber}`
-          }));
-
-        if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToAvailable(inventoryUpdates);
-          console.log(`Moved ${inventoryUpdates.length} reserved items back to available for canceled integration payment order ${orderId}`);
-        }
-      }
-
-      // Update order status to payment failed (treated same as failure)
-      await ordersStorage.updateOrder(parseInt(orderId), {
-        status: 'payment_failed',
-        paymentIntentId: paymentIntent.id,
-        paymentFailedAt: new Date(),
-      });
-
-      console.log(`Payment canceled for order ${orderId}, inventory updated for ${paymentMethod?.type || 'unknown'} payment`);
-    } catch (error) {
-      console.error('Error handling payment cancellation:', error);
-    }
-  }
 
   // Enhanced order cancellation with inventory management
   app.post('/api/orders/:orderId/cancel', async (req, res) => {

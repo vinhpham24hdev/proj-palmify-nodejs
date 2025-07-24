@@ -5,8 +5,8 @@ import { eq, and, lt, isNotNull, sql } from 'drizzle-orm';
 import Stripe from 'stripe';
 
 // Import shared payment success processing
-import { PaymentSuccessService } from '../services/paymentSuccessService';
-import InventoryService from '../services/inventoryService';
+import { PaymentProcessingService } from '../services/paymentProcessingService';
+// Removed unused inventory service - now handled by centralized PaymentProcessingService
 import { paymentMethodsStorage } from '../storage/payments';
 
 /**
@@ -159,9 +159,9 @@ export class PaymentTimeoutJob {
         const actualPaymentStatus = await this.verifyStripePaymentStatus(order.paymentIntentId);
         
         if (actualPaymentStatus === 'succeeded') {
-          // Payment actually succeeded - use shared success processing
-          await PaymentSuccessService.processSuccessfulPayment(order.id, order.paymentIntentId);
-          console.log(`✅ Order ${order.orderNumber} payment succeeded - processed via shared service`);
+          // Payment actually succeeded - use centralized success processing
+          await PaymentProcessingService.handlePaymentSuccess(order.id, order.paymentIntentId || undefined);
+          console.log(`✅ Order ${order.orderNumber} payment succeeded - processed via centralized service`);
           ordersProcessed++;
           continue;
         }
@@ -172,72 +172,23 @@ export class PaymentTimeoutJob {
           continue;
         }
         
-        // Payment failed, canceled, or abandoned - proceed with cleanup
-        console.log(`💳 Stripe status: ${actualPaymentStatus} - proceeding with cleanup`);
-        
-        // Get order details including payment method to determine restoration method
-        const orderDetails = await db
-          .select({
-            paymentMethodId: orders.paymentMethodId
-          })
-          .from(orders)
-          .where(eq(orders.id, order.id))
-          .limit(1);
-
-        const paymentMethod = orderDetails.length > 0 && orderDetails[0].paymentMethodId ? 
-          await paymentMethodsStorage.getPaymentMethod(orderDetails[0].paymentMethodId) : null;
-
-        // Get order items for inventory restoration
-        const items = await db
-          .select({
-            productId: orderItems.productId,
-            quantity: orderItems.quantity
-          })
-          .from(orderItems)
-          .where(
-            and(
-              eq(orderItems.orderId, order.id),
-              isNotNull(orderItems.productId)
-            )
-          );
-
-        // Restore inventory based on payment method type
-        if (items.length > 0) {
-          const inventoryUpdates = items
-            .filter(item => item.productId && item.quantity > 0)
-            .map(item => ({
-              productId: item.productId!,
-              quantity: item.quantity,
-              orderId: order.id,
-              notes: `Payment timeout restoration: ${order.orderNumber}`
-            }));
-
-          if (inventoryUpdates.length > 0) {
-            if (paymentMethod?.type === 'integration') {
-              // For integration payments: move reserved back to available
-              await InventoryService.moveReservedToAvailable(inventoryUpdates);
-              console.log(`📦 Moved ${inventoryUpdates.length} reserved items back to available for integration payment order ${order.orderNumber}`);
-            } else {
-              // For manual payments: move reserved back to available (same as integration for timeout)
-              await InventoryService.moveReservedToAvailable(inventoryUpdates);
-              console.log(`📦 Moved ${inventoryUpdates.length} reserved items back to available for manual payment order ${order.orderNumber}`);
-            }
-            
-            totalInventoryRestored += inventoryUpdates.reduce((sum, update) => sum + update.quantity, 0);
-          }
+        // Payment failed, canceled, or abandoned - use centralized failure processing
+        if (actualPaymentStatus === 'canceled') {
+          await PaymentProcessingService.handlePaymentCancellation(order.id, `Payment timeout after 15 minutes (Status: ${actualPaymentStatus})`);
+          console.log(`🚫 Order ${order.orderNumber} payment cancelled - processed via centralized service`);
+        } else {
+          await PaymentProcessingService.handlePaymentFailure(order.id, `Payment timeout after 15 minutes (Status: ${actualPaymentStatus})`);
+          console.log(`💔 Order ${order.orderNumber} payment failed - processed via centralized service`);
         }
-
-        // Update order status based on actual Stripe status
-        const finalStatus = actualPaymentStatus === 'canceled' ? 'canceled' : 'payment_failed';
-        await db
-          .update(orders)
-          .set({
-            status: finalStatus
-          })
-          .where(eq(orders.id, order.id));
-
         ordersProcessed++;
-        console.log(`❌ Order ${order.orderNumber} marked as ${finalStatus} (Stripe: ${actualPaymentStatus})`);
+        
+        // Count inventory restoration for logging
+        const orderItemsList = await db
+          .select({ quantity: orderItems.quantity })
+          .from(orderItems)
+          .where(eq(orderItems.orderId, order.id));
+        
+        totalInventoryRestored += orderItemsList.reduce((sum, item) => sum + item.quantity, 0);
       }
 
       const duration = Date.now() - startTime;
