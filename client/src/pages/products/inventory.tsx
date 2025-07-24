@@ -153,14 +153,14 @@ export default function Inventory() {
   // Count active filters (excluding "__all__" values)
   const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(value => value && value !== "__all__").length;
 
-  // Transform products into inventory items
+  // Transform products into inventory items using new inventory fields
   const inventoryItems: InventoryItem[] = products.map(product => ({
     id: product.id,
     product,
-    unavailable: 0, // This would come from orders/reservations
-    committed: 0,   // This would come from pending orders
-    available: quantities[product.id]?.available ?? product.stockQuantity,
-    onHand: quantities[product.id]?.onHand ?? product.stockQuantity
+    unavailable: 0, // Could be calculated from failed orders
+    committed: product.stockReserved || 0, // Reserved stock for pending orders
+    available: product.stockAvailable || product.stockQuantity || 0,
+    onHand: (product.stockAvailable || 0) + (product.stockReserved || 0)
   }));
 
   const handleSelectAll = (checked: boolean) => {
@@ -438,10 +438,10 @@ export default function Inventory() {
                       </div>
                     </th>
                     <th className="text-left p-4 font-medium">SKU</th>
-                    <th className="text-center p-4 font-medium">Unavailable</th>
-                    <th className="text-center p-4 font-medium">Committed</th>
                     <th className="text-center p-4 font-medium">Available</th>
-                    <th className="text-center p-4 font-medium">On hand</th>
+                    <th className="text-center p-4 font-medium">Reserved</th>
+                    <th className="text-center p-4 font-medium">Sold</th>
+                    <th className="text-center p-4 font-medium">Total Stock</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -489,28 +489,16 @@ export default function Inventory() {
                           {item.product.sku || "No SKU"}
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-muted-foreground">{item.unavailable}</span>
+                          <span className="font-medium">{item.available}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <span className="text-muted-foreground">{item.committed}</span>
+                          <span className="text-orange-600 font-medium">{item.committed}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <Input
-                            type="number"
-                            value={item.available}
-                            onChange={(e) => updateQuantity(item.id, 'available', parseInt(e.target.value) || 0)}
-                            className="w-20 h-8 text-center"
-                            min="0"
-                          />
+                          <span className="text-green-600 font-medium">{item.product.stockSold || 0}</span>
                         </td>
                         <td className="p-4 text-center">
-                          <Input
-                            type="number"
-                            value={item.onHand}
-                            onChange={(e) => updateQuantity(item.id, 'onHand', parseInt(e.target.value) || 0)}
-                            className="w-20 h-8 text-center"
-                            min="0"
-                          />
+                          <span className="font-medium">{item.onHand}</span>
                         </td>
                       </tr>
                     ))
