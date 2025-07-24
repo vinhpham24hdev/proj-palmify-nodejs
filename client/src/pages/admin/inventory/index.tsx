@@ -66,14 +66,14 @@ export default function InventoryPage() {
   // Fetch inventory summary
   const { data: inventory = [], isLoading: loadingInventory, refetch: refetchInventory } = useQuery({
     queryKey: ["/api/inventory/summary"],
-    queryFn: () => apiRequest("/api/inventory/summary")
+    queryFn: () => apiRequest("/api/inventory/summary"),
   });
 
   // Fetch inventory history for selected product
   const { data: history = [], isLoading: loadingHistory } = useQuery({
     queryKey: ["/api/inventory/history", selectedProduct?.id],
     queryFn: () => selectedProduct ? apiRequest(`/api/inventory/history/${selectedProduct.id}`) : Promise.resolve([]),
-    enabled: !!selectedProduct
+    enabled: !!selectedProduct,
   });
 
   // Filter inventory based on search and status
@@ -106,11 +106,7 @@ export default function InventoryPage() {
   // Handle inventory adjustment
   const handleAdjustment = async () => {
     try {
-      await apiRequest("/api/inventory/adjust", {
-        method: "POST",
-        body: JSON.stringify(adjustment),
-        headers: { "Content-Type": "application/json" }
-      });
+      await apiRequest("/api/inventory/adjust", "POST", adjustment);
       
       toast({
         title: "Success",

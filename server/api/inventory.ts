@@ -39,12 +39,31 @@ export async function getInventoryHistory(req: Request, res: Response) {
 }
 
 /**
- * Get inventory summary across all products
+ * Get inventory summary with product details for admin inventory page
  */
 export async function getInventorySummary(req: Request, res: Response) {
   try {
-    const summary = await InventoryService.getInventorySummary();
-    res.json(summary);
+    // Import productsStorage for product details
+    const { productsStorage } = await import('../storage/products');
+    
+    // Get all products with inventory data
+    const products = await productsStorage.getProducts();
+    
+    // Transform products to inventory items format expected by frontend
+    const inventoryItems = products.map((product: any) => ({
+      id: product.id,
+      name: product.name,
+      sku: product.sku || `SKU-${product.id}`,
+      stockAvailable: product.stockAvailable || 0,
+      stockReserved: product.stockReserved || 0,
+      stockSold: product.stockSold || 0,
+      totalStock: (product.stockAvailable || 0) + (product.stockReserved || 0),
+      imageUrl: product.imageUrl,
+      category: product.categories?.[0]?.name || 'Uncategorized',
+      price: product.price
+    }));
+    
+    res.json(inventoryItems);
   } catch (error) {
     console.error("Error getting inventory summary:", error);
     res.status(500).json({ error: "Failed to get inventory summary" });
@@ -93,7 +112,7 @@ export async function adjustInventory(req: AuthenticatedRequest, res: Response) 
     console.error("Error adjusting inventory:", error);
     res.status(500).json({ 
       error: "Failed to adjust inventory",
-      message: error.message
+      message: error instanceof Error ? error.message : "Unknown error"
     });
   }
 }
@@ -117,7 +136,7 @@ export async function reserveInventory(req: Request, res: Response) {
     console.error("Error reserving inventory:", error);
     res.status(500).json({ 
       error: "Failed to reserve inventory",
-      message: error.message
+      message: error instanceof Error ? error.message : "Unknown error"
     });
   }
 }
@@ -141,7 +160,7 @@ export async function releaseInventory(req: Request, res: Response) {
     console.error("Error releasing inventory:", error);
     res.status(500).json({ 
       error: "Failed to release inventory",
-      message: error.message
+      message: error instanceof Error ? error.message : "Unknown error"
     });
   }
 }
@@ -165,7 +184,7 @@ export async function finalizeInventory(req: Request, res: Response) {
     console.error("Error finalizing inventory:", error);
     res.status(500).json({ 
       error: "Failed to finalize inventory",
-      message: error.message
+      message: error instanceof Error ? error.message : "Unknown error"
     });
   }
 }
