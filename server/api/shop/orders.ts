@@ -1,0 +1,791 @@
+import type { Express, Request, Response } from "express";
+import { shopStorage } from '../../storage/shop';
+import { customersStorage } from '../../storage/customers';
+import { 
+  customerAuth,
+  AuthenticatedRequest 
+} from '../../middleware/auth';
+import { calculateOrderTotal } from '../../services/priceCalculation';
+import { ordersStorage } from '../../storage/orders';
+import { productsStorage } from '../../storage/products';
+import { marketsStorage } from '../../storage/markets';
+import { activitiesStorage } from '../../storage/activities';
+import { paymentMethodsStorage } from '../../storage/payments';
+import InventoryService from '../../services/inventoryService';
+
+export function registerOrderRoutes(app: Express): void {
+  
+  // Price Calculation
+  app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
+    try {
+      const { cartItems, shippingMethodId, promoCodes = [], customerId, shippingCountry } = req.body;
+      
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ message: "Cart items are required" });
+      }
+
+      // Enrich cart items with product data
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await productsStorage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            ...item,
+            product
+          };
+        })
+      );
+
+      // Calculate comprehensive pricing
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+
+      // Create validation context for discount processing
+      const validationContext = {
+        cartItems: enrichedCartItems,
+        cartTotal,
+        customerId: customerId || null,
+        customerEmail: customerId ? (await customersStorage.getCustomer(customerId))?.email || '' : '',
+        shippingCountry: shippingCountry || 'HK',
+        shippingCost: 0 // Will be calculated in calculateOrderTotal
+      };
+
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        shippingMethodId,
+        promoCodes,
+        validationContext
+      );
+
+      res.json(calculation);
+    } catch (error) {
+      console.error("Price calculation error:", error);
+      res.status(500).json({ 
+        message: "Failed to calculate price",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Order Summary for authenticated users
+  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user!.id;
+      const { cartItems, shippingMethodId, promoCodes = [], shippingCountry } = req.body;
+      
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ message: "Cart items are required" });
+      }
+
+      // Enrich cart items with product data
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await productsStorage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            ...item,
+            product
+          };
+        })
+      );
+
+      // Get customer data for discount validation
+      const customer = await customersStorage.getCustomer(customerId);
+      const customerEmail = customer?.email || '';
+
+      // Calculate comprehensive pricing with discount validation
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+
+      // Create validation context for discount processing
+      const validationContext = {
+        cartItems: enrichedCartItems,
+        cartTotal,
+        customerId,
+        customerEmail,
+        shippingCountry: shippingCountry || 'HK',
+        shippingCost: 0 // Will be calculated in calculateOrderTotal
+      };
+
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        shippingMethodId,
+        promoCodes,
+        validationContext
+      );
+
+      res.json(calculation);
+    } catch (error) {
+      console.error("Order summary error:", error);
+      res.status(500).json({ 
+        message: "Failed to calculate order summary",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Validate Discount Code
+  app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
+    try {
+      const { code, discountCode, cartItems = [], cartTotal = 0, customerId, shippingCountry = 'HK' } = req.body;
+      
+      // Accept both 'code' and 'discountCode' for backward compatibility
+      const discountCodeToValidate = code || discountCode;
+      
+      if (!discountCodeToValidate) {
+        return res.status(400).json({ message: "Discount code is required" });
+      }
+
+      // Import discount validation
+      const { processDiscountValidation } = await import('../../services/priceCalculation');
+      
+      // Create validation context
+      const validationContext = {
+        cartItems,
+        cartTotal,
+        customerId: customerId || null,
+        customerEmail: customerId ? (await customersStorage.getCustomer(customerId))?.email || '' : '',
+        shippingCountry,
+        shippingCost: 0
+      };
+
+      // Validate the discount using promo codes
+      const validatedDiscounts = await processDiscountValidation([discountCodeToValidate], validationContext);
+      
+      res.json(validatedDiscounts);
+    } catch (error) {
+      console.error("Discount validation error:", error);
+      res.status(500).json({ 
+        message: "Failed to validate discount",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Create Order (Authenticated)
+  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user!.id;
+      const { 
+        cartItems = [], 
+        shippingAddress, 
+        billingAddress, 
+        paymentMethod, 
+        promoCodes = [], 
+        shippingMethodId,
+        marketId,
+        paymentMethodId
+      } = req.body;
+      
+      // Validation
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart items array is required and cannot be empty" 
+        });
+      }
+      
+      if (!shippingAddress) {
+        return res.status(400).json({ 
+          message: "Shipping address is required" 
+        });
+      }
+      
+      // Enrich cart items with full product data for calculation
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await productsStorage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            id: item.id || Math.floor(Math.random() * 1000000),
+            customerId,
+            productId: item.productId,
+            quantity: item.quantity,
+            product,
+          };
+        })
+      );
+      
+      // Get customer data for discount validation
+      const customer = await customersStorage.getCustomer(customerId);
+      const customerEmail = customer?.email || '';
+
+      // Calculate comprehensive pricing with discount validation
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+
+      // Create validation context for discount processing
+      const validationContext = {
+        cartItems: enrichedCartItems,
+        cartTotal,
+        customerId,
+        customerEmail,
+        shippingCountry: shippingAddress.country || 'HK',
+        shippingCost: 0 // Will be calculated in calculateOrderTotal
+      };
+
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        shippingMethodId,
+        promoCodes,
+        validationContext
+      );
+      
+      // Generate order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      
+      // Get payment method details to determine inventory flow
+      const selectedPaymentMethod = paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(paymentMethodId) : null;
+      const finalPaymentMethod = selectedPaymentMethod?.name || paymentMethod || 'Unknown';
+
+      // Prepare order data with full discount details
+      const orderData = {
+        orderNumber,
+        customerId,
+        status: "pending",
+        finalTotal: calculation.finalTotal,
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId,
+        paymentMethod: finalPaymentMethod,
+        paymentMethodId: paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress,
+        currency: "HKD",
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
+        email: customerEmail
+      };
+      
+      console.log("Creating authenticated order with data:", orderData);
+      
+      // Create the order
+      const order = await ordersStorage.createOrder(orderData);
+      console.log("Authenticated order created successfully:", order.id);
+      
+      // Create order items from enriched cart items
+      for (const cartItem of enrichedCartItems) {
+        await ordersStorage.createOrderItem({
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.product.price,
+          totalPrice: cartItem.product.price * cartItem.quantity,
+          totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
+        });
+      }
+
+      // Handle inventory based on payment method type
+      try {
+        const inventoryUpdates = [];
+        for (const cartItem of enrichedCartItems) {
+          if (cartItem.productId) {
+            inventoryUpdates.push({
+              productId: cartItem.productId,
+              quantity: cartItem.quantity,
+              orderId: order.id,
+              notes: selectedPaymentMethod?.type === 'integration' ? 
+                `Authenticated order initial payment processing: ${order.orderNumber}` :
+                `Authenticated order manual payment: ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          if (selectedPaymentMethod?.type === 'integration') {
+            // For integration payments (Stripe): decrease available, increase reserved
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            console.log(`Moved available to reserved for ${inventoryUpdates.length} products in authenticated integration order ${order.id}`);
+          } else {
+            // For manual payments: use full reservation (as before)
+            await InventoryService.reserveInventory(inventoryUpdates);
+            console.log(`Reserved inventory for ${inventoryUpdates.length} products in authenticated manual payment order ${order.id}`);
+          }
+        }
+      } catch (inventoryError) {
+        console.warn("Could not handle inventory for authenticated order:", inventoryError);
+      }
+      
+      // Log activity
+      await activitiesStorage.createActivity({
+        type: "order_created",
+        description: `Order ${order.orderNumber} created by ${customer?.firstName} ${customer?.lastName}`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          finalTotal: order.finalTotal,
+          customerId: customerId,
+          itemCount: enrichedCartItems.length
+        }
+      });
+      
+      // Clear the user's cart after successful order creation
+      await shopStorage.clearCart(customerId);
+      
+      // Format currency based on shipping address country
+      const currency = shippingAddress.country === 'HK' ? 'HK$' : 
+                      shippingAddress.country === 'US' ? '$' : 
+                      shippingAddress.country === 'GB' ? '£' : 
+                      shippingAddress.country === 'AU' ? 'A$' : 
+                      shippingAddress.country === 'MO' ? 'HK$' : '$';
+
+      // Return comprehensive order response
+      const response = {
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          finalTotal: order.finalTotal,
+          customerId: order.customerId,
+          createdAt: order.createdAt
+        },
+        calculation,
+        validatedDiscounts: calculation.validatedDiscounts,
+        items: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          productName: item.product?.name,
+          quantity: item.quantity,
+          unitPrice: item.product.price,
+          totalPrice: item.product.price * item.quantity,
+          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity,
+          imageUrl: item.product?.imageUrl
+        })),
+        currency,
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      res.status(201).json(response);
+
+    } catch (error) {
+      console.error("Order creation error:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+      });
+    }
+  });
+
+  // Guest Order Creation
+  app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
+    try {
+      const { 
+        cartItems = [], 
+        shippingAddress, 
+        billingAddress, 
+        paymentMethod, 
+        promoCodes = [], 
+        shippingMethod,
+        customerInfo = {},
+        marketId,
+        paymentMethodId
+      } = req.body;
+      
+      // Validation
+      if (!Array.isArray(cartItems) || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart items array is required and cannot be empty" 
+        });
+      }
+      
+      if (!shippingAddress) {
+        return res.status(400).json({ 
+          message: "Shipping address is required" 
+        });
+      }
+      
+      // Generate unique guest customer ID
+      const guestCustomerId = `guest-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      
+      // Enrich cart items with full product data for calculation
+      const enrichedCartItems = await Promise.all(
+        cartItems.map(async (item: any) => {
+          const product = await productsStorage.getProduct(item.productId);
+          if (!product) {
+            throw new Error(`Product with ID ${item.productId} not found`);
+          }
+          return {
+            id: item.id || Math.floor(Math.random() * 1000000),
+            customerId: guestCustomerId,
+            productId: item.productId,
+            quantity: item.quantity,
+            product,
+          };
+        })
+      );
+      
+      // Calculate comprehensive pricing with discount validation
+      const { calculateOrderTotal } = await import('../../services/priceCalculation');
+      
+      // Create validation context for discount processing
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
+      
+      // Get customer email for discount validation
+      const customerEmail = customerInfo.email || shippingAddress.email || '';
+      
+      // Get shipping country from marketId for discount validation
+      const market = marketId ? await marketsStorage.getMarket(marketId) : null;
+      const country = market?.countries?.[0] || 'HK';
+      
+      // Get shipping method details for validation context
+      let shippingCost = 0;
+      try {
+        if (shippingMethod) {
+          const marketMethods = await marketsStorage.getMarketShippingMethods();
+          const foundMethod = marketMethods.find((m: any) => {
+            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+              return m.id === parseInt(shippingMethod.toString());
+            }
+            if (typeof shippingMethod === 'string') {
+              return m.name.toLowerCase() === shippingMethod.toLowerCase();
+            }
+            return false;
+          });
+          if (foundMethod) {
+            shippingCost = foundMethod.price || 0;
+          }
+        }
+      } catch (error) {
+        console.error("Error getting shipping cost for validation:", error);
+      }
+      
+      const validationContext = {
+        cartItems: enrichedCartItems,
+        cartTotal,
+        customerId: null, // Guest order
+        customerEmail,
+        shippingCountry: country,
+        shippingCost
+      };
+
+      const calculation = await calculateOrderTotal(
+        enrichedCartItems,
+        shippingMethod,
+        promoCodes,
+        validationContext
+      );
+      
+      // Check if guest customer already exists or create new one
+      let finalCustomerId = null;
+      try {
+        let guestCustomer = await customersStorage.getCustomerByEmail(customerEmail);
+        
+        if (!guestCustomer && customerEmail) {
+          // Create a simplified guest customer record
+          const guestCustomerData = {
+            id: guestCustomerId,
+            email: customerEmail,
+            firstName: customerInfo.firstName || shippingAddress.firstName || '',
+            lastName: customerInfo.lastName || shippingAddress.lastName || '',
+            name: `${customerInfo.firstName || shippingAddress.firstName || ''} ${customerInfo.lastName || shippingAddress.lastName || ''}`.trim(),
+            phone: customerInfo.phone || shippingAddress.phone || '',
+            address: shippingAddress.address1 || '',
+            city: shippingAddress.city || '',
+            state: shippingAddress.province || '',
+            country: shippingAddress.country || '',
+            zipCode: shippingAddress.zip || '',
+            isActive: true,
+            totalSpent: 0
+          };
+          
+          guestCustomer = await customersStorage.createCustomer(guestCustomerData);
+          console.log("Created new guest customer:", guestCustomer.id);
+        }
+        
+        finalCustomerId = guestCustomer?.id || guestCustomerId;
+        console.log("Using existing customer ID:", finalCustomerId);
+      } catch (customerError) {
+        console.warn("Could not create/find guest customer:", customerError);
+        finalCustomerId = guestCustomerId;
+      }
+      
+      // Generate order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      
+      // Determine shipping method ID
+      let shippingMethodId = null;
+      try {
+        if (shippingMethod) {
+          if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+            shippingMethodId = parseInt(shippingMethod.toString());
+          } else {
+            // Try to find by name
+            const marketMethods = await marketsStorage.getMarketShippingMethods();
+            const foundMethod = marketMethods.find((m: any) => 
+              m.name.toLowerCase() === shippingMethod.toLowerCase()
+            );
+            shippingMethodId = foundMethod?.id || null;
+          }
+        }
+        
+        if (!shippingMethodId) {
+          return res.status(400).json({ 
+            message: "Shipping method is required" 
+          });
+        }
+      } catch (error) {
+        console.error("Error processing shipping method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process shipping method" 
+        });
+      }
+
+      // Get payment method details to determine inventory flow
+      const selectedPaymentMethod = paymentMethodId ? 
+        await paymentMethodsStorage.getPaymentMethod(paymentMethodId) : null;
+
+      // Prepare order data with full discount details
+      const orderData = {
+        orderNumber,
+        customerId: finalCustomerId,
+        status: "pending",
+        finalTotal: calculation.finalTotal, // Add finalTotal field for payment processing
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId,
+        paymentMethod: selectedPaymentMethod?.name || finalPaymentMethod,
+        paymentMethodId: paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress,
+        currency: "HKD", // Set currency based on market/region
+        // Enhanced discount tracking with complete details
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || [],
+        email: customerInfo.email || shippingAddress.email
+      };
+      
+      console.log("Creating guest order with data:", orderData);
+      
+      // Create the order
+      const order = await ordersStorage.createOrder(orderData);
+      console.log("Guest order created successfully:", order.id);
+
+      
+      // Create order items from enriched cart items
+      for (const cartItem of enrichedCartItems) {
+        await ordersStorage.createOrderItem({
+          orderId: order.id,
+          productId: cartItem.productId,
+          quantity: cartItem.quantity,
+          unitPrice: cartItem.product.price,
+          totalPrice: cartItem.product.price * cartItem.quantity,
+          totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
+        });
+      }
+
+      // Handle inventory based on payment method type for guest orders
+      try {
+        const inventoryUpdates = [];
+        for (const cartItem of enrichedCartItems) {
+          if (cartItem.productId) {
+            inventoryUpdates.push({
+              productId: cartItem.productId,
+              quantity: cartItem.quantity,
+              orderId: order.id,
+              notes: selectedPaymentMethod?.type === 'integration' ? 
+                `Guest order initial payment processing: ${order.orderNumber}` :
+                `Guest order manual payment: ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          if (selectedPaymentMethod?.type === 'integration') {
+            // For integration payments (Stripe): decrease available, increase reserved
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            console.log(`Moved available to reserved for ${inventoryUpdates.length} products in guest integration order ${order.id}`);
+          } else {
+            // For manual payments: use full reservation (as before)
+            await InventoryService.reserveInventory(inventoryUpdates);
+            console.log(`Reserved inventory for ${inventoryUpdates.length} products in guest manual payment order ${order.id}`);
+          }
+        }
+      } catch (inventoryError) {
+        console.warn("Could not handle inventory for guest order:", inventoryError);
+        // Note: Order creation continues even if inventory handling fails
+        // In production, you might want to handle this differently based on business rules
+      }
+      
+      // Log activity
+      await activitiesStorage.createActivity({
+        type: "order_created",
+        description: `Guest order ${order.orderNumber} created with ${enrichedCartItems.length} items`,
+        entityId: order.id,
+        entityType: "order",
+        metadata: {
+          orderNumber: order.orderNumber,
+          finalTotal: order.finalTotal,
+          customerId: guestCustomerId,
+          itemCount: enrichedCartItems.length,
+          isGuestOrder: true
+        }
+      });
+      
+      // Format currency based on shipping address country
+      const currency = shippingAddress.country === 'HK' ? 'HK$' : 
+                      shippingAddress.country === 'US' ? '$' : 
+                      shippingAddress.country === 'GB' ? '£' : 
+                      shippingAddress.country === 'AU' ? 'A$' : 
+                      shippingAddress.country === 'MO' ? 'HK$' : '$';
+
+      // Return comprehensive order response matching backup format
+      const response = {
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          finalTotal: order.finalTotal,
+          customerId: order.customerId,
+          createdAt: order.createdAt
+        },
+        calculation,
+        validatedDiscounts: calculation.validatedDiscounts,
+        items: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          productName: item.product?.name,
+          quantity: item.quantity,
+          unitPrice: item.product.price,
+          totalPrice: item.product.price * item.quantity,
+          totalComparePrice: (item.product.comparePrice || item.product.price) * item.quantity,
+          imageUrl: item.product?.imageUrl
+        })),
+        currency,
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress
+      };
+      
+      res.json(response);
+      
+    } catch (error) {
+      console.error("Error creating guest order:", error);
+      res.status(500).json({ 
+        message: "Failed to create order",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get all orders for authenticated user
+  app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user!.id;
+      console.log("Getting orders for customer:", customerId);
+      
+      // Get all orders for the customer
+      const orders = await shopStorage.getOrdersByCustomerId(customerId);
+      console.log("Found orders:", orders?.length || 0);
+      
+      if (!orders || orders.length === 0) {
+        console.log("No orders found, returning empty array");
+        return res.json([]);
+      }
+      
+      // Transform each order to match guest API format
+      const transformedOrders = [];
+      
+      for (const order of orders) {
+        // Get order items with product details
+        const orderItems = await shopStorage.getOrderItems(order.id);
+        const enrichedItems = [];
+        
+        for (const item of orderItems) {
+          const product = await shopStorage.getProduct(item.productId);
+          
+          // Use stored prices if available, otherwise calculate from current product price
+          const unitPrice = item.unitPrice > 0 ? item.unitPrice : (product?.price || 0);
+          const storedTotalPrice = item.totalPrice > 0 ? item.totalPrice : 0;
+          const calculatedTotalPrice = unitPrice * item.quantity;
+          const totalPrice = storedTotalPrice > 0 ? storedTotalPrice : calculatedTotalPrice;
+          
+          // Calculate compare at price totals if available
+          const compareAtPrice = product?.comparePrice || 0;
+          const totalComparePrice = compareAtPrice * item.quantity;
+          
+          enrichedItems.push({
+            productId: item.productId,
+            productName: product?.name || '',
+            quantity: item.quantity,
+            unitPrice: unitPrice,
+            totalPrice: totalPrice,
+            totalComparePrice: totalComparePrice,
+            imageUrl: product?.imageUrl || ''
+          });
+        }
+        
+        // Parse addresses from JSON strings
+        const shippingAddress = typeof order.shippingAddress === 'string' 
+          ? JSON.parse(order.shippingAddress) 
+          : order.shippingAddress;
+        const billingAddress = typeof order.billingAddress === 'string' 
+          ? JSON.parse(order.billingAddress) 
+          : order.billingAddress;
+        
+        // Determine currency based on shipping country
+        const currency = shippingAddress?.country === 'HK' ? 'HK$' : 
+                        shippingAddress?.country === 'US' ? '$' : 
+                        shippingAddress?.country === 'GB' ? '£' : 
+                        shippingAddress?.country === 'AU' ? 'A$' : 
+                        shippingAddress?.country === 'MO' ? 'HK$' : '$';
+        
+        // Build comprehensive order response
+        const transformedOrder = {
+          success: true,
+          order: {
+            id: order.id,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            finalTotal: order.finalTotal,
+            customerId: order.customerId,
+            createdAt: order.createdAt
+          },
+          calculation: {
+            totalItemsValue: order.subtotalAmount + (order.discountAmount || 0),
+            productDiscount: 0, // Would need to calculate from item details
+            salesDiscount: order.discountAmount || 0,
+            promoDiscount: 0, // Would need to parse from appliedDiscounts
+            totalDiscount: order.discountAmount || 0,
+            subtotal: order.subtotalAmount,
+            shippingCost: order.shippingAmount,
+            taxAmount: order.taxAmount,
+            finalTotal: order.finalTotal
+          },
+          validatedDiscounts: {
+            appliedDiscounts: order.appliedDiscounts || [],
+            ignoredDiscounts: order.ignoredDiscounts || []
+          },
+          items: enrichedItems,
+          currency,
+          shippingAddress,
+          billingAddress
+        };
+        
+        transformedOrders.push(transformedOrder);
+      }
+      
+      res.json(transformedOrders);
+      
+    } catch (error) {
+      console.error("Error fetching user orders:", error);
+      res.status(500).json({ 
+        message: "Failed to fetch orders",
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+}
