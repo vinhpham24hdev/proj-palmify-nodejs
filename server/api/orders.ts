@@ -366,6 +366,131 @@ export function registerOrdersRoutes(app: Express) {
     }
   });
 
+  // Manual payment confirmation endpoint
+  app.post("/api/orders/:id/confirm-payment", async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.id);
+      
+      // Get order details
+      const order = await ordersStorage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      // Verify this is a manual payment order that's pending
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod((order as any).paymentMethodId);
+      if (!paymentMethod || paymentMethod.type !== 'manual') {
+        return res.status(400).json({ 
+          error: 'Invalid payment method',
+          message: 'This endpoint is only for manual payment methods'
+        });
+      }
+
+      if (order.status !== 'pending') {
+        return res.status(400).json({ 
+          error: 'Invalid order status',
+          message: `Order status is '${order.status}'. Only pending orders can be confirmed.`
+        });
+      }
+
+      // Update order status to paid
+      await ordersStorage.updateOrder(orderId, {
+        status: 'paid',
+        paidAt: new Date(),
+      });
+
+      console.log(`Manual payment confirmed for order ${orderId} (${order.orderNumber})`);
+
+      res.json({
+        success: true,
+        message: 'Payment confirmed successfully',
+        orderId,
+        status: 'paid'
+      });
+
+    } catch (error) {
+      console.error('Error confirming manual payment:', error);
+      res.status(500).json({ 
+        error: 'Failed to confirm payment',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Manual payment rejection endpoint
+  app.post("/api/orders/:id/reject-payment", async (req, res) => {
+    try {
+      const orderId = parseInt(req.params.id);
+      
+      // Get order details
+      const order = await ordersStorage.getOrder(orderId);
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      // Verify this is a manual payment order that's pending
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod((order as any).paymentMethodId);
+      if (!paymentMethod || paymentMethod.type !== 'manual') {
+        return res.status(400).json({ 
+          error: 'Invalid payment method',
+          message: 'This endpoint is only for manual payment methods'
+        });
+      }
+
+      if (order.status !== 'pending') {
+        return res.status(400).json({ 
+          error: 'Invalid order status',
+          message: `Order status is '${order.status}'. Only pending orders can be rejected.`
+        });
+      }
+
+      // Release reserved inventory for rejected payment order
+      try {
+        const orderItems = await ordersStorage.getOrderItems(orderId);
+        const inventoryUpdates = [];
+        for (const item of orderItems) {
+          if (item.productId) {
+            inventoryUpdates.push({
+              productId: item.productId,
+              quantity: item.quantity,
+              orderId: orderId,
+              notes: `Manual payment rejection for order ${order.orderNumber}`
+            });
+          }
+        }
+        
+        if (inventoryUpdates.length > 0) {
+          await InventoryService.releaseReservedInventory(inventoryUpdates);
+          console.log(`Released reserved inventory for ${inventoryUpdates.length} products in rejected payment order ${orderId}`);
+        }
+      } catch (inventoryError) {
+        console.warn("Could not release reserved inventory:", inventoryError);
+      }
+
+      // Update order status to payment_failed
+      await ordersStorage.updateOrder(orderId, {
+        status: 'payment_failed',
+        failedAt: new Date(),
+      });
+
+      console.log(`Manual payment rejected for order ${orderId} (${order.orderNumber})`);
+
+      res.json({
+        success: true,
+        message: 'Payment rejection processed successfully',
+        orderId,
+        status: 'payment_failed'
+      });
+
+    } catch (error) {
+      console.error('Error rejecting manual payment:', error);
+      res.status(500).json({ 
+        error: 'Failed to reject payment',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Delete order endpoint
   app.delete("/api/orders/:id", async (req, res) => {
     try {

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Link } from "wouter";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface FulfillmentBatchItem {
   id: number;
@@ -259,6 +260,7 @@ export default function OrderDetail() {
   const [, setLocation] = useLocation();
   const orderId = params?.orderId;
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Add tracking dialog state
   const [showAddTrackingDialog, setShowAddTrackingDialog] = useState(false);
@@ -1131,6 +1133,102 @@ export default function OrderDetail() {
                     <p className="text-xs text-gray-500 capitalize">{paymentMethodDisplay.type}</p>
                   )}
                 </div>
+                
+                {/* Manual Payment Flow Controls */}
+                {paymentMethod?.type === 'manual' && order.status === 'pending' && (
+                  <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+                      <p className="text-sm font-medium text-yellow-800">
+                        Awaiting Payment Confirmation
+                      </p>
+                    </div>
+                    <p className="text-xs text-yellow-700 mb-3">
+                      Manual payment method requires admin confirmation. Customer has placed order and inventory is reserved.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        className="bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1 h-7"
+                        onClick={async () => {
+                          try {
+                            const response = await apiRequest(`/api/orders/${orderId}/confirm-payment`, 'POST');
+                            if (response.success) {
+                              // Refresh order data
+                              queryClient.invalidateQueries({ queryKey: [`/api/orders/${orderId}`] });
+                              toast({
+                                title: "Payment Confirmed",
+                                description: "Manual payment has been confirmed successfully",
+                              });
+                            }
+                          } catch (error) {
+                            console.error('Error confirming payment:', error);
+                            toast({
+                              title: "Error",
+                              description: "Failed to confirm payment. Please try again.",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      >
+                        Confirm Payment
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="text-xs px-3 py-1 h-7 border-gray-300"
+                        onClick={async () => {
+                          const confirmed = window.confirm(
+                            `Are you sure you want to reject the payment for order #${order.orderNumber}? This will release reserved inventory and mark the order as payment failed.`
+                          );
+                          if (!confirmed) return;
+                          
+                          try {
+                            const response = await apiRequest(`/api/orders/${orderId}/reject-payment`, 'POST');
+                            if (response.success) {
+                              // Refresh order data
+                              queryClient.invalidateQueries({ queryKey: [`/api/orders/${orderId}`] });
+                              toast({
+                                title: "Payment Rejected",
+                                description: "Payment rejection processed and inventory released",
+                              });
+                            }
+                          } catch (error) {
+                            console.error('Error rejecting payment:', error);
+                            toast({
+                              title: "Error",
+                              description: "Failed to process payment rejection. Please try again.",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      >
+                        Payment Not Received
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Integration Payment Status */}
+                {paymentMethod?.type === 'integration' && (
+                  <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className={`w-2 h-2 rounded-full ${
+                        order.status === 'paid' ? 'bg-green-400' : 
+                        order.status === 'pending' ? 'bg-yellow-400' : 'bg-red-400'
+                      }`}></div>
+                      <p className="text-sm font-medium text-blue-800">
+                        {order.status === 'paid' ? 'Payment Processed' : 
+                         order.status === 'pending' ? 'Processing Payment' : 'Payment Failed'}
+                      </p>
+                    </div>
+                    <p className="text-xs text-blue-700">
+                      {order.status === 'paid' ? 'Payment was successfully processed through Stripe.' :
+                       order.status === 'pending' ? 'Payment is being processed automatically.' :
+                       'Payment processing failed. Customer may need to retry.'}
+                    </p>
+                  </div>
+                )}
               </div>
               
               <Separator />
