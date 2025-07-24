@@ -6,7 +6,8 @@ import {
   adjustInventory,
   reserveInventory,
   releaseInventory,
-  finalizeInventory
+  finalizeInventory,
+  getAllInventoryChanges
 } from "./inventory";
 
 export function registerInventoryRoutes(app: Express) {
@@ -15,6 +16,7 @@ export function registerInventoryRoutes(app: Express) {
   app.get("/api/inventory/history/:productId", getInventoryHistory);
   
   // Admin endpoints for inventory management
+  app.get("/api/inventory-changes", adminAuth, getAllInventoryChanges);
   app.post("/api/inventory/adjust", adminAuth, adjustInventory);
   
   // Internal endpoints for order processing (auth required)

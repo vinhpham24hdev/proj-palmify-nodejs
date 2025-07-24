@@ -39,6 +39,61 @@ export async function getInventoryHistory(req: Request, res: Response) {
 }
 
 /**
+ * Get all inventory changes (for admin tracking)
+ */
+export async function getAllInventoryChanges(req: Request, res: Response) {
+  try {
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = parseInt(req.query.offset as string) || 0;
+    const sort = req.query.sort as string || 'desc';
+
+    // Get inventory changes with product information
+    const { db } = await import("../db");
+    
+    const query = `
+      SELECT 
+        ic.*,
+        p.name as product_name,
+        p.sku as product_sku
+      FROM inventory_changes ic
+      LEFT JOIN products p ON ic.product_id = p.id
+      ORDER BY ic.created_at ${sort === 'asc' ? 'ASC' : 'DESC'}
+      LIMIT $1 OFFSET $2
+    `;
+    
+    const changes = await db.any(query, [limit, offset]);
+    
+    // Transform the data to match frontend interface
+    const transformedChanges = changes.map((change: any) => ({
+      id: change.id,
+      productId: change.product_id,
+      orderId: change.order_id,
+      changeType: change.change_type,
+      reason: change.reason,
+      stockAvailableBefore: change.stock_available_before,
+      stockReservedBefore: change.stock_reserved_before,
+      stockSoldBefore: change.stock_sold_before,
+      stockAvailableAfter: change.stock_available_after,
+      stockReservedAfter: change.stock_reserved_after,
+      stockSoldAfter: change.stock_sold_after,
+      quantityChanged: change.quantity_changed,
+      adminUserId: change.admin_user_id,
+      notes: change.notes,
+      createdAt: change.created_at,
+      product: change.product_name ? {
+        name: change.product_name,
+        sku: change.product_sku
+      } : null
+    }));
+
+    res.json(transformedChanges);
+  } catch (error) {
+    console.error("Error getting inventory changes:", error);
+    res.status(500).json({ error: "Failed to get inventory changes" });
+  }
+}
+
+/**
  * Get inventory summary with product details for admin inventory page
  */
 export async function getInventorySummary(req: Request, res: Response) {

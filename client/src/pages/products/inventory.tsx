@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight, AlertTriangle, Package, TrendingDown, ShoppingCart } from "lucide-react";
+import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight, AlertTriangle, Package, TrendingDown, ShoppingCart, Clock, Activity, Eye } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -41,6 +41,28 @@ interface InventoryItem {
   onHand: number;
 }
 
+interface InventoryChange {
+  id: number;
+  productId: number;
+  orderId?: number;
+  changeType: string;
+  reason: string;
+  stockAvailableBefore: number;
+  stockReservedBefore: number;
+  stockSoldBefore: number;
+  stockAvailableAfter: number;
+  stockReservedAfter: number;
+  stockSoldAfter: number;
+  quantityChanged: number;
+  adminUserId?: string;
+  notes?: string;
+  createdAt: string;
+  product?: {
+    name: string;
+    sku?: string;
+  };
+}
+
 export default function Inventory() {
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -61,6 +83,7 @@ export default function Inventory() {
   const [selectedItems, setSelectedItems] = useState<number[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [quantities, setQuantities] = useState<Record<number, { available: number; onHand: number }>>({});
+  const [showChangesLog, setShowChangesLog] = useState(false);
 
   // Fetch products with filtering and pagination
   const { data: productsResponse = { products: [], total: 0, totalPages: 0 }, isLoading } = useQuery({
@@ -111,6 +134,15 @@ export default function Inventory() {
   const { data: collections = [] } = useQuery({
     queryKey: ["/api/collections"],
     select: (data: any[]) => data || []
+  });
+
+  // Fetch recent inventory changes
+  const { data: inventoryChanges = [] } = useQuery({
+    queryKey: ["/api/inventory-changes"],
+    queryFn: () => 
+      fetch("/api/inventory-changes?limit=50&sort=desc")
+        .then(res => res.json()),
+    select: (data: InventoryChange[]) => data || []
   });
 
   // Reset to first page helper
@@ -264,6 +296,13 @@ export default function Inventory() {
             <h1 className="text-2xl font-semibold">Inventory</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+              variant="outline"
+              onClick={() => setShowChangesLog(!showChangesLog)}
+            >
+              <Activity className="w-4 h-4 mr-2" />
+              {showChangesLog ? 'Hide Changes Log' : 'Show Changes Log'}
+            </Button>
             <Button variant="outline">
               <Download className="w-4 h-4 mr-2" />
               Export
@@ -545,6 +584,149 @@ export default function Inventory() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Inventory Changes Log */}
+        {showChangesLog && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="w-5 h-5" />
+                Recent Inventory Changes
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="border-b bg-muted/30">
+                    <tr>
+                      <th className="text-left p-4 font-medium">Date & Time</th>
+                      <th className="text-left p-4 font-medium">Product</th>
+                      <th className="text-left p-4 font-medium">Change Type</th>
+                      <th className="text-left p-4 font-medium">Reason</th>
+                      <th className="text-center p-4 font-medium">Quantity</th>
+                      <th className="text-center p-4 font-medium">Available</th>
+                      <th className="text-center p-4 font-medium">Reserved</th>
+                      <th className="text-center p-4 font-medium">Sold</th>
+                      <th className="text-left p-4 font-medium">Order</th>
+                      <th className="text-left p-4 font-medium">Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {inventoryChanges.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="text-center p-8 text-muted-foreground">
+                          No inventory changes found
+                        </td>
+                      </tr>
+                    ) : (
+                      inventoryChanges.map((change) => (
+                        <tr key={change.id} className="border-b hover:bg-muted/30">
+                          <td className="p-4">
+                            <div className="text-sm">
+                              <div className="font-medium">
+                                {new Date(change.createdAt).toLocaleDateString()}
+                              </div>
+                              <div className="text-muted-foreground">
+                                {new Date(change.createdAt).toLocaleTimeString()}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <div>
+                              <p className="font-medium">{change.product?.name || `Product #${change.productId}`}</p>
+                              {change.product?.sku && (
+                                <p className="text-sm text-muted-foreground">SKU: {change.product.sku}</p>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            <Badge 
+                              variant={
+                                change.changeType === 'reserve' ? 'secondary' :
+                                change.changeType === 'release' ? 'outline' :
+                                change.changeType === 'finalize' ? 'default' :
+                                change.changeType === 'adjustment' ? 'destructive' : 'secondary'
+                              }
+                              className="text-xs"
+                            >
+                              {change.changeType}
+                            </Badge>
+                          </td>
+                          <td className="p-4">
+                            <span className="text-sm">{change.reason}</span>
+                          </td>
+                          <td className="p-4 text-center">
+                            <span className={`font-medium ${
+                              change.quantityChanged > 0 ? 'text-green-600' : 
+                              change.quantityChanged < 0 ? 'text-red-600' : 
+                              'text-muted-foreground'
+                            }`}>
+                              {change.quantityChanged > 0 ? '+' : ''}{change.quantityChanged}
+                            </span>
+                          </td>
+                          <td className="p-4 text-center">
+                            <div className="text-sm">
+                              <span className="text-muted-foreground">{change.stockAvailableBefore}</span>
+                              <span className="mx-1">→</span>
+                              <span className={`font-medium ${
+                                change.stockAvailableAfter > change.stockAvailableBefore ? 'text-green-600' :
+                                change.stockAvailableAfter < change.stockAvailableBefore ? 'text-red-600' :
+                                ''
+                              }`}>
+                                {change.stockAvailableAfter}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <div className="text-sm">
+                              <span className="text-muted-foreground">{change.stockReservedBefore}</span>
+                              <span className="mx-1">→</span>
+                              <span className={`font-medium ${
+                                change.stockReservedAfter > change.stockReservedBefore ? 'text-orange-600' :
+                                change.stockReservedAfter < change.stockReservedBefore ? 'text-green-600' :
+                                ''
+                              }`}>
+                                {change.stockReservedAfter}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            <div className="text-sm">
+                              <span className="text-muted-foreground">{change.stockSoldBefore}</span>
+                              <span className="mx-1">→</span>
+                              <span className={`font-medium ${
+                                change.stockSoldAfter > change.stockSoldBefore ? 'text-green-600' :
+                                ''
+                              }`}>
+                                {change.stockSoldAfter}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="p-4">
+                            {change.orderId ? (
+                              <span className="text-sm text-blue-600">
+                                #{change.orderId}
+                              </span>
+                            ) : (
+                              <span className="text-sm text-muted-foreground">-</span>
+                            )}
+                          </td>
+                          <td className="p-4">
+                            {change.notes ? (
+                              <span className="text-sm">{change.notes}</span>
+                            ) : (
+                              <span className="text-sm text-muted-foreground">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Pagination */}
         <Card>
