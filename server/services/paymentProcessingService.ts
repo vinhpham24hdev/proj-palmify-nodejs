@@ -44,8 +44,7 @@ export class PaymentProcessingService {
           .update(orders)
           .set({ 
             status: 'paid',
-            paidAt: sql`now()`,
-            paymentReference: paymentReference
+            paidAt: sql`now()`
           })
           .where(eq(orders.id, orderId));
 
@@ -63,7 +62,7 @@ export class PaymentProcessingService {
           }));
 
         if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToSold(inventoryUpdates);
+          await InventoryService.moveReservedToSold(inventoryUpdates, tx);
           console.log(`📦 Finalized inventory: moved ${inventoryUpdates.length} reserved items to sold for order ${orderId}`);
         }
 
@@ -154,7 +153,7 @@ export class PaymentProcessingService {
           }));
 
         if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToAvailable(inventoryUpdates);
+          await InventoryService.moveReservedToAvailable(inventoryUpdates, tx);
           console.log(`📦 Restored inventory: moved ${inventoryUpdates.length} reserved items back to available for order ${orderId}`);
         }
       });
@@ -220,7 +219,7 @@ export class PaymentProcessingService {
           }));
 
         if (inventoryUpdates.length > 0) {
-          await InventoryService.moveReservedToAvailable(inventoryUpdates);
+          await InventoryService.moveReservedToAvailable(inventoryUpdates, tx);
           console.log(`📦 Restored inventory: moved ${inventoryUpdates.length} reserved items back to available for order ${orderId}`);
         }
       });

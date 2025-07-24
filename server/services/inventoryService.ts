@@ -2,6 +2,7 @@ import { db } from "../db";
 import { products, inventoryChanges, orders } from "../../shared/schema";
 import { eq, and } from "drizzle-orm";
 import type { InsertInventoryChange } from "../../shared/schema";
+import type { PgTransaction } from "drizzle-orm/pg-core";
 
 export interface InventoryUpdate {
   productId: number;
@@ -288,15 +289,17 @@ export class InventoryService {
   /**
    * Log inventory change to audit table
    */
-  private static async logInventoryChange(change: InsertInventoryChange): Promise<void> {
-    await db.insert(inventoryChanges).values(change);
+  private static async logInventoryChange(change: InsertInventoryChange, tx?: PgTransaction<any, any, any>): Promise<void> {
+    const dbInstance = tx || db;
+    await dbInstance.insert(inventoryChanges).values(change);
   }
 
   /**
    * Get current inventory for a product
    */
-  private static async getProductInventory(productId: number): Promise<InventorySnapshot | null> {
-    const product = await db
+  private static async getProductInventory(productId: number, tx?: PgTransaction<any, any, any>): Promise<InventorySnapshot | null> {
+    const dbInstance = tx || db;
+    const product = await dbInstance
       .select({
         stockAvailable: products.stockAvailable,
         stockReserved: products.stockReserved,
@@ -376,11 +379,13 @@ export class InventoryService {
    * Move reserved stock to sold stock
    * Used when Stripe webhook confirms payment success
    */
-  static async moveReservedToSold(updates: InventoryUpdate[]): Promise<void> {
+  static async moveReservedToSold(updates: InventoryUpdate[], tx?: PgTransaction<any, any, any>): Promise<void> {
+    const dbInstance = tx || db;
+    
     for (const update of updates) {
       try {
-        // Get current inventory
-        const currentInventory = await this.getProductInventory(update.productId);
+        // Get current inventory using transaction or db instance
+        const currentInventory = await this.getProductInventory(update.productId, tx);
         if (!currentInventory) {
           console.warn(`Product ${update.productId} not found during reserved to sold transfer`);
           continue;
@@ -396,15 +401,15 @@ export class InventoryService {
         const newStockReserved = currentInventory.stockReserved - update.quantity;
         const newStockSold = currentInventory.stockSold + update.quantity;
 
-        // Update the database
-        await db.update(products)
+        // Update the database using transaction or db instance
+        await dbInstance.update(products)
           .set({
             stockReserved: newStockReserved,
             stockSold: newStockSold
           })
           .where(eq(products.id, update.productId));
 
-        // Log the inventory change
+        // Log the inventory change using transaction or db instance
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'payment_success',
@@ -418,7 +423,7 @@ export class InventoryService {
           reason: 'Payment confirmed via webhook',
           notes: update.notes,
           orderId: update.orderId
-        });
+        }, tx);
 
         console.log(`Payment success: Moved reserved to sold ${update.quantity} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Sold: ${currentInventory.stockSold} → ${newStockSold})`);
       } catch (error) {
@@ -432,11 +437,13 @@ export class InventoryService {
    * Move reserved stock back to available stock
    * Used when payment fails or times out
    */
-  static async moveReservedToAvailable(updates: InventoryUpdate[]): Promise<void> {
+  static async moveReservedToAvailable(updates: InventoryUpdate[], tx?: PgTransaction<any, any, any>): Promise<void> {
+    const dbInstance = tx || db;
+    
     for (const update of updates) {
       try {
-        // Get current inventory
-        const currentInventory = await this.getProductInventory(update.productId);
+        // Get current inventory using transaction or db instance
+        const currentInventory = await this.getProductInventory(update.productId, tx);
         if (!currentInventory) {
           console.warn(`Product ${update.productId} not found during reserved to available recovery`);
           continue;
@@ -447,15 +454,15 @@ export class InventoryService {
         const newStockReserved = currentInventory.stockReserved - quantityToRestore;
         const newStockAvailable = currentInventory.stockAvailable + quantityToRestore;
 
-        // Update the database
-        await db.update(products)
+        // Update the database using transaction or db instance
+        await dbInstance.update(products)
           .set({
             stockAvailable: newStockAvailable,
             stockReserved: newStockReserved
           })
           .where(eq(products.id, update.productId));
 
-        // Log the inventory change
+        // Log the inventory change using transaction or db instance
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'payment_failed',
@@ -469,7 +476,7 @@ export class InventoryService {
           reason: 'Payment failed or timed out',
           notes: update.notes,
           orderId: update.orderId
-        });
+        }, tx);
 
         console.log(`Payment failed: Moved reserved to available ${quantityToRestore} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Available: ${currentInventory.stockAvailable} → ${newStockAvailable})`);
       } catch (error) {
