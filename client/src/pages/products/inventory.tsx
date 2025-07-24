@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Filter, Download, Upload, Home, X, ChevronLeft, ChevronRight, AlertTriangle, Package, TrendingDown, ShoppingCart } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,8 +24,12 @@ interface Product {
   name: string;
   sku: string;
   stockQuantity: number;
+  stockAvailable: number;
+  stockReserved: number;
+  stockSold: number;
   imageUrl?: string;
   isActive: boolean;
+  continueSelling: boolean;
 }
 
 interface InventoryItem {
@@ -154,7 +158,7 @@ export default function Inventory() {
   const activeFiltersCount = [selectedCategory, selectedBrand, selectedCollection].filter(value => value && value !== "__all__").length;
 
   // Transform products into inventory items using new inventory fields
-  const inventoryItems: InventoryItem[] = products.map(product => ({
+  const allInventoryItems: InventoryItem[] = products.map(product => ({
     id: product.id,
     product,
     unavailable: 0, // Could be calculated from failed orders
@@ -162,6 +166,23 @@ export default function Inventory() {
     available: product.stockAvailable || product.stockQuantity || 0,
     onHand: (product.stockAvailable || 0) + (product.stockReserved || 0)
   }));
+
+  // Filter inventory items based on active tab
+  const inventoryItems = allInventoryItems.filter(item => {
+    switch (activeTab) {
+      case "low":
+        return item.available > 0 && item.available <= 10; // Low stock
+      case "out":
+        return item.available <= 0 && !item.product.continueSelling; // Truly out of stock
+      case "continue_selling":
+        return item.product.continueSelling; // All products with continue selling enabled
+      case "overselling":
+        return item.available < 0 && item.product.continueSelling; // Currently overselling
+      case "all":
+      default:
+        return true; // All items
+    }
+  });
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -267,6 +288,91 @@ export default function Inventory() {
             </Button>
           </div>
         </div>
+
+        {/* Inventory Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Total Products</p>
+                  <p className="text-2xl font-bold">{productsResponse.total}</p>
+                </div>
+                <Package className="w-8 h-8 text-blue-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Out of Stock</p>
+                  <p className="text-2xl font-bold text-red-600">
+                    {allInventoryItems.filter(item => item.available <= 0 && !item.product.continueSelling).length}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Cannot sell</p>
+                </div>
+                <TrendingDown className="w-8 h-8 text-red-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Continue Selling</p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {allInventoryItems.filter(item => item.product.continueSelling).length}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Overselling enabled</p>
+                </div>
+                <ShoppingCart className="w-8 h-8 text-blue-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Currently Overselling</p>
+                  <p className="text-2xl font-bold text-orange-600">
+                    {allInventoryItems.filter(item => item.available < 0 && item.product.continueSelling).length}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">Negative stock</p>
+                </div>
+                <AlertTriangle className="w-8 h-8 text-orange-600" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Inventory Status Tabs */}
+        <Card>
+          <CardContent className="p-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid grid-cols-5 w-full max-w-2xl">
+                <TabsTrigger value="all" className="text-xs">
+                  All ({allInventoryItems.length})
+                </TabsTrigger>
+                <TabsTrigger value="low" className="text-xs">
+                  Low Stock ({allInventoryItems.filter(item => item.available > 0 && item.available <= 10).length})
+                </TabsTrigger>
+                <TabsTrigger value="out" className="text-xs">
+                  Out of Stock ({allInventoryItems.filter(item => item.available <= 0 && !item.product.continueSelling).length})
+                </TabsTrigger>
+                <TabsTrigger value="continue_selling" className="text-xs">
+                  Continue Selling ({allInventoryItems.filter(item => item.product.continueSelling).length})
+                </TabsTrigger>
+                <TabsTrigger value="overselling" className="text-xs">
+                  Overselling ({allInventoryItems.filter(item => item.available < 0 && item.product.continueSelling).length})
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </CardContent>
+        </Card>
 
         {/* Search and Filter Controls */}
         <Card>
