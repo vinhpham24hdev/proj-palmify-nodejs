@@ -1,7 +1,7 @@
-import { db } from '../db';
-import { products, inventoryChanges } from '@shared/schema';
-import { eq } from 'drizzle-orm';
-import type { InsertInventoryChange } from '@shared/schema';
+import { db } from "../db";
+import { products, inventoryChanges, orders } from "../../shared/schema";
+import { eq, and } from "drizzle-orm";
+import type { InsertInventoryChange } from "../../shared/schema";
 
 export interface InventoryUpdate {
   productId: number;
@@ -11,31 +11,278 @@ export interface InventoryUpdate {
   notes?: string;
 }
 
-/**
- * Inventory Service - Manages product stock levels and tracks changes
- */
-class InventoryService {
+export interface InventorySnapshot {
+  stockAvailable: number;
+  stockReserved: number;
+  stockSold: number;
+}
+
+export class InventoryService {
   /**
-   * Get product inventory details
+   * Reserve inventory when order is placed (pending status)
+   * Decreases stock_available, increases stock_reserved
    */
-  static async getProductInventory(productId: number): Promise<{
-    stockAvailable: number;
-    stockReserved: number;
-    stockSold: number;
-    trackQuantity: boolean;
-  } | null> {
+  static async reserveInventory(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      await this.processInventoryChange(
+        update.productId,
+        update.quantity,
+        "reserve",
+        "order_placed",
+        update.orderId,
+        update.adminUserId,
+        update.notes
+      );
+    }
+  }
+
+  /**
+   * Release reserved inventory when order is cancelled
+   * Decreases stock_reserved, increases stock_available
+   */
+  static async releaseReservedInventory(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      await this.processInventoryChange(
+        update.productId,
+        update.quantity,
+        "release",
+        "order_cancelled",
+        update.orderId,
+        update.adminUserId,
+        update.notes
+      );
+    }
+  }
+
+  /**
+   * Finalize inventory when order is fulfilled
+   * Decreases stock_reserved, increases stock_sold
+   */
+  static async finalizeInventory(updates: InventoryUpdate[]): Promise<void> {
+    for (const update of updates) {
+      await this.processInventoryChange(
+        update.productId,
+        update.quantity,
+        "finalize",
+        "order_fulfilled",
+        update.orderId,
+        update.adminUserId,
+        update.notes
+      );
+    }
+  }
+
+  /**
+   * Admin manual inventory adjustment
+   */
+  static async adjustInventory(
+    productId: number,
+    stockAvailable: number,
+    stockReserved: number,
+    stockSold: number,
+    adminUserId: string,
+    notes?: string
+  ): Promise<void> {
+    // Get current inventory
     const product = await db
-      .select({
-        stockAvailable: products.stockAvailable,
-        stockReserved: products.stockReserved,
-        stockSold: products.stockSold,
-        trackQuantity: products.trackQuantity,
-      })
+      .select()
       .from(products)
       .where(eq(products.id, productId))
       .limit(1);
 
-    return product.length > 0 ? product[0] : null;
+    if (!product.length) {
+      throw new Error(`Product with ID ${productId} not found`);
+    }
+
+    const before = {
+      stockAvailable: product[0].stockAvailable,
+      stockReserved: product[0].stockReserved,
+      stockSold: product[0].stockSold,
+    };
+
+    const after = {
+      stockAvailable,
+      stockReserved,
+      stockSold,
+    };
+
+    // Calculate total quantity changed (sum of all changes)
+    const quantityChanged = Math.abs(
+      (after.stockAvailable - before.stockAvailable) +
+      (after.stockReserved - before.stockReserved) +
+      (after.stockSold - before.stockSold)
+    );
+
+    // Update product inventory
+    await db
+      .update(products)
+      .set({
+        stockAvailable: after.stockAvailable,
+        stockReserved: after.stockReserved,
+        stockSold: after.stockSold,
+      })
+      .where(eq(products.id, productId));
+
+    // Log the change
+    await this.logInventoryChange({
+      productId,
+      changeType: "adjustment",
+      reason: "admin_adjustment",
+      stockAvailableBefore: before.stockAvailable,
+      stockReservedBefore: before.stockReserved,
+      stockSoldBefore: before.stockSold,
+      stockAvailableAfter: after.stockAvailable,
+      stockReservedAfter: after.stockReserved,
+      stockSoldAfter: after.stockSold,
+      quantityChanged,
+      adminUserId,
+      notes,
+    });
+  }
+
+  /**
+   * Get inventory history for a product
+   */
+  static async getInventoryHistory(productId: number, limit = 50): Promise<any[]> {
+    return await db
+      .select()
+      .from(inventoryChanges)
+      .where(eq(inventoryChanges.productId, productId))
+      .orderBy(inventoryChanges.createdAt)
+      .limit(limit);
+  }
+
+  /**
+   * Get total inventory across all products
+   */
+  static async getInventorySummary(): Promise<{
+    totalAvailable: number;
+    totalReserved: number;
+    totalSold: number;
+  }> {
+    const result = await db
+      .select({
+        totalAvailable: products.stockAvailable,
+        totalReserved: products.stockReserved,
+        totalSold: products.stockSold,
+      })
+      .from(products);
+
+    return result.reduce(
+      (sum: any, item: any) => ({
+        totalAvailable: sum.totalAvailable + (item.totalAvailable || 0),
+        totalReserved: sum.totalReserved + (item.totalReserved || 0),
+        totalSold: sum.totalSold + (item.totalSold || 0),
+      }),
+      { totalAvailable: 0, totalReserved: 0, totalSold: 0 }
+    );
+  }
+
+  /**
+   * Core inventory change processing
+   */
+  private static async processInventoryChange(
+    productId: number,
+    quantity: number,
+    changeType: "reserve" | "release" | "finalize",
+    reason: string,
+    orderId?: number,
+    adminUserId?: string,
+    notes?: string
+  ): Promise<void> {
+    // Get current inventory
+    const product = await db
+      .select()
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+
+    if (!product.length) {
+      throw new Error(`Product with ID ${productId} not found`);
+    }
+
+    if (!product[0].trackQuantity) {
+      console.log(`Skipping inventory change for product ${productId} - quantity tracking disabled`);
+      return;
+    }
+
+    const before = {
+      stockAvailable: product[0].stockAvailable,
+      stockReserved: product[0].stockReserved,
+      stockSold: product[0].stockSold,
+    };
+
+    let after = { ...before };
+
+    // Apply inventory changes based on type
+    switch (changeType) {
+      case "reserve":
+        // Order placed: move from available to reserved
+        if (before.stockAvailable < quantity) {
+          throw new Error(
+            `Insufficient inventory for product ${productId}. Available: ${before.stockAvailable}, Required: ${quantity}`
+          );
+        }
+        after.stockAvailable = before.stockAvailable - quantity;
+        after.stockReserved = before.stockReserved + quantity;
+        break;
+
+      case "release":
+        // Order cancelled: move from reserved back to available
+        if (before.stockReserved < quantity) {
+          throw new Error(
+            `Insufficient reserved inventory for product ${productId}. Reserved: ${before.stockReserved}, Release: ${quantity}`
+          );
+        }
+        after.stockReserved = before.stockReserved - quantity;
+        after.stockAvailable = before.stockAvailable + quantity;
+        break;
+
+      case "finalize":
+        // Order fulfilled: move from reserved to sold
+        if (before.stockReserved < quantity) {
+          throw new Error(
+            `Insufficient reserved inventory for product ${productId}. Reserved: ${before.stockReserved}, Finalize: ${quantity}`
+          );
+        }
+        after.stockReserved = before.stockReserved - quantity;
+        after.stockSold = before.stockSold + quantity;
+        break;
+    }
+
+    // Update product inventory
+    await db
+      .update(products)
+      .set({
+        stockAvailable: after.stockAvailable,
+        stockReserved: after.stockReserved,
+        stockSold: after.stockSold,
+      })
+      .where(eq(products.id, productId));
+
+    // Log the change
+    await this.logInventoryChange({
+      productId,
+      orderId,
+      changeType,
+      reason,
+      stockAvailableBefore: before.stockAvailable,
+      stockReservedBefore: before.stockReserved,
+      stockSoldBefore: before.stockSold,
+      stockAvailableAfter: after.stockAvailable,
+      stockReservedAfter: after.stockReserved,
+      stockSoldAfter: after.stockSold,
+      quantityChanged: quantity,
+      adminUserId,
+      notes,
+    });
+
+    console.log(
+      `Inventory ${changeType} for product ${productId}: ${quantity} units. ` +
+      `Available: ${before.stockAvailable} → ${after.stockAvailable}, ` +
+      `Reserved: ${before.stockReserved} → ${after.stockReserved}, ` +
+      `Sold: ${before.stockSold} → ${after.stockSold}`
+    );
   }
 
   /**
@@ -46,110 +293,105 @@ class InventoryService {
   }
 
   /**
-   * Move available stock to reserved stock
-   * Used for integration payments during order creation
+   * Decrease available stock and increase reserved stock
+   * Used for integration payments (Stripe) during initial payment processing
    */
-  static async moveAvailableToReserved(updates: InventoryUpdate[]): Promise<void> {
+  static async decreaseAvailableIncreaseReserved(updates: InventoryUpdate[]): Promise<void> {
     for (const update of updates) {
       try {
+        // Get current inventory
         const currentInventory = await this.getProductInventory(update.productId);
         if (!currentInventory) {
-          console.warn(`Product ${update.productId} not found during available to reserved transfer`);
+          console.warn(`Product ${update.productId} not found during available/reserved adjustment`);
           continue;
         }
 
-        if (!currentInventory.trackQuantity) {
-          console.log(`Skipping inventory change for product ${update.productId} - quantity tracking disabled`);
-          continue;
-        }
-
+        // Check if we have enough available stock
         if (currentInventory.stockAvailable < update.quantity) {
-          throw new Error(`Insufficient available stock for product ${update.productId}`);
+          throw new Error(`Insufficient stock available for product ${update.productId}. Required: ${update.quantity}, Available: ${currentInventory.stockAvailable}`);
         }
 
+        // Calculate new values
         const newStockAvailable = currentInventory.stockAvailable - update.quantity;
         const newStockReserved = currentInventory.stockReserved + update.quantity;
 
+        // Update the database
         await db.update(products)
           .set({
             stockAvailable: newStockAvailable,
             stockReserved: newStockReserved,
+            updatedAt: new Date()
           })
           .where(eq(products.id, update.productId));
 
+        // Log the inventory change
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'integration_payment_init',
           quantityChanged: update.quantity,
-          stockAvailableBefore: currentInventory.stockAvailable,
-          stockReservedBefore: currentInventory.stockReserved,  
-          stockSoldBefore: currentInventory.stockSold,
-          stockAvailableAfter: newStockAvailable,
-          stockReservedAfter: newStockReserved,
-          stockSoldAfter: currentInventory.stockSold,
+          stockAvailable: newStockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: currentInventory.stockSold,
           reason: 'Integration payment initiated',
           notes: update.notes,
           orderId: update.orderId
         });
 
-        console.log(`Integration payment init: Moved available to reserved ${update.quantity} units for product ${update.productId}`);
+        console.log(`Integration payment init: Decreased available/increased reserved ${update.quantity} units for product ${update.productId} (Available: ${currentInventory.stockAvailable} → ${newStockAvailable}, Reserved: ${currentInventory.stockReserved} → ${newStockReserved})`);
       } catch (error) {
-        console.error(`Error moving available to reserved for product ${update.productId}:`, error);
+        console.error(`Error adjusting available/reserved stock for product ${update.productId}:`, error);
         throw error;
       }
     }
   }
 
   /**
-   * Decrease available stock and increase reserved stock (backward compatibility)
-   */
-  static async decreaseAvailableIncreaseReserved(updates: InventoryUpdate[]): Promise<void> {
-    return await this.moveAvailableToReserved(updates);
-  }
-
-  /**
    * Move reserved stock to sold stock
+   * Used when Stripe webhook confirms payment success
    */
   static async moveReservedToSold(updates: InventoryUpdate[]): Promise<void> {
     for (const update of updates) {
       try {
+        // Get current inventory
         const currentInventory = await this.getProductInventory(update.productId);
         if (!currentInventory) {
           console.warn(`Product ${update.productId} not found during reserved to sold transfer`);
           continue;
         }
 
+        // Check if we have enough reserved stock
         if (currentInventory.stockReserved < update.quantity) {
-          console.warn(`Insufficient reserved stock for product ${update.productId}`);
+          console.warn(`Insufficient reserved stock for product ${update.productId}. Required: ${update.quantity}, Reserved: ${currentInventory.stockReserved}`);
           continue;
         }
 
+        // Calculate new values - move from reserved to sold
         const newStockReserved = currentInventory.stockReserved - update.quantity;
         const newStockSold = currentInventory.stockSold + update.quantity;
 
+        // Update the database
         await db.update(products)
           .set({
             stockReserved: newStockReserved,
             stockSold: newStockSold,
+            updatedAt: new Date()
           })
           .where(eq(products.id, update.productId));
 
+        // Log the inventory change
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'payment_success',
           quantityChanged: update.quantity,
-          stockAvailableBefore: currentInventory.stockAvailable,
-          stockReservedBefore: currentInventory.stockReserved,
-          stockSoldBefore: currentInventory.stockSold,
-          stockAvailableAfter: currentInventory.stockAvailable,
-          stockReservedAfter: newStockReserved,
-          stockSoldAfter: newStockSold,
+          stockAvailable: currentInventory.stockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: newStockSold,
           reason: 'Payment confirmed via webhook',
           notes: update.notes,
           orderId: update.orderId
         });
 
-        console.log(`Payment success: Moved reserved to sold ${update.quantity} units for product ${update.productId}`);
+        console.log(`Payment success: Moved reserved to sold ${update.quantity} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Sold: ${currentInventory.stockSold} → ${newStockSold})`);
       } catch (error) {
         console.error(`Error moving reserved to sold for product ${update.productId}:`, error);
         throw error;
@@ -159,74 +401,50 @@ class InventoryService {
 
   /**
    * Move reserved stock back to available stock
+   * Used when payment fails or times out
    */
   static async moveReservedToAvailable(updates: InventoryUpdate[]): Promise<void> {
     for (const update of updates) {
       try {
+        // Get current inventory
         const currentInventory = await this.getProductInventory(update.productId);
         if (!currentInventory) {
           console.warn(`Product ${update.productId} not found during reserved to available recovery`);
           continue;
         }
 
+        // Calculate new values - move from reserved back to available
         const quantityToRestore = Math.min(update.quantity, currentInventory.stockReserved);
         const newStockReserved = currentInventory.stockReserved - quantityToRestore;
         const newStockAvailable = currentInventory.stockAvailable + quantityToRestore;
 
+        // Update the database
         await db.update(products)
           .set({
             stockAvailable: newStockAvailable,
             stockReserved: newStockReserved,
+            updatedAt: new Date()
           })
           .where(eq(products.id, update.productId));
 
+        // Log the inventory change
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'payment_failed',
           quantityChanged: quantityToRestore,
-          stockAvailableBefore: currentInventory.stockAvailable,
-          stockReservedBefore: currentInventory.stockReserved,
-          stockSoldBefore: currentInventory.stockSold,
-          stockAvailableAfter: newStockAvailable,
-          stockReservedAfter: newStockReserved,
-          stockSoldAfter: currentInventory.stockSold,
+          stockAvailable: newStockAvailable,
+          stockReserved: newStockReserved,
+          stockSold: currentInventory.stockSold,
           reason: 'Payment failed or timed out',
           notes: update.notes,
           orderId: update.orderId
         });
 
-        console.log(`Payment failed: Moved reserved to available ${quantityToRestore} units for product ${update.productId}`);
+        console.log(`Payment failed: Moved reserved to available ${quantityToRestore} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Available: ${currentInventory.stockAvailable} → ${newStockAvailable})`);
       } catch (error) {
         console.error(`Error moving reserved to available for product ${update.productId}:`, error);
         throw error;
       }
-    }
-  }
-
-  /**
-   * Finalize inventory (for fulfillment)
-   */
-  static async finalizeInventory(updates: InventoryUpdate[]): Promise<void> {
-    for (const update of updates) {
-      console.log(`Finalizing inventory for product ${update.productId} - fulfillment process`);
-    }
-  }
-
-  /**
-   * Reserve inventory for orders
-   */
-  static async reserveInventory(updates: InventoryUpdate[]): Promise<void> {
-    for (const update of updates) {
-      console.log(`Reserving inventory for product ${update.productId} - manual payment order`);
-    }
-  }
-
-  /**
-   * Release reserved inventory
-   */
-  static async releaseInventory(updates: InventoryUpdate[]): Promise<void> {
-    for (const update of updates) {
-      console.log(`Releasing inventory for product ${update.productId} - order cancelled`);
     }
   }
 }
