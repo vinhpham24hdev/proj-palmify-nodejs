@@ -249,7 +249,7 @@ export default function Inventory() {
         </div>
       )}
 
-      <div className={`space-y-6 ${hasUnsavedChanges ? 'pt-16' : ''}`}>
+      <div className={`p-6 space-y-6 ${hasUnsavedChanges ? 'pt-16' : ''}`}>
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
