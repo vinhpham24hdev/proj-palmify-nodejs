@@ -188,7 +188,7 @@ export default function ReferralSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-6 space-y-6">
+      <div className="container mx-auto p-6 space-y-6">
         <div className="flex items-center gap-4">
           <Link href="/admin">
             <Button variant="ghost" size="sm">
@@ -213,7 +213,7 @@ export default function ReferralSettingsPage() {
   }
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center gap-4">
         <Link href="/admin">
           <Button variant="ghost" size="sm">
