@@ -147,10 +147,10 @@ export function registerMembershipRoutes(app: Express): void {
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      // Import RewardPointsService
-      const { RewardPointsService } = await import('../../services/rewardPointsService');
+      // Import rewardPointsService
+      const { rewardPointsService } = await import('../../services/rewardPointsService');
       
-      const balance = await RewardPointsService.getCustomerBalance(customerId);
+      const balance = await rewardPointsService.getCustomerPointsBalance(customerId);
       
       res.json({
         customerId,
