@@ -375,9 +375,75 @@ export function registerOrderRoutes(app: Express): void {
         });
       }
 
+      if (!shippingMethodId) {
+        return res.status(400).json({ 
+          message: "Shipping method ID is required" 
+        });
+      }
+
       if (!paymentMethodId) {
         return res.status(400).json({ 
           message: "Payment method ID is required" 
+        });
+      }
+
+      // Validate shipping address fields
+      if (!shippingAddress.firstName || !shippingAddress.lastName) {
+        return res.status(400).json({ 
+          message: "First name and last name are required in shipping address" 
+        });
+      }
+
+      if (!shippingAddress.address || !shippingAddress.city || !shippingAddress.country) {
+        return res.status(400).json({ 
+          message: "Address, city, and country are required in shipping address" 
+        });
+      }
+
+      if (!shippingAddress.email && !shippingAddress.phone) {
+        return res.status(400).json({ 
+          message: "Either email or phone number is required in shipping address" 
+        });
+      }
+
+      // Validate billing address if provided
+      if (billingAddress) {
+        if (!billingAddress.firstName || !billingAddress.lastName) {
+          return res.status(400).json({ 
+            message: "First name and last name are required in billing address" 
+          });
+        }
+
+        if (!billingAddress.address || !billingAddress.city || !billingAddress.country) {
+          return res.status(400).json({ 
+            message: "Address, city, and country are required in billing address" 
+          });
+        }
+      }
+
+      // Validate promo codes array
+      if (promoCodes && !Array.isArray(promoCodes)) {
+        return res.status(400).json({ 
+          message: "Promo codes must be an array" 
+        });
+      }
+
+      // Validate marketId and shippingMethodId are numeric if provided
+      if (marketId && (isNaN(Number(marketId)) || Number(marketId) <= 0)) {
+        return res.status(400).json({ 
+          message: "Market ID must be a positive number" 
+        });
+      }
+
+      if (isNaN(Number(shippingMethodId)) || Number(shippingMethodId) <= 0) {
+        return res.status(400).json({ 
+          message: "Shipping method ID must be a positive number" 
+        });
+      }
+
+      if (isNaN(Number(paymentMethodId)) || Number(paymentMethodId) <= 0) {
+        return res.status(400).json({ 
+          message: "Payment method ID must be a positive number" 
         });
       }
       
