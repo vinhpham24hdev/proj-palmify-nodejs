@@ -180,7 +180,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       // Handle category relationships if provided
       if (selectedCategories !== undefined && Array.isArray(selectedCategories)) {
         // Clear existing categories and add new ones
-        await storage.clearProductCategories(id);
+        await productsStorage.clearProductCategories(id);
         if (selectedCategories.length > 0) {
           await productsStorage.createProductCategories(id, selectedCategories);
         }

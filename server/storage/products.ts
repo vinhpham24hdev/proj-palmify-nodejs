@@ -26,6 +26,10 @@ export interface IProductsStorage {
     limit: number;
     totalPages: number;
   }>;
+  
+  // Product category management
+  createProductCategories(productId: number, categoryIds: number[]): Promise<void>;
+  clearProductCategories(productId: number): Promise<void>;
 }
 
 class DatabaseProductsStorage implements IProductsStorage {
@@ -199,6 +203,21 @@ class DatabaseProductsStorage implements IProductsStorage {
       totalPages
     };
   }
+
+  async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
+    if (categoryIds.length === 0) return;
+    
+    const values = categoryIds.map(categoryId => ({
+      productId,
+      categoryId
+    }));
+    
+    await db.insert(productCategories).values(values);
+  }
+
+  async clearProductCategories(productId: number): Promise<void> {
+    await db.delete(productCategories).where(eq(productCategories.productId, productId));
+  }
 }
 
 class MemoryProductsStorage implements IProductsStorage {
@@ -316,6 +335,18 @@ class MemoryProductsStorage implements IProductsStorage {
       limit,
       totalPages
     };
+  }
+
+  async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
+    // For memory storage, this would be implemented with in-memory data structures
+    // Since we're using database storage, this is just a placeholder
+    console.log(`Memory storage: creating product categories for product ${productId}:`, categoryIds);
+  }
+
+  async clearProductCategories(productId: number): Promise<void> {
+    // For memory storage, this would be implemented with in-memory data structures
+    // Since we're using database storage, this is just a placeholder
+    console.log(`Memory storage: clearing product categories for product ${productId}`);
   }
 }
 
