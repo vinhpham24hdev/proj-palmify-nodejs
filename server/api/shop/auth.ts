@@ -5,10 +5,13 @@ import {
   customerAuth,
   AuthenticatedRequest 
 } from '../../middleware/auth';
-import { insertCustomerSchema } from '../../../shared/schema';
+import { insertCustomerSchema, customerRewardPoints } from '../../../shared/schema';
 import { z, ZodError } from 'zod';
 import { activitiesStorage } from '../../storage/activities';
 import { membershipsStorage } from '../../storage/memberships';
+import { referralsStorage } from '../../storage/referrals';
+import { settingsStorage } from '../../storage/settings';
+import { db } from '../../db';
 
 // Error handler for validation errors
 const handleZodError = (err: ZodError, res: Response) => {
@@ -262,7 +265,7 @@ export function registerAuthRoutes(app: Express): void {
       console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
       console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-      const { supabaseAdmin } = await import('../supabase');
+      const { supabaseAdmin } = await import('../../supabase');
       console.log("Imported supabaseAdmin:", !!supabaseAdmin);
 
       if (!supabaseAdmin) {
@@ -381,6 +384,86 @@ export function registerAuthRoutes(app: Express): void {
           entityId: customer.id,
           entityType: "customer"
         });
+
+        // Process referral code if provided
+        let referralProcessed = false;
+        if (referrer && referrer.trim()) {
+          try {
+            console.log("Processing referral code:", referrer);
+            
+            // Find the referral code
+            const referralCode = await referralsStorage.getReferralCodeByCode(referrer.trim());
+            
+            if (referralCode && referralCode.isActive) {
+              console.log("Valid referral code found:", referralCode.id);
+              
+              // Create referral record
+              const newReferral = await referralsStorage.createReferral({
+                referrerId: referralCode.customerId,
+                referredId: customer.id,
+                referralCodeId: referralCode.id,
+                orderValue: 0, // No order value for registration
+                status: "completed",
+                conversionDate: new Date()
+              });
+              
+              // Update referral code usage count
+              await referralsStorage.updateReferralCode(referralCode.id, {
+                usageCount: referralCode.usageCount + 1
+              });
+              
+              console.log("Referral processed successfully:", newReferral.id);
+              
+              // Award referral reward points based on settings
+              const referralSettings = await settingsStorage.getReferralSettings();
+              
+              if (referralSettings) {
+                // Award points to referrer (the customer who owns the referral code)
+                if (referralSettings.referrerPointsEnabled && referralSettings.referrerPointsAmount > 0) {
+                  try {
+                    // Add reward points using direct database insert
+                    await db.insert(customerRewardPoints).values({
+                      customerId: referralCode.customerId,
+                      points: referralSettings.referrerPointsAmount,
+                      earnedFromOrderId: null,
+                      expiryDate: null, // No expiry for referral rewards
+                      isActive: true,
+                      description: `Referral reward - Referred customer: ${customer.email}`
+                    });
+                    console.log(`Awarded ${referralSettings.referrerPointsAmount} points to referrer ${referralCode.customerId}`);
+                  } catch (pointsError) {
+                    console.error("Error awarding referrer points:", pointsError);
+                  }
+                }
+                
+                // Award points to new customer
+                if (referralSettings.newCustomerPointsEnabled && referralSettings.newCustomerPointsAmount > 0) {
+                  try {
+                    // Add welcome bonus points using direct database insert
+                    await db.insert(customerRewardPoints).values({
+                      customerId: customer.id,
+                      points: referralSettings.newCustomerPointsAmount,
+                      earnedFromOrderId: null,
+                      expiryDate: null, // No expiry for welcome bonus
+                      isActive: true,
+                      description: `Welcome bonus - Used referral code: ${referrer}`
+                    });
+                    console.log(`Awarded ${referralSettings.newCustomerPointsAmount} points to new customer ${customer.id}`);
+                  } catch (pointsError) {
+                    console.error("Error awarding new customer points:", pointsError);
+                  }
+                }
+              }
+              
+              referralProcessed = true;
+            } else {
+              console.log("Invalid or inactive referral code provided:", referrer);
+            }
+          } catch (referralError) {
+            console.error("Error processing referral code:", referralError);
+            // Don't fail registration if referral processing fails
+          }
+        }
 
         // Create membership record for the new customer
         try {
