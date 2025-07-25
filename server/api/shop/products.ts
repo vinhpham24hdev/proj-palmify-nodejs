@@ -100,4 +100,70 @@ export function registerProductRoutes(app: Express): void {
       res.status(500).json({ error: "Failed to fetch automatic discounts" });
     }
   });
+
+  // Test validation endpoint (for debugging)
+  app.get("/api/shop/test-validation", async (req: Request, res: Response) => {
+    try {
+      res.json({
+        message: "Enhanced discount validation test endpoint",
+        status: "operational",
+        timestamp: new Date().toISOString(),
+        availableDiscounts: await shopStorage.getActiveDiscounts()
+      });
+    } catch (error) {
+      console.error("Error testing validation:", error);
+      res.status(500).json({ message: "Failed to test validation" });
+    }
+  });
+
+  // Registration options (for mobile app dropdowns)
+  app.get("/api/shop/registration-options", async (req: Request, res: Response) => {
+    try {
+      res.json({
+        ageGroups: [
+          { value: "under-18", label: "Under 18" },
+          { value: "18-24", label: "18-24" },
+          { value: "25-34", label: "25-34" },
+          { value: "35-44", label: "35-44" },
+          { value: "45-54", label: "45-54" },
+          { value: "55-64", label: "55-64" },
+          { value: "65-plus", label: "65+" }
+        ],
+        languages: [
+          { value: "en", label: "English" },
+          { value: "es", label: "Spanish" },
+          { value: "fr", label: "French" },
+          { value: "de", label: "German" },
+          { value: "it", label: "Italian" },
+          { value: "pt", label: "Portuguese" },
+          { value: "ja", label: "Japanese" },
+          { value: "ko", label: "Korean" },
+          { value: "zh", label: "Chinese" }
+        ],
+        genders: [
+          { value: "male", label: "Male" },
+          { value: "female", label: "Female" },
+          { value: "non-binary", label: "Non-binary" },
+          { value: "prefer-not-to-say", label: "Prefer not to say" }
+        ],
+        months: [
+          { value: "01", label: "January" },
+          { value: "02", label: "February" },
+          { value: "03", label: "March" },
+          { value: "04", label: "April" },
+          { value: "05", label: "May" },
+          { value: "06", label: "June" },
+          { value: "07", label: "July" },
+          { value: "08", label: "August" },
+          { value: "09", label: "September" },
+          { value: "10", label: "October" },
+          { value: "11", label: "November" },
+          { value: "12", label: "December" }
+        ]
+      });
+    } catch (error) {
+      console.error("Registration options error:", error);
+      res.status(500).json({ message: "Failed to get registration options" });
+    }
+  });
 }
