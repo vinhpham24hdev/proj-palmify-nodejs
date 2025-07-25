@@ -18,54 +18,116 @@ export function registerOrderRoutes(app: Express): void {
   // Price Calculation
   app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
-      const { cartItems, shippingMethodId, promoCodes = [], customerId, shippingCountry } = req.body;
+      const { 
+        cartItems: frontendCartItems = [], 
+        promoCodes = [], 
+        shippingMethodId, 
+        marketId, 
+        country = 'HK',
+        email // Added email field for discount usage tracking
+      } = req.body;
       
-      if (!Array.isArray(cartItems) || cartItems.length === 0) {
-        return res.status(400).json({ message: "Cart items are required" });
+      // Validate required parameters
+      if (!Array.isArray(frontendCartItems)) {
+        return res.status(400).json({ 
+          message: "Cart items array is required" 
+        });
       }
 
-      // Enrich cart items with product data
+      if (frontendCartItems.length === 0) {
+        return res.json({
+          isEmpty: true,
+          message: "Cart is empty",
+          itemCount: 0,
+          currency: country === 'HK' ? 'HK$' : '$',
+          items: [],
+          appliedDiscounts: [],
+          ignoredDiscounts: [],
+          breakdown: {
+            totalItemsValue: 0,
+            productDiscount: 0,
+            salesDiscount: 0,
+            promoDiscount: 0,
+            buyXGetYDiscount: 0,
+            totalDiscount: 0,
+            subtotal: 0,
+            shippingCost: 0,
+            taxAmount: 0,
+            finalTotal: 0,
+            salesDiscountDetails: {
+              itemsOnSale: 0,
+              totalSavings: 0,
+              averageDiscountPercentage: 0
+            }
+          }
+        });
+      }
+
+      // Enrich cart items with full product data
       const enrichedCartItems = await Promise.all(
-        cartItems.map(async (item: any) => {
+        frontendCartItems.map(async (item: any) => {
           const product = await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
           }
           return {
             ...item,
-            product
+            product,
+            unitPrice: product.price || 0,
+            totalPrice: (product.price || 0) * item.quantity,
+            totalComparePrice: (product.comparePrice || 0) * item.quantity
           };
         })
       );
 
-      // Calculate comprehensive pricing
-      const cartTotal = enrichedCartItems.reduce((sum, item) => 
-        sum + (item.product?.price || 0) * item.quantity, 0
-      );
+      // Calculate cart total for discount validation
+      const cartTotal = enrichedCartItems.reduce((sum, item) => sum + item.totalPrice, 0);
 
-      // Create validation context for discount processing
+      // Prepare validation context for discount processing
       const validationContext = {
-        cartItems: enrichedCartItems,
+        customerEmail: email || '',
+        cartItems: enrichedCartItems.map((item: any) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product.price
+        })),
         cartTotal,
-        customerId: customerId || null,
-        customerEmail: customerId ? (await customersStorage.getCustomer(customerId))?.email || '' : '',
-        shippingCountry: shippingCountry || 'HK',
-        shippingCost: 0 // Will be calculated in calculateOrderTotal
+        shippingCountry: country
       };
 
+      // Extract promo codes from request
+      const promoCodeStrings = promoCodes.map((code: any) => 
+        typeof code === 'string' ? code : code.code || ''
+      ).filter(Boolean);
+
+      // Calculate order total using price calculation service with discount validation
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
+        promoCodeStrings, // Pass promo codes as strings for processing
         shippingMethodId,
-        promoCodes,
+        marketId || country,
         validationContext
       );
 
-      res.json(calculation);
+      // Extract discount results from calculation
+      const appliedDiscounts = calculation.validatedDiscounts?.appliedDiscounts || [];
+      const ignoredDiscounts = calculation.validatedDiscounts?.ignoredDiscounts || [];
+
+      // Create final response with enriched items and discount validation results
+      res.json({
+        ...calculation,
+        items: enrichedCartItems,
+        itemCount: enrichedCartItems.reduce((total, item) => total + item.quantity, 0),
+        appliedDiscounts,
+        ignoredDiscounts
+      });
     } catch (error) {
       console.error("Price calculation error:", error);
       res.status(500).json({ 
         message: "Failed to calculate price",
-        error: error instanceof Error ? error.message : "Unknown error"
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error',
+        appliedDiscounts: [],
+        ignoredDiscounts: []
       });
     }
   });
