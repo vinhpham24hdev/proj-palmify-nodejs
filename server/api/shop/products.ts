@@ -171,7 +171,8 @@ export function registerProductRoutes(app: Express): void {
         cartItems,
         promoCodes || [],
         null, // No shipping method for discount calculation
-        null  // No market ID for discount calculation
+        null, // No market ID for discount calculation
+        '' // No customer email for unauthenticated calculation
       );
       
       res.json({
@@ -200,7 +201,9 @@ export function registerProductRoutes(app: Express): void {
       const calculation = await calculateOrderTotal(
         cartItems,
         promoCodes,
-        shippingMethod
+        shippingMethod,
+        null, // No market ID for simple calculation
+        '' // No customer email for unauthenticated calculation
       );
       
       res.json(calculation);

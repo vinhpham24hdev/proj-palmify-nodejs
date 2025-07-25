@@ -192,28 +192,16 @@ export function registerOrderRoutes(app: Express): void {
       }));
       
       // Calculate total using enriched cart items with product details
-      // Create validation context for discount processing
-      const cartTotal = calculationCartItems.reduce((sum, item) => 
-        sum + (item.product?.price || 0) * item.quantity, 0
-      );
-      
-      // Get customer email for validation context
+      // Get customer email for discount validation
       const customer = await customersStorage.getCustomer(customerId);
-      
-      const validationContext = {
-        cartItems: calculationCartItems,
-        cartTotal: cartTotal,
-        customerEmail: customer?.email || '',
-        shippingCountry: country,
-        shippingCost: 0 // Will be updated during calculation
-      };
+      const customerEmail = customer?.email || '';
       
       const calculation = await calculateOrderTotal(
-        cartItems,
+        calculationCartItems,
         promoCodes,
         shippingMethod?.id || shippingMethod,
         marketId,
-        validationContext
+        customerEmail
       );
       
       // Format currency based on country
@@ -417,25 +405,12 @@ export function registerOrderRoutes(app: Express): void {
       const customerEmail = customer?.email || '';
 
       // Calculate comprehensive pricing with discount validation
-      const cartTotal = enrichedCartItems.reduce((sum, item) => 
-        sum + (item.product?.price || 0) * item.quantity, 0
-      );
-
-      // Create validation context for discount processing
-      const validationContext = {
-        cartItems: cartItems,
-        cartTotal: cartTotal,
-        customerEmail: customer?.email || '',
-        shippingCountry: shippingAddress.country || 'HK',
-        shippingCost: 0 // Will be updated during calculation
-      };
-      
       const calculation = await calculateOrderTotal(
-        cartItems,
+        enrichedCartItems,
         promoCodes,
         shippingMethod?.id || shippingMethod,
         marketId,
-        validationContext
+        customerEmail
       );
       
       // Generate order number
