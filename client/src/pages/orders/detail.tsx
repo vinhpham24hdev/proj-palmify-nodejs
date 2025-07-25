@@ -327,11 +327,12 @@ export default function OrderDetail() {
   });
   
   const order = orderResponse?.order;
-
-  const { data: orderItems, isLoading: itemsLoading } = useQuery<OrderItem[]>({
-    queryKey: [`/api/orders/${orderId}/items`],
-    enabled: !!orderId,
-  });
+  const orderItems = orderResponse?.items || []; // Get items from main response
+  const calculation = orderResponse?.calculation;
+  const shippingAddress = orderResponse?.shippingAddress;
+  const billingAddress = orderResponse?.billingAddress;
+  const actualShippingMethodFromAPI = orderResponse?.shippingMethod;
+  const appliedDiscounts = orderResponse?.appliedDiscounts || [];
 
   const { data: fulfillmentBatches = [], isLoading: batchesLoading } = useQuery<FulfillmentBatch[]>({
     queryKey: [`/api/orders/${orderId}/fulfillment-batches`],
@@ -339,40 +340,30 @@ export default function OrderDetail() {
   });
 
   // Get payment method details
-  const { data: paymentMethod } = useQuery({
-    queryKey: [`/api/payment-methods/${order?.paymentMethodId}`],
-    enabled: !!order?.paymentMethodId,
-  });
+  // Payment method data comes directly from API response now
+  // const { data: paymentMethod } = useQuery({
+  //   queryKey: [`/api/payment-methods/${order?.paymentMethodId}`],
+  //   enabled: !!order?.paymentMethodId,
+  // });
 
-  // Get all market shipping methods
-  const { data: marketShippingMethods = [] } = useQuery({
-    queryKey: ['/api/market-shipping-methods'],
-    enabled: true, // Always fetch market shipping methods
-  });
+  // Use shipping method from API response directly (it's already included)
+  const actualShippingMethod = actualShippingMethodFromAPI;
 
-  // Find the shipping method from market methods
-  const actualShippingMethod = marketShippingMethods.find((method: any) => method.id === order?.shippingMethodId);
-
-  // Use fetched payment method or fallback to order.paymentMethod
-  const actualPaymentMethod = paymentMethod || order?.paymentMethod;
+  // Payment method should come from order data directly now
+  const actualPaymentMethod = order?.paymentMethod;
 
   // Debug logging - will remove after fixing
-  console.log('Order data:', { 
-    paymentMethodId: order?.paymentMethodId, 
-    shippingMethodId: order?.shippingMethodId 
+  console.log('Order response structure:', { 
+    hasOrder: !!order,
+    hasItems: !!orderItems?.length,
+    hasShippingMethod: !!actualShippingMethod,
+    hasShippingAddress: !!shippingAddress 
   });
-  console.log('Payment method data:', { paymentMethod, actualPaymentMethod });
-  console.log('Shipping method data:', { marketShippingMethods, actualShippingMethod });
 
   // Generate fallback display text when methods are missing
   const paymentMethodDisplay = actualPaymentMethod ? actualPaymentMethod : {
     name: order?.paymentMethodId ? `Payment Method #${order.paymentMethodId}` : "Not specified",
     type: "unknown"
-  };
-
-  const shippingMethodDisplay = actualShippingMethod ? actualShippingMethod : {
-    name: order?.shippingMethodId ? `Shipping Method #${order.shippingMethodId}` : "Not specified",
-    price: order?.shippingAmount || 0
   };
 
   const { data: customer, isLoading: customerLoading } = useQuery<Customer>({
@@ -882,105 +873,83 @@ export default function OrderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              {/* Calculate proper order summary */}
-              {(() => {
-                // Parse applied discounts from JSONB field
-                const appliedDiscounts = (order as any).appliedDiscounts ? 
-                  (Array.isArray((order as any).appliedDiscounts) ? (order as any).appliedDiscounts : JSON.parse((order as any).appliedDiscounts)) : [];
-                const totalPromotionalDiscountAmount = appliedDiscounts.reduce((sum: number, discount: any) => sum + (discount.discountAmount || 0), 0);
-                
-                // Calculate sales discounts from order items (product comparePrice vs stored unitPrice)
-                const salesDiscountAmount = orderItems ? orderItems.reduce((sum: number, item: any) => {
-                  const productComparePrice = item.product?.comparePrice || item.unitPrice;
-                  const storedUnitPrice = item.unitPrice || 0;
-                  const quantity = item.quantity || 1;
-                  const itemSalesDiscount = Math.max(0, (productComparePrice - storedUnitPrice) * quantity);
-                  return sum + itemSalesDiscount;
-                }, 0) : 0;
-                
-                const totalDiscountAmount = totalPromotionalDiscountAmount + salesDiscountAmount;
-                
-                // Calculate Total Items Value as sum of comparePrice * quantity for each item
-                const totalItemsValue = orderItems ? orderItems.reduce((sum: number, item: any) => {
-                  const productComparePrice = item.product?.comparePrice || item.unitPrice;
-                  const quantity = item.quantity || 1;
-                  return sum + (productComparePrice * quantity);
-                }, 0) : 0;
-                
-                // Use order data directly since orderItems might not be loaded yet
-                const subtotalAmount = (order as any).subtotalAmount || 0;
-                const itemCount = orderItems?.length || 1; // Default to 1 if items not loaded yet
-                
-                return (
-                  <>
-                    {/* Total Items Value - Original price before discounts */}
-                    <div className="flex justify-between text-gray-900 font-medium">
-                      <span>Total Items Value</span>
-                      <span>{(order as any).currency || 'HK'}${totalItemsValue.toFixed(2)}</span>
-                    </div>
-                    
-                    {/* Show total discount breakdown if any discounts exist */}
-                    {totalDiscountAmount > 0 && (
-                      <>
-                        <div className="flex justify-between text-green-600 font-medium">
-                          <span>Total Discount</span>
-                          <span>-{(order as any).currency || 'HK'}${totalDiscountAmount.toFixed(2)}</span>
-                        </div>
-                        
-                        {/* Show individual discount breakdowns */}
-                        <div className="ml-4 space-y-1">
-                          {/* Show sales discounts (from compare prices) */}
-                          {salesDiscountAmount > 0 && (
-                            <div className="flex justify-between text-red-600">
-                              <span className="flex items-center gap-2">
-                                <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
-                                  SALE
-                                </span>
-                                <span>Sale</span>
-                              </span>
-                              <span>-{(order as any).currency || 'HK'}${salesDiscountAmount.toFixed(2)}</span>
-                            </div>
-                          )}
-                          
-                          {/* Show promotional discounts */}
-                          {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
-                            <div key={index} className="flex justify-between text-green-600">
-                              <span className="flex items-center gap-2">
-                                <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                                  {discount.code || 'AUTO'}
-                                </span>
-                                <span>{discount.name || discount.description}</span>
-                              </span>
-                              <span>-{(order as any).currency || 'HK'}${discount.discountAmount?.toFixed(2) || '0.00'}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    
-                    {/* Subtotal after discounts */}
-                    <div className="flex justify-between font-medium text-gray-900">
-                      <span>Subtotal</span>
-                      <span>{(order as any).currency || 'HK'}${subtotalAmount.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Shipping</span>
-                      <span>{(order as any).currency || 'HK'}${((order as any).shippingAmount || (order as any).shippingMethod?.price || 0).toFixed(2)}</span>
-                    </div>
-                    {((order as any).taxAmount || 0) > 0 && (
-                      <div className="flex justify-between">
-                        <span>Tax</span>
-                        <span>{(order as any).currency || 'HK'}${(order as any).taxAmount?.toFixed(2) || '0.00'}</span>
+              {/* Use calculation data from API response, fallback to order data */}
+              {(calculation || order) && (
+                <>
+                  {/* Total Items Value - Original price before discounts */}
+                  <div className="flex justify-between text-gray-900 font-medium">
+                    <span>Total Items Value</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.totalItemsValue || order?.totalAmount || 0).toFixed(2)}</span>
+                  </div>
+                  
+                  {/* Show total discount breakdown if any discounts exist */}
+                  {(calculation?.totalDiscount || 0) > 0 && (
+                    <>
+                      <div className="flex justify-between text-green-600 font-medium">
+                        <span>Total Discount</span>
+                        <span>-{orderResponse?.currency || 'HK$'}{(calculation?.totalDiscount || 0).toFixed(2)}</span>
                       </div>
-                    )}
-                    <Separator />
-                    <div className="flex justify-between font-bold text-lg">
-                      <span>Total</span>
-                      <span>{(order as any).currency || 'HK'}${((order as any).finalTotal || 0).toFixed(2)}</span>
+                      
+                      {/* Show individual discount breakdowns */}
+                      <div className="ml-4 space-y-1">
+                        {/* Show sales discounts */}
+                        {(calculation?.salesDiscount || 0) > 0 && (
+                          <div className="flex justify-between text-red-600">
+                            <span className="flex items-center gap-2">
+                              <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
+                                SALE
+                              </span>
+                              <span>Sale</span>
+                            </span>
+                            <span>-{orderResponse?.currency || 'HK$'}{(calculation?.salesDiscount || 0).toFixed(2)}</span>
+                          </div>
+                        )}
+                        
+                        {/* Show promotional discounts */}
+                        {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
+                          <div key={index} className="flex justify-between text-green-600">
+                            <span className="flex items-center gap-2">
+                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                {discount.code || 'AUTO'}
+                              </span>
+                              <span>{discount.name || discount.description}</span>
+                            </span>
+                            <span>-{orderResponse?.currency || 'HK$'}{discount.discountAmount?.toFixed(2) || '0.00'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  
+                  {/* Show subtotal */}
+                  <div className="flex justify-between text-gray-900 font-medium">
+                    <span>Subtotal ({orderItems?.length || 0} item{orderItems?.length !== 1 ? 's' : ''})</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.subtotal || order?.finalTotal || 0).toFixed(2)}</span>
+                  </div>
+                  
+                  {/* Show shipping */}
+                  <div className="flex justify-between text-gray-900">
+                    <span>Shipping</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.shippingCost || order?.shippingAmount || 0).toFixed(2)}</span>
+                  </div>
+                  
+                  {/* Show tax if applicable */}
+                  {(calculation?.taxAmount || order?.taxAmount || 0) > 0 && (
+                    <div className="flex justify-between text-gray-900">
+                      <span>Tax</span>
+                      <span>{orderResponse?.currency || 'HK$'}{(calculation?.taxAmount || order?.taxAmount || 0).toFixed(2)}</span>
                     </div>
-                  </>
-                );
-              })()}
+                  )}
+                  
+                  <Separator />
+                  
+                  {/* Final Total */}
+                  <div className="flex justify-between text-lg font-bold text-gray-900">
+                    <span>Total</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.finalTotal || order?.finalTotal || 0).toFixed(2)}</span>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
 
@@ -1115,50 +1084,50 @@ export default function OrderDetail() {
                 <div>
                   <span className="font-bold text-gray-700">Name:</span>{' '}
                   <span className="text-gray-900">
-                    {order.shippingAddress?.firstName || 'N/A'} {order.shippingAddress?.lastName || ''}
+                    {shippingAddress?.firstName || 'N/A'} {shippingAddress?.lastName || ''}
                   </span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Address:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.address || 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.address || 'N/A'}</span>
                 </div>
                 
-                {order.shippingAddress?.apartment && (
+                {shippingAddress?.apartment && (
                   <div>
                     <span className="font-bold text-gray-700">Apartment/Unit:</span>{' '}
-                    <span className="text-gray-900">{order.shippingAddress.apartment}</span>
+                    <span className="text-gray-900">{shippingAddress.apartment}</span>
                   </div>
                 )}
                 
                 <div>
                   <span className="font-bold text-gray-700">City:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.city || 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.city || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">State/Province:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.state || 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.state || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Postal Code:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.zipCode || 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.zipCode || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Country:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.country ? getCountryName(order.shippingAddress.country) : 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.country ? getCountryName(shippingAddress.country) : 'N/A'}</span>
                 </div>
                 
                 <div className="pt-1 border-t border-gray-100">
                   <span className="font-bold text-gray-700">Phone:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress?.phone || 'N/A'}</span>
+                  <span className="text-gray-900">{shippingAddress?.phone || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Email:</span>{' '}
-                  <span className="text-blue-600">{order.shippingAddress?.email || 'N/A'}</span>
+                  <span className="text-blue-600">{shippingAddress?.email || 'N/A'}</span>
                 </div>
               </div>
             </CardContent>
@@ -1184,7 +1153,7 @@ export default function OrderDetail() {
                 </div>
                 
                 {/* Manual Payment Flow Controls */}
-                {paymentMethod?.type === 'manual' && order.status === 'pending' && (
+                {actualPaymentMethod?.type === 'manual' && order.status === 'pending' && (
                   <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
@@ -1259,7 +1228,7 @@ export default function OrderDetail() {
                 )}
                 
                 {/* Integration Payment Status */}
-                {paymentMethod?.type === 'integration' && (
+                {actualPaymentMethod?.type === 'integration' && (
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center gap-2 mb-1">
                       <div className={`w-2 h-2 rounded-full ${
@@ -1286,8 +1255,8 @@ export default function OrderDetail() {
               <div>
                 <p className="font-medium text-sm mb-1">Shipping Method</p>
                 <div className="text-sm text-gray-600">
-                  <p>{shippingMethodDisplay.name}</p>
-                  <p className="text-xs text-gray-500">${shippingMethodDisplay.price?.toFixed(2) || '0.00'}</p>
+                  <p>{actualShippingMethod?.name || `Shipping Method #${order?.shippingMethodId}` || 'Not specified'}</p>
+                  <p className="text-xs text-gray-500">HK${actualShippingMethod?.price?.toFixed(2) || '0.00'}</p>
                 </div>
               </div>
             </CardContent>
