@@ -82,16 +82,11 @@ export function registerOrderRoutes(app: Express): void {
         })
       );
 
-      // Extract promo codes from request
-      const promoCodeStrings = promoCodes.map((code: any) => 
-        typeof code === 'string' ? code : code.code || ''
-      ).filter(Boolean);
-
       // Calculate order total using simplified parameter approach
       // Pass customerEmail directly - calculateOrderTotal will build validation context internally
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
-        promoCodeStrings, // Pass promo codes as strings for processing
+        promoCodes, // promoCodes are already strings
         shippingMethodId,
         marketId,
         email || '' // Pass customer email directly
