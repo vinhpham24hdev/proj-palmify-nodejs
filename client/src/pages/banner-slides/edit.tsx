@@ -34,6 +34,8 @@ export default function EditBannerSlide() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  
+  console.log("EditBannerSlide - ID from params:", id);
   const queryClient = useQueryClient();
   const [desktopImagePreview, setDesktopImagePreview] = useState<string | null>(null);
   const [mobileImagePreview, setMobileImagePreview] = useState<string | null>(null);
