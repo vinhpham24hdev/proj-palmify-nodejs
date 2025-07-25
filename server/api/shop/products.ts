@@ -36,7 +36,7 @@ export function registerProductRoutes(app: Express): void {
         sort
       };
 
-      const products = await shopStorage.getProductsWithPagination(queryOptions);
+      const products = await shopStorage.getProducts(queryOptions);
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -74,6 +74,30 @@ export function registerProductRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching payment methods:", error);
       res.status(500).json({ error: "Failed to fetch payment methods" });
+    }
+  });
+
+  // Get Available Automatic Discounts
+  app.get("/api/shop/automatic-discounts", async (req: Request, res: Response) => {
+    try {
+      const automaticDiscounts = await shopStorage.getAutomaticDiscounts();
+      
+      // Return the discounts with their IDs for client use
+      const discountsWithIds = automaticDiscounts.map(discount => ({
+        id: discount.id,
+        name: discount.name,
+        type: discount.type,
+        value: discount.value,
+        category: discount.category,
+        description: discount.description,
+        minimumAmount: discount.minimumAmount,
+        isActive: discount.isActive
+      }));
+      
+      res.json(discountsWithIds);
+    } catch (error) {
+      console.error("Error fetching automatic discounts:", error);
+      res.status(500).json({ error: "Failed to fetch automatic discounts" });
     }
   });
 }

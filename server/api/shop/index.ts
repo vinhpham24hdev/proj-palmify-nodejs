@@ -6,6 +6,7 @@ import { registerOrderRoutes } from './orders';
 import { registerMembershipRoutes } from './membership';
 import { registerReferralRoutes } from './referrals';
 import { registerWishlistRoutes } from './wishlist';
+import { registerWishlistRoutes } from './wishlist';
 
 // Shop API Registration Function
 export function registerShopRoutes(app: Express): void {
@@ -17,6 +18,7 @@ export function registerShopRoutes(app: Express): void {
   registerOrderRoutes(app);
   registerMembershipRoutes(app);
   registerReferralRoutes(app);
+  registerWishlistRoutes(app);
   registerWishlistRoutes(app);
 
   // Test endpoint

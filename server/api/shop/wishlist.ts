@@ -7,22 +7,22 @@ import {
 
 export function registerWishlistRoutes(app: Express): void {
   
-  // Get Wishlist
+  // Get Wishlist Items
   app.get("/api/shop/wishlist", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
+      const customerId = req.user!.id;
       const wishlistItems = await shopStorage.getWishlistItems(customerId);
       res.json(wishlistItems);
     } catch (error) {
-      console.error("Error fetching wishlist items:", error);
-      res.status(500).json({ message: "Failed to fetch wishlist items" });
+      console.error("Error fetching wishlist:", error);
+      res.status(500).json({ message: "Failed to fetch wishlist" });
     }
   });
 
   // Add to Wishlist
   app.post("/api/shop/wishlist", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
+      const customerId = req.user!.id;
       const { productId } = req.body;
       const wishlistItem = await shopStorage.addToWishlist({
         customerId,
@@ -38,7 +38,7 @@ export function registerWishlistRoutes(app: Express): void {
   // Clear Wishlist
   app.delete("/api/shop/wishlist/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
+      const customerId = req.user!.id;
       const success = await shopStorage.clearWishlist(customerId);
       res.json({ success });
     } catch (error) {
@@ -50,7 +50,7 @@ export function registerWishlistRoutes(app: Express): void {
   // Remove from Wishlist
   app.delete("/api/shop/wishlist/:id", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
+      const customerId = req.user!.id;
       const id = parseInt(req.params.id);
       
       if (isNaN(id)) {
@@ -73,7 +73,7 @@ export function registerWishlistRoutes(app: Express): void {
   // Check if Product is in Wishlist
   app.get("/api/shop/wishlist/check/:productId", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user.id;
+      const customerId = req.user!.id;
       const productId = parseInt(req.params.productId);
       const isInWishlist = await shopStorage.isInWishlist(customerId, productId);
       res.json({ isInWishlist });
