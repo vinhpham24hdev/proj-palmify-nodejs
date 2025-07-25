@@ -271,9 +271,10 @@ export class InventoryService {
       .where(eq(products.id, productId));
 
     // Log the change using transaction
+    // Note: orderId may be null during transaction if order hasn't been committed yet
     await this.logInventoryChange({
       productId,
-      orderId,
+      orderId: tx ? null : orderId, // Set orderId to null when in transaction to avoid FK constraint
       changeType,
       reason,
       stockAvailableBefore: before.stockAvailable,
@@ -389,7 +390,7 @@ export class InventoryService {
           stockSoldAfter: currentInventory.stockSold,
           reason: newStockAvailable < 0 ? 'Integration payment initiated - overselling allowed' : 'Integration payment initiated',
           notes: update.notes,
-          orderId: update.orderId
+          orderId: tx ? null : update.orderId // Set to null in transaction to avoid FK constraint
         }, tx);
 
         console.log(`Integration payment init: Decreased available/increased reserved ${update.quantity} units for product ${update.productId} (Available: ${currentInventory.stockAvailable} → ${newStockAvailable}, Reserved: ${currentInventory.stockReserved} → ${newStockReserved})`);
@@ -447,7 +448,7 @@ export class InventoryService {
           stockSoldAfter: newStockSold,
           reason: 'Payment confirmed via webhook',
           notes: update.notes,
-          orderId: update.orderId
+          orderId: tx ? null : update.orderId
         }, tx);
 
         console.log(`Payment success: Moved reserved to sold ${update.quantity} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Sold: ${currentInventory.stockSold} → ${newStockSold})`);
@@ -500,7 +501,7 @@ export class InventoryService {
           stockSoldAfter: currentInventory.stockSold,
           reason: 'Payment failed or timed out',
           notes: update.notes,
-          orderId: update.orderId
+          orderId: tx ? null : update.orderId
         }, tx);
 
         console.log(`Payment failed: Moved reserved to available ${quantityToRestore} units for product ${update.productId} (Reserved: ${currentInventory.stockReserved} → ${newStockReserved}, Available: ${currentInventory.stockAvailable} → ${newStockAvailable})`);

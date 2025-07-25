@@ -570,11 +570,11 @@ export function registerOrderRoutes(app: Express): void {
         if (inventoryUpdates.length > 0) {
           if (selectedPaymentMethod?.type === 'integration') {
             // For integration payments (Stripe): decrease available, increase reserved
-            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates, tx);
             console.log(`Moved available to reserved for ${inventoryUpdates.length} products in authenticated integration order ${order.id}`);
           } else {
             // For manual payments: use full reservation (as before)
-            await InventoryService.reserveInventory(inventoryUpdates);
+            await InventoryService.reserveInventory(inventoryUpdates, tx);
             console.log(`Reserved inventory for ${inventoryUpdates.length} products in authenticated manual payment order ${order.id}`);
           }
         }
@@ -858,11 +858,11 @@ export function registerOrderRoutes(app: Express): void {
         if (inventoryUpdates.length > 0) {
           if (selectedPaymentMethod?.type === 'integration') {
             // For integration payments (Stripe): decrease available, increase reserved
-            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates);
+            await InventoryService.decreaseAvailableIncreaseReserved(inventoryUpdates, tx);
             console.log(`Moved available to reserved for ${inventoryUpdates.length} products in guest integration order ${order.id}`);
           } else {
             // For manual payments: use full reservation (as before)
-            await InventoryService.reserveInventory(inventoryUpdates);
+            await InventoryService.reserveInventory(inventoryUpdates, tx);
             console.log(`Reserved inventory for ${inventoryUpdates.length} products in guest manual payment order ${order.id}`);
           }
         }
