@@ -205,23 +205,55 @@ export function registerAuthRoutes(app: Express): void {
 
   // User Registration
   app.post("/api/shop/register", async (req: Request, res: Response) => {
-    try {
-      console.log("Shop registration request body:", req.body);
-      
-      const validatedData = insertCustomerSchema.parse(req.body);
-      console.log("Registration data validated successfully");
+    console.log("Shop registration request body:", req.body);
 
-      // Check if customer already exists
-      const existingCustomer = await customersStorage.getCustomerByEmail(validatedData.email.toLowerCase().trim());
+    try {
+      const {
+        firstName,
+        lastName,
+        email,
+        password,
+        ageGroup,
+        languagePreference,
+        birthMonth,
+        birthDay,
+        gender,
+        referrer,
+        termsAccepted,
+        privacyPolicyAccepted,
+        dataCollectionConsent,
+        marketingConsent,
+        emailNotifications,
+        mobileAppPush
+      } = req.body;
+
+      // Validate required fields
+      if (!firstName || !lastName || !email || !password) {
+        return res.status(400).json({ 
+          message: "Missing required fields: firstName, lastName, email, password",
+          received: { firstName: !!firstName, lastName: !!lastName, email: !!email, password: !!password }
+        });
+      }
+
+      if (!termsAccepted) {
+        return res.status(400).json({ 
+          message: "Terms and conditions must be accepted" 
+        });
+      }
+
+      // Check if customer already exists in database
+      const existingCustomer = await customersStorage.getCustomerByEmail(email);
       if (existingCustomer) {
-        return res.status(409).json({ message: "Customer already exists with this email" });
+        return res.status(409).json({ 
+          message: "Customer with this email already exists" 
+        });
       }
 
       try {
         // Create Supabase Auth user
         const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-          email: validatedData.email.toLowerCase().trim(),
-          password: validatedData.password,
+          email: email.toLowerCase().trim(),
+          password: password,
           email_confirm: true,
           user_metadata: {
             email_verified: true,
@@ -241,18 +273,30 @@ export function registerAuthRoutes(app: Express): void {
 
         console.log("Supabase auth user created successfully:", authData.user.id);
 
-        // Prepare customer data for database
-        const { password, ...customerData } = validatedData;
-        const customerWithId = {
-          ...customerData,
-          id: authData.user.id, // Use Supabase Auth ID
-          email: validatedData.email.toLowerCase().trim(),
+        // Prepare customer data for database (id will be added by createCustomerWithId)
+        const customerData = {
+          firstName,
+          lastName,
+          name: `${firstName} ${lastName}`, // Construct name from firstName and lastName
+          email: email.toLowerCase().trim(),
+          ageGroup,
+          languagePreference: languagePreference || 'en',
+          birthMonth,
+          birthDay,
+          gender,
+          referrer,
+          termsAccepted: true,
+          privacyPolicyAccepted: privacyPolicyAccepted || false,
+          dataCollectionConsent: dataCollectionConsent || false,
+          marketingConsent: marketingConsent || false,
+          emailNotifications: emailNotifications || false,
+          mobileAppPush: mobileAppPush || false,
           isActive: true,
           totalSpent: 0
         };
 
-        // Create customer in database
-        const customer = await customersStorage.createCustomer(customerWithId);
+        // Create customer in database using createCustomerWithId to bypass schema validation
+        const customer = await customersStorage.createCustomerWithId(authData.user.id, customerData);
         console.log("Customer created successfully in database:", customer.id);
 
         // Create membership record for new customer
@@ -277,7 +321,7 @@ export function registerAuthRoutes(app: Express): void {
         // Log activity
         await activitiesStorage.createActivity({
           type: "customer_registered",
-          description: `New customer registered: ${customer.firstName} ${customer.lastName}`,
+          description: `New customer registered: ${customer.email}`,
           entityId: customer.id,
           entityType: "customer",
           metadata: {
@@ -288,8 +332,8 @@ export function registerAuthRoutes(app: Express): void {
 
         // Sign in the user to get session tokens
         const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
-          email: validatedData.email.toLowerCase().trim(),
-          password: validatedData.password
+          email: email.toLowerCase().trim(),
+          password: password
         });
 
         if (sessionError || !sessionData.session) {
