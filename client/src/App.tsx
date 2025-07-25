@@ -141,6 +141,11 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
+        {/* Banner slides - specific routes first at the very top */}
+        <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
+        <Route path="/admin/banner-slides/:id/edit" component={EditBannerSlide} />
+        <Route path="/admin/banner-slides" component={BannerSlidesPage} />
+        
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
         
@@ -176,11 +181,6 @@ function AdminRoutes() {
         <Route path="/admin/discounts/free-shipping" component={FreeShippingPage} />
 
         <Route path="/admin/discounts" component={DiscountsPage} />
-        
-        {/* Banner slides - specific routes first */}
-        <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
-        <Route path="/admin/banner-slides/edit/:id" component={EditBannerSlide} />
-        <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
         {/* Content management - specific routes first */}
         <Route path="/admin/content/menus/create" component={MenuForm} />

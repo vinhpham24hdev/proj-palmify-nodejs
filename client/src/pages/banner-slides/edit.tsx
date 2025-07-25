@@ -36,6 +36,18 @@ export default function EditBannerSlide() {
   const { toast } = useToast();
   
   console.log("EditBannerSlide - ID from params:", id);
+  
+  if (!id) {
+    console.log("No ID parameter found in route");
+    return (
+      <div className="p-6">
+        <h1>Error: No banner slide ID provided</h1>
+        <Link href="/admin/banner-slides">
+          <Button>Back to Banner Slides</Button>
+        </Link>
+      </div>
+    );
+  }
   const queryClient = useQueryClient();
   const [desktopImagePreview, setDesktopImagePreview] = useState<string | null>(null);
   const [mobileImagePreview, setMobileImagePreview] = useState<string | null>(null);
