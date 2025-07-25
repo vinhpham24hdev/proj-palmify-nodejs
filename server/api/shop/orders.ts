@@ -421,10 +421,10 @@ export function registerOrderRoutes(app: Express): void {
         }
       }
 
-      // Validate promo codes array
-      if (promoCodes && !Array.isArray(promoCodes)) {
+      // Validate promo codes array (can be null, undefined, or array)
+      if (promoCodes !== null && promoCodes !== undefined && !Array.isArray(promoCodes)) {
         return res.status(400).json({ 
-          message: "Promo codes must be an array" 
+          message: "Promo codes must be an array or null" 
         });
       }
 
