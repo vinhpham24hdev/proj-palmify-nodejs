@@ -271,7 +271,7 @@ export async function calculateOrderTotal(
   promoCodes: string[] = [],
   shippingMethodId?: string | number,
   marketId?: string | number,
-  validationContext?: DiscountValidationContext | string
+  customerEmail?: string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -298,43 +298,32 @@ export async function calculateOrderTotal(
     marketId,
   );
 
-  // Process discount validation - always process to get proper discount information
+  // Process discount validation with customer email
   let validatedDiscounts: DiscountValidationResult;
-  if (validationContext) {
+  if (customerEmail || promoCodes.length > 0) {
     try {
       const { processDiscountValidation } = await import('./discountValidation');
       
-      // Handle both DiscountValidationContext object and string (customer email)
-      let finalValidationContext: DiscountValidationContext;
+      // Build validation context from customer email and enriched cart items
+      const cartTotal = enrichedCartItems.reduce((sum, item) => 
+        sum + (item.product?.price || 0) * item.quantity, 0
+      );
       
-      if (typeof validationContext === 'string') {
-        // Build validation context from customer email and enriched cart items
-        const cartTotal = enrichedCartItems.reduce((sum, item) => 
-          sum + (item.product?.price || 0) * item.quantity, 0
-        );
-        
-        finalValidationContext = {
-          cartItems: enrichedCartItems.map(item => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            price: item.product.price
-          })),
-          cartTotal: cartTotal,
-          customerEmail: validationContext, // validationContext is the email string
-          shippingCost: shippingCost
-        };
-      } else {
-        // Enhance existing validation context with calculated shipping cost
-        finalValidationContext = {
-          ...validationContext,
-          shippingCost: shippingCost
-        };
-      }
+      const validationContext: DiscountValidationContext = {
+        cartItems: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product.price
+        })),
+        cartTotal: cartTotal,
+        customerEmail: customerEmail || '', // Use provided email or empty string for guest
+        shippingCost: shippingCost
+      };
       
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
         promoCodes,
-        finalValidationContext
+        validationContext
       );
     } catch (discountError) {
       console.error("Error processing discount validation:", discountError);
@@ -344,7 +333,7 @@ export async function calculateOrderTotal(
       };
     }
   } else {
-    // Default empty validation result when no context provided
+    // Default empty validation result when no email or promo codes provided
     validatedDiscounts = {
       appliedDiscounts: [],
       ignoredDiscounts: []
