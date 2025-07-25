@@ -12,45 +12,41 @@ This document describes the payment methods API endpoints available for client a
 
 **Response Format**:
 ```json
-{
-  "success": true,
-  "data": [
-    {
-      "id": 6,
-      "name": "Cash",
-      "description": "COD",
-      "type": "manual",
-      "provider": null,
-      "iconType": null,
-      "iconName": null,
-      "instructions": null,
-      "order": 0
-    },
-    {
-      "id": 8,
-      "name": "Pay At Local",
-      "description": "Pay At Local",
-      "type": "manual",
-      "provider": null,
-      "iconType": null,
-      "iconName": null,
-      "instructions": null,
-      "order": 0
-    },
-    {
-      "id": 11,
-      "name": "Stripe",
-      "description": "Accept credit cards, debit cards, and digital wallets",
-      "type": "integration",
-      "provider": "stripe",
-      "iconType": "provider",
-      "iconName": "bank-card-line",
-      "instructions": null,
-      "order": 1
-    }
-  ],
-  "count": 3
-}
+[
+  {
+    "id": 6,
+    "name": "Cash",
+    "description": "COD",
+    "type": "manual",
+    "provider": null,
+    "iconType": null,
+    "iconName": null,
+    "instructions": null,
+    "order": 0
+  },
+  {
+    "id": 8,
+    "name": "Pay At Local",
+    "description": "Pay At Local",
+    "type": "manual",
+    "provider": null,
+    "iconType": null,
+    "iconName": null,
+    "instructions": null,
+    "order": 0
+  },
+  {
+    "id": 11,
+    "name": "Stripe",
+    "description": "Accept credit cards, debit cards, and digital wallets",
+    "type": "integration",
+    "provider": "stripe",
+    "iconType": "provider",
+    "iconName": "bank-card-line",
+    "instructions": null,
+    "order": 1
+  }
+]
 ```
 
 **Features**:

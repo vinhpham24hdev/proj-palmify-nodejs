@@ -41,19 +41,10 @@ export function registerPaymentMethodsRoutes(app: Express) {
           order: method.order || 0
         }));
 
-      res.json({
-        success: true,
-        data: activePaymentMethods,
-        count: activePaymentMethods.length
-      });
+      res.json(activePaymentMethods);
     } catch (error) {
       console.error("Error fetching active payment methods:", error);
-      res.status(500).json({ 
-        success: false,
-        message: "Failed to get active payment methods",
-        data: [],
-        count: 0 
-      });
+      res.status(500).json({ error: "Failed to fetch active payment methods" });
     }
   });
 
