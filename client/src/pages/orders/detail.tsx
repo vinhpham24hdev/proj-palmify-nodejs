@@ -352,15 +352,7 @@ export default function OrderDetail() {
   // Payment method should come from order data directly now
   const actualPaymentMethod = order?.paymentMethod;
 
-  // Debug logging - will remove after fixing
-  console.log('Order response structure:', { 
-    hasOrder: !!order,
-    hasItems: !!orderItems?.length,
-    hasShippingMethod: !!actualShippingMethod,
-    hasShippingAddress: !!shippingAddress,
-    paymentMethod: order?.paymentMethod,
-    actualPaymentMethod: actualPaymentMethod
-  });
+
 
   // Generate payment method display - handle both string and object formats
   const paymentMethodDisplay = (() => {
@@ -908,8 +900,8 @@ export default function OrderDetail() {
                       
                       {/* Show individual discount breakdowns */}
                       <div className="ml-4 space-y-1">
-                        {/* Show sales discounts */}
-                        {(calculation?.salesDiscount || 0) > 0 && (
+                        {/* Show product/sales discounts - Use productDiscount field as user specified */}
+                        {(calculation?.productDiscount || 0) > 0 && (
                           <div className="flex justify-between text-red-600">
                             <span className="flex items-center gap-2">
                               <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
@@ -917,12 +909,12 @@ export default function OrderDetail() {
                               </span>
                               <span>Sale</span>
                             </span>
-                            <span>-{orderResponse?.currency || 'HK$'}{(calculation?.salesDiscount || 0).toFixed(2)}</span>
+                            <span>-{orderResponse?.currency || 'HK$'}{(calculation?.productDiscount || 0).toFixed(2)}</span>
                           </div>
                         )}
                         
-                        {/* Show promotional discounts */}
-                        {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
+                        {/* Show promotional discounts from appliedDiscounts array - no frontend calculation */}
+                        {appliedDiscounts?.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
                           <div key={index} className="flex justify-between text-green-600">
                             <span className="flex items-center gap-2">
                               <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
