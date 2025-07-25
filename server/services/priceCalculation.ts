@@ -271,7 +271,7 @@ export async function calculateOrderTotal(
   promoCodes: string[] = [],
   shippingMethodId?: string | number,
   marketId?: string | number,
-  validationContext?: DiscountValidationContext
+  validationContext?: DiscountValidationContext | string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
   const enrichedCartItems = await Promise.all(
@@ -303,16 +303,38 @@ export async function calculateOrderTotal(
   if (validationContext) {
     try {
       const { processDiscountValidation } = await import('./discountValidation');
-      // Enhance validation context with calculated shipping cost for accurate free shipping discounts
-      const enhancedValidationContext = {
-        ...validationContext,
-        shippingCost: shippingCost
-      };
+      
+      // Handle both DiscountValidationContext object and string (customer email)
+      let finalValidationContext: DiscountValidationContext;
+      
+      if (typeof validationContext === 'string') {
+        // Build validation context from customer email and enriched cart items
+        const cartTotal = enrichedCartItems.reduce((sum, item) => 
+          sum + (item.product?.price || 0) * item.quantity, 0
+        );
+        
+        finalValidationContext = {
+          cartItems: enrichedCartItems.map(item => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            price: item.product.price
+          })),
+          cartTotal: cartTotal,
+          customerEmail: validationContext, // validationContext is the email string
+          shippingCost: shippingCost
+        };
+      } else {
+        // Enhance existing validation context with calculated shipping cost
+        finalValidationContext = {
+          ...validationContext,
+          shippingCost: shippingCost
+        };
+      }
       
       validatedDiscounts = await processDiscountValidation(
         enrichedCartItems,
         promoCodes,
-        enhancedValidationContext
+        finalValidationContext
       );
     } catch (discountError) {
       console.error("Error processing discount validation:", discountError);

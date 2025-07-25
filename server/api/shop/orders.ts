@@ -652,28 +652,15 @@ export function registerOrderRoutes(app: Express): void {
       // Calculate comprehensive pricing with discount validation
       const { calculateOrderTotal } = await import('../../services/priceCalculation');
       
-      // Get customer email for discount validation (simplified context)
+      // Get customer email for discount validation
       const customerEmail = customerInfo.email || shippingAddress.email || '';
-      
-      // Create simplified validation context with only customer email for discount checking
-      const validationContext = customerEmail ? {
-        cartItems: enrichedCartItems.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.product.price
-        })),
-        cartTotal: enrichedCartItems.reduce((sum, item) => 
-          sum + (item.product?.price || 0) * item.quantity, 0
-        ),
-        customerEmail: customerEmail
-      } : undefined;
       
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodes,
         shippingMethodId,
         marketId,
-        validationContext
+        customerEmail
       );
       
       // Check if customer with this email already exists
