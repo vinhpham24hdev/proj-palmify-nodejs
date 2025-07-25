@@ -203,9 +203,11 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // User Registration
+  // Customer registration endpoint (for mobile app)
   app.post("/api/shop/register", async (req: Request, res: Response) => {
-    console.log("Shop registration request body:", req.body);
+    console.log("=== REGISTRATION REQUEST START ===");
+    console.log("Request body:", JSON.stringify(req.body, null, 2));
+    console.log("Request headers:", req.headers);
 
     try {
       const {
@@ -227,8 +229,11 @@ export function registerAuthRoutes(app: Express): void {
         mobileAppPush
       } = req.body;
 
+      console.log("Extracted fields:", { firstName, lastName, email, ageGroup, termsAccepted });
+
       // Validate required fields
       if (!firstName || !lastName || !email || !password) {
+        console.log("Missing required fields validation failed");
         return res.status(400).json({ 
           message: "Missing required fields: firstName, lastName, email, password",
           received: { firstName: !!firstName, lastName: !!lastName, email: !!email, password: !!password }
@@ -236,150 +241,239 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       if (!termsAccepted) {
+        console.log("Terms acceptance validation failed");
         return res.status(400).json({ 
           message: "Terms and conditions must be accepted" 
         });
       }
 
       // Check if customer already exists in database
+      console.log("Checking for existing customer with email:", email);
       const existingCustomer = await customersStorage.getCustomerByEmail(email);
       if (existingCustomer) {
+        console.log("Customer already exists:", existingCustomer.id);
         return res.status(409).json({ 
           message: "Customer with this email already exists" 
         });
       }
 
-      try {
-        // Create Supabase Auth user
-        const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-          email: email.toLowerCase().trim(),
-          password: password,
-          email_confirm: true,
-          user_metadata: {
-            email_verified: true,
-            role: 'customer'
+      // Create user in Supabase Auth
+      console.log("Creating Supabase Auth user...");
+      console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
+      console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+      const { supabaseAdmin } = await import('../supabase');
+      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
+
+      if (!supabaseAdmin) {
+        console.error("CRITICAL: Supabase admin client is not available");
+        console.error("This usually means environment variables are not properly configured in production");
+        console.error("Required variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY");
+        return res.status(500).json({ 
+          message: "Authentication service unavailable - Supabase configuration error",
+          debug: {
+            environment: process.env.NODE_ENV || 'development',
+            hasUrl: !!process.env.SUPABASE_URL,
+            hasServiceKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY
           }
         });
+      }
 
-        if (authError) {
-          console.error("Supabase auth user creation failed:", authError);
-          return res.status(400).json({ message: authError.message });
+      // Check if user already exists in Supabase Auth
+      const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+      if (listError) {
+        console.error("Error checking existing users:", listError);
+      } else {
+        const existingUser = existingUsers.users.find(user => user.email === email.toLowerCase().trim());
+        if (existingUser) {
+          console.log("User already exists in Supabase Auth:", email);
+          return res.status(409).json({ 
+            message: "User with this email already exists" 
+          });
         }
+      }
 
-        if (!authData.user) {
-          console.error("No auth user returned from Supabase");
-          return res.status(500).json({ message: "Failed to create user account" });
-        }
-
-        console.log("Supabase auth user created successfully:", authData.user.id);
-
-        // Prepare customer data for database (id will be added by createCustomerWithId)
-        const customerData = {
-          firstName,
-          lastName,
-          name: `${firstName} ${lastName}`, // Construct name from firstName and lastName
-          email: email.toLowerCase().trim(),
-          ageGroup,
-          languagePreference: languagePreference || 'en',
-          birthMonth,
-          birthDay,
-          gender,
-          referrer,
-          termsAccepted: true,
+      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+        email: email.toLowerCase().trim(),
+        password: password,
+        email_confirm: true, // Auto-confirm email for mobile app registration
+        user_metadata: {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          full_name: `${firstName.trim()} ${lastName.trim()}`,
+          ageGroup: ageGroup || null,
+          languagePreference: languagePreference || "en",
+          birthMonth: birthMonth || null,
+          birthDay: birthDay || null,
+          gender: gender || null,
+          referrer: referrer || null,
+          termsAccepted: termsAccepted || false,
           privacyPolicyAccepted: privacyPolicyAccepted || false,
           dataCollectionConsent: dataCollectionConsent || false,
           marketingConsent: marketingConsent || false,
           emailNotifications: emailNotifications || false,
           mobileAppPush: mobileAppPush || false,
-          isActive: true,
-          totalSpent: 0
-        };
-
-        // Create customer in database using createCustomerWithId to bypass schema validation
-        const customer = await customersStorage.createCustomerWithId(authData.user.id, customerData);
-        console.log("Customer created successfully in database:", customer.id);
-
-        // Create membership record for new customer
-        try {
-          const membershipLevels = await membershipsStorage.getMembershipLevels();
-          const silverTier = membershipLevels.find(level => level.name.toLowerCase() === 'silver');
-          
-          if (silverTier) {
-            await membershipsStorage.createCustomerMembership({
-              customerId: customer.id,
-              membershipLevelId: silverTier.id,
-              joinedAt: new Date(),
-              isActive: true
-            });
-            console.log("Membership record created for new customer");
-          }
-        } catch (membershipError) {
-          console.warn("Failed to create membership record:", membershipError);
-          // Continue with registration even if membership creation fails
+          role: "customer" // Explicitly set role
         }
+      });
 
-        // Log activity
+      if (authError) {
+        console.error("Supabase Auth creation error:", authError);
+        if (authError.message.includes('already registered') || authError.message.includes('already exists')) {
+          return res.status(409).json({ 
+            message: "User with this email already exists",
+            error: authError.message 
+          });
+        }
+        return res.status(500).json({ 
+          message: "Failed to create user account",
+          error: authError.message 
+        });
+      }
+
+      if (!authData.user) {
+        console.error("No user data returned from Supabase");
+        return res.status(500).json({ 
+          message: "Failed to create user account - no user data returned" 
+        });
+      }
+
+      console.log("Supabase Auth user created successfully:", authData.user.id);
+
+      // Hash password for database storage (backup authentication)
+      const bcrypt = await import('bcrypt');
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Prepare customer data with Supabase Auth user ID
+      const customerData = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        name: `${firstName.trim()} ${lastName.trim()}`,
+        email: email.toLowerCase().trim(),
+        password: hashedPassword,
+        ageGroup: ageGroup || null,
+        languagePreference: languagePreference || "en",
+        birthMonth: birthMonth || null,
+        birthDay: birthDay || null,
+        gender: gender || null,
+        referrer: referrer || null,
+        termsAccepted: termsAccepted || false,
+        privacyPolicyAccepted: privacyPolicyAccepted || false,
+        dataCollectionConsent: dataCollectionConsent || false,
+        marketingConsent: marketingConsent || false,
+        emailNotifications: emailNotifications || false,
+        mobileAppPush: mobileAppPush || false,
+        isActive: true
+      };
+
+      try {
+        console.log("Validating customer data with schema...");
+        const validatedData = insertCustomerSchema.parse(customerData);
+
+        console.log("Creating customer in database...");
+        const customer = await customersStorage.createCustomerWithId(authData.user.id, validatedData);
+        console.log("Customer created successfully:", customer.id);
+
+        // Log registration activity
         await activitiesStorage.createActivity({
           type: "customer_registered",
           description: `New customer registered: ${customer.email}`,
           entityId: customer.id,
-          entityType: "customer",
-          metadata: {
-            email: customer.email,
-            registrationMethod: "shop"
-          }
+          entityType: "customer"
         });
 
-        // Sign in the user to get session tokens
-        const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
+        // Create membership record for the new customer
+        try {
+          console.log("Creating initial membership for new customer...");
+          
+          // Get all membership levels to find the starter tier (lowest minSpendAmount)
+          const membershipLevels = await membershipsStorage.getMembershipLevels();
+          
+          if (membershipLevels.length > 0) {
+            // Find the starter tier (lowest spend requirement)
+            const starterTier = membershipLevels[0]; // Already sorted by minSpendAmount ASC
+            
+            const newMembership = await membershipsStorage.createCustomerMembership({
+              customerId: customer.id,
+              membershipLevelId: starterTier.id,
+              totalSpent: 0, // New customer starts with 0 total spent
+              isActive: true
+            });
+            
+            console.log(`Created membership record for customer ${customer.id} with tier ${starterTier.name} (ID: ${starterTier.id})`);
+          } else {
+            console.warn("No membership levels found - skipping membership creation");
+          }
+        } catch (membershipError) {
+          console.error("Error creating membership record:", membershipError);
+          // Don't fail registration if membership creation fails
+        }
+
+        // Sign in the user immediately after registration
+        const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
           email: email.toLowerCase().trim(),
           password: password
         });
 
-        if (sessionError || !sessionData.session) {
-          console.warn("Auto-login after registration failed:", sessionError);
-          // Return success but without session data
-          return res.status(201).json({
+        if (signInError) {
+          console.error("Auto sign-in failed:", signInError);
+          // Return success but indicate manual login needed
+          res.status(201).json({ 
             message: "Registration successful",
             customer: {
               id: customer.id,
-              email: customer.email,
               firstName: customer.firstName,
-              lastName: customer.lastName
+              lastName: customer.lastName,
+              name: customer.name,
+              email: customer.email,
+              ageGroup: customer.ageGroup,
+              languagePreference: customer.languagePreference,
+              gender: customer.gender,
+              marketingConsent: customer.marketingConsent,
+              createdAt: customer.createdAt
+            },
+            auth: {
+              userId: authData.user.id,
+              emailConfirmed: true,
+              needsLogin: true
+            }
+          });
+        } else {
+          // Return session tokens for immediate authentication
+          res.status(201).json({ 
+            message: "Registration successful",
+            customer: {
+              id: customer.id,
+              firstName: customer.firstName,
+              lastName: customer.lastName,
+              name: customer.name,
+              email: customer.email,
+              ageGroup: customer.ageGroup,
+              languagePreference: customer.languagePreference,
+              gender: customer.gender,
+              marketingConsent: customer.marketingConsent,
+              createdAt: customer.createdAt
+            },
+            session: {
+              access_token: signInData.session.access_token,
+              refresh_token: signInData.session.refresh_token,
+              expires_at: signInData.session.expires_at,
+              expires_in: signInData.session.expires_in,
+              token_type: signInData.session.token_type
+            },
+            auth: {
+              userId: authData.user.id,
+              emailConfirmed: true,
+              needsLogin: false
             }
           });
         }
-
-        res.status(201).json({
-          message: "Registration successful",
-          customer: {
-            id: customer.id,
-            firstName: customer.firstName,
-            lastName: customer.lastName,
-            name: customer.name,
-            email: customer.email,
-            phone: customer.phone,
-            totalSpent: customer.totalSpent,
-            isActive: customer.isActive,
-            createdAt: customer.createdAt
-          },
-          auth: {
-            access_token: sessionData.session.access_token,
-            refresh_token: sessionData.session.refresh_token,
-            expires_at: sessionData.session.expires_at,
-            expires_in: sessionData.session.expires_in,
-            token_type: sessionData.session.token_type,
-            user: sessionData.user
-          }
-        });
-
       } catch (dbError) {
-        console.error("Database operation failed during registration:", dbError);
-        
-        // Cleanup: try to delete the auth user if customer creation failed
-        if (dbError instanceof Error && dbError.message.includes('customer')) {
+        // If database creation fails, clean up the Supabase Auth user
+        console.error("Database creation failed, cleaning up auth user:", dbError);
+        if (authData?.user?.id) {
           try {
-            console.log("Attempting to cleanup auth user due to database error");
+            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
             console.log("Auth user cleanup completed");
           } catch (cleanupError) {
             console.error("Auth user cleanup failed:", cleanupError);
