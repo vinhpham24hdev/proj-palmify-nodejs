@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect, useLocation } from "wouter";
+import { Switch, Route, Redirect, useLocation, useParams } from "wouter";
 import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -179,7 +179,7 @@ function AdminRoutes() {
         
         {/* Banner slides - specific routes first */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
-        <Route path="/admin/banner-slides/:id/edit" component={EditBannerSlide} />
+        <Route path="/admin/banner-slides/edit/:id" component={EditBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
         {/* Content management - specific routes first */}
