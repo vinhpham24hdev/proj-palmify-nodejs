@@ -371,7 +371,7 @@ export default function OrderDetail() {
     enabled: !!order?.customerId,
   });
 
-  if (orderLoading || itemsLoading) {
+  if (orderLoading) {
     return (
       <div className="px-6 py-6 space-y-6">
         <div className="animate-pulse">
