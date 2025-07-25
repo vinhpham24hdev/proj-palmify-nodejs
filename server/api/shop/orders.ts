@@ -12,6 +12,7 @@ import { marketsStorage } from '../../storage/markets';
 import { activitiesStorage } from '../../storage/activities';
 import { paymentMethodsStorage } from '../../storage/payments';
 import InventoryService from '../../services/inventoryService';
+import { db } from '../../db';
 
 export function registerOrderRoutes(app: Express): void {
   
@@ -355,18 +356,19 @@ export function registerOrderRoutes(app: Express): void {
     }
   });
 
-  // Create Order (Authenticated)
+  // Create Order (Authenticated) - With Database Transaction
   app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const customerId = req.user!.id;
-      const { 
-        shippingAddress, 
-        billingAddress, 
-        promoCodes = [], 
-        shippingMethodId,
-        marketId,
-        paymentMethodId
-      } = req.body;
+      const result = await db.transaction(async (tx) => {
+        const customerId = req.user!.id;
+        const { 
+          shippingAddress, 
+          billingAddress, 
+          promoCodes = [], 
+          shippingMethodId,
+          marketId,
+          paymentMethodId
+        } = req.body;
       
       // Validation
       if (!shippingAddress) {
@@ -628,7 +630,10 @@ export function registerOrderRoutes(app: Express): void {
         billingAddress: billingAddress || shippingAddress
       };
       
-      res.json(response);
+        return response;
+      }); // End transaction
+
+      res.json(result);
 
     } catch (error) {
       console.error("Order creation error:", error);
@@ -639,19 +644,20 @@ export function registerOrderRoutes(app: Express): void {
     }
   });
 
-  // Guest Order Creation
+  // Guest Order Creation - With Database Transaction
   app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
     try {
-      const { 
-        cartItems = [], 
-        shippingAddress, 
-        billingAddress, 
-        promoCodes = [], 
-        shippingMethodId,
-        customerInfo = {},
-        marketId,
-        paymentMethodId
-      } = req.body;
+      const result = await db.transaction(async (tx) => {
+        const { 
+          cartItems = [], 
+          shippingAddress, 
+          billingAddress, 
+          promoCodes = [], 
+          shippingMethodId,
+          customerInfo = {},
+          marketId,
+          paymentMethodId
+        } = req.body;
       
       // Validation
       if (!Array.isArray(cartItems) || cartItems.length === 0) {
@@ -899,7 +905,10 @@ export function registerOrderRoutes(app: Express): void {
         billingAddress: billingAddress || shippingAddress
       };
       
-      res.json(response);
+        return response;
+      }); // End transaction
+
+      res.json(result);
       
     } catch (error) {
       console.error("Error creating guest order:", error);
