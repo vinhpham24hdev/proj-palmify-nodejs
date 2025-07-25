@@ -373,22 +373,5 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // Registration Options (for mobile app)
-  app.get("/api/shop/registration-options", async (req: Request, res: Response) => {
-    try {
-      const options = {
-        ageGroups: ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"],
-        languages: ["English", "Chinese", "Spanish", "French", "German"],
-        genders: ["male", "female", "other", "prefer-not-to-say"],
-        months: [
-          "January", "February", "March", "April", "May", "June",
-          "July", "August", "September", "October", "November", "December"
-        ]
-      };
-      res.json(options);
-    } catch (error) {
-      console.error("Error fetching registration options:", error);
-      res.status(500).json({ message: "Failed to fetch registration options" });
-    }
-  });
+
 }
