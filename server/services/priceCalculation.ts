@@ -298,42 +298,34 @@ export async function calculateOrderTotal(
     marketId,
   );
 
-  // Process discount validation with customer email
+  // Process discount validation - always process to get automatic discounts
   let validatedDiscounts: DiscountValidationResult;
-  if (customerEmail || promoCodes.length > 0) {
-    try {
-      const { processDiscountValidation } = await import('./discountValidation');
-      
-      // Build validation context from customer email and enriched cart items
-      const cartTotal = enrichedCartItems.reduce((sum, item) => 
-        sum + (item.product?.price || 0) * item.quantity, 0
-      );
-      
-      const validationContext: DiscountValidationContext = {
-        cartItems: enrichedCartItems.map(item => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.product.price
-        })),
-        cartTotal: cartTotal,
-        customerEmail: customerEmail || '', // Use provided email or empty string for guest
-        shippingCost: shippingCost
-      };
-      
-      validatedDiscounts = await processDiscountValidation(
-        enrichedCartItems,
-        promoCodes,
-        validationContext
-      );
-    } catch (discountError) {
-      console.error("Error processing discount validation:", discountError);
-      validatedDiscounts = {
-        appliedDiscounts: [],
-        ignoredDiscounts: []
-      };
-    }
-  } else {
-    // Default empty validation result when no email or promo codes provided
+  try {
+    const { processDiscountValidation } = await import('./discountValidation');
+    
+    // Build validation context from customer email and enriched cart items
+    const cartTotal = enrichedCartItems.reduce((sum, item) => 
+      sum + (item.product?.price || 0) * item.quantity, 0
+    );
+    
+    const validationContext: DiscountValidationContext = {
+      cartItems: enrichedCartItems.map(item => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        price: item.product.price
+      })),
+      cartTotal: cartTotal,
+      customerEmail: customerEmail, // Pass null value directly - discount service handles null emails
+      shippingCost: shippingCost
+    };
+    
+    validatedDiscounts = await processDiscountValidation(
+      enrichedCartItems,
+      promoCodes,
+      validationContext
+    );
+  } catch (discountError) {
+    console.error("Error processing discount validation:", discountError);
     validatedDiscounts = {
       appliedDiscounts: [],
       ignoredDiscounts: []
