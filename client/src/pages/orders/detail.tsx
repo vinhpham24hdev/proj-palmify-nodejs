@@ -50,6 +50,8 @@ interface Order {
   taxAmount: number;
   finalTotal: number;
   createdAt: string;
+  paymentMethodId?: number;
+  shippingMethodId?: number;
   paymentMethod?: {
     id: number;
     name: string;
@@ -62,7 +64,7 @@ interface Order {
     price: number;
     isActive: boolean;
   };
-  shippingAddress: {
+  shippingAddress?: {
     firstName: string;
     lastName: string;
     address: string;
@@ -73,8 +75,8 @@ interface Order {
     zipCode: string;
     phone: string;
     email: string;
-  };
-  billingAddress: {
+  } | null;
+  billingAddress?: {
     firstName: string;
     lastName: string;
     address: string;
@@ -85,7 +87,7 @@ interface Order {
     zipCode: string;
     phone: string;
     email: string;
-  };
+  } | null;
 }
 
 interface OrderItem {
@@ -319,10 +321,12 @@ export default function OrderDetail() {
     }
   };
 
-  const { data: order, isLoading: orderLoading } = useQuery<Order>({
+  const { data: orderResponse, isLoading: orderLoading } = useQuery({
     queryKey: [`/api/orders/${orderId}`],
     enabled: !!orderId,
   });
+  
+  const order = orderResponse?.order;
 
   const { data: orderItems, isLoading: itemsLoading } = useQuery<OrderItem[]>({
     queryKey: [`/api/orders/${orderId}/items`],
@@ -336,30 +340,38 @@ export default function OrderDetail() {
 
   // Get payment method details
   const { data: paymentMethod } = useQuery({
-    queryKey: [`/api/payment-methods/${(order as any)?.paymentMethodId}`],
-    enabled: !!(order as any)?.paymentMethodId,
+    queryKey: [`/api/payment-methods/${order?.paymentMethodId}`],
+    enabled: !!order?.paymentMethodId,
   });
 
   // Get all market shipping methods
   const { data: marketShippingMethods = [] } = useQuery({
     queryKey: ['/api/market-shipping-methods'],
-    enabled: !!(order as any)?.shippingMethodId,
+    enabled: true, // Always fetch market shipping methods
   });
 
   // Find the shipping method from market methods
-  const actualShippingMethod = marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
+  const actualShippingMethod = marketShippingMethods.find((method: any) => method.id === order?.shippingMethodId);
 
   // Use fetched payment method or fallback to order.paymentMethod
   const actualPaymentMethod = paymentMethod || order?.paymentMethod;
 
+  // Debug logging - will remove after fixing
+  console.log('Order data:', { 
+    paymentMethodId: order?.paymentMethodId, 
+    shippingMethodId: order?.shippingMethodId 
+  });
+  console.log('Payment method data:', { paymentMethod, actualPaymentMethod });
+  console.log('Shipping method data:', { marketShippingMethods, actualShippingMethod });
+
   // Generate fallback display text when methods are missing
   const paymentMethodDisplay = actualPaymentMethod ? actualPaymentMethod : {
-    name: (order as any)?.paymentMethodId ? `Payment Method #${(order as any).paymentMethodId}` : "Not specified",
+    name: order?.paymentMethodId ? `Payment Method #${order.paymentMethodId}` : "Not specified",
     type: "unknown"
   };
 
   const shippingMethodDisplay = actualShippingMethod ? actualShippingMethod : {
-    name: (order as any)?.shippingMethodId ? `Shipping Method #${(order as any).shippingMethodId}` : "Not specified",
+    name: order?.shippingMethodId ? `Shipping Method #${order.shippingMethodId}` : "Not specified",
     price: order?.shippingAmount || 0
   };
 
@@ -1103,16 +1115,16 @@ export default function OrderDetail() {
                 <div>
                   <span className="font-bold text-gray-700">Name:</span>{' '}
                   <span className="text-gray-900">
-                    {order.shippingAddress.firstName} {order.shippingAddress.lastName}
+                    {order.shippingAddress?.firstName || 'N/A'} {order.shippingAddress?.lastName || ''}
                   </span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Address:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress.address}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.address || 'N/A'}</span>
                 </div>
                 
-                {order.shippingAddress.apartment && (
+                {order.shippingAddress?.apartment && (
                   <div>
                     <span className="font-bold text-gray-700">Apartment/Unit:</span>{' '}
                     <span className="text-gray-900">{order.shippingAddress.apartment}</span>
@@ -1121,32 +1133,32 @@ export default function OrderDetail() {
                 
                 <div>
                   <span className="font-bold text-gray-700">City:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress.city}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.city || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">State/Province:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress.state}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.state || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Postal Code:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress.zipCode}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.zipCode || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Country:</span>{' '}
-                  <span className="text-gray-900">{getCountryName(order.shippingAddress.country)}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.country ? getCountryName(order.shippingAddress.country) : 'N/A'}</span>
                 </div>
                 
                 <div className="pt-1 border-t border-gray-100">
                   <span className="font-bold text-gray-700">Phone:</span>{' '}
-                  <span className="text-gray-900">{order.shippingAddress.phone}</span>
+                  <span className="text-gray-900">{order.shippingAddress?.phone || 'N/A'}</span>
                 </div>
                 
                 <div>
                   <span className="font-bold text-gray-700">Email:</span>{' '}
-                  <span className="text-blue-600">{order.shippingAddress.email}</span>
+                  <span className="text-blue-600">{order.shippingAddress?.email || 'N/A'}</span>
                 </div>
               </div>
             </CardContent>
