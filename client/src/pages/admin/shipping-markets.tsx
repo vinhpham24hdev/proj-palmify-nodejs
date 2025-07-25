@@ -705,6 +705,14 @@ function ShippingMarketsPage() {
           <h1 className="text-2xl font-bold">Shipping by Markets</h1>
           <p className="text-gray-600">Manage shipping methods for each market you sell to</p>
         </div>
+        <div className="flex items-center gap-3">
+          <Button asChild>
+            <a href="/admin/settings/markets">
+              <Globe className="w-4 h-4 mr-2" />
+              Manage Markets
+            </a>
+          </Button>
+        </div>
       </div>
 
       {markets.length === 0 ? (
