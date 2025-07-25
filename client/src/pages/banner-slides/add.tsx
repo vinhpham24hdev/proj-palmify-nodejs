@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertBannerSlideSchema, type InsertBannerSlide } from "@shared/schema";
+import { supabase } from "@/lib/supabase";
 
 export default function AddBannerSlide() {
   const [, setLocation] = useLocation();
@@ -69,20 +70,76 @@ export default function AddBannerSlide() {
     },
   });
 
-  const handleImageUpload = (file: File, type: 'desktop' | 'mobile') => {
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const imageUrl = e.target?.result as string;
-        if (type === 'desktop') {
-          setDesktopImagePreview(imageUrl);
-          form.setValue("desktopImageUrl", imageUrl);
-        } else {
-          setMobileImagePreview(imageUrl);
-          form.setValue("mobileImageUrl", imageUrl);
+  const handleImageUpload = async (file: File, type: 'desktop' | 'mobile') => {
+    if (!file) return;
+
+    // Show file preview immediately
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const imageUrl = e.target?.result as string;
+      if (type === 'desktop') {
+        setDesktopImagePreview(imageUrl);
+      } else {
+        setMobileImagePreview(imageUrl);
+      }
+    };
+    reader.readAsDataURL(file);
+
+    try {
+      // Upload to Supabase Storage
+      const formData = new FormData();
+      formData.append('image', file);
+
+      // Get auth token
+      const headers: Record<string, string> = {};
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        console.error('Failed to get Supabase session for upload:', error);
+      }
+
+      const response = await fetch('/api/upload/banner-image', {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to upload ${file.name}`);
+      }
+
+      const { imageUrl } = await response.json();
+      
+      // Set the actual Supabase URL in the form
+      if (type === 'desktop') {
+        form.setValue("desktopImageUrl", imageUrl);
+      } else {
+        form.setValue("mobileImageUrl", imageUrl);
+      }
+
+      toast({
+        title: "Success",
+        description: `${type === 'desktop' ? 'Desktop' : 'Mobile'} image uploaded successfully`,
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: `Failed to upload ${type === 'desktop' ? 'desktop' : 'mobile'} image`,
+        variant: "destructive",
+      });
+      
+      // Clear the preview if upload failed
+      if (type === 'desktop') {
+        setDesktopImagePreview(null);
+        form.setValue("desktopImageUrl", "");
+      } else {
+        setMobileImagePreview(null);
+        form.setValue("mobileImageUrl", "");
+      }
     }
   };
 

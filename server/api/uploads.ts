@@ -14,7 +14,7 @@ const upload = multer({
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'), false);
+      cb(null, false);
     }
   }
 });
@@ -28,7 +28,7 @@ export function registerUploadRoutes(app: Express): void {
     try {
       console.log('Product image upload request received');
       console.log('File received:', req.file ? 'Yes' : 'No');
-      console.log('User:', req.user ? 'Authenticated' : 'Not authenticated');
+      console.log('User: Authenticated via adminAuth middleware');
       
       if (!req.file) {
         console.log('No file provided in request');
@@ -62,7 +62,7 @@ export function registerUploadRoutes(app: Express): void {
     try {
       console.log('Multiple product images upload request received');
       console.log('Files received:', req.files ? req.files.length : 0);
-      console.log('User:', req.user ? 'Authenticated' : 'Not authenticated');
+      console.log('User: Authenticated via adminAuth middleware');
       
       if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
         console.log('No files provided in request');
@@ -176,8 +176,8 @@ export function registerUploadRoutes(app: Express): void {
         return res.status(400).json({ message: "No image file provided" });
       }
 
-      const filePath = await uploadFile(STORAGE_BUCKETS.USER_AVATARS, req.file, 'avatars');
-      const publicUrl = getPublicUrl(STORAGE_BUCKETS.USER_AVATARS, filePath);
+      const filePath = await uploadFile(STORAGE_BUCKETS.AVATARS, req.file, 'avatars');
+      const publicUrl = getPublicUrl(STORAGE_BUCKETS.AVATARS, filePath);
 
       res.json({
         message: "Avatar uploaded successfully",
@@ -234,13 +234,8 @@ export function registerUploadRoutes(app: Express): void {
         return res.status(400).json({ message: "Invalid file URL" });
       }
 
-      const success = await deleteFile(bucket, filePath);
-      
-      if (success) {
-        res.json({ message: "File deleted successfully" });
-      } else {
-        res.status(500).json({ message: "Failed to delete file" });
-      }
+      await deleteFile(bucket, filePath);
+      res.json({ message: "File deleted successfully" });
     } catch (error: any) {
       console.error('Delete file error:', error);
       res.status(500).json({ message: `Failed to delete file: ${error.message}` });
