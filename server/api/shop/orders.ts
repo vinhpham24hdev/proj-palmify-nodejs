@@ -360,10 +360,8 @@ export function registerOrderRoutes(app: Express): void {
     try {
       const customerId = req.user!.id;
       const { 
-        cartItems = [], 
         shippingAddress, 
         billingAddress, 
-        paymentMethod, 
         promoCodes = [], 
         shippingMethodId,
         marketId,
@@ -371,15 +369,23 @@ export function registerOrderRoutes(app: Express): void {
       } = req.body;
       
       // Validation
-      if (!Array.isArray(cartItems) || cartItems.length === 0) {
-        return res.status(400).json({ 
-          message: "Cart items array is required and cannot be empty" 
-        });
-      }
-      
       if (!shippingAddress) {
         return res.status(400).json({ 
           message: "Shipping address is required" 
+        });
+      }
+
+      if (!paymentMethodId) {
+        return res.status(400).json({ 
+          message: "Payment method ID is required" 
+        });
+      }
+      
+      // Get cart items from user's cart
+      const cartItems = await shopStorage.getCartItems(customerId);
+      if (!cartItems || cartItems.length === 0) {
+        return res.status(400).json({ 
+          message: "Cart is empty. Please add items to cart before placing order." 
         });
       }
       
@@ -391,7 +397,7 @@ export function registerOrderRoutes(app: Express): void {
             throw new Error(`Product with ID ${item.productId} not found`);
           }
           return {
-            id: item.id || Math.floor(Math.random() * 1000000),
+            id: item.id,
             customerId,
             productId: item.productId,
             quantity: item.quantity,
@@ -408,7 +414,7 @@ export function registerOrderRoutes(app: Express): void {
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodes,
-        shippingMethod?.id || shippingMethod,
+        shippingMethodId,
         marketId,
         customerEmail
       );
@@ -417,9 +423,12 @@ export function registerOrderRoutes(app: Express): void {
       const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
       
       // Get payment method details to determine inventory flow
-      const selectedPaymentMethod = paymentMethodId ? 
-        await paymentMethodsStorage.getPaymentMethod(paymentMethodId) : null;
-      const finalPaymentMethod = selectedPaymentMethod?.name || paymentMethod || 'Unknown';
+      const selectedPaymentMethod = await paymentMethodsStorage.getPaymentMethod(paymentMethodId);
+      if (!selectedPaymentMethod) {
+        return res.status(400).json({ 
+          message: "Invalid payment method ID" 
+        });
+      }
 
       // Prepare order data with full discount details
       const orderData = {
@@ -430,9 +439,8 @@ export function registerOrderRoutes(app: Express): void {
         subtotalAmount: calculation.subtotal,
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
-        shippingMethod,
-        shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : parseInt(shippingMethod) || shippingMethod,
-        paymentMethod: selectedPaymentMethod?.name || paymentMethod || "STRIPE",
+        shippingMethodId: shippingMethodId,
+        paymentMethod: selectedPaymentMethod.name,
         paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
