@@ -287,7 +287,7 @@ export function registerAuthRoutes(app: Express): void {
       if (listError) {
         console.error("Error checking existing users:", listError);
       } else {
-        const existingUser = existingUsers.users.find(user => user.email === email.toLowerCase().trim());
+        const existingUser = existingUsers.users.find((user: any) => user.email === email.toLowerCase().trim());
         if (existingUser) {
           console.log("User already exists in Supabase Auth:", email);
           return res.status(409).json({ 
@@ -377,6 +377,25 @@ export function registerAuthRoutes(app: Express): void {
         const customer = await customersStorage.createCustomerWithId(authData.user.id, validatedData);
         console.log("Customer created successfully:", customer.id);
 
+        // Create customer profile in Supabase profiles table
+        console.log("Creating Supabase profile...");
+        const { error: profileError } = await supabaseAdmin
+          .from('profiles')
+          .insert({
+            id: authData.user.id,
+            email: email.toLowerCase().trim(),
+            first_name: firstName.trim(), // Use snake_case for database column
+            last_name: lastName.trim(),   // Use snake_case for database column
+            role: 'customer'
+          });
+
+        if (profileError) {
+          console.error("Profile creation error:", profileError);
+          // Continue anyway - profile might already exist
+        } else {
+          console.log("Supabase profile created successfully");
+        }
+
         // Log registration activity
         await activitiesStorage.createActivity({
           type: "customer_registered",
@@ -391,20 +410,25 @@ export function registerAuthRoutes(app: Express): void {
           try {
             console.log("Processing referral code:", referrer);
             
-            // Find the referral code
-            const referralCode = await referralsStorage.getReferralCodeByCode(referrer.trim());
+            // Validate referral code
+            const referralCode = await referralsStorage.getReferralCodeByCode(referrer.trim().toUpperCase());
             
             if (referralCode && referralCode.isActive) {
-              console.log("Valid referral code found:", referralCode.id);
+              console.log("Valid referral code found, creating referral record...");
               
-              // Create referral record
+              // Create the referral record
               const newReferral = await referralsStorage.createReferral({
                 referrerId: referralCode.customerId,
                 referredId: customer.id,
                 referralCodeId: referralCode.id,
-                orderValue: 0, // No order value for registration
                 status: "completed",
-                conversionDate: new Date()
+                referrerRewardClaimed: false,
+                referrerRewardType: "points",
+                referrerRewardValue: 100, // From referral settings
+                newCustomerRewardClaimed: false,
+                newCustomerRewardType: "points", 
+                newCustomerRewardValue: 50, // From referral settings
+                completedAt: new Date()
               });
               
               // Update referral code usage count
