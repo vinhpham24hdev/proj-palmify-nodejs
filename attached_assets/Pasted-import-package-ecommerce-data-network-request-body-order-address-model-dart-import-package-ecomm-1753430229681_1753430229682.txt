@@ -1,0 +1,121 @@
+import 'package:ecommerce/data/network/request_body/order/address_model.dart';
+import 'package:ecommerce/data/model/applied_discount.dart';
+import 'package:intl/intl.dart';
+
+import 'order_model.dart';
+import 'calculation_model.dart';
+import 'order_item_model.dart';
+import 'shipping_method_model.dart';
+
+import 'package:json_annotation/json_annotation.dart';
+
+part 'order_response.g.dart';
+
+@JsonSerializable()
+class OrderResponse {
+  final bool? success;
+  final OrderModel order;
+  final CalculationModel? calculation;
+  final List<OrderItemModel> items;
+  final String? currency;
+  final AddressModel shippingAddress;
+  final AddressModel billingAddress;
+  final ShippingMethodModel? shippingMethod;
+  final List<AppliedDiscount>? appliedDiscounts;
+
+  OrderResponse({
+    required this.success,
+    required this.order,
+    this.calculation,
+    required this.items,
+    required this.currency,
+    required this.shippingAddress,
+    required this.billingAddress,
+    this.shippingMethod,
+    this.appliedDiscounts,
+  });
+
+  factory OrderResponse.fromJson(Map<String, dynamic> json) {
+    // Handle nested appliedDiscounts under validatedDiscounts
+    Map<String, dynamic> processedJson = Map<String, dynamic>.from(json);
+
+    // Check if appliedDiscounts is nested under validatedDiscounts
+    if (json['validatedDiscounts'] != null &&
+        json['validatedDiscounts'] is Map<String, dynamic> &&
+        json['validatedDiscounts']['appliedDiscounts'] != null) {
+      processedJson['appliedDiscounts'] =
+          json['validatedDiscounts']['appliedDiscounts'];
+    }
+
+    // If calculation is missing, create it from order data
+    if (processedJson['calculation'] == null) {
+      final order = OrderModel.fromJson(json);
+      final items =
+          (json['items'] as List?)
+              ?.map((item) => OrderItemModel.fromJson(item))
+              .toList() ??
+          [];
+
+      // Calculate totals from items
+      final totalItemsValue = items.fold<double>(
+        0,
+        (sum, item) => sum + (item.totalPrice ?? 0),
+      );
+      final subtotal = totalItemsValue;
+      final shippingCost = order.shippingAmount ?? 0;
+      final taxAmount = order.taxAmount ?? 0;
+      final totalDiscount = order.discountAmount ?? 0;
+      final finalTotal = order.finalTotal ?? 0;
+
+      final calculation = CalculationModel(
+        subtotal: subtotal,
+        totalItemsValue: totalItemsValue,
+        productDiscount: totalDiscount,
+        salesDiscount: totalDiscount,
+        promoDiscount: 0, // No promo discount in this case
+        totalDiscount: totalDiscount,
+        shippingCost: shippingCost,
+        taxAmount: taxAmount,
+        finalTotal: finalTotal,
+      );
+
+      final response = OrderResponse(
+        success: json['success'],
+        order: order,
+        calculation: calculation,
+        items: items,
+        currency: json['currency'],
+        shippingAddress: AddressModel.fromJson(json['shippingAddress']),
+        billingAddress: AddressModel.fromJson(json['billingAddress']),
+        shippingMethod: json['shippingMethod'] != null
+            ? ShippingMethodModel.fromJson(json['shippingMethod'])
+            : null,
+        appliedDiscounts: json['appliedDiscounts'] != null
+            ? (json['appliedDiscounts'] as List)
+                  .map((discount) => AppliedDiscount.fromJson(discount))
+                  .toList()
+            : null,
+      );
+
+      return response;
+    }
+
+    return _$OrderResponseFromJson(processedJson);
+  }
+
+  Map<String, dynamic> toJson() => _$OrderResponseToJson(this);
+
+  String createAtString(String format) {
+    if (order.createdAt != null) {
+      final DateFormat current = DateFormat("yyyy-MM-ddTHH:mm:ssZ");
+      final DateTime? dateTime = current.tryParse(order.createdAt ?? "");
+      if (dateTime != null) {
+        final DateFormat newFormat = DateFormat(format);
+        final newDateString = newFormat.format(dateTime);
+        return newDateString;
+      }
+      return order.createdAt!;
+    }
+    return "";
+  }
+}

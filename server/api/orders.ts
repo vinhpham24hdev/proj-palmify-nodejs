@@ -106,11 +106,66 @@ export function registerOrdersRoutes(app: Express) {
         }
       }
       
-      res.json({ 
-        ...order, 
+      // Calculate totals for calculation object (mobile app compatibility)
+      const totalItemsValue = orderItemsWithProducts.reduce((sum, item) => 
+        sum + (item.totalPrice || 0), 0
+      );
+      
+      // Extract applied discounts array safely
+      const appliedDiscountsArray = Array.isArray(order.appliedDiscounts) ? order.appliedDiscounts : [];
+      const totalDiscount = appliedDiscountsArray.reduce((sum: number, discount: any) => 
+        sum + (discount.discountAmount || 0), 0
+      );
+
+      // Format currency based on shipping address country for mobile compatibility
+      const shippingAddr = order.shippingAddress as any;
+      const currency = shippingAddr?.country === 'HK' ? 'HK$' : 
+                      shippingAddr?.country === 'US' ? '$' : 
+                      shippingAddr?.country === 'GB' ? '£' : 
+                      shippingAddr?.country === 'AU' ? 'A$' : 
+                      shippingAddr?.country === 'MO' ? 'HK$' : '$';
+
+      // Return nested structure matching mobile app expectations and order creation format
+      res.json({
+        success: true,
+        order: {
+          id: order.id,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          fulfillmentStatus: order.fulfillmentStatus,
+          finalTotal: order.finalTotal,
+          customerId: order.customerId,
+          paymentMethod: paymentMethod?.name || 'Unknown',
+          paymentMethodId: order.paymentMethodId,
+          shippingMethodId: order.shippingMethodId,
+          createdAt: order.createdAt,
+          paidAt: order.paidAt,
+          cancelledAt: order.cancelledAt,
+          paymentFailedAt: order.paymentFailedAt,
+          paymentIntentId: order.paymentIntentId
+        },
+        calculation: {
+          totalItemsValue: totalItemsValue,
+          productDiscount: 0, // For future use
+          salesDiscount: totalDiscount,
+          promoDiscount: totalDiscount,
+          totalDiscount: totalDiscount,
+          subtotal: order.subtotalAmount || 0,
+          shippingCost: order.shippingAmount || 0,
+          taxAmount: order.taxAmount || 0,
+          finalTotal: order.finalTotal || 0
+        },
         items: orderItemsWithProducts,
-        paymentMethod,
-        shippingMethod
+        currency: currency,
+        shippingAddress: order.shippingAddress,
+        billingAddress: order.billingAddress,
+        shippingMethod: shippingMethod,
+        appliedDiscounts: order.appliedDiscounts || [],
+        // Include ignored discounts for completeness
+        validatedDiscounts: {
+          appliedDiscounts: order.appliedDiscounts || [],
+          ignoredDiscounts: order.ignoredDiscounts || []
+        }
       });
     } catch (error) {
       console.error("Error fetching order details:", error);
