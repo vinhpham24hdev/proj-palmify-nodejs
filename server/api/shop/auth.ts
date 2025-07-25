@@ -112,13 +112,16 @@ export function registerAuthRoutes(app: Express): void {
         return res.status(401).json({ message: "Invalid or expired refresh token" });
       }
 
+      // Return the new tokens in the same format as the backup API
       res.json({
-        access_token: authData.session.access_token,
-        refresh_token: authData.session.refresh_token,
-        expires_at: authData.session.expires_at,
-        expires_in: authData.session.expires_in,
-        token_type: authData.session.token_type,
-        user: authData.user
+        message: "Token refreshed successfully",
+        auth: {
+          access_token: authData.session.access_token,
+          refresh_token: authData.session.refresh_token,
+          expires_at: authData.session.expires_at,
+          expires_in: authData.session.expires_in,
+          token_type: authData.session.token_type
+        }
       });
     } catch (error) {
       console.error("Token refresh error:", error);
