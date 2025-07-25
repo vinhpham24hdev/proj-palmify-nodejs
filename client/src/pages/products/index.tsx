@@ -211,7 +211,7 @@ export default function Products() {
         costPerItem: product.costPerItem || null,
         trackQuantity: product.trackQuantity ?? true,
         chargeTax: product.chargeTax ?? true,
-        stockQuantity: product.stockQuantity || 0,
+        stockQuantity: product.stockAvailable || 0,
         continueSelling: product.continueSelling ?? false,
         hasSku: Boolean(product.sku),
         selectedCategories: product.categories ? product.categories.map((cat: any) => cat.id) : [],
@@ -474,7 +474,7 @@ export default function Products() {
       price: data.price,
       comparePrice: data.comparePrice || null,
       costPerItem: data.costPerItem || null,
-      stockQuantity: data.stockQuantity || 0,
+      stockAvailable: data.stockQuantity || 0, // Map stockQuantity to stockAvailable
       trackQuantity: data.trackQuantity || false,
       chargeTax: data.chargeTax || false,
       continueSelling: data.continueSelling || false,
