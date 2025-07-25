@@ -50,11 +50,7 @@ export default function AddBannerSlide() {
 
   const createMutation = useMutation({
     mutationFn: async (data: InsertBannerSlide) => {
-      const response = await apiRequest("POST", "/api/banner-slides", data);
-      if (!response.ok) {
-        throw new Error("Failed to create banner slide");
-      }
-      return response.json();
+      return apiRequest("/api/banner-slides", "POST", data);
     },
     onSuccess: () => {
       toast({

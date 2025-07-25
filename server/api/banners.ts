@@ -59,7 +59,7 @@ export function registerBannersRoutes(app: Express) {
       await activitiesStorage.createActivity({
         type: "banner_slide_created",
         description: `Created banner slide: ${slideData.title}`,
-        entityId: slide.id,
+        entityId: slide.id.toString(),
         entityType: "banner_slide"
       });
       
@@ -123,7 +123,7 @@ export function registerBannersRoutes(app: Express) {
       await activitiesStorage.createActivity({
         type: "banner_slide_updated",
         description: `Updated banner slide: ${slide.title}`,
-        entityId: slide.id,
+        entityId: slide.id.toString(),
         entityType: "banner_slide"
       });
       
@@ -182,7 +182,7 @@ export function registerBannersRoutes(app: Express) {
       await activitiesStorage.createActivity({
         type: "banner_slide_deleted",
         description: `Deleted banner slide: ${slide.title}`,
-        entityId: id,
+        entityId: id.toString(),
         entityType: "banner_slide"
       });
       
