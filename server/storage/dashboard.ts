@@ -10,6 +10,7 @@ export interface IDashboardStorage {
   getTopProducts(limit: number): Promise<any[]>;
   getLowStockProducts(limit: number): Promise<any[]>;
   getRecentOrdersWithCustomers(limit: number): Promise<any[]>;
+  getSalesData(timeRange: string): Promise<any[]>;
 }
 
 export class DatabaseDashboardStorage implements IDashboardStorage {
@@ -91,7 +92,7 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
       const result = await db
         .select()
         .from(products)
-        .where(sql`${products.stockQuantity} <= 10`)
+        .where(sql`stock_quantity <= 10`)
         .orderBy(products.stockQuantity)
         .limit(limit);
 
@@ -126,6 +127,48 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
     } catch (error) {
       console.error('Error getting recent orders with customers:', error);
       return [];
+    }
+  }
+
+  async getSalesData(timeRange: string): Promise<any[]> {
+    try {
+      let days = 7;
+      if (timeRange === '30days') days = 30;
+      else if (timeRange === '90days') days = 90;
+      else if (timeRange === 'year') days = 365;
+
+      // Simple approach: get recent orders and group by date
+      const result = await db.execute(sql`
+        SELECT 
+          DATE(created_at) as sale_date,
+          TO_CHAR(created_at, 'Day') as day_name,
+          COALESCE(SUM(final_total), 0) as sales
+        FROM orders 
+        WHERE 
+          status = 'paid' 
+          AND created_at >= CURRENT_DATE - INTERVAL ${days} DAY
+        GROUP BY DATE(created_at), TO_CHAR(created_at, 'Day')
+        ORDER BY sale_date ASC
+        LIMIT 50
+      `);
+
+      return (result as any[]).map((row: any) => ({
+        name: row.day_name?.trim() || 'Unknown',
+        sales: Number(row.sales) || 0,
+        date: row.sale_date
+      }));
+    } catch (error) {
+      console.error('Error getting sales data:', error);
+      // Return mock data as fallback for now
+      return [
+        { name: "Mon", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Tue", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Wed", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Thu", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Fri", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Sat", sales: 0, date: new Date().toISOString().split('T')[0] },
+        { name: "Sun", sales: 0, date: new Date().toISOString().split('T')[0] },
+      ];
     }
   }
 }

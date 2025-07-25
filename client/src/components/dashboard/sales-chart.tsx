@@ -1,23 +1,25 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
-
-const mockData = [
-  { name: "Mon", sales: 4000 },
-  { name: "Tue", sales: 3000 },
-  { name: "Wed", sales: 2000 },
-  { name: "Thu", sales: 2780 },
-  { name: "Fri", sales: 1890 },
-  { name: "Sat", sales: 2390 },
-  { name: "Sun", sales: 3490 },
-];
+import { Skeleton } from "@/components/ui/skeleton";
 
 type TimeRange = "7days" | "30days" | "90days" | "year";
+
+interface SalesDataPoint {
+  name: string;
+  sales: number;
+  date: string;
+}
 
 export function SalesChart() {
   const [timeRange, setTimeRange] = useState<TimeRange>("7days");
   const [chartType, setChartType] = useState<"area" | "bar">("area");
+
+  const { data: salesData, isLoading } = useQuery<SalesDataPoint[]>({
+    queryKey: ["/api/dashboard/sales-data", { timeRange }],
+  });
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -56,10 +58,16 @@ export function SalesChart() {
       </CardHeader>
       <CardContent className="pt-2">
         <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            {chartType === "area" ? (
-              <AreaChart
-                data={mockData}
+          {isLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-6 w-32" />
+              <Skeleton className="h-[250px] w-full" />
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              {chartType === "area" ? (
+                <AreaChart
+                  data={salesData || []}
                 margin={{
                   top: 10,
                   right: 30,
@@ -78,24 +86,25 @@ export function SalesChart() {
                   fill="hsl(var(--primary) / 0.2)"
                 />
               </AreaChart>
-            ) : (
-              <BarChart
-                data={mockData}
-                margin={{
-                  top: 10,
-                  right: 30,
-                  left: 0,
-                  bottom: 0,
-                }}
-              >
-                <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
-                <XAxis dataKey="name" fontSize={12} />
-                <YAxis fontSize={12} tickFormatter={formatCurrency} />
-                <Tooltip formatter={(value) => formatCurrency(value as number)} />
-                <Bar dataKey="sales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            )}
-          </ResponsiveContainer>
+              ) : (
+                <BarChart
+                  data={salesData || []}
+                  margin={{
+                    top: 10,
+                    right: 30,
+                    left: 0,
+                    bottom: 0,
+                  }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
+                  <XAxis dataKey="name" fontSize={12} />
+                  <YAxis fontSize={12} tickFormatter={formatCurrency} />
+                  <Tooltip formatter={(value) => formatCurrency(value as number)} />
+                  <Bar dataKey="sales" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              )}
+            </ResponsiveContainer>
+          )}
         </div>
       </CardContent>
     </Card>
