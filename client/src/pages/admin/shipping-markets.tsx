@@ -707,7 +707,7 @@ function ShippingMarketsPage() {
         </div>
         <div className="flex items-center gap-3">
           <Button asChild>
-            <a href="/admin/settings/markets">
+            <a href="/admin/markets">
               <Globe className="w-4 h-4 mr-2" />
               Manage Markets
             </a>
@@ -724,7 +724,7 @@ function ShippingMarketsPage() {
               You need to set up markets before you can configure shipping methods.
             </p>
             <Button asChild>
-              <a href="/admin/settings/markets">
+              <a href="/admin/markets">
                 <Plus className="w-4 h-4 mr-2" />
                 Add Markets
               </a>
