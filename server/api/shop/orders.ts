@@ -13,6 +13,7 @@ import { activitiesStorage } from '../../storage/activities';
 import { paymentMethodsStorage } from '../../storage/payments';
 import InventoryService from '../../services/inventoryService';
 import { db } from '../../db';
+import { orders, orderItems, activities } from '@shared/schema';
 
 export function registerOrderRoutes(app: Express): void {
   
@@ -520,19 +521,33 @@ export function registerOrderRoutes(app: Express): void {
       
       console.log("Creating authenticated order with data:", orderData);
       
-      // Create the order
-      const order = await ordersStorage.createOrder(orderData);
+      // Create the order using transaction
+      const [order] = await tx.insert(orders).values({
+        orderNumber,
+        customerId,
+        status: "pending",
+        finalTotal: calculation.finalTotal,
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId: shippingMethodId,
+        paymentMethodId: paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress,
+        currency: "HKD",
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || []
+      }).returning();
       console.log("Authenticated order created successfully:", order.id);
       
-      // Create order items from enriched cart items
+      // Create order items from enriched cart items using transaction
       for (const cartItem of enrichedCartItems) {
-        await ordersStorage.createOrderItem({
+        await tx.insert(orderItems).values({
           orderId: order.id,
           productId: cartItem.productId,
           quantity: cartItem.quantity,
           unitPrice: cartItem.product.price,
-          totalPrice: cartItem.product.price * cartItem.quantity,
-          totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
+          totalPrice: cartItem.product.price * cartItem.quantity
         });
       }
 
@@ -567,11 +582,11 @@ export function registerOrderRoutes(app: Express): void {
         console.warn("Could not handle inventory for authenticated order:", inventoryError);
       }
       
-      // Log activity
-      await activitiesStorage.createActivity({
+      // Log activity using transaction
+      await tx.insert(activities).values({
         type: "order_created",
         description: `Order ${order.orderNumber} created by ${customer?.firstName} ${customer?.lastName}`,
-        entityId: order.id,
+        entityId: String(order.id),
         entityType: "order",
         metadata: {
           orderNumber: order.orderNumber,
@@ -581,7 +596,7 @@ export function registerOrderRoutes(app: Express): void {
         }
       });
       
-      // Clear the user's cart after successful order creation
+      // Clear the user's cart after successful order creation (non-transactional since it's cache-based)
       await shopStorage.clearCart(customerId);
       
       // Format currency based on shipping address country
@@ -794,20 +809,33 @@ export function registerOrderRoutes(app: Express): void {
       
       console.log("Creating guest order with data:", orderData);
       
-      // Create the order
-      const order = await ordersStorage.createOrder(orderData);
+      // Create the order using transaction
+      const [order] = await tx.insert(orders).values({
+        orderNumber,
+        customerId: finalCustomerId,
+        status: "pending",
+        finalTotal: calculation.finalTotal,
+        subtotalAmount: calculation.subtotal,
+        shippingAmount: calculation.shippingCost,
+        taxAmount: calculation.taxAmount,
+        shippingMethodId: shippingMethodId,
+        paymentMethodId: paymentMethodId,
+        shippingAddress: shippingAddress,
+        billingAddress: billingAddress || shippingAddress,
+        currency: "HKD",
+        appliedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || [],
+        ignoredDiscounts: calculation.validatedDiscounts?.ignoredDiscounts || []
+      }).returning();
       console.log("Guest order created successfully:", order.id);
-
       
-      // Create order items from enriched cart items
+      // Create order items from enriched cart items using transaction
       for (const cartItem of enrichedCartItems) {
-        await ordersStorage.createOrderItem({
+        await tx.insert(orderItems).values({
           orderId: order.id,
           productId: cartItem.productId,
           quantity: cartItem.quantity,
           unitPrice: cartItem.product.price,
-          totalPrice: cartItem.product.price * cartItem.quantity,
-          totalComparePrice: (cartItem.product.comparePrice || cartItem.product.price) * cartItem.quantity
+          totalPrice: cartItem.product.price * cartItem.quantity
         });
       }
 
@@ -844,16 +872,16 @@ export function registerOrderRoutes(app: Express): void {
         // In production, you might want to handle this differently based on business rules
       }
       
-      // Log activity
-      await activitiesStorage.createActivity({
+      // Log activity using transaction
+      await tx.insert(activities).values({
         type: "order_created",
         description: `Guest order ${order.orderNumber} created with ${enrichedCartItems.length} items`,
-        entityId: order.id,
+        entityId: String(order.id),
         entityType: "order",
         metadata: {
           orderNumber: order.orderNumber,
           finalTotal: order.finalTotal,
-          customerId: guestCustomerId,
+          customerId: finalCustomerId,
           itemCount: enrichedCartItems.length,
           isGuestOrder: true
         }
