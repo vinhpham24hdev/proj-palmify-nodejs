@@ -93,7 +93,7 @@ export function registerOrderRoutes(app: Express): void {
         enrichedCartItems,
         promoCodeStrings, // Pass promo codes as strings for processing
         shippingMethodId,
-        marketId || country,
+        marketId,
         email || '' // Pass customer email directly
       );
 
@@ -187,7 +187,7 @@ export function registerOrderRoutes(app: Express): void {
       const calculation = await calculateOrderTotal(
         calculationCartItems,
         promoCodes,
-        shippingMethod?.id || shippingMethod,
+        shippingMethodId,
         marketId,
         customerEmail
       );
