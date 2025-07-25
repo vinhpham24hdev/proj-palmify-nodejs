@@ -408,7 +408,9 @@ export default function OrderDetail() {
     );
   }
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | null | undefined) => {
+    if (!status) return 'bg-gray-100 text-gray-800';
+    
     switch (status.toLowerCase()) {
       case 'paid':
         return 'bg-green-100 text-green-800';
@@ -423,7 +425,9 @@ export default function OrderDetail() {
     }
   };
 
-  const getFulfillmentColor = (status: string) => {
+  const getFulfillmentColor = (status: string | null | undefined) => {
+    if (!status) return 'bg-yellow-100 text-yellow-800';
+    
     switch (status.toLowerCase()) {
       case 'fulfilled':
         return 'bg-green-100 text-green-800';
@@ -484,7 +488,7 @@ export default function OrderDetail() {
             </div>
             <div className="flex items-center gap-2">
               <Badge className={getStatusColor(order.status)}>
-                {order.status === 'paid' ? 'Paid' : order.status}
+                {order.status === 'paid' ? 'Paid' : (order.status || 'Unknown')}
               </Badge>
               <Badge className={getFulfillmentColor(actualFulfillmentStatus)} variant="outline">
                 {actualFulfillmentStatus}
