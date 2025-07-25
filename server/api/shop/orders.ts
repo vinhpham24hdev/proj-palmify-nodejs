@@ -676,86 +676,106 @@ export function registerOrderRoutes(app: Express): void {
       
       const validationContext = {
         cartItems: enrichedCartItems,
-        cartTotal,
-        customerId: null, // Guest order
-        customerEmail,
+        cartTotal: cartTotal,
+        customerEmail: customerEmail,
         shippingCountry: country,
-        shippingCost
+        shippingCost: shippingCost
       };
 
-      // Determine shipping method ID first
-      let shippingMethodId = null;
+      // Use STRIPE as hardcoded payment method since we only support one payment method
+      const finalPaymentMethod = "STRIPE";
+
+      // Resolve shipping method ID
+      let shippingMethodId;
       try {
         if (shippingMethod) {
-          if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
-            shippingMethodId = parseInt(shippingMethod.toString());
+          const marketMethods = await marketsStorage.getMarketShippingMethods();
+          const foundMethod = marketMethods.find((m: any) => {
+            // Handle numeric shipping method IDs (most common case)
+            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+              return m.id === parseInt(shippingMethod.toString());
+            }
+            // Handle string shipping method names
+            if (typeof shippingMethod === 'string') {
+              return m.name.toLowerCase() === shippingMethod.toLowerCase();
+            }
+            return false;
+          });
+          if (foundMethod) {
+            shippingMethodId = foundMethod.id;
           } else {
-            // Try to find by name
-            const marketMethods = await marketsStorage.getMarketShippingMethods();
-            const foundMethod = marketMethods.find((m: any) => 
-              m.name.toLowerCase() === shippingMethod.toLowerCase()
-            );
-            shippingMethodId = foundMethod?.id || null;
+            return res.status(400).json({ 
+              message: "Invalid shipping method selected" 
+            });
           }
+        } else {
+          return res.status(400).json({ 
+            message: "Shipping method is required" 
+          });
         }
       } catch (error) {
-        console.error("Error processing shipping method:", error);
+        console.error("Error resolving shipping method:", error);
+        return res.status(500).json({ 
+          message: "Failed to process shipping method" 
+        });
       }
 
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodes,
-        shippingMethodId,
+        shippingMethod, // shippingMethodId
         marketId,
         validationContext
       );
       
-      // Check if guest customer already exists or create new one
-      let finalCustomerId = null;
-      try {
-        let guestCustomer = await customersStorage.getCustomerByEmail(customerEmail);
-        
-        if (!guestCustomer && customerEmail) {
-          // Create a simplified guest customer record
-          const guestCustomerData = {
-            id: guestCustomerId,
-            email: customerEmail,
-            firstName: customerInfo.firstName || shippingAddress.firstName || '',
-            lastName: customerInfo.lastName || shippingAddress.lastName || '',
-            name: `${customerInfo.firstName || shippingAddress.firstName || ''} ${customerInfo.lastName || shippingAddress.lastName || ''}`.trim(),
-            phone: customerInfo.phone || shippingAddress.phone || '',
-            address: shippingAddress.address1 || '',
-            city: shippingAddress.city || '',
-            state: shippingAddress.province || '',
-            country: shippingAddress.country || '',
-            zipCode: shippingAddress.zip || '',
-            isActive: true,
-            totalSpent: 0
-          };
-          
-          guestCustomer = await customersStorage.createCustomer(guestCustomerData);
-          console.log("Created new guest customer:", guestCustomer.id);
-        }
-        
-        finalCustomerId = guestCustomer?.id || guestCustomerId;
-        console.log("Using existing customer ID:", finalCustomerId);
-      } catch (customerError) {
-        console.warn("Could not create/find guest customer:", customerError);
-        finalCustomerId = guestCustomerId;
-      }
+      // Check if customer with this email already exists
+      let existingCustomer = null;
+      const userEmail = customerInfo.email || shippingAddress.email;
       
-      // Validate shipping method is available
-      if (!shippingMethodId) {
-        return res.status(400).json({ 
-          message: "Shipping method is required" 
-        });
+      if (userEmail) {
+        try {
+          existingCustomer = await customersStorage.getCustomerByEmail(userEmail);
+        } catch (error) {
+          console.log("No existing customer found for email:", userEmail);
+        }
       }
 
-      // Generate order number
-      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+      let finalCustomerId = guestCustomerId;
+      
+      if (existingCustomer) {
+        finalCustomerId = existingCustomer.id;
+        console.log("Using existing customer ID:", existingCustomer.id);
+      } else {
+        // Create new guest customer using provided email
+        const firstName = shippingAddress.firstName || customerInfo.firstName || 'Guest';
+        const lastName = shippingAddress.lastName || customerInfo.lastName || 'Customer';
+        const customerEmail = customerInfo.email || shippingAddress.email;
+        
+        const guestCustomerData = {
+          email: customerEmail,
+          firstName,
+          lastName,
+          name: `${firstName} ${lastName}`,
+          phone: shippingAddress.phone || customerInfo.phone || null,
+          isGuest: true
+        };
+        
+        try {
+          const newCustomer = await customersStorage.createCustomer(guestCustomerData);
+          finalCustomerId = newCustomer.id;
+          console.log("Created new guest customer:", newCustomer.id);
+        } catch (error) {
+          console.error("Error creating guest customer:", error);
+          // If customer creation fails, return error instead of continuing with invalid ID
+          return res.status(500).json({ 
+            message: "Failed to create guest customer",
+            error: error instanceof Error ? error.message : "Unknown error"
+          });
+        }
+      }
 
-      // Use STRIPE as hardcoded payment method since we only support one payment method
-      const finalPaymentMethod = "STRIPE";
+      // Generate unique order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
 
       // Get payment method details to determine inventory flow
       const selectedPaymentMethod = paymentMethodId ? 
