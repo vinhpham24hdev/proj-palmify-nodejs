@@ -36,6 +36,7 @@ import EditAmountOffOrderPage from "@/pages/discounts/edit-amount-off-order";
 import EditFreeShippingPage from "@/pages/discounts/edit-free-shipping";
 import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
+import EditBannerSlide from "@/pages/banner-slides/edit";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
@@ -178,6 +179,7 @@ function AdminRoutes() {
         
         {/* Banner slides - specific routes first */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
+        <Route path="/admin/banner-slides/:id/edit" component={EditBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
         
         {/* Content management - specific routes first */}

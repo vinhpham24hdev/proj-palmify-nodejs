@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertBannerSlideSchema, type InsertBannerSlide, type BannerSlide } from "@shared/schema";
+import { supabase } from "@/lib/supabase";
 
 export default function EditBannerSlide() {
   const { id } = useParams();
@@ -37,7 +38,7 @@ export default function EditBannerSlide() {
   const [desktopImagePreview, setDesktopImagePreview] = useState<string | null>(null);
   const [mobileImagePreview, setMobileImagePreview] = useState<string | null>(null);
 
-  const { data: bannerSlide, isLoading } = useQuery({
+  const { data: bannerSlide, isLoading } = useQuery<BannerSlide>({
     queryKey: [`/api/banner-slides/${id}`],
     enabled: !!id,
   });
@@ -71,11 +72,7 @@ export default function EditBannerSlide() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: InsertBannerSlide) => {
-      const response = await apiRequest("PATCH", `/api/banner-slides/${id}`, data);
-      if (!response.ok) {
-        throw new Error("Failed to update banner slide");
-      }
-      return response.json();
+      return apiRequest(`/api/banner-slides/${id}`, "PATCH", data);
     },
     onSuccess: () => {
       toast({
@@ -84,7 +81,7 @@ export default function EditBannerSlide() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
       queryClient.invalidateQueries({ queryKey: [`/api/banner-slides/${id}`] });
-      setLocation("/banner-slides");
+      setLocation("/admin/banner-slides");
     },
     onError: (error) => {
       toast({
@@ -95,20 +92,76 @@ export default function EditBannerSlide() {
     },
   });
 
-  const handleImageUpload = (file: File, type: 'desktop' | 'mobile') => {
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const imageUrl = e.target?.result as string;
-        if (type === 'desktop') {
-          setDesktopImagePreview(imageUrl);
-          form.setValue("desktopImageUrl", imageUrl);
-        } else {
-          setMobileImagePreview(imageUrl);
-          form.setValue("mobileImageUrl", imageUrl);
+  const handleImageUpload = async (file: File, type: 'desktop' | 'mobile') => {
+    if (!file) return;
+
+    // Show file preview immediately
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const imageUrl = e.target?.result as string;
+      if (type === 'desktop') {
+        setDesktopImagePreview(imageUrl);
+      } else {
+        setMobileImagePreview(imageUrl);
+      }
+    };
+    reader.readAsDataURL(file);
+
+    try {
+      // Upload to Supabase Storage
+      const formData = new FormData();
+      formData.append('image', file);
+
+      // Get auth token
+      const headers: Record<string, string> = {};
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        console.error('Failed to get Supabase session for upload:', error);
+      }
+
+      const response = await fetch('/api/upload/banner-image', {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to upload ${file.name}`);
+      }
+
+      const { imageUrl } = await response.json();
+      
+      // Set the actual Supabase URL in the form
+      if (type === 'desktop') {
+        form.setValue("desktopImageUrl", imageUrl);
+      } else {
+        form.setValue("mobileImageUrl", imageUrl);
+      }
+
+      toast({
+        title: "Success",
+        description: `${type === 'desktop' ? 'Desktop' : 'Mobile'} image uploaded successfully`,
+      });
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: `Failed to upload ${type === 'desktop' ? 'desktop' : 'mobile'} image`,
+        variant: "destructive",
+      });
+      
+      // Clear the preview if upload failed
+      if (type === 'desktop') {
+        setDesktopImagePreview(null);
+        form.setValue("desktopImageUrl", "");
+      } else {
+        setMobileImagePreview(null);
+        form.setValue("mobileImageUrl", "");
+      }
     }
   };
 
@@ -129,7 +182,7 @@ export default function EditBannerSlide() {
       <div className="text-center py-12">
         <h2 className="text-2xl font-semibold mb-2">Banner slide not found</h2>
         <p className="text-muted-foreground mb-4">The banner slide you're looking for doesn't exist.</p>
-        <Link href="/banner-slides">
+        <Link href="/admin/banner-slides">
           <Button>Back to Banner Slides</Button>
         </Link>
       </div>
@@ -137,7 +190,7 @@ export default function EditBannerSlide() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Edit Banner Slide</h1>
