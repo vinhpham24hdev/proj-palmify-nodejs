@@ -898,50 +898,85 @@ export default function OrderDetail() {
                     <span>{orderResponse?.currency || 'HK$'}{(calculation?.totalItemsValue || order?.totalAmount || 0).toFixed(2)}</span>
                   </div>
                   
-                  {/* Show total discount breakdown if any discounts exist */}
-                  {(calculation?.totalDiscount || 0) > 0 && (
-                    <>
-                      <div className="flex justify-between text-green-600 font-medium">
-                        <span>Total Discount</span>
-                        <span>-{orderResponse?.currency || 'HK$'}{(calculation?.totalDiscount || 0).toFixed(2)}</span>
-                      </div>
-                      
-                      {/* Show individual discount breakdowns */}
-                      <div className="ml-4 space-y-1">
-                        {/* Show sales discounts */}
-                        {(calculation?.salesDiscount || 0) > 0 && (
-                          <div className="flex justify-between text-red-600">
-                            <span className="flex items-center gap-2">
-                              <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
-                                SALE
-                              </span>
-                              <span>Sale</span>
-                            </span>
-                            <span>-{orderResponse?.currency || 'HK$'}{(calculation?.salesDiscount || 0).toFixed(2)}</span>
-                          </div>
-                        )}
+                  {/* Calculate actual discounts based on items and applied discounts */}
+                  {(() => {
+                    // Calculate actual sales discount from items (compare price vs unit price)
+                    const actualSalesDiscount = orderItems?.reduce((total: number, item: any) => {
+                      if (item.product?.comparePrice && item.product.comparePrice > item.product.price) {
+                        return total + (item.product.comparePrice - item.product.price) * item.quantity;
+                      }
+                      return total;
+                    }, 0) || 0;
+                    
+                    // Calculate promotional discount from applied discounts
+                    const actualPromoDiscount = appliedDiscounts.reduce((total: number, discount: any) => {
+                      return total + (discount.discountAmount || 0);
+                    }, 0);
+                    
+                    const actualTotalDiscount = actualSalesDiscount + actualPromoDiscount;
+                    
+                    return actualTotalDiscount > 0 ? (
+                      <>
+                        <div className="flex justify-between text-green-600 font-medium">
+                          <span>Total Discount</span>
+                          <span>-{orderResponse?.currency || 'HK$'}{actualTotalDiscount.toFixed(2)}</span>
+                        </div>
                         
-                        {/* Show promotional discounts */}
-                        {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
-                          <div key={index} className="flex justify-between text-green-600">
-                            <span className="flex items-center gap-2">
-                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                                {discount.code || 'AUTO'}
+                        {/* Show individual discount breakdowns */}
+                        <div className="ml-4 space-y-1">
+                          {/* Show sales discounts */}
+                          {actualSalesDiscount > 0 && (
+                            <div className="flex justify-between text-red-600">
+                              <span className="flex items-center gap-2">
+                                <span className="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">
+                                  SALE
+                                </span>
+                                <span>Sale</span>
                               </span>
-                              <span>{discount.name || discount.description}</span>
-                            </span>
-                            <span>-{orderResponse?.currency || 'HK$'}{discount.discountAmount?.toFixed(2) || '0.00'}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
+                              <span>-{orderResponse?.currency || 'HK$'}{actualSalesDiscount.toFixed(2)}</span>
+                            </div>
+                          )}
+                          
+                          {/* Show promotional discounts */}
+                          {appliedDiscounts.length > 0 && appliedDiscounts.map((discount: any, index: number) => (
+                            <div key={index} className="flex justify-between text-green-600">
+                              <span className="flex items-center gap-2">
+                                <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
+                                  {discount.code || 'AUTO'}
+                                </span>
+                                <span>{discount.name || discount.description}</span>
+                              </span>
+                              <span>-{orderResponse?.currency || 'HK$'}{discount.discountAmount?.toFixed(2) || '0.00'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    ) : null;
+                  })()}
                   
-                  {/* Show subtotal */}
-                  <div className="flex justify-between text-gray-900 font-medium">
-                    <span>Subtotal ({orderItems?.length || 0} item{orderItems?.length !== 1 ? 's' : ''})</span>
-                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.subtotal || order?.finalTotal || 0).toFixed(2)}</span>
-                  </div>
+                  {/* Show subtotal - recalculate based on actual discounts */}
+                  {(() => {
+                    // Calculate actual subtotal: total items value - actual total discount
+                    const totalItemsValue = calculation?.totalItemsValue || order?.totalAmount || 0;
+                    const actualSalesDiscount = orderItems?.reduce((total: number, item: any) => {
+                      if (item.product?.comparePrice && item.product.comparePrice > item.product.price) {
+                        return total + (item.product.comparePrice - item.product.price) * item.quantity;
+                      }
+                      return total;
+                    }, 0) || 0;
+                    const actualPromoDiscount = appliedDiscounts?.reduce((total: number, discount: any) => {
+                      return total + (discount.discountAmount || 0);
+                    }, 0) || 0;
+                    const actualTotalDiscount = actualSalesDiscount + actualPromoDiscount;
+                    const correctedSubtotal = totalItemsValue - actualTotalDiscount;
+                    
+                    return (
+                      <div className="flex justify-between text-gray-900 font-medium">
+                        <span>Subtotal ({orderItems?.length || 0} item{orderItems?.length !== 1 ? 's' : ''})</span>
+                        <span>{orderResponse?.currency || 'HK$'}{correctedSubtotal.toFixed(2)}</span>
+                      </div>
+                    );
+                  })()}
                   
                   {/* Show shipping */}
                   <div className="flex justify-between text-gray-900">

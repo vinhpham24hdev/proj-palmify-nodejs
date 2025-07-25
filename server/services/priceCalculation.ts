@@ -286,7 +286,7 @@ export async function calculateOrderTotal(
 
   const totalItemsValue = calculateTotalItemsValue(enrichedCartItems);
   const productDiscount = calculateProductDiscount(enrichedCartItems);
-  const salesDiscount = productDiscount; // Sales discount is same as product discount
+  const salesDiscount = productDiscount; // Sales discount comes from compare prices only
 
   // Calculate initial subtotal for shipping calculation (without promo discounts)
   const initialSubtotal = totalItemsValue - productDiscount;
