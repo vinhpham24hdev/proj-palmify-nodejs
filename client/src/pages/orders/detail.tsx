@@ -357,14 +357,30 @@ export default function OrderDetail() {
     hasOrder: !!order,
     hasItems: !!orderItems?.length,
     hasShippingMethod: !!actualShippingMethod,
-    hasShippingAddress: !!shippingAddress 
+    hasShippingAddress: !!shippingAddress,
+    paymentMethod: order?.paymentMethod,
+    actualPaymentMethod: actualPaymentMethod
   });
 
-  // Generate fallback display text when methods are missing
-  const paymentMethodDisplay = actualPaymentMethod ? actualPaymentMethod : {
-    name: order?.paymentMethodId ? `Payment Method #${order.paymentMethodId}` : "Not specified",
-    type: "unknown"
-  };
+  // Generate payment method display - handle both string and object formats
+  const paymentMethodDisplay = (() => {
+    if (typeof actualPaymentMethod === 'string') {
+      // Payment method is a string (like "Stripe")
+      return {
+        name: actualPaymentMethod,
+        type: actualPaymentMethod.toLowerCase() === 'stripe' ? 'integration' : 'manual'
+      };
+    } else if (actualPaymentMethod && typeof actualPaymentMethod === 'object') {
+      // Payment method is an object
+      return actualPaymentMethod;
+    } else {
+      // Fallback when no payment method
+      return {
+        name: order?.paymentMethodId ? `Payment Method #${order.paymentMethodId}` : "Not specified",
+        type: "unknown"
+      };
+    }
+  })();
 
   const { data: customer, isLoading: customerLoading } = useQuery<Customer>({
     queryKey: [`/api/customers/${order?.customerId}`],
@@ -1153,7 +1169,7 @@ export default function OrderDetail() {
                 </div>
                 
                 {/* Manual Payment Flow Controls */}
-                {actualPaymentMethod?.type === 'manual' && order.status === 'pending' && (
+                {paymentMethodDisplay.type === 'manual' && order.status === 'pending' && (
                   <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
@@ -1228,7 +1244,7 @@ export default function OrderDetail() {
                 )}
                 
                 {/* Integration Payment Status */}
-                {actualPaymentMethod?.type === 'integration' && (
+                {paymentMethodDisplay.type === 'integration' && (
                   <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                     <div className="flex items-center gap-2 mb-1">
                       <div className={`w-2 h-2 rounded-full ${
