@@ -59,7 +59,6 @@ import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
 import MarketDetailPage from "@/pages/admin/market-detail";
 import ShippingMarketsPage from "@/pages/admin/shipping-markets";
-import SalesReports from "@/pages/reports/sales";
 
 // Shop pages
 import Shop from "@/pages/shop";
@@ -219,7 +218,7 @@ function AdminRoutes() {
         <Route path="/admin/markets" component={MarketsPage} />
         <Route path="/admin/shipping-markets" component={ShippingMarketsPage} />
         <Route path="/admin/system-health" component={Dashboard} />
-        <Route path="/admin/reports/sales" component={SalesReports} />
+        <Route path="/admin/reports/sales" component={Dashboard} />
         <Route path="/admin/reports/inventory" component={Dashboard} />
         
         {/* Admin root - must come after all specific routes */}

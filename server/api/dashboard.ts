@@ -58,16 +58,4 @@ export function registerDashboardRoutes(app: Express): void {
     }
   });
 
-  // Dashboard - Get sales data for charts
-  app.get("/api/dashboard/sales-data", adminAuth, async (req: Request, res: Response) => {
-    try {
-      const timeRange = req.query.timeRange as string || '7days';
-      const salesData = await dashboardStorage.getSalesData(timeRange);
-      res.json(salesData);
-    } catch (error) {
-      console.error('Error fetching sales data:', error);
-      res.status(500).json({ error: 'Failed to fetch sales data' });
-    }
-  });
-
 }
