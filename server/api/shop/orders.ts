@@ -209,9 +209,9 @@ export function registerOrderRoutes(app: Express): void {
       };
       
       const calculation = await calculateOrderTotal(
-        calculationCartItems,
+        cartItems,
         promoCodes,
-        shippingMethodId,
+        shippingMethod?.id || shippingMethod,
         marketId,
         validationContext
       );
@@ -423,18 +423,18 @@ export function registerOrderRoutes(app: Express): void {
 
       // Create validation context for discount processing
       const validationContext = {
-        cartItems: enrichedCartItems,
-        cartTotal,
-        customerId,
-        customerEmail,
+        cartItems: cartItems,
+        cartTotal: cartTotal,
+        customerEmail: customer?.email || '',
         shippingCountry: shippingAddress.country || 'HK',
-        shippingCost: 0 // Will be calculated in calculateOrderTotal
+        shippingCost: 0 // Will be updated during calculation
       };
-
+      
       const calculation = await calculateOrderTotal(
-        enrichedCartItems,
-        shippingMethodId,
+        cartItems,
         promoCodes,
+        shippingMethod?.id || shippingMethod,
+        marketId,
         validationContext
       );
       
@@ -455,8 +455,9 @@ export function registerOrderRoutes(app: Express): void {
         subtotalAmount: calculation.subtotal,
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
-        shippingMethodId,
-        paymentMethod: finalPaymentMethod,
+        shippingMethod,
+        shippingMethodId: typeof shippingMethod === 'object' ? shippingMethod.id : parseInt(shippingMethod) || shippingMethod,
+        paymentMethod: selectedPaymentMethod?.name || paymentMethod || "STRIPE",
         paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
@@ -547,7 +548,7 @@ export function registerOrderRoutes(app: Express): void {
           orderNumber: order.orderNumber,
           status: order.status,
           finalTotal: order.finalTotal,
-          customerId: guestCustomerId,
+          customerId: customer.id,
           paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
         },
