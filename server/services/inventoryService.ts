@@ -23,7 +23,7 @@ export class InventoryService {
    * Reserve inventory when order is placed (pending status)
    * Decreases stock_available, increases stock_reserved
    */
-  static async reserveInventory(updates: InventoryUpdate[]): Promise<void> {
+  static async reserveInventory(updates: InventoryUpdate[], tx?: PgTransaction<any, any, any>): Promise<void> {
     for (const update of updates) {
       await this.processInventoryChange(
         update.productId,
@@ -32,7 +32,8 @@ export class InventoryService {
         "order_placed",
         update.orderId,
         update.adminUserId,
-        update.notes
+        update.notes,
+        tx
       );
     }
   }
@@ -189,10 +190,13 @@ export class InventoryService {
     reason: string,
     orderId?: number,
     adminUserId?: string,
-    notes?: string
+    notes?: string,
+    tx?: PgTransaction<any, any, any>
   ): Promise<void> {
+    const dbInstance = tx || db;
+    
     // Get current inventory
-    const product = await db
+    const product = await dbInstance
       .select()
       .from(products)
       .where(eq(products.id, productId))
@@ -256,8 +260,8 @@ export class InventoryService {
         break;
     }
 
-    // Update product inventory
-    await db
+    // Update product inventory using transaction
+    await dbInstance
       .update(products)
       .set({
         stockAvailable: after.stockAvailable,
@@ -266,7 +270,7 @@ export class InventoryService {
       })
       .where(eq(products.id, productId));
 
-    // Log the change
+    // Log the change using transaction
     await this.logInventoryChange({
       productId,
       orderId,
@@ -281,7 +285,7 @@ export class InventoryService {
       quantityChanged: quantity,
       adminUserId,
       notes,
-    });
+    }, tx);
 
     console.log(
       `Inventory ${changeType} for product ${productId}: ${quantity} units. ` +
@@ -329,18 +333,20 @@ export class InventoryService {
    * Decrease available stock and increase reserved stock
    * Used for integration payments (Stripe) during initial payment processing
    */
-  static async decreaseAvailableIncreaseReserved(updates: InventoryUpdate[]): Promise<void> {
+  static async decreaseAvailableIncreaseReserved(updates: InventoryUpdate[], tx?: PgTransaction<any, any, any>): Promise<void> {
+    const dbInstance = tx || db;
+    
     for (const update of updates) {
       try {
         // Get current inventory
-        const currentInventory = await this.getProductInventory(update.productId);
+        const currentInventory = await this.getProductInventory(update.productId, tx);
         if (!currentInventory) {
           console.warn(`Product ${update.productId} not found during available/reserved adjustment`);
           continue;
         }
 
         // Get product details to check continueSelling setting
-        const product = await db
+        const product = await dbInstance
           .select()
           .from(products)
           .where(eq(products.id, update.productId))
@@ -362,15 +368,15 @@ export class InventoryService {
         const newStockAvailable = currentInventory.stockAvailable - update.quantity;
         const newStockReserved = currentInventory.stockReserved + update.quantity;
 
-        // Update the database
-        await db.update(products)
+        // Update the database using transaction
+        await dbInstance.update(products)
           .set({
             stockAvailable: newStockAvailable,
             stockReserved: newStockReserved
           })
           .where(eq(products.id, update.productId));
 
-        // Log the inventory change
+        // Log the inventory change using transaction
         await this.logInventoryChange({
           productId: update.productId,
           changeType: 'integration_payment_init',
@@ -384,7 +390,7 @@ export class InventoryService {
           reason: newStockAvailable < 0 ? 'Integration payment initiated - overselling allowed' : 'Integration payment initiated',
           notes: update.notes,
           orderId: update.orderId
-        });
+        }, tx);
 
         console.log(`Integration payment init: Decreased available/increased reserved ${update.quantity} units for product ${update.productId} (Available: ${currentInventory.stockAvailable} → ${newStockAvailable}, Reserved: ${currentInventory.stockReserved} → ${newStockReserved})`);
       } catch (error) {
