@@ -27,7 +27,7 @@ import { registerBannersRoutes } from './api/banners';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerTagsRoutes } from './api/tags';
 import { registerReferralsRoutes } from './api/referrals';
-import { registerShopAdditionalRoutes } from './api/shop-additional';
+
 import { registerPushNotificationsRoutes } from './api/push-notifications';
 import { registerExchangeRatesRoutes } from './api/exchange-rates';
 import { registerNotificationsSettingsRoutes } from './api/notifications-settings';
@@ -85,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAuthRoutes(app);
   registerTagsRoutes(app);
   registerReferralsRoutes(app);
-  registerShopAdditionalRoutes(app);
+
   registerPushNotificationsRoutes(app);
   registerExchangeRatesRoutes(app);
   registerNotificationsSettingsRoutes(app);

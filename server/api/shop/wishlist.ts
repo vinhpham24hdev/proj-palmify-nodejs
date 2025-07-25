@@ -6,8 +6,8 @@ import {
 } from '../../middleware/auth';
 
 export function registerWishlistRoutes(app: Express): void {
-  
-  // Get Wishlist Items
+
+  // Get wishlist (authenticated)
   app.get("/api/shop/wishlist", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
@@ -19,7 +19,7 @@ export function registerWishlistRoutes(app: Express): void {
     }
   });
 
-  // Add to Wishlist
+  // Add to wishlist (authenticated)
   app.post("/api/shop/wishlist", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
@@ -35,7 +35,7 @@ export function registerWishlistRoutes(app: Express): void {
     }
   });
 
-  // Clear Wishlist
+  // Clear wishlist (authenticated) - MUST come before /:id route
   app.delete("/api/shop/wishlist/clear", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
@@ -47,7 +47,20 @@ export function registerWishlistRoutes(app: Express): void {
     }
   });
 
-  // Remove from Wishlist
+  // Check if product is in wishlist (authenticated)
+  app.get("/api/shop/wishlist/check/:productId", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user!.id;
+      const productId = parseInt(req.params.productId);
+      const isInWishlist = await shopStorage.isInWishlist(customerId, productId);
+      res.json({ isInWishlist });
+    } catch (error) {
+      console.error("Error checking wishlist:", error);
+      res.status(500).json({ message: "Failed to check wishlist" });
+    }
+  });
+
+  // Remove from wishlist (authenticated)
   app.delete("/api/shop/wishlist/:id", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
@@ -70,16 +83,32 @@ export function registerWishlistRoutes(app: Express): void {
     }
   });
 
-  // Check if Product is in Wishlist
-  app.get("/api/shop/wishlist/check/:productId", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  // General wishlist endpoints (for compatibility)
+  app.post("/api/wishlist", async (req: Request, res: Response) => {
     try {
-      const customerId = req.user!.id;
-      const productId = parseInt(req.params.productId);
-      const isInWishlist = await shopStorage.isInWishlist(customerId, productId);
-      res.json({ isInWishlist });
+      const wishlistData = req.body;
+      const wishlistItem = await shopStorage.addToWishlist(wishlistData);
+      res.json(wishlistItem);
     } catch (error) {
-      console.error("Error checking wishlist:", error);
-      res.status(500).json({ message: "Failed to check wishlist" });
+      console.error("Error adding to wishlist:", error);
+      res.status(500).json({ message: "Failed to add to wishlist" });
     }
   });
+
+  app.delete("/api/wishlist/:id", async (req: Request, res: Response) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await shopStorage.removeFromWishlist(id);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Wishlist item not found" });
+      }
+      
+      res.json({ message: "Item removed from wishlist" });
+    } catch (error) {
+      console.error("Error removing from wishlist:", error);
+      res.status(500).json({ message: "Failed to remove from wishlist" });
+    }
+  });
+
 }

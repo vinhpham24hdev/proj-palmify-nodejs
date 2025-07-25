@@ -1,5 +1,9 @@
 import type { Express, Request, Response } from "express";
 import { shopStorage } from '../../storage/shop';
+import { 
+  customerAuth,
+  AuthenticatedRequest 
+} from '../../middleware/auth';
 
 export function registerProductRoutes(app: Express): void {
   
@@ -113,6 +117,96 @@ export function registerProductRoutes(app: Express): void {
     } catch (error) {
       console.error("Error testing validation:", error);
       res.status(500).json({ message: "Failed to test validation" });
+    }
+  });
+
+  // Available discounts endpoint (authenticated)
+  app.post("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { cartItems, cartTotal } = req.body;
+      
+      if (!cartItems || !Array.isArray(cartItems)) {
+        return res.status(400).json({ message: "Valid cart items are required" });
+      }
+      
+      // Get all active automatic discounts
+      const allDiscounts = await shopStorage.getActiveDiscounts();
+      const automaticDiscounts = allDiscounts.filter(d => 
+        d.isAutomatic && 
+        (!d.minimumAmount || cartTotal >= d.minimumAmount)
+      );
+      
+      // Format for response
+      const availableDiscounts = automaticDiscounts.map(discount => ({
+        id: discount.id,
+        name: discount.name,
+        description: discount.description,
+        type: discount.type,
+        value: discount.value,
+        minimumAmount: discount.minimumAmount
+      }));
+      
+      res.json({
+        discounts: availableDiscounts,
+        count: availableDiscounts.length
+      });
+    } catch (error) {
+      console.error("Error fetching available discounts:", error);
+      res.status(500).json({ message: "Failed to fetch available discounts" });
+    }
+  });
+
+  // Apply discounts endpoint (authenticated)
+  app.post("/api/shop/apply-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { cartItems, discountIds, promoCodes } = req.body;
+      
+      if (!cartItems || !Array.isArray(cartItems)) {
+        return res.status(400).json({ message: "Valid cart items are required" });
+      }
+      
+      // Calculate order total with applied discounts
+      const { calculateOrderTotal } = await import('../../services/priceCalculation');
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        promoCodes || [],
+        null, // No shipping method for discount calculation
+        null  // No market ID for discount calculation
+      );
+      
+      res.json({
+        originalTotal: calculation.subtotal,
+        discountAmount: calculation.productDiscount + calculation.promoDiscount,
+        finalTotal: calculation.finalTotal,
+        validatedDiscounts: calculation.validatedDiscounts
+      });
+    } catch (error) {
+      console.error("Error applying discounts:", error);
+      res.status(500).json({ message: "Failed to apply discounts" });
+    }
+  });
+
+  // Calculate order total endpoint
+  app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {
+    try {
+      const { cartItems, promoCodes, shippingMethod } = req.body;
+      
+      if (!cartItems || !Array.isArray(cartItems)) {
+        return res.status(400).json({ message: "Valid cart items are required" });
+      }
+      
+      // Calculate total
+      const { calculateOrderTotal } = await import('../../services/priceCalculation');
+      const calculation = await calculateOrderTotal(
+        cartItems,
+        promoCodes,
+        shippingMethod
+      );
+      
+      res.json(calculation);
+    } catch (error) {
+      console.error("Error calculating order total:", error);
+      res.status(500).json({ message: "Failed to calculate order total" });
     }
   });
 
