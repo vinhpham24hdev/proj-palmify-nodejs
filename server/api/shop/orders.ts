@@ -82,33 +82,19 @@ export function registerOrderRoutes(app: Express): void {
         })
       );
 
-      // Calculate cart total for discount validation
-      const cartTotal = enrichedCartItems.reduce((sum, item) => sum + item.totalPrice, 0);
-
-      // Prepare validation context for discount processing
-      const validationContext = {
-        customerEmail: email || '',
-        cartItems: enrichedCartItems.map((item: any) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: item.product.price
-        })),
-        cartTotal,
-        shippingCountry: country
-      };
-
       // Extract promo codes from request
       const promoCodeStrings = promoCodes.map((code: any) => 
         typeof code === 'string' ? code : code.code || ''
       ).filter(Boolean);
 
-      // Calculate order total using price calculation service with discount validation
+      // Calculate order total using simplified parameter approach
+      // Pass customerEmail directly - calculateOrderTotal will build validation context internally
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodeStrings, // Pass promo codes as strings for processing
         shippingMethodId,
         marketId || country,
-        validationContext
+        email || '' // Pass customer email directly
       );
 
       // Extract discount results from calculation
