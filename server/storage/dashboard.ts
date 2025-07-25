@@ -137,20 +137,18 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
       else if (timeRange === '90days') days = 90;
       else if (timeRange === 'year') days = 365;
 
-      // Simple approach: get recent orders and group by date
-      const result = await db.execute(sql`
-        SELECT 
-          DATE(created_at) as sale_date,
-          TO_CHAR(created_at, 'Day') as day_name,
-          COALESCE(SUM(final_total), 0) as sales
-        FROM orders 
-        WHERE 
-          status = 'paid' 
-          AND created_at >= CURRENT_DATE - INTERVAL ${days} DAY
-        GROUP BY DATE(created_at), TO_CHAR(created_at, 'Day')
-        ORDER BY sale_date ASC
-        LIMIT 50
-      `);
+      // Get sales data for the specified time range
+      const result = await db
+        .select({
+          sale_date: sql`DATE(${orders.createdAt})`.as('sale_date'),
+          day_name: sql`TO_CHAR(${orders.createdAt}, 'Day')`.as('day_name'),
+          sales: sql`COALESCE(SUM(${orders.finalTotal}), 0)`.as('sales')
+        })
+        .from(orders)
+        .where(sql`${orders.status} = 'paid' AND ${orders.createdAt} >= CURRENT_DATE - INTERVAL '${days} days'`)
+        .groupBy(sql`DATE(${orders.createdAt}), TO_CHAR(${orders.createdAt}, 'Day')`)
+        .orderBy(sql`DATE(${orders.createdAt}) ASC`)
+        .limit(50);
 
       return (result as any[]).map((row: any) => ({
         name: row.day_name?.trim() || 'Unknown',
