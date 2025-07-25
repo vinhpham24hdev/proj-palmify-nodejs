@@ -141,6 +141,7 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
+
         {/* Banner slides - specific routes first at the very top */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
         <Route path="/admin/banner-slides/:id/edit" component={EditBannerSlide} />
@@ -311,6 +312,7 @@ function Router() {
       <Route path="/admin/discounts/:id" component={AdminRoutes} />
       <Route path="/admin/discounts" component={AdminRoutes} />
       <Route path="/admin/banner-slides/add" component={AdminRoutes} />
+      <Route path="/admin/banner-slides/:id/edit" component={AdminRoutes} />
       <Route path="/admin/banner-slides" component={AdminRoutes} />
       <Route path="/admin/content/menus/create" component={AdminRoutes} />
       <Route path="/admin/content/menus/edit/:id" component={AdminRoutes} />
