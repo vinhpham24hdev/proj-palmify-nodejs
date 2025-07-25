@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { paymentMethodsStorage } from '../storage/payments';
+import { stripeStorage } from '../storage/stripe';
 import { insertPaymentMethodSchema } from '@shared/schema';
 import { ZodError } from 'zod';
 import { adminAuth } from '../middleware/auth';
@@ -25,11 +26,30 @@ export function registerPaymentMethodsRoutes(app: Express) {
     try {
       const allPaymentMethods = await paymentMethodsStorage.getPaymentMethods();
       
-      // Filter only active payment methods and optimize for client use
-      const activePaymentMethods = allPaymentMethods
-        .filter(method => method.isActive)
-        .sort((a, b) => (a.order || 0) - (b.order || 0))
-        .map(method => ({
+      // Filter active payment methods and validate integration configurations
+      const activePaymentMethods = [];
+      
+      for (const method of allPaymentMethods) {
+        if (!method.isActive) continue;
+        
+        // For integration payment methods, verify configuration
+        if (method.type === 'integration' && method.provider === 'stripe') {
+          try {
+            const stripeSettings = await stripeStorage.getStripeSettings();
+            
+            // Skip Stripe if not configured properly
+            if (!stripeSettings || !stripeSettings.publishableKey || !stripeSettings.secretKey) {
+              console.log(`⚠️  Skipping Stripe payment method - not configured properly`);
+              continue;
+            }
+          } catch (error) {
+            console.log(`⚠️  Skipping Stripe payment method - configuration check failed:`, error);
+            continue;
+          }
+        }
+        
+        // Include the payment method if it passes all checks
+        activePaymentMethods.push({
           id: method.id,
           name: method.name,
           description: method.description,
@@ -39,7 +59,11 @@ export function registerPaymentMethodsRoutes(app: Express) {
           iconName: method.iconName,
           instructions: method.instructions,
           order: method.order || 0
-        }));
+        });
+      }
+      
+      // Sort by order
+      activePaymentMethods.sort((a, b) => (a.order || 0) - (b.order || 0));
 
       res.json(activePaymentMethods);
     } catch (error) {

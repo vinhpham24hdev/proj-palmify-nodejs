@@ -51,10 +51,11 @@ This document describes the payment methods API endpoints available for client a
 
 **Features**:
 - Returns only active payment methods (`isActive: true`)
+- Validates integration payment methods (e.g., Stripe configuration required)
 - Sorted by order field (ascending)
 - Optimized response with only client-relevant fields
-- Includes success status and count for easy client handling
 - No authentication required for public access
+- Automatically filters out unconfigured integration payment methods
 
 ### GET /api/payment-methods
 **Purpose**: Get all payment methods (admin only)
