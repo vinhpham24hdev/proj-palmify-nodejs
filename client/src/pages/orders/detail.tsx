@@ -340,21 +340,14 @@ export default function OrderDetail() {
     enabled: !!(order as any)?.paymentMethodId,
   });
 
-  // Get shipping method details - try regular shipping methods first
-  const { data: shippingMethod } = useQuery({
-    queryKey: [`/api/shipping-methods/${(order as any)?.shippingMethodId}`],
+  // Get all market shipping methods
+  const { data: marketShippingMethods = [] } = useQuery({
+    queryKey: ['/api/market-shipping-methods'],
     enabled: !!(order as any)?.shippingMethodId,
   });
 
-  // Get market shipping methods as fallback
-  const { data: marketShippingMethods = [] } = useQuery({
-    queryKey: ['/api/market-shipping-methods'],
-    enabled: !!(order as any)?.shippingMethodId && !shippingMethod,
-  });
-
-  // Find the shipping method from market methods if regular method not found
-  const actualShippingMethod = shippingMethod || 
-    marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
+  // Find the shipping method from market methods
+  const actualShippingMethod = marketShippingMethods.find((method: any) => method.id === (order as any)?.shippingMethodId);
 
   // Use fetched payment method or fallback to order.paymentMethod
   const actualPaymentMethod = paymentMethod || order?.paymentMethod;
