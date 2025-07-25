@@ -142,7 +142,7 @@ export default function RewardPointsSettings() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="p-6 space-y-6">
         <div className="animate-pulse space-y-4">
           <div className="h-8 w-64 bg-gray-200 rounded"></div>
           <div className="h-64 bg-gray-200 rounded"></div>
@@ -166,7 +166,7 @@ export default function RewardPointsSettings() {
   const examples = calculateExample();
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center space-x-2">
         <Gift className="h-6 w-6 text-blue-600" />
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reward Points Settings</h1>
