@@ -111,11 +111,23 @@ export function registerOrdersRoutes(app: Express) {
         sum + (item.totalPrice || 0), 0
       );
       
-      // Extract applied discounts array safely
+      // Calculate product discount from compare prices (sale discount)
+      const productDiscount = orderItemsWithProducts.reduce((sum, item) => {
+        if (item.product?.comparePrice && item.product.comparePrice > (item.product.price || 0)) {
+          const itemDiscount = (item.product.comparePrice - item.product.price) * item.quantity;
+          return sum + itemDiscount;
+        }
+        return sum;
+      }, 0);
+      
+      // Extract applied discounts array safely for promotional discounts
       const appliedDiscountsArray = Array.isArray(order.appliedDiscounts) ? order.appliedDiscounts : [];
-      const totalDiscount = appliedDiscountsArray.reduce((sum: number, discount: any) => 
+      const promoDiscount = appliedDiscountsArray.reduce((sum: number, discount: any) => 
         sum + (discount.discountAmount || 0), 0
       );
+      
+      // Total discount is sum of product discount and promo discount
+      const totalDiscount = productDiscount + promoDiscount;
 
       // Format currency based on shipping address country for mobile compatibility
       const shippingAddr = order.shippingAddress as any;
@@ -146,10 +158,10 @@ export function registerOrdersRoutes(app: Express) {
         },
         calculation: {
           totalItemsValue: totalItemsValue,
-          productDiscount: 0, // For future use
-          salesDiscount: totalDiscount,
-          promoDiscount: totalDiscount,
-          totalDiscount: totalDiscount,
+          productDiscount: productDiscount, // Sale discount from compare prices
+          salesDiscount: productDiscount, // Same as productDiscount for consistency  
+          promoDiscount: promoDiscount, // Promotional discounts from appliedDiscounts
+          totalDiscount: totalDiscount, // Sum of product + promo discounts
           subtotal: order.subtotalAmount || 0,
           shippingCost: order.shippingAmount || 0,
           taxAmount: order.taxAmount || 0,
