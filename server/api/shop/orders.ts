@@ -597,9 +597,8 @@ export function registerOrderRoutes(app: Express): void {
         cartItems = [], 
         shippingAddress, 
         billingAddress, 
-        paymentMethod, 
         promoCodes = [], 
-        shippingMethod,
+        shippingMethodId,
         customerInfo = {},
         marketId,
         paymentMethodId
@@ -615,6 +614,18 @@ export function registerOrderRoutes(app: Express): void {
       if (!shippingAddress) {
         return res.status(400).json({ 
           message: "Shipping address is required" 
+        });
+      }
+
+      if (!shippingMethodId) {
+        return res.status(400).json({ 
+          message: "Shipping method ID is required" 
+        });
+      }
+
+      if (!paymentMethodId) {
+        return res.status(400).json({ 
+          message: "Payment method ID is required" 
         });
       }
       
@@ -641,90 +652,26 @@ export function registerOrderRoutes(app: Express): void {
       // Calculate comprehensive pricing with discount validation
       const { calculateOrderTotal } = await import('../../services/priceCalculation');
       
-      // Create validation context for discount processing
-      const cartTotal = enrichedCartItems.reduce((sum, item) => 
-        sum + (item.product?.price || 0) * item.quantity, 0
-      );
-      
-      // Get customer email for discount validation
+      // Get customer email for discount validation (simplified context)
       const customerEmail = customerInfo.email || shippingAddress.email || '';
       
-      // Get shipping country from marketId for discount validation
-      const market = marketId ? await marketsStorage.getMarket(marketId) : null;
-      const country = market?.countries?.[0] || 'HK';
+      // Create simplified validation context with only customer email for discount checking
+      const validationContext = customerEmail ? {
+        cartItems: enrichedCartItems.map(item => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.product.price
+        })),
+        cartTotal: enrichedCartItems.reduce((sum, item) => 
+          sum + (item.product?.price || 0) * item.quantity, 0
+        ),
+        customerEmail: customerEmail
+      } : undefined;
       
-      // Get shipping method details for validation context
-      let shippingCost = 0;
-      try {
-        if (shippingMethod) {
-          const marketMethods = await marketsStorage.getMarketShippingMethods();
-          const foundMethod = marketMethods.find((m: any) => {
-            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
-              return m.id === parseInt(shippingMethod.toString());
-            }
-            if (typeof shippingMethod === 'string') {
-              return m.name.toLowerCase() === shippingMethod.toLowerCase();
-            }
-            return false;
-          });
-          if (foundMethod) {
-            shippingCost = foundMethod.price || 0;
-          }
-        }
-      } catch (error) {
-        console.error("Error getting shipping cost for validation:", error);
-      }
-      
-      const validationContext = {
-        cartItems: enrichedCartItems,
-        cartTotal: cartTotal,
-        customerEmail: customerEmail,
-        shippingCountry: country,
-        shippingCost: shippingCost
-      };
-
-      // Use STRIPE as hardcoded payment method since we only support one payment method
-      const finalPaymentMethod = "STRIPE";
-
-      // Resolve shipping method ID
-      let shippingMethodId;
-      try {
-        if (shippingMethod) {
-          const marketMethods = await marketsStorage.getMarketShippingMethods();
-          const foundMethod = marketMethods.find((m: any) => {
-            // Handle numeric shipping method IDs (most common case)
-            if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
-              return m.id === parseInt(shippingMethod.toString());
-            }
-            // Handle string shipping method names
-            if (typeof shippingMethod === 'string') {
-              return m.name.toLowerCase() === shippingMethod.toLowerCase();
-            }
-            return false;
-          });
-          if (foundMethod) {
-            shippingMethodId = foundMethod.id;
-          } else {
-            return res.status(400).json({ 
-              message: "Invalid shipping method selected" 
-            });
-          }
-        } else {
-          return res.status(400).json({ 
-            message: "Shipping method is required" 
-          });
-        }
-      } catch (error) {
-        console.error("Error resolving shipping method:", error);
-        return res.status(500).json({ 
-          message: "Failed to process shipping method" 
-        });
-      }
-
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
         promoCodes,
-        shippingMethod, // shippingMethodId
+        shippingMethodId,
         marketId,
         validationContext
       );
@@ -792,7 +739,7 @@ export function registerOrderRoutes(app: Express): void {
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
-        paymentMethod: selectedPaymentMethod?.name || finalPaymentMethod,
+        paymentMethod: selectedPaymentMethod?.name,
         paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
