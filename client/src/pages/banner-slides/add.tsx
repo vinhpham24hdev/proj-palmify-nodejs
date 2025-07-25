@@ -62,7 +62,7 @@ export default function AddBannerSlide() {
         description: "Banner slide created successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/banner-slides"] });
-      setLocation("/banner-slides");
+      setLocation("/admin/banner-slides");
     },
     onError: (error) => {
       toast({
@@ -95,7 +95,7 @@ export default function AddBannerSlide() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Add Banner Slide</h1>
@@ -381,7 +381,7 @@ export default function AddBannerSlide() {
             >
               {createMutation.isPending ? "Creating..." : "Create Slide"}
             </Button>
-            <Link href="/banner-slides">
+            <Link href="/admin/banner-slides">
               <Button variant="outline">Cancel</Button>
             </Link>
           </div>

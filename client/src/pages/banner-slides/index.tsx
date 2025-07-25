@@ -95,7 +95,7 @@ export default function BannerSlides() {
             Manage your homepage banner slides
           </p>
         </div>
-        <Link href="/banner-slides/add">
+        <Link href="/admin/banner-slides/add">
           <Button>
             <Plus className="mr-2 h-4 w-4" />
             Add Banner Slide
@@ -117,7 +117,7 @@ export default function BannerSlides() {
               <p className="text-muted-foreground mb-4">
                 Get started by creating your first banner slide
               </p>
-              <Link href="/banner-slides/add">
+              <Link href="/admin/banner-slides/add">
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
                   Add Banner Slide
