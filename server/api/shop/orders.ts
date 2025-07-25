@@ -539,7 +539,7 @@ export function registerOrderRoutes(app: Express): void {
                       shippingAddress.country === 'AU' ? 'A$' : 
                       shippingAddress.country === 'MO' ? 'HK$' : '$';
 
-      // Return comprehensive order response
+      // Return comprehensive order response matching backup format
       const response = {
         success: true,
         order: {
@@ -547,10 +547,22 @@ export function registerOrderRoutes(app: Express): void {
           orderNumber: order.orderNumber,
           status: order.status,
           finalTotal: order.finalTotal,
-          customerId: order.customerId,
+          customerId: guestCustomerId,
+          paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
         },
-        calculation,
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        // Include validated discounts information
         validatedDiscounts: calculation.validatedDiscounts,
         items: enrichedCartItems.map(item => ({
           productId: item.productId,
@@ -566,7 +578,7 @@ export function registerOrderRoutes(app: Express): void {
         billingAddress: billingAddress || shippingAddress
       };
       
-      res.status(201).json(response);
+      res.json(response);
 
     } catch (error) {
       console.error("Order creation error:", error);
@@ -671,10 +683,30 @@ export function registerOrderRoutes(app: Express): void {
         shippingCost
       };
 
+      // Determine shipping method ID first
+      let shippingMethodId = null;
+      try {
+        if (shippingMethod) {
+          if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
+            shippingMethodId = parseInt(shippingMethod.toString());
+          } else {
+            // Try to find by name
+            const marketMethods = await marketsStorage.getMarketShippingMethods();
+            const foundMethod = marketMethods.find((m: any) => 
+              m.name.toLowerCase() === shippingMethod.toLowerCase()
+            );
+            shippingMethodId = foundMethod?.id || null;
+          }
+        }
+      } catch (error) {
+        console.error("Error processing shipping method:", error);
+      }
+
       const calculation = await calculateOrderTotal(
         enrichedCartItems,
-        shippingMethod,
         promoCodes,
+        shippingMethodId,
+        marketId,
         validationContext
       );
       
@@ -712,36 +744,18 @@ export function registerOrderRoutes(app: Express): void {
         finalCustomerId = guestCustomerId;
       }
       
-      // Generate order number
-      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-      
-      // Determine shipping method ID
-      let shippingMethodId = null;
-      try {
-        if (shippingMethod) {
-          if (typeof shippingMethod === 'number' || !isNaN(Number(shippingMethod))) {
-            shippingMethodId = parseInt(shippingMethod.toString());
-          } else {
-            // Try to find by name
-            const marketMethods = await marketsStorage.getMarketShippingMethods();
-            const foundMethod = marketMethods.find((m: any) => 
-              m.name.toLowerCase() === shippingMethod.toLowerCase()
-            );
-            shippingMethodId = foundMethod?.id || null;
-          }
-        }
-        
-        if (!shippingMethodId) {
-          return res.status(400).json({ 
-            message: "Shipping method is required" 
-          });
-        }
-      } catch (error) {
-        console.error("Error processing shipping method:", error);
-        return res.status(500).json({ 
-          message: "Failed to process shipping method" 
+      // Validate shipping method is available
+      if (!shippingMethodId) {
+        return res.status(400).json({ 
+          message: "Shipping method is required" 
         });
       }
+
+      // Generate order number
+      const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+
+      // Use STRIPE as hardcoded payment method since we only support one payment method
+      const finalPaymentMethod = "STRIPE";
 
       // Get payment method details to determine inventory flow
       const selectedPaymentMethod = paymentMethodId ? 
@@ -850,10 +864,22 @@ export function registerOrderRoutes(app: Express): void {
           orderNumber: order.orderNumber,
           status: order.status,
           finalTotal: order.finalTotal,
-          customerId: order.customerId,
+          customerId: guestCustomerId,
+          paymentMethod: order.paymentMethod,
           createdAt: order.createdAt
         },
-        calculation,
+        calculation: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal
+        },
+        // Include validated discounts information
         validatedDiscounts: calculation.validatedDiscounts,
         items: enrichedCartItems.map(item => ({
           productId: item.productId,
