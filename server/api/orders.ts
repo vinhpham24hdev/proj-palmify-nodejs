@@ -106,10 +106,11 @@ export function registerOrdersRoutes(app: Express) {
         }
       }
       
-      // Calculate totals for calculation object (mobile app compatibility)
-      const totalItemsValue = orderItemsWithProducts.reduce((sum, item) => 
-        sum + (item.totalPrice || 0), 0
-      );
+      // Calculate total items value using compare prices (original prices before discounts)
+      const totalItemsValue = orderItemsWithProducts.reduce((sum, item) => {
+        const originalPrice = item.product?.comparePrice || item.product?.price || item.unitPrice || 0;
+        return sum + (originalPrice * item.quantity);
+      }, 0);
       
       // Calculate product discount from compare prices (sale discount)
       const productDiscount = orderItemsWithProducts.reduce((sum, item) => {
