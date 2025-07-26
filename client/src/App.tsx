@@ -144,6 +144,8 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
+        {/* Test route to verify routing is working */}
+        <Route path="/admin/test-promo" component={() => <div className="p-6"><h1>Test Route Working!</h1></div>} />
 
         {/* Banner slides - specific routes first at the very top */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
