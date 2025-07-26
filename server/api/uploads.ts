@@ -169,6 +169,24 @@ export function registerUploadRoutes(app: Express): void {
     }
   });
 
+  // Promo banner image upload
+  app.post("/api/uploads/promo-banners", adminAuth, upload.single("image"), async (req: Request, res: Response) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file provided" });
+      }
+
+      // Upload to banner-images bucket with promo-banners folder
+      const filePath = await uploadFile(STORAGE_BUCKETS.BANNERS, req.file, "promo-banners");
+      const url = getPublicUrl(STORAGE_BUCKETS.BANNERS, filePath);
+
+      res.json({ url });
+    } catch (error: any) {
+      console.error("Promo banner image upload error:", error);
+      res.status(500).json({ error: "Failed to upload promo banner image" });
+    }
+  });
+
   // User avatar upload
   app.post("/api/upload/avatar", upload.single("image"), async (req: Request, res: Response) => {
     try {

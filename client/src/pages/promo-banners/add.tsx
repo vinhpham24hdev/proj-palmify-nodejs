@@ -101,8 +101,20 @@ export default function AddPromoBanner() {
         setUploadingMobile(true);
       }
 
+      // Get auth token
+      const headers: Record<string, string> = {};
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+        }
+      } catch (error) {
+        console.error('Failed to get Supabase session for upload:', error);
+      }
+
       const response = await fetch('/api/uploads/promo-banners', {
         method: 'POST',
+        headers,
         body: formData,
       });
 

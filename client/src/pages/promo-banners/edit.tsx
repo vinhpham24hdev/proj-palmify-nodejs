@@ -29,6 +29,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { insertPromoBannerSchema, type InsertPromoBanner, type PromoBanner } from "@shared/schema";
+import { supabase } from "@/lib/supabase";
 
 export default function EditPromoBanner() {
   const { toast } = useToast();
@@ -126,8 +127,20 @@ export default function EditPromoBanner() {
         setUploadingMobile(true);
       }
 
+      // Get auth token
+      const headers: Record<string, string> = {};
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+        }
+      } catch (error) {
+        console.error('Failed to get Supabase session for upload:', error);
+      }
+
       const response = await fetch('/api/uploads/promo-banners', {
         method: 'POST',
+        headers,
         body: formData,
       });
 
