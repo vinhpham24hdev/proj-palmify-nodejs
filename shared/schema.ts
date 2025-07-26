@@ -522,6 +522,30 @@ export const insertBannerSlideSchema = createInsertSchema(bannerSlides).omit({
 export type BannerSlide = typeof bannerSlides.$inferSelect;
 export type InsertBannerSlide = z.infer<typeof insertBannerSlideSchema>;
 
+// Promo Banner Schema
+export const promoBanners = pgTable("promo_banners", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  desktopImageUrl: text("desktop_image_url").notNull(),
+  mobileImageUrl: text("mobile_image_url").notNull(),
+  bannerUrl: text("banner_url"),
+  description: text("description"),
+  promoCode: text("promo_code"),
+  isActive: boolean("is_active").default(true),
+  sortOrder: integer("sort_order").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPromoBannerSchema = createInsertSchema(promoBanners).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type PromoBanner = typeof promoBanners.$inferSelect;
+export type InsertPromoBanner = z.infer<typeof insertPromoBannerSchema>;
+
 // Membership Level Schema
 export const membershipLevels = pgTable("membership_levels", {
   id: serial("id").primaryKey(),

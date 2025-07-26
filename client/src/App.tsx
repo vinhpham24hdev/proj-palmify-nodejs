@@ -37,6 +37,9 @@ import EditFreeShippingPage from "@/pages/discounts/edit-free-shipping";
 import BannerSlidesPage from "@/pages/banner-slides";
 import AddBannerSlide from "@/pages/banner-slides/add";
 import EditBannerSlide from "@/pages/banner-slides/edit";
+import PromoBannersPage from "@/pages/promo-banners";
+import AddPromoBanner from "@/pages/promo-banners/add";
+import EditPromoBanner from "@/pages/promo-banners/edit";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
@@ -146,6 +149,11 @@ function AdminRoutes() {
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
         <Route path="/admin/banner-slides/:id/edit" component={EditBannerSlide} />
         <Route path="/admin/banner-slides" component={BannerSlidesPage} />
+        
+        {/* Promo banners - specific routes first */}
+        <Route path="/admin/promo-banners/add" component={AddPromoBanner} />
+        <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
+        <Route path="/admin/promo-banners" component={PromoBannersPage} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />

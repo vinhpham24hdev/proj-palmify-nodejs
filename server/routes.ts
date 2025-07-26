@@ -24,6 +24,7 @@ import { registerDiscountsRoutes } from './api/discounts';
 import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
+import { registerPromoBannersRoutes } from './api/promoBanners';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerTagsRoutes } from './api/tags';
 import { registerReferralsRoutes } from './api/referrals';
@@ -72,6 +73,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerWalletRoutes(app);
   registerMenuRoutes(app);
   registerBannersRoutes(app);
+  registerPromoBannersRoutes(app);
   registerCategoriesRoutes(app);
   registerPaymentMethodsRoutes(app);
   registerMarketsRoutes(app);
