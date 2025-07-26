@@ -153,7 +153,7 @@ function AdminRoutes() {
         {/* Promo banners - specific routes first */}
         <Route path="/admin/promo-banners/add" component={AddPromoBanner} />
         <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
-        <Route path="/admin/promo-banners" component={PromoBannersPage} />
+        <Route path="/admin/promo-banners" component={() => <div className="p-6">Promo Banners Page - TEST</div>} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
