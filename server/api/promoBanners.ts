@@ -15,6 +15,21 @@ const handleZodError = (error: ZodError, res: Response) => {
 import type { Application } from "express";
 
 export function registerPromoBannersRoutes(app: Application) {
+  // GET /api/promo-banners/active - Get only active promo banners (for mobile/public use)
+  // IMPORTANT: This must come BEFORE the /:id route to avoid route conflicts
+  app.get("/api/promo-banners/active", async (req: Request, res: Response) => {
+    try {
+      const banners = await promoBannersStorage.getPromoBanners();
+      const activeBanners = banners
+        .filter(banner => banner.isActive)
+        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      res.json(activeBanners);
+    } catch (error) {
+      console.error("Error fetching active promo banners:", error);
+      res.status(500).json({ message: "Failed to fetch active promo banners" });
+    }
+  });
+
   // GET /api/promo-banners - Get all promo banners
   app.get("/api/promo-banners", async (req: Request, res: Response) => {
     try {
