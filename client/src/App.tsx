@@ -324,6 +324,10 @@ function Router() {
       <Route path="/admin/banner-slides/add" component={AdminRoutes} />
       <Route path="/admin/banner-slides/:id/edit" component={AdminRoutes} />
       <Route path="/admin/banner-slides" component={AdminRoutes} />
+      <Route path="/admin/promo-banners/add" component={AdminRoutes} />
+      <Route path="/admin/promo-banners/:id/edit" component={AdminRoutes} />
+      <Route path="/admin/promo-banners" component={AdminRoutes} />
+      <Route path="/admin/test-promo" component={AdminRoutes} />
       <Route path="/admin/content/menus/create" component={AdminRoutes} />
       <Route path="/admin/content/menus/edit/:id" component={AdminRoutes} />
       <Route path="/admin/content/menus" component={AdminRoutes} />
