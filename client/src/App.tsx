@@ -144,8 +144,7 @@ function AdminRoutes() {
   return (
     <Layout>
       <Switch>
-        {/* Test route to verify routing is working */}
-        <Route path="/admin/test-promo" component={() => <div className="p-6"><h1>Test Route Working!</h1></div>} />
+
 
         {/* Banner slides - specific routes first at the very top */}
         <Route path="/admin/banner-slides/add" component={AddBannerSlide} />
@@ -155,7 +154,7 @@ function AdminRoutes() {
         {/* Promo banners - specific routes first */}
         <Route path="/admin/promo-banners/add" component={AddPromoBanner} />
         <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
-        <Route path="/admin/promo-banners" component={() => <div className="p-6">Promo Banners Page - TEST</div>} />
+        <Route path="/admin/promo-banners" component={PromoBannersPage} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
@@ -327,7 +326,7 @@ function Router() {
       <Route path="/admin/promo-banners/add" component={AdminRoutes} />
       <Route path="/admin/promo-banners/:id/edit" component={AdminRoutes} />
       <Route path="/admin/promo-banners" component={AdminRoutes} />
-      <Route path="/admin/test-promo" component={AdminRoutes} />
+
       <Route path="/admin/content/menus/create" component={AdminRoutes} />
       <Route path="/admin/content/menus/edit/:id" component={AdminRoutes} />
       <Route path="/admin/content/menus" component={AdminRoutes} />
