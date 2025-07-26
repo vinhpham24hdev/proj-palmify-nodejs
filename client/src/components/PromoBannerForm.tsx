@@ -64,17 +64,17 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
   useEffect(() => {
     if (banner && mode === 'edit') {
       form.reset({
-        title: banner.title,
-        desktopImageUrl: banner.desktopImageUrl,
-        mobileImageUrl: banner.mobileImageUrl,
+        title: banner.title || "",
+        desktopImageUrl: banner.desktopImageUrl || "",
+        mobileImageUrl: banner.mobileImageUrl || "",
         bannerUrl: banner.bannerUrl || "",
         description: banner.description || "",
         promoCode: banner.promoCode || "",
         isActive: banner.isActive ?? true,
         sortOrder: banner.sortOrder || 1,
       });
-      setDesktopImagePreview(banner.desktopImageUrl);
-      setMobileImagePreview(banner.mobileImageUrl);
+      setDesktopImagePreview(banner.desktopImageUrl || "");
+      setMobileImagePreview(banner.mobileImageUrl || "");
     }
   }, [banner, form, mode]);
 
@@ -107,7 +107,12 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
   });
 
   const handleImageUpload = async (file: File, type: 'desktop' | 'mobile') => {
-    if (!file) return;
+    if (!file) {
+      console.log('No file selected for upload');
+      return;
+    }
+
+    console.log(`Starting ${type} image upload:`, file.name, file.size);
 
     // Show file preview immediately
     const reader = new FileReader();
@@ -136,30 +141,40 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
       const headers: Record<string, string> = {};
       try {
         const { data: { session } } = await supabase.auth.getSession();
+        console.log('Supabase session status:', session ? 'Found' : 'Not found');
         if (session?.access_token) {
           headers["Authorization"] = `Bearer ${session.access_token}`;
+          console.log('Authorization header added for upload');
+        } else {
+          console.warn('No access token available for upload');
         }
       } catch (error) {
         console.error('Failed to get Supabase session for upload:', error);
       }
 
+      console.log('Making upload request to /api/uploads/promo-banners');
       const response = await fetch('/api/uploads/promo-banners', {
         method: 'POST',
         headers,
         body: formData,
       });
 
+      console.log('Upload response status:', response.status);
+
       if (!response.ok) {
-        throw new Error('Failed to upload image');
+        const errorText = await response.text();
+        console.error('Upload failed with status:', response.status, 'Response:', errorText);
+        throw new Error(`Failed to upload image: ${response.status} ${errorText}`);
       }
 
-      const { url } = await response.json();
+      const result = await response.json();
+      console.log('Upload successful, received URL:', result.url);
 
       // Update form with uploaded URL
       if (type === 'desktop') {
-        form.setValue('desktopImageUrl', url);
+        form.setValue('desktopImageUrl', result.url);
       } else {
-        form.setValue('mobileImageUrl', url);
+        form.setValue('mobileImageUrl', result.url);
       }
 
       toast({
@@ -170,7 +185,7 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
       console.error('Upload error:', error);
       toast({
         title: "Error",
-        description: "Failed to upload image. Please try again.",
+        description: `Failed to upload image: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -322,16 +337,18 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                       </div>
                     )}
                     <div className="mt-4">
-                      <Label htmlFor="desktop-image" className="cursor-pointer">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={uploadingDesktop}
-                        >
-                          <Upload className="mr-2 h-4 w-4" />
-                          {uploadButtonText('desktop', uploadingDesktop)}
-                        </Button>
-                      </Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingDesktop}
+                        onClick={() => {
+                          const input = document.getElementById('desktop-image') as HTMLInputElement;
+                          input?.click();
+                        }}
+                      >
+                        <Upload className="mr-2 h-4 w-4" />
+                        {uploadButtonText('desktop', uploadingDesktop)}
+                      </Button>
                       <Input
                         id="desktop-image"
                         type="file"
@@ -370,16 +387,18 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                       </div>
                     )}
                     <div className="mt-4">
-                      <Label htmlFor="mobile-image" className="cursor-pointer">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={uploadingMobile}
-                        >
-                          <Upload className="mr-2 h-4 w-4" />
-                          {uploadButtonText('mobile', uploadingMobile)}
-                        </Button>
-                      </Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={uploadingMobile}
+                        onClick={() => {
+                          const input = document.getElementById('mobile-image') as HTMLInputElement;
+                          input?.click();
+                        }}
+                      >
+                        <Upload className="mr-2 h-4 w-4" />
+                        {uploadButtonText('mobile', uploadingMobile)}
+                      </Button>
                       <Input
                         id="mobile-image"
                         type="file"
