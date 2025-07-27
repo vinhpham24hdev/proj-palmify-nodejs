@@ -50,11 +50,14 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
   // Update form data when initialData changes (for edit mode)
   React.useEffect(() => {
     if (initialData) {
+      // Clean the initial content to remove Replit metadata
+      const cleanedContent = initialData?.content ? cleanHtmlContent(initialData.content) : '';
+      
       setFormData({
         title: initialData?.title || '',
         slug: initialData?.slug || '',
         excerpt: initialData?.excerpt || '',
-        content: initialData?.content || '',
+        content: cleanedContent,
         productId: initialData?.productId || null,
         status: initialData?.status || 'draft',
         featuredImageUrl: initialData?.featuredImageUrl || null,
@@ -62,7 +65,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
         seoDescription: initialData?.seoDescription || null,
         tags: initialData?.tags || [],
       });
-      contentRef.current = initialData?.content || '';
+      contentRef.current = cleanedContent;
     }
   }, [initialData]);
 
@@ -130,15 +133,38 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
     }));
   };
 
+  const cleanHtmlContent = (html: string): string => {
+    // Remove Replit metadata attributes
+    let cleaned = html.replace(/\s*data-replit-metadata="[^"]*"/g, '');
+    cleaned = cleaned.replace(/\s*data-component-name="[^"]*"/g, '');
+    
+    // Remove excessive inline styles but keep essential image styles
+    cleaned = cleaned.replace(/style="[^"]*"/g, (match) => {
+      if (match.includes('max-width') && match.includes('height: auto')) {
+        // Keep essential image styles
+        return 'style="max-width: 100%; height: auto; display: block; margin: 10px 0; border-radius: 8px;"';
+      }
+      return '';
+    });
+    
+    // Remove class attributes that aren't essential
+    cleaned = cleaned.replace(/\s*class="[^"]*"/g, '');
+    
+    return cleaned.trim();
+  };
+
   const handleContentChange = (content: string) => {
+    // Clean the content when it changes to remove Replit metadata
+    const cleanedContent = cleanHtmlContent(content);
+    
     // Store content in ref to prevent unnecessary re-renders that cause cursor jumping
-    contentRef.current = content;
+    contentRef.current = cleanedContent;
     
     // Only update state if content actually changed to prevent cursor jumping
-    if (formData.content !== content) {
+    if (formData.content !== cleanedContent) {
       setFormData(prev => ({
         ...prev,
-        content
+        content: cleanedContent
       }));
     }
   };
