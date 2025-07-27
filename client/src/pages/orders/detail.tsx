@@ -326,15 +326,13 @@ export default function OrderDetail() {
     enabled: !!orderId,
   });
   
-  // Extract data from standardized API response format
-  const orderData = orderResponse?.success ? orderResponse.data : null;
-  const order = orderData?.order;
-  const orderItems = orderData?.items || []; // Get items from main response
-  const calculation = orderData?.calculation;
-  const shippingAddress = orderData?.shippingAddress;
-  const billingAddress = orderData?.billingAddress;
-  const actualShippingMethodFromAPI = orderData?.shippingMethod;
-  const appliedDiscounts = orderData?.appliedDiscounts || [];
+  const order = orderResponse?.order;
+  const orderItems = orderResponse?.items || []; // Get items from main response
+  const calculation = orderResponse?.calculation;
+  const shippingAddress = orderResponse?.shippingAddress;
+  const billingAddress = orderResponse?.billingAddress;
+  const actualShippingMethodFromAPI = orderResponse?.shippingMethod;
+  const appliedDiscounts = orderResponse?.appliedDiscounts || [];
 
   const { data: fulfillmentBatches = [], isLoading: batchesLoading } = useQuery<FulfillmentBatch[]>({
     queryKey: [`/api/orders/${orderId}/fulfillment-batches`],
@@ -889,7 +887,7 @@ export default function OrderDetail() {
                   {/* Total Items Value - Original price before discounts */}
                   <div className="flex justify-between text-gray-900 font-medium">
                     <span>Total Items Value</span>
-                    <span>{orderData?.currency || 'HK$'}{(calculation?.totalItemsValue || order?.totalAmount || 0).toFixed(2)}</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.totalItemsValue || order?.totalAmount || 0).toFixed(2)}</span>
                   </div>
                   
                   {/* Show total discount breakdown if any discounts exist */}
@@ -897,7 +895,7 @@ export default function OrderDetail() {
                     <>
                       <div className="flex justify-between text-green-600 font-medium">
                         <span>Total Discount</span>
-                        <span>-{orderData?.currency || 'HK$'}{(calculation?.totalDiscount || 0).toFixed(2)}</span>
+                        <span>-{orderResponse?.currency || 'HK$'}{(calculation?.totalDiscount || 0).toFixed(2)}</span>
                       </div>
                       
                       {/* Show individual discount breakdowns */}
@@ -911,7 +909,7 @@ export default function OrderDetail() {
                               </span>
                               <span>Sale</span>
                             </span>
-                            <span>-{orderData?.currency || 'HK$'}{(calculation?.productDiscount || 0).toFixed(2)}</span>
+                            <span>-{orderResponse?.currency || 'HK$'}{(calculation?.productDiscount || 0).toFixed(2)}</span>
                           </div>
                         )}
                         
@@ -924,7 +922,7 @@ export default function OrderDetail() {
                               </span>
                               <span>{discount.name || discount.description}</span>
                             </span>
-                            <span>-{orderData?.currency || 'HK$'}{discount.discountAmount?.toFixed(2) || '0.00'}</span>
+                            <span>-{orderResponse?.currency || 'HK$'}{discount.discountAmount?.toFixed(2) || '0.00'}</span>
                           </div>
                         ))}
                       </div>
@@ -934,13 +932,13 @@ export default function OrderDetail() {
                   {/* Show subtotal */}
                   <div className="flex justify-between text-gray-900 font-medium">
                     <span>Subtotal ({orderItems?.length || 0} item{orderItems?.length !== 1 ? 's' : ''})</span>
-                    <span>{orderData?.currency || 'HK$'}{(calculation?.subtotal || order?.finalTotal || 0).toFixed(2)}</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.subtotal || order?.finalTotal || 0).toFixed(2)}</span>
                   </div>
                   
                   {/* Show shipping */}
                   <div className="flex justify-between text-gray-900">
                     <span>Shipping</span>
-                    <span>{orderData?.currency || 'HK$'}{(calculation?.shippingCost || order?.shippingAmount || 0).toFixed(2)}</span>
+                    <span>{orderResponse?.currency || 'HK$'}{(calculation?.shippingCost || order?.shippingAmount || 0).toFixed(2)}</span>
                   </div>
                   
                   {/* Show tax if applicable */}
@@ -1346,7 +1344,7 @@ export default function OrderDetail() {
               <Checkbox
                 id="send-notification"
                 checked={sendNotification}
-                onCheckedChange={(checked) => setSendNotification(checked === true)}
+                onCheckedChange={setSendNotification}
                 className="data-[state=checked]:bg-black data-[state=checked]:border-black"
               />
               <Label
