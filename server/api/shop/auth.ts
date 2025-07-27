@@ -1,4 +1,4 @@
-import type { Express, Response } from "express";
+import type { Express, Request, Response } from "express";
 import { shopStorage } from '../../storage/shop';
 import { customersStorage } from '../../storage/customers';
 import { supabaseAdmin } from '../../supabase';
@@ -54,8 +54,8 @@ const handleZodError = (err: ZodError, res: Response<any>) => {
 
 export function registerAuthRoutes(app: Express): void {
   
-  // User Login
-  app.post<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>("/api/shop/login", async (req: AuthenticatedRequest<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>, res: Response<LoginResponse>) => {
+  // User Login (Public endpoint)
+  app.post<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>("/api/shop/login", async (req: Request<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>, res: Response<LoginResponse>) => {
     try {
       const { email, password } = req.body;
       
@@ -64,7 +64,7 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       // Authenticate with Supabase Auth
-      const { data: authData, error: authError } = await supabaseAdmin.auth.signInWithPassword({
+      const { data: authData, error: authError } = await supabaseAdmin!.auth.signInWithPassword({
         email: email.toLowerCase().trim(),
         password
       });
@@ -126,8 +126,8 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // Token Refresh
-  app.post<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>("/api/shop/refresh-token", async (req: AuthenticatedRequest<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>, res: Response<RefreshTokenResponse>) => {
+  // Token Refresh (Public endpoint)
+  app.post<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>("/api/shop/refresh-token", async (req: Request<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>, res: Response<RefreshTokenResponse>) => {
     try {
       // Accept both refreshToken and refresh_token for backward compatibility
       const { refreshToken, refresh_token } = req.body;
@@ -138,7 +138,7 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       // Use Supabase Admin to refresh the token
-      const { data: authData, error: authError } = await supabaseAdmin.auth.refreshSession({
+      const { data: authData, error: authError } = await supabaseAdmin!.auth.refreshSession({
         refresh_token: tokenToRefresh
       });
 
@@ -222,7 +222,7 @@ export function registerAuthRoutes(app: Express): void {
   app.patch<UpdateProfileParams, UpdateProfileResponse, UpdateProfileRequestBody, UpdateProfileQuery>("/api/shop/profile", customerAuth, async (req: AuthenticatedRequest<UpdateProfileParams, UpdateProfileResponse, UpdateProfileRequestBody, UpdateProfileQuery>, res: Response<UpdateProfileResponse>) => {
     try {
       const customerId = req.user!.id;
-      const updateData = req.body;
+      const updateData = req.body as any; // Type assertion to handle ageGroup compatibility
 
       // Remove fields that shouldn't be updated via this endpoint
       delete updateData.id;
@@ -247,8 +247,8 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // Customer registration endpoint (for mobile app)
-  app.post<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>("/api/shop/register", async (req: AuthenticatedRequest<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>, res: Response<RegisterResponse>) => {
+  // Customer registration endpoint (Public endpoint for mobile app)
+  app.post<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>("/api/shop/register", async (req: Request<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>, res: Response<RegisterResponse>) => {
     console.log("=== REGISTRATION REQUEST START ===");
     console.log("Request body:", JSON.stringify(req.body, null, 2));
     console.log("Request headers:", req.headers);
@@ -578,11 +578,7 @@ export function registerAuthRoutes(app: Express): void {
               marketingConsent: customer.marketingConsent,
               createdAt: customer.createdAt
             },
-            auth: {
-              userId: authData.user.id,
-              emailConfirmed: true,
-              needsLogin: true
-            }
+            auth: authData.user.id
           });
         } else {
           // Return session tokens for immediate authentication
@@ -607,11 +603,7 @@ export function registerAuthRoutes(app: Express): void {
               expires_in: signInData.session.expires_in,
               token_type: signInData.session.token_type
             },
-            auth: {
-              userId: authData.user.id,
-              emailConfirmed: true,
-              needsLogin: false
-            }
+            auth: authData.user.id
           });
         }
       } catch (dbError) {
@@ -636,8 +628,8 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // Check Email Availability
-  app.post<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>("/api/shop/check-email", async (req: AuthenticatedRequest<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>, res: Response<CheckEmailResponse>) => {
+  // Check Email Availability (Public endpoint)
+  app.post<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>("/api/shop/check-email", async (req: Request<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>, res: Response<CheckEmailResponse>) => {
     try {
       const { email } = req.body;
       
@@ -657,8 +649,8 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  // Registration Options (for mobile app)
-  app.get<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>("/api/shop/registration-options", async (req: AuthenticatedRequest<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>, res: Response<RegistrationOptionsResponse>) => {
+  // Registration Options (Public endpoint for mobile app)
+  app.get<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>("/api/shop/registration-options", async (req: Request<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>, res: Response<RegistrationOptionsResponse>) => {
     try {
       res.json({
         ageGroups: [

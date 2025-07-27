@@ -34,8 +34,8 @@ export interface ShopCustomer {
   mobileAppPush?: boolean | null;
   totalSpent?: number | null;
   isActive?: boolean | null;
-  createdAt: Date | string;
-  updatedAt?: Date | string;
+  createdAt: Date | string | null;
+  updatedAt?: Date | string | null;
 }
 
 export interface AuthTokens {
@@ -45,6 +45,12 @@ export interface AuthTokens {
   expires_in: number;
   token_type: string;
   user?: any;
+}
+
+export interface AuthInfo {
+  userId: string;
+  emailConfirmed: boolean;
+  needsLogin: boolean;
 }
 
 // =============================================================================
@@ -239,7 +245,8 @@ export interface RegisterQuery {
 export interface RegisterSuccessResponse {
   message: string;
   customer: ShopCustomer;
-  auth: AuthTokens;
+  auth?: string;
+  session?: AuthTokens;
   referralProcessed?: boolean;
   membershipCreated?: boolean;
 }
