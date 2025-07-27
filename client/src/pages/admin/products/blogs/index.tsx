@@ -12,6 +12,11 @@ import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag } from '
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { format, isValid, parseISO } from 'date-fns';
+import type { 
+  ProductBlogWithProduct,
+  ProductBlogTableData,
+  ProductBlogFilters
+} from '@/types/productBlog';
 
 export default function ProductBlogsIndex() {
   const [searchTerm, setSearchTerm] = useState('');

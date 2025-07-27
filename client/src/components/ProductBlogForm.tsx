@@ -7,19 +7,10 @@ import { useToast } from '@/hooks/use-toast';
 import { BlogEditor } from '@/components/BlogEditor';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
-
-interface ProductBlogFormData {
-  title: string;
-  slug: string;
-  excerpt: string;
-  content: string;
-  productId: number | null;
-  status: 'draft' | 'published' | 'archived';
-  featuredImageUrl: string | null;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  tags: string[];
-}
+import type { 
+  ProductBlogFormData,
+  ProductBlogWithProduct
+} from '@/types/productBlog';
 
 interface ProductBlogFormProps {
   initialData?: Partial<ProductBlogFormData>;
