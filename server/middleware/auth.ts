@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
+import { ParamsDictionary } from 'express-serve-static-core';
 import { supabase } from '../supabase';
 
-export interface AuthenticatedRequest extends Request {
+export interface AuthenticatedRequest<P = ParamsDictionary, ResBody = any, ReqBody = any, ReqQuery = any> extends Request<P, ResBody, ReqBody, ReqQuery> {
   user?: {
     id: string;
     email: string;
@@ -13,7 +14,7 @@ export interface AuthenticatedRequest extends Request {
  * Enhanced authentication middleware that validates Supabase JWT tokens
  * and ensures proper role-based access control
  */
-export const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+export const requireAuth = async (req: AuthenticatedRequest<any, any, any, any>, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
     

@@ -165,7 +165,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Order Summary for authenticated users
-  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<OrderSummaryParams, OrderSummaryResponse, OrderSummaryRequestBody, OrderSummaryQuery>("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest<OrderSummaryParams, OrderSummaryResponse, OrderSummaryRequestBody, OrderSummaryQuery>, res: Response) => {
     try {
       const customerId = req.user!.id;
       const { 
@@ -388,7 +388,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Create Order (Authenticated) - With Database Transaction
-  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<CreateOrderParams, CreateOrderResponse, CreateOrderRequestBody, CreateOrderQuery>("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest<CreateOrderParams, CreateOrderResponse, CreateOrderRequestBody, CreateOrderQuery>, res: Response) => {
     try {
       const result = await db.transaction(async (tx) => {
         const customerId = req.user!.id;

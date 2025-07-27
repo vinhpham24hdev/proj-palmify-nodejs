@@ -238,21 +238,35 @@ export interface GetOrdersErrorResponse {
   error?: string;
 }
 
-// Express Request Parameter Types
-export interface CalculatePriceParams {}
-export interface OrderSummaryParams {}
-export interface ValidateDiscountParams {}
-export interface CreateOrderParams {}
-export interface CreateGuestOrderParams {}
-export interface GetOrdersParams {}
+// Express Request Parameter Types (extending ParamsDictionary for full compatibility)
+import { ParamsDictionary } from 'express-serve-static-core';
 
-// Express Query Parameter Types
-export interface CalculatePriceQuery {}
-export interface OrderSummaryQuery {}
-export interface ValidateDiscountQuery {}
-export interface CreateOrderQuery {}
-export interface CreateGuestOrderQuery {}
-export interface GetOrdersQuery {}
+export interface CalculatePriceParams extends ParamsDictionary {}
+export interface OrderSummaryParams extends ParamsDictionary {}
+export interface ValidateDiscountParams extends ParamsDictionary {}
+export interface CreateOrderParams extends ParamsDictionary {}
+export interface CreateGuestOrderParams extends ParamsDictionary {}
+export interface GetOrdersParams extends ParamsDictionary {}
+
+// Express Query Parameter Types (with index signature for Express compatibility)
+export interface CalculatePriceQuery {
+  [key: string]: string | string[] | undefined;
+}
+export interface OrderSummaryQuery {
+  [key: string]: string | string[] | undefined;
+}
+export interface ValidateDiscountQuery {
+  [key: string]: string | string[] | undefined;
+}
+export interface CreateOrderQuery {
+  [key: string]: string | string[] | undefined;
+}
+export interface CreateGuestOrderQuery {
+  [key: string]: string | string[] | undefined;
+}
+export interface GetOrdersQuery {
+  [key: string]: string | string[] | undefined;
+}
 
 // Express Response Types (Union of Success/Error)
 export type CalculatePriceResponse = CalculatePriceSuccessResponse | CalculatePriceErrorResponse;
