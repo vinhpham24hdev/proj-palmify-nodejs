@@ -51,7 +51,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
     queryKey: ['/api/products'],
   });
   
-  const products = productsData?.products || [];
+  const products = (productsData as any)?.products || [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

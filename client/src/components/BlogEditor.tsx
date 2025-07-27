@@ -53,12 +53,70 @@ export function BlogEditor({
   React.useEffect(() => {
     if (editorRef.current) {
       if (!isPreview) {
-        // Edit mode: set content in editor
-        editorRef.current.innerHTML = content || '';
-        setEditorContent(content || '');
+        // Only update if content is significantly different to avoid cursor jumping
+        const currentContent = editorRef.current.innerHTML;
+        if (content !== currentContent && content !== editorContent) {
+          // Save cursor position
+          const selection = window.getSelection();
+          const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+          let cursorOffset = 0;
+          
+          if (range) {
+            const preCaretRange = range.cloneRange();
+            preCaretRange.selectNodeContents(editorRef.current);
+            preCaretRange.setEnd(range.endContainer, range.endOffset);
+            cursorOffset = preCaretRange.toString().length;
+          }
+          
+          // Update content
+          editorRef.current.innerHTML = content || '';
+          setEditorContent(content || '');
+          
+          // Restore cursor position
+          if (cursorOffset > 0) {
+            try {
+              const textNodes: Text[] = [];
+              const walker = document.createTreeWalker(
+                editorRef.current,
+                NodeFilter.SHOW_TEXT,
+                null
+              );
+              
+              let node;
+              while (node = walker.nextNode()) {
+                textNodes.push(node as Text);
+              }
+              
+              let currentOffset = 0;
+              for (const textNode of textNodes) {
+                const nodeLength = textNode.textContent?.length || 0;
+                if (currentOffset + nodeLength >= cursorOffset) {
+                  const newRange = document.createRange();
+                  const offsetInNode = Math.min(cursorOffset - currentOffset, nodeLength);
+                  newRange.setStart(textNode, offsetInNode);
+                  newRange.setEnd(textNode, offsetInNode);
+                  
+                  const newSelection = window.getSelection();
+                  newSelection?.removeAllRanges();
+                  newSelection?.addRange(newRange);
+                  break;
+                }
+                currentOffset += nodeLength;
+              }
+            } catch (e) {
+              // Fallback: place cursor at end
+              const newRange = document.createRange();
+              newRange.selectNodeContents(editorRef.current);
+              newRange.collapse(false);
+              const newSelection = window.getSelection();
+              newSelection?.removeAllRanges();
+              newSelection?.addRange(newRange);
+            }
+          }
+        }
       }
     }
-  }, [content, isPreview]);
+  }, [content, isPreview, editorContent]);
 
   const execCommand = (command: string, value?: string) => {
     document.execCommand(command, false, value);
