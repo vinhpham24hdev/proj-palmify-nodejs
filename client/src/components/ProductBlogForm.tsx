@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +32,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [tagInput, setTagInput] = useState('');
+  const contentRef = useRef<string>('');
   
   const [formData, setFormData] = useState<ProductBlogFormData>({
     title: initialData?.title || '',
@@ -110,6 +111,19 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
     }));
   };
 
+  const handleContentChange = (content: string) => {
+    // Store content in ref to prevent unnecessary re-renders that cause cursor jumping
+    contentRef.current = content;
+    
+    // Only update state if content actually changed to prevent cursor jumping
+    if (formData.content !== content) {
+      setFormData(prev => ({
+        ...prev,
+        content
+      }));
+    }
+  };
+
   const handleFeaturedImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -182,7 +196,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
               content={formData.content}
               onTitleChange={(title) => setFormData(prev => ({ ...prev, title }))}
               onExcerptChange={(excerpt) => setFormData(prev => ({ ...prev, excerpt }))}
-              onContentChange={(content) => setFormData(prev => ({ ...prev, content }))}
+              onContentChange={handleContentChange}
             />
 
             {/* SEO Section */}
