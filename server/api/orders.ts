@@ -37,8 +37,8 @@ export function registerOrdersRoutes(app: Express) {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10,
         search: req.query.search as string,
-        status: req.query.status as any,
-        fulfillmentStatus: req.query.fulfillmentStatus as any,
+        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as any,
+        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as any,
         sortBy: req.query.sortBy as any || 'createdAt',
         sortOrder: req.query.sortOrder as any || 'desc'
       };
@@ -169,7 +169,12 @@ export function registerOrdersRoutes(app: Express) {
         };
         res.json(successResponse);
       } else {
-        res.json(ordersResult);
+        // Handle unexpected response format
+        const errorResponse: OrderErrorResponse = {
+          success: false,
+          error: "Unexpected response format from orders storage"
+        };
+        res.status(500).json(errorResponse);
       }
     } catch (error) {
       console.error("Error fetching orders:", error);
@@ -294,7 +299,7 @@ export function registerOrdersRoutes(app: Express) {
           id: item.product.id,
           name: item.product.name,
           sku: item.product.sku || '',
-          featuredImageUrl: item.product.featuredImageUrl,
+          featuredImageUrl: (item.product as any).featuredImageUrl || null,
           price: item.product.price,
           comparePrice: item.product.comparePrice
         } : undefined
@@ -317,9 +322,9 @@ export function registerOrdersRoutes(app: Express) {
         shippingAddress: order.shippingAddress,
         billingAddress: order.billingAddress,
         paymentIntentId: order.paymentIntentId,
-        paidAt: toISOString(order.paidAt),
-        paymentFailedAt: toISOString(order.paymentFailedAt),
-        cancelledAt: toISOString(order.cancelledAt),
+        paidAt: order.paidAt ? toISOString(order.paidAt) : null,
+        paymentFailedAt: order.paymentFailedAt ? toISOString(order.paymentFailedAt) : null,
+        cancelledAt: order.cancelledAt ? toISOString(order.cancelledAt) : null,
         currency: order.currency,
         finalTotal: order.finalTotal,
         createdAt: toISOString(order.createdAt),
@@ -368,7 +373,7 @@ export function registerOrdersRoutes(app: Express) {
           id: item.product.id,
           name: item.product.name,
           sku: item.product.sku || '',
-          featuredImageUrl: item.product.featuredImageUrl,
+          featuredImageUrl: (item.product as any).featuredImageUrl || null,
           price: item.product.price,
           comparePrice: item.product.comparePrice
         } : undefined
@@ -469,7 +474,7 @@ export function registerOrdersRoutes(app: Express) {
       // Cancel order
       await ordersStorage.updateOrder(orderId, {
         status: 'cancelled',
-        cancelledAt: new Date(),
+        cancelledAt: toISOString(new Date()),
       });
 
       res.json({ 
@@ -589,7 +594,7 @@ export function registerOrdersRoutes(app: Express) {
             orderId,
             trackingNumber: trackingNumber || '',
             shippingCarrier: shippingCarrier || '',
-            fulfilledAt: new Date(),
+            fulfilledAt: toISOString(new Date()),
             itemIds: itemsToFulfill,
             notifyCustomer: notifyCustomer || false
           });
@@ -619,7 +624,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get fulfillment batches endpoint
-  app.get("/api/orders/:id/fulfillment-batches", async (req, res) => {
+  app.get("/api/orders/:id/fulfillment-batches", async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.id);
       
@@ -639,7 +644,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment confirmation endpoint
-  app.post("/api/orders/:id/confirm-payment", adminAuth, async (req, res) => {
+  app.post("/api/orders/:id/confirm-payment", adminAuth, async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.id);
       const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request
@@ -669,7 +674,7 @@ export function registerOrdersRoutes(app: Express) {
       // Update order status to paid
       await ordersStorage.updateOrder(orderId, {
         status: 'paid',
-        paidAt: new Date(),
+        paidAt: toISOString(new Date()),
       });
 
       console.log(`Manual payment confirmed for order ${orderId} (${order.orderNumber}) by admin ${adminUserId}`);
@@ -745,7 +750,7 @@ export function registerOrdersRoutes(app: Express) {
       // Update order status to payment_failed
       await ordersStorage.updateOrder(orderId, {
         status: 'payment_failed',
-        failedAt: new Date(),
+        paymentFailedAt: toISOString(new Date()),
       });
 
       console.log(`Manual payment rejected for order ${orderId} (${order.orderNumber}) by admin ${adminUserId}`);

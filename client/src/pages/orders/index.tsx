@@ -16,7 +16,7 @@ import type {
   OrderFilters,
   OrderQueryParams,
   CustomerInfo
-} from "../../../types/orders";
+} from "../../../../types/orders";
 
 // Define status types locally if not exported from orders types
 type OrderStatus = "pending" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "payment_failed";
