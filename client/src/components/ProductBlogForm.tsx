@@ -46,9 +46,11 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
     tags: initialData?.tags || [],
   });
 
-  const { data: products = [] } = useQuery({
+  const { data: productsData } = useQuery({
     queryKey: ['/api/products'],
   });
+  
+  const products = productsData?.products || [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +59,15 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
       toast({
         title: "Error",
         description: "Title is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.content.trim()) {
+      toast({
+        title: "Error",
+        description: "Content is required",
         variant: "destructive",
       });
       return;
@@ -233,7 +244,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
                       <SelectValue placeholder="Select product" />
                     </SelectTrigger>
                     <SelectContent>
-                      {(products as any[]).map((product: any) => (
+                      {products.map((product: any) => (
                         <SelectItem key={product.id} value={product.id.toString()}>
                           {product.name}
                         </SelectItem>

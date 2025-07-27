@@ -16,33 +16,39 @@ export interface IProductBlogsStorage {
 
 export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
   async getProductBlogs(): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
-    const result = await db
-      .select({
-        id: productBlogs.id,
-        title: productBlogs.title,
-        slug: productBlogs.slug,
-        excerpt: productBlogs.excerpt,
-        content: productBlogs.content,
-        productId: productBlogs.productId,
-        status: productBlogs.status,
-        featuredImageUrl: productBlogs.featuredImageUrl,
-        tags: productBlogs.tags,
-        seoTitle: productBlogs.seoTitle,
-        seoDescription: productBlogs.seoDescription,
-        publishedAt: productBlogs.publishedAt,
-        viewCount: productBlogs.viewCount,
-        createdAt: productBlogs.createdAt,
-        updatedAt: productBlogs.updatedAt,
-        product: {
-          name: products.name,
-          slug: products.slug,
-        },
-      })
-      .from(productBlogs)
-      .innerJoin(products, eq(productBlogs.productId, products.id))
-      .orderBy(desc(productBlogs.createdAt));
+    try {
+      const result = await db
+        .select()
+        .from(productBlogs)
+        .innerJoin(products, eq(productBlogs.productId, products.id))
+        .orderBy(desc(productBlogs.createdAt));
 
-    return result;
+      // Transform the result to match the expected interface
+      return result.map((row: any) => ({
+        id: row.product_blogs.id,
+        title: row.product_blogs.title,
+        slug: row.product_blogs.slug,
+        excerpt: row.product_blogs.excerpt,
+        content: row.product_blogs.content,
+        productId: row.product_blogs.product_id,
+        status: row.product_blogs.status,
+        featuredImageUrl: row.product_blogs.featured_image_url,
+        tags: row.product_blogs.tags,
+        seoTitle: row.product_blogs.seo_title,
+        seoDescription: row.product_blogs.seo_description,
+        publishedAt: row.product_blogs.published_at,
+        viewCount: row.product_blogs.view_count,
+        createdAt: row.product_blogs.created_at,
+        updatedAt: row.product_blogs.updated_at,
+        product: {
+          name: row.products.name,
+          slug: row.products.slug,
+        },
+      }));
+    } catch (error) {
+      console.error('Error fetching product blogs:', error);
+      throw error;
+    }
   }
 
   async getProductBlog(id: number): Promise<ProductBlog | null> {
@@ -113,39 +119,45 @@ export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
   }
 
   async searchProductBlogs(query: string): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
-    const result = await db
-      .select({
-        id: productBlogs.id,
-        title: productBlogs.title,
-        slug: productBlogs.slug,
-        excerpt: productBlogs.excerpt,
-        content: productBlogs.content,
-        productId: productBlogs.productId,
-        status: productBlogs.status,
-        featuredImageUrl: productBlogs.featuredImageUrl,
-        tags: productBlogs.tags,
-        seoTitle: productBlogs.seoTitle,
-        seoDescription: productBlogs.seoDescription,
-        publishedAt: productBlogs.publishedAt,
-        viewCount: productBlogs.viewCount,
-        createdAt: productBlogs.createdAt,
-        updatedAt: productBlogs.updatedAt,
-        product: {
-          name: products.name,
-          slug: products.slug,
-        },
-      })
-      .from(productBlogs)
-      .innerJoin(products, eq(productBlogs.productId, products.id))
-      .where(
-        and(
-          ilike(productBlogs.title, `%${query}%`),
-          eq(productBlogs.status, "published")
+    try {
+      const result = await db
+        .select()
+        .from(productBlogs)
+        .innerJoin(products, eq(productBlogs.productId, products.id))
+        .where(
+          and(
+            ilike(productBlogs.title, `%${query}%`),
+            eq(productBlogs.status, "published")
+          )
         )
-      )
-      .orderBy(desc(productBlogs.createdAt));
+        .orderBy(desc(productBlogs.createdAt));
 
-    return result;
+      // Transform the result to match the expected interface
+      return result.map((row: any) => ({
+        id: row.product_blogs.id,
+        title: row.product_blogs.title,
+        slug: row.product_blogs.slug,
+        excerpt: row.product_blogs.excerpt,
+        content: row.product_blogs.content,
+        productId: row.product_blogs.product_id,
+        status: row.product_blogs.status,
+        featuredImageUrl: row.product_blogs.featured_image_url,
+        tags: row.product_blogs.tags,
+        seoTitle: row.product_blogs.seo_title,
+        seoDescription: row.product_blogs.seo_description,
+        publishedAt: row.product_blogs.published_at,
+        viewCount: row.product_blogs.view_count,
+        createdAt: row.product_blogs.created_at,
+        updatedAt: row.product_blogs.updated_at,
+        product: {
+          name: row.products.name,
+          slug: row.products.slug,
+        },
+      }));
+    } catch (error) {
+      console.error('Error searching product blogs:', error);
+      throw error;
+    }
   }
 
   async incrementViewCount(id: number): Promise<void> {
