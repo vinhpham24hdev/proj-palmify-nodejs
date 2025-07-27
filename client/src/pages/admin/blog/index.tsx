@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
+import { apiRequest } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -38,7 +39,7 @@ export default function BlogIndex() {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Fetch blog posts
-  const { data: postsData, isLoading } = useQuery<BlogPostsResponse>({
+  const { data: postsData, isLoading, error } = useQuery<BlogPostsResponse>({
     queryKey: ['/api/blog/posts', currentPage, statusFilter, categoryFilter],
     queryFn: () => {
       const params = new URLSearchParams({
@@ -54,7 +55,7 @@ export default function BlogIndex() {
         params.append('categoryId', categoryFilter);
       }
 
-      return fetch(`/api/blog/posts?${params}`).then(res => res.json());
+      return apiRequest(`/api/blog/posts?${params}`);
     },
   });
 
@@ -84,7 +85,7 @@ export default function BlogIndex() {
     });
   };
 
-  const filteredPosts = postsData?.posts.filter(post =>
+  const filteredPosts = postsData?.posts?.filter(post =>
     post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     post.author?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     post.author?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -95,6 +96,16 @@ export default function BlogIndex() {
       <div className="p-6">
         <div className="text-center py-10">
           <p>Loading blog posts...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6">
+        <div className="text-center py-10">
+          <p>Error loading blog posts: {error.message}</p>
         </div>
       </div>
     );
@@ -133,7 +144,7 @@ export default function BlogIndex() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {postsData?.posts.filter(p => p.status === 'published').length || 0}
+              {postsData?.posts?.filter(p => p.status === 'published').length || 0}
             </div>
           </CardContent>
         </Card>
@@ -145,7 +156,7 @@ export default function BlogIndex() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {postsData?.posts.filter(p => p.status === 'draft').length || 0}
+              {postsData?.posts?.filter(p => p.status === 'draft').length || 0}
             </div>
           </CardContent>
         </Card>
@@ -157,7 +168,7 @@ export default function BlogIndex() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {postsData?.posts.reduce((sum, p) => sum + p.viewCount, 0) || 0}
+              {postsData?.posts?.reduce((sum, p) => sum + p.viewCount, 0) || 0}
             </div>
           </CardContent>
         </Card>
