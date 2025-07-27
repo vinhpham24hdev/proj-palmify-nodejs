@@ -12,9 +12,10 @@ export default function EditProductBlog() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch product blog
+  // Fetch product blog - use unique query key to avoid cache conflicts
   const { data: blog, isLoading: isLoadingBlog } = useQuery({
-    queryKey: ['/api/product-blogs', id],
+    queryKey: ['/api/product-blogs/single', id],
+    queryFn: () => apiRequest(`/api/product-blogs/${id}`, 'GET'),
     enabled: !!id,
   });
 
@@ -28,7 +29,7 @@ export default function EditProductBlog() {
         description: "Product blog updated successfully",
       });
       queryClient.invalidateQueries({ queryKey: ['/api/product-blogs'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/product-blogs', id] });
+      queryClient.invalidateQueries({ queryKey: ['/api/product-blogs/single', id] });
       setLocation('/admin/products/blogs');
     },
     onError: (error: any) => {
@@ -75,21 +76,32 @@ export default function EditProductBlog() {
     );
   }
 
-  console.log('Edit page - blog data:', blog);
+  // Handle both single object and array responses (defensive programming)
+  const blogData = Array.isArray(blog) ? blog.find((b: any) => b.id === parseInt(id!)) : blog;
+
+  if (!blogData) {
+    return (
+      <div className="p-6">
+        <div className="text-center py-10">
+          <p>Product blog not found</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ProductBlogForm
       initialData={{
-        title: blog?.title || '',
-        slug: blog?.slug || '',
-        excerpt: blog?.excerpt || '',
-        content: blog?.content || '',
-        productId: blog?.productId || null,
-        status: (blog?.status as 'draft' | 'published' | 'archived') || 'draft',
-        tags: blog?.tags || [],
-        seoTitle: blog?.seoTitle || null,
-        seoDescription: blog?.seoDescription || null,
-        featuredImageUrl: blog?.featuredImageUrl || null,
+        title: blogData?.title || '',
+        slug: blogData?.slug || '',
+        excerpt: blogData?.excerpt || '',
+        content: blogData?.content || '',
+        productId: blogData?.productId || null,
+        status: (blogData?.status as 'draft' | 'published' | 'archived') || 'draft',
+        tags: blogData?.tags || [],
+        seoTitle: blogData?.seoTitle || null,
+        seoDescription: blogData?.seoDescription || null,
+        featuredImageUrl: blogData?.featuredImageUrl || null,
       }}
       onSubmit={handleSubmit}
       isSubmitting={updateMutation.isPending}
