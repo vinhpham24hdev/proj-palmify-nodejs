@@ -17,12 +17,6 @@ export default function ProductBlogsIndex() {
     queryKey: ['/api/product-blogs'],
   });
 
-  const { data: productsData } = useQuery({
-    queryKey: ['/api/products'],
-  });
-
-  const products = (productsData as any)?.products || [];
-
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this product blog?')) {
       return;
@@ -44,25 +38,19 @@ export default function ProductBlogsIndex() {
     }
   };
 
-  const getProductName = (productId: number) => {
-    const product = products.find((p: any) => p.id === productId);
-    return product?.name || 'Unknown Product';
-  };
-
-  const blogsList = Array.isArray(productBlogs) ? productBlogs : [];
-  const filteredBlogs = blogsList.filter((blog: any) =>
+  const filteredBlogs = productBlogs.filter((blog: any) =>
     blog.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    getProductName(blog.productId).toLowerCase().includes(searchTerm.toLowerCase())
+    blog.product.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'published':
-        return <Badge variant="default" className="bg-green-500 hover:bg-green-600">Published</Badge>;
+        return <Badge variant="default" className="bg-green-500">Published</Badge>;
       case 'draft':
-        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 hover:bg-yellow-200">Draft</Badge>;
+        return <Badge variant="secondary">Draft</Badge>;
       case 'archived':
-        return <Badge variant="outline" className="bg-gray-100 text-gray-600 hover:bg-gray-200">Archived</Badge>;
+        return <Badge variant="outline">Archived</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -83,7 +71,7 @@ export default function ProductBlogsIndex() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Product Blogs</h1>
-          <p className="text-muted-foreground">Manage blog posts linked to specific products ({blogsList.length} total)</p>
+          <p className="text-muted-foreground">Manage blog posts linked to specific products</p>
         </div>
         <Link href="/admin/products/blogs/add">
           <Button>
@@ -148,7 +136,7 @@ export default function ProductBlogsIndex() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="font-medium">{getProductName(blog.productId)}</div>
+                    <div className="font-medium">{blog.product.name}</div>
                   </TableCell>
                   <TableCell>
                     {getStatusBadge(blog.status)}
