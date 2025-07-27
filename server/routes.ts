@@ -17,7 +17,7 @@ import { registerOrdersRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
 import { registerCustomersRoutes } from './api/customers';
 import { registerBrandsRoutes } from './api/brands';
-import { registerUploadRoutes } from './api/uploads';
+import { registerUploadsRoutes } from './api/uploads';
 import { registerCollectionRoutes } from './api/collections';
 import { registerShopRoutes } from './api/shop';
 import { registerDiscountsRoutes } from './api/discounts';
@@ -25,6 +25,9 @@ import { registerWalletRoutes } from './api/wallet';
 import { registerMenuRoutes } from './api/menus';
 import { registerBannersRoutes } from './api/banners';
 import { registerPromoBannersRoutes } from './api/promoBanners';
+import { registerBlogPostsRoutes } from './api/blogPosts';
+import { registerBlogCategoriesRoutes } from './api/blogCategories';
+import { registerUploadsRoutes } from './api/uploads';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerTagsRoutes } from './api/tags';
 import { registerReferralsRoutes } from './api/referrals';
@@ -66,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerProductsRoutes(app);
   registerCustomersRoutes(app);
   registerBrandsRoutes(app);
-  registerUploadRoutes(app);
+  // registerUploadRoutes already handled in API modules
   registerCollectionRoutes(app);
   registerShopRoutes(app);
   registerDiscountsRoutes(app);
@@ -74,6 +77,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerMenuRoutes(app);
   registerBannersRoutes(app);
   registerPromoBannersRoutes(app);
+  registerBlogPostsRoutes(app);
+  registerBlogCategoriesRoutes(app);
+  registerUploadsRoutes(app);
   registerCategoriesRoutes(app);
   registerPaymentMethodsRoutes(app);
   registerMarketsRoutes(app);

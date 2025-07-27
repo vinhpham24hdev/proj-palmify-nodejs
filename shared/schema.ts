@@ -1033,3 +1033,57 @@ export const insertWalletPassSchema = createInsertSchema(walletPasses).omit({
 
 export type WalletPass = typeof walletPasses.$inferSelect;
 export type InsertWalletPass = z.infer<typeof insertWalletPassSchema>;
+
+// Blog Categories Schema
+export const blogCategories = pgTable("blog_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description").default(""),
+  imageUrl: text("image_url"),
+  sortOrder: integer("sort_order").notNull().default(1),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBlogCategorySchema = createInsertSchema(blogCategories).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type BlogCategory = typeof blogCategories.$inferSelect;
+export type InsertBlogCategory = z.infer<typeof insertBlogCategorySchema>;
+
+// Blog Posts Schema - Content stores HTML with image URLs, not base64
+export const blogPosts = pgTable("blog_posts", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  excerpt: text("excerpt").default(""),
+  content: text("content").notNull(), // HTML content with Supabase image URLs only
+  featuredImageUrl: text("featured_image_url"),
+  authorId: text("author_id").notNull().references(() => profiles.id),
+  categoryId: integer("category_id").references(() => blogCategories.id),
+  tags: text("tags").array().default([]),
+  status: text("status").notNull().default("draft"), // draft, published, archived
+  seoTitle: text("seo_title"),
+  seoDescription: text("seo_description"),
+  publishedAt: timestamp("published_at"),
+  viewCount: integer("view_count").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
+});
+
+export type BlogPost = typeof blogPosts.$inferSelect;
+export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
