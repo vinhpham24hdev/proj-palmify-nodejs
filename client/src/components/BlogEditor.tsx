@@ -120,12 +120,9 @@ export function BlogEditor({
       const result = await response.json();
       console.log(`Blog image uploaded successfully: ${result.url}`);
       
-      // Insert image URL into editor
-      const selection = window.getSelection();
-      if (selection?.rangeCount && editorRef.current) {
-        const range = selection.getRangeAt(0);
-        range.deleteContents();
-        
+      // Insert image on a new line in the editor
+      if (editorRef.current) {
+        // Create image element with proper styling
         const img = document.createElement('img');
         img.src = result.url;
         img.alt = file.name;
@@ -137,8 +134,45 @@ export function BlogEditor({
         img.setAttribute('data-filename', result.fileName);
         img.setAttribute('data-size', result.size.toString());
         
-        range.insertNode(img);
-        range.collapse(false);
+        // Create wrapper paragraph for the image
+        const imgWrapper = document.createElement('p');
+        imgWrapper.appendChild(img);
+        
+        // Get current selection or place at end
+        const selection = window.getSelection();
+        if (selection?.rangeCount) {
+          const range = selection.getRangeAt(0);
+          
+          // Find the closest block element (p, div, etc.)
+          let blockElement = range.commonAncestorContainer;
+          while (blockElement && blockElement.nodeType !== Node.ELEMENT_NODE) {
+            blockElement = blockElement.parentNode;
+          }
+          
+          if (blockElement && blockElement !== editorRef.current) {
+            // Insert after the current block element
+            blockElement.parentNode?.insertBefore(imgWrapper, blockElement.nextSibling);
+          } else {
+            // Insert at the end of editor content
+            editorRef.current.appendChild(imgWrapper);
+          }
+        } else {
+          // No selection, append to end
+          editorRef.current.appendChild(imgWrapper);
+        }
+        
+        // Add a new empty paragraph after the image for continued editing
+        const newParagraph = document.createElement('p');
+        newParagraph.innerHTML = '<br>'; // Ensure the paragraph is visible
+        imgWrapper.parentNode?.insertBefore(newParagraph, imgWrapper.nextSibling);
+        
+        // Place cursor in the new paragraph
+        const newRange = document.createRange();
+        const newSelection = window.getSelection();
+        newRange.setStart(newParagraph, 0);
+        newRange.collapse(true);
+        newSelection?.removeAllRanges();
+        newSelection?.addRange(newRange);
         
         handleContentChange();
       }
