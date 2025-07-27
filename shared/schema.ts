@@ -1070,7 +1070,6 @@ export const blogPosts = pgTable("blog_posts", {
   authorId: text("author_id").notNull().references(() => profiles.id),
   categoryId: integer("category_id").references(() => blogCategories.id),
   tags: text("tags").array().default(sql`'{}'::text[]`),
-  linkedProductIds: integer("linked_product_ids").array().default(sql`'{}'::integer[]`),
   status: text("status").notNull().default("draft"), // draft, published, archived
   seoTitle: text("seo_title"),
   seoDescription: text("seo_description"),

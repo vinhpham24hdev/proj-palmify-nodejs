@@ -89,7 +89,6 @@ export default function EditBlogPost() {
         seoTitle: post.seoTitle || null,
         seoDescription: post.seoDescription || null,
         featuredImageUrl: post.featuredImageUrl || null,
-        linkedProductIds: post.linkedProductIds || [],
       }}
       onSubmit={handleSubmit}
       isSubmitting={updateMutation.isPending}

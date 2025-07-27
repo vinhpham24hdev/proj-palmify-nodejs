@@ -53,11 +53,6 @@ export const navigationConfig: NavSection[] = [
             title: "Inventory",
             href: "/admin/products/inventory",
             icon: "database-line"
-          },
-          {
-            title: "Blog Posts",
-            href: "/admin/blog",
-            icon: "article-line"
           }
         ]
       },
@@ -76,6 +71,12 @@ export const navigationConfig: NavSection[] = [
         href: "/admin/orders",
         icon: "file-list-3-line"
       },
+      {
+        title: "Blog",
+        href: "/admin/blog",
+        icon: "article-line"
+      },
+
       {
         title: "Discounts",
         href: "/admin/discounts",
@@ -96,7 +97,11 @@ export const navigationConfig: NavSection[] = [
             href: "/admin/content/menus",
             icon: "menu-line"
           },
-
+          {
+            title: "Blog posts",
+            href: "/admin/content/blog-posts",
+            icon: "article-line"
+          }
         ]
       },
       {
