@@ -1,21 +1,51 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { shopStorage } from '../../storage/shop';
 import { customersStorage } from '../../storage/customers';
-import { supabase, supabaseAdmin } from '../../supabase';
+import { supabaseAdmin } from '../../supabase';
 import { 
   customerAuth,
   AuthenticatedRequest 
 } from '../../middleware/auth';
 import { insertCustomerSchema, customerRewardPoints } from '../../../shared/schema';
-import { z, ZodError } from 'zod';
+import { ZodError } from 'zod';
 import { activitiesStorage } from '../../storage/activities';
 import { membershipsStorage } from '../../storage/memberships';
 import { referralsStorage } from '../../storage/referrals';
 import { settingsStorage } from '../../storage/settings';
 import { db } from '../../db';
+import {
+  LoginParams,
+  LoginResponse,
+  LoginRequestBody,
+  LoginQuery,
+  RefreshTokenParams,
+  RefreshTokenResponse,
+  RefreshTokenRequestBody,
+  RefreshTokenQuery,
+  GetProfileParams,
+  GetProfileResponse,
+  GetProfileRequestBody,
+  GetProfileQuery,
+  UpdateProfileParams,
+  UpdateProfileResponse,
+  UpdateProfileRequestBody,
+  UpdateProfileQuery,
+  RegisterParams,
+  RegisterResponse,
+  RegisterRequestBody,
+  RegisterQuery,
+  CheckEmailParams,
+  CheckEmailResponse,
+  CheckEmailRequestBody,
+  CheckEmailQuery,
+  RegistrationOptionsParams,
+  RegistrationOptionsResponse,
+  RegistrationOptionsRequestBody,
+  RegistrationOptionsQuery
+} from '../../../types/shopAuth';
 
 // Error handler for validation errors
-const handleZodError = (err: ZodError, res: Response) => {
+const handleZodError = (err: ZodError, res: Response<any>) => {
   return res.status(400).json({ 
     message: "Validation error", 
     errors: err.errors 
@@ -25,7 +55,7 @@ const handleZodError = (err: ZodError, res: Response) => {
 export function registerAuthRoutes(app: Express): void {
   
   // User Login
-  app.post("/api/shop/login", async (req: Request, res: Response) => {
+  app.post<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>("/api/shop/login", async (req: AuthenticatedRequest<LoginParams, LoginResponse, LoginRequestBody, LoginQuery>, res: Response<LoginResponse>) => {
     try {
       const { email, password } = req.body;
       
@@ -97,7 +127,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // Token Refresh
-  app.post("/api/shop/refresh-token", async (req: Request, res: Response) => {
+  app.post<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>("/api/shop/refresh-token", async (req: AuthenticatedRequest<RefreshTokenParams, RefreshTokenResponse, RefreshTokenRequestBody, RefreshTokenQuery>, res: Response<RefreshTokenResponse>) => {
     try {
       // Accept both refreshToken and refresh_token for backward compatibility
       const { refreshToken, refresh_token } = req.body;
@@ -133,7 +163,7 @@ export function registerAuthRoutes(app: Express): void {
     }
   });
 
-  app.get("/api/shop/profile", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get<GetProfileParams, GetProfileResponse, GetProfileRequestBody, GetProfileQuery>("/api/shop/profile", customerAuth, async (req: AuthenticatedRequest<GetProfileParams, GetProfileResponse, GetProfileRequestBody, GetProfileQuery>, res: Response<GetProfileResponse>) => {
     try {
       const userId = req.user?.id;
       
@@ -189,7 +219,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // Update Profile
-  app.patch("/api/shop/profile", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.patch<UpdateProfileParams, UpdateProfileResponse, UpdateProfileRequestBody, UpdateProfileQuery>("/api/shop/profile", customerAuth, async (req: AuthenticatedRequest<UpdateProfileParams, UpdateProfileResponse, UpdateProfileRequestBody, UpdateProfileQuery>, res: Response<UpdateProfileResponse>) => {
     try {
       const customerId = req.user!.id;
       const updateData = req.body;
@@ -218,7 +248,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // Customer registration endpoint (for mobile app)
-  app.post("/api/shop/register", async (req: Request, res: Response) => {
+  app.post<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>("/api/shop/register", async (req: AuthenticatedRequest<RegisterParams, RegisterResponse, RegisterRequestBody, RegisterQuery>, res: Response<RegisterResponse>) => {
     console.log("=== REGISTRATION REQUEST START ===");
     console.log("Request body:", JSON.stringify(req.body, null, 2));
     console.log("Request headers:", req.headers);
@@ -460,7 +490,6 @@ export function registerAuthRoutes(app: Express): void {
                     await db.insert(customerRewardPoints).values({
                       customerId: referralCode.customerId,
                       points: referralSettings.referrerPointsAmount,
-                      earnedFromOrderId: null,
                       expiryDate: null, // No expiry for referral rewards
                       isActive: true,
                       description: `Referral reward - Referred customer: ${customer.email}`
@@ -478,7 +507,6 @@ export function registerAuthRoutes(app: Express): void {
                     await db.insert(customerRewardPoints).values({
                       customerId: customer.id,
                       points: referralSettings.newCustomerPointsAmount,
-                      earnedFromOrderId: null,
                       expiryDate: null, // No expiry for welcome bonus
                       isActive: true,
                       description: `Welcome bonus - Used referral code: ${referrer}`
@@ -609,7 +637,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // Check Email Availability
-  app.post("/api/shop/check-email", async (req: Request, res: Response) => {
+  app.post<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>("/api/shop/check-email", async (req: AuthenticatedRequest<CheckEmailParams, CheckEmailResponse, CheckEmailRequestBody, CheckEmailQuery>, res: Response<CheckEmailResponse>) => {
     try {
       const { email } = req.body;
       
@@ -630,7 +658,7 @@ export function registerAuthRoutes(app: Express): void {
   });
 
   // Registration Options (for mobile app)
-  app.get("/api/shop/registration-options", async (req: Request, res: Response) => {
+  app.get<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>("/api/shop/registration-options", async (req: AuthenticatedRequest<RegistrationOptionsParams, RegistrationOptionsResponse, RegistrationOptionsRequestBody, RegistrationOptionsQuery>, res: Response<RegistrationOptionsResponse>) => {
     try {
       res.json({
         ageGroups: [
