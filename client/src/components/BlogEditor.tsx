@@ -46,39 +46,16 @@ export function BlogEditor({
   const [isPreview, setIsPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  // Track if we should update the editor content (avoid cursor jumping)
-  const lastContentRef = useRef(content);
+  // Track content changes to avoid unnecessary updates
+  const [editorContent, setEditorContent] = useState(content);
   
+  // Update editor content when switching modes or external content changes
   React.useEffect(() => {
-    if (editorRef.current && !isPreview) {
-      // Update editor content when switching from preview or when external content changes
-      if (content !== lastContentRef.current) {
-        // Save current cursor position if we're not switching modes
-        const selection = window.getSelection();
-        const range = selection?.rangeCount > 0 ? selection.getRangeAt(0) : null;
-        const restoreCursor = range && editorRef.current.contains(range.startContainer);
-        
-        editorRef.current.innerHTML = content;
-        lastContentRef.current = content;
-        
-        // Restore cursor position if it was within the editor
-        if (restoreCursor && range) {
-          try {
-            setTimeout(() => {
-              selection?.removeAllRanges();
-              selection?.addRange(range);
-            }, 0);
-          } catch (e: any) {
-            // Cursor restoration failed, place at end
-            setTimeout(() => {
-              const newRange = document.createRange();
-              newRange.selectNodeContents(editorRef.current!);
-              newRange.collapse(false);
-              selection?.removeAllRanges();
-              selection?.addRange(newRange);
-            }, 0);
-          }
-        }
+    if (editorRef.current) {
+      if (!isPreview) {
+        // Edit mode: set content in editor
+        editorRef.current.innerHTML = content || '';
+        setEditorContent(content || '');
       }
     }
   }, [content, isPreview]);
@@ -93,8 +70,8 @@ export function BlogEditor({
     if (editorRef.current && !isPreview) {
       const newContent = editorRef.current.innerHTML;
       // Only update if content actually changed to avoid infinite loops
-      if (newContent !== lastContentRef.current) {
-        lastContentRef.current = newContent;
+      if (newContent !== editorContent) {
+        setEditorContent(newContent);
         onContentChange(newContent);
       }
     }
@@ -211,9 +188,9 @@ export function BlogEditor({
         fileInputRef.current.value = '';
       }
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error uploading blog image:', error);
-      alert(`Failed to upload image: ${error.message}`);
+      alert(`Failed to upload image: ${error?.message || 'Unknown error'}`);
     } finally {
       setUploading(false);
     }
