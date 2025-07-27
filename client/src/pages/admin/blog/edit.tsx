@@ -206,8 +206,8 @@ export default function EditBlogPost() {
             />
 
             {/* SEO Section */}
-            <div className="border rounded-lg p-4">
-              <h3 className="font-semibold mb-4">SEO Settings</h3>
+            <div className="bg-card border rounded-lg p-6">
+              <h3 className="text-base font-medium mb-4">SEO Settings</h3>
               <div className="space-y-4">
                 <div>
                   <Label htmlFor="seoTitle">SEO Title</Label>
@@ -234,8 +234,8 @@ export default function EditBlogPost() {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Publication Settings */}
-            <div className="border rounded-lg p-4">
-              <h3 className="font-semibold mb-4">Publication</h3>
+            <div className="bg-card border rounded-lg p-6">
+              <h3 className="text-base font-medium mb-4">Publication</h3>
               <div className="space-y-4">
                 <div>
                   <Label htmlFor="status">Status</Label>
@@ -276,8 +276,8 @@ export default function EditBlogPost() {
             </div>
 
             {/* Featured Image */}
-            <div className="border rounded-lg p-4">
-              <h3 className="font-semibold mb-4">Featured Image</h3>
+            <div className="bg-card border rounded-lg p-6">
+              <h3 className="text-base font-medium mb-4">Featured Image</h3>
               {formData.featuredImageUrl && (
                 <div className="mb-4">
                   <img
@@ -295,8 +295,8 @@ export default function EditBlogPost() {
             </div>
 
             {/* Tags */}
-            <div className="border rounded-lg p-4">
-              <h3 className="font-semibold mb-4">Tags</h3>
+            <div className="bg-card border rounded-lg p-6">
+              <h3 className="text-base font-medium mb-4">Tags</h3>
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <Input

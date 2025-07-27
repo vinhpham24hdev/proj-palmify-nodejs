@@ -46,9 +46,33 @@ export function BlogEditor({
   const [isPreview, setIsPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  // Track if we should update the editor content (avoid cursor jumping)
+  const lastContentRef = useRef(content);
+  
   React.useEffect(() => {
-    if (editorRef.current && !isPreview) {
+    if (editorRef.current && !isPreview && content !== lastContentRef.current) {
+      // Only update if content actually changed externally (not from user typing)
+      const selection = window.getSelection();
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+      
       editorRef.current.innerHTML = content;
+      
+      // Restore cursor position if we had one
+      if (range && editorRef.current.contains(range.startContainer)) {
+        try {
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        } catch (e: any) {
+          // Fallback: place cursor at end
+          const newRange = document.createRange();
+          newRange.selectNodeContents(editorRef.current);
+          newRange.collapse(false);
+          selection?.removeAllRanges();
+          selection?.addRange(newRange);
+        }
+      }
+      
+      lastContentRef.current = content;
     }
   }, [content, isPreview]);
 
@@ -61,6 +85,7 @@ export function BlogEditor({
   const handleContentChange = () => {
     if (editorRef.current && !isPreview) {
       const newContent = editorRef.current.innerHTML;
+      lastContentRef.current = newContent; // Update our tracking ref
       onContentChange(newContent);
     }
   };
@@ -192,35 +217,36 @@ export function BlogEditor({
   };
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* Title Input */}
-      <div>
-        <Label htmlFor="title">Title</Label>
+    <div className={cn("space-y-6", className)}>
+      {/* Title Card */}
+      <div className="bg-card border rounded-lg p-6">
+        <Label htmlFor="title" className="text-base font-medium">Title</Label>
         <Input
           id="title"
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
           placeholder="Enter blog post title..."
-          className="text-lg font-semibold"
+          className="mt-2 text-lg font-semibold"
         />
       </div>
 
-      {/* Excerpt Input */}
-      <div>
-        <Label htmlFor="excerpt">Excerpt</Label>
+      {/* Excerpt Card */}
+      <div className="bg-card border rounded-lg p-6">
+        <Label htmlFor="excerpt" className="text-base font-medium">Excerpt</Label>
         <Textarea
           id="excerpt"
           value={excerpt}
           onChange={(e) => onExcerptChange(e.target.value)}
           placeholder="Brief description of your blog post..."
           rows={3}
+          className="mt-2"
         />
       </div>
 
-      {/* Content Editor */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <Label>Content</Label>
+      {/* Content Editor Card */}
+      <div className="bg-card border rounded-lg p-6">
+        <div className="flex items-center justify-between mb-4">
+          <Label className="text-base font-medium">Content</Label>
           <Button
             type="button"
             variant="outline"
