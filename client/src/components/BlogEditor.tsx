@@ -50,29 +50,36 @@ export function BlogEditor({
   const lastContentRef = useRef(content);
   
   React.useEffect(() => {
-    if (editorRef.current && !isPreview && content !== lastContentRef.current) {
-      // Only update if content actually changed externally (not from user typing)
-      const selection = window.getSelection();
-      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-      
-      editorRef.current.innerHTML = content;
-      
-      // Restore cursor position if we had one
-      if (range && editorRef.current.contains(range.startContainer)) {
-        try {
-          selection?.removeAllRanges();
-          selection?.addRange(range);
-        } catch (e: any) {
-          // Fallback: place cursor at end
-          const newRange = document.createRange();
-          newRange.selectNodeContents(editorRef.current);
-          newRange.collapse(false);
-          selection?.removeAllRanges();
-          selection?.addRange(newRange);
+    if (editorRef.current && !isPreview) {
+      // Update editor content when switching from preview or when external content changes
+      if (content !== lastContentRef.current) {
+        // Save current cursor position if we're not switching modes
+        const selection = window.getSelection();
+        const range = selection?.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        const restoreCursor = range && editorRef.current.contains(range.startContainer);
+        
+        editorRef.current.innerHTML = content;
+        lastContentRef.current = content;
+        
+        // Restore cursor position if it was within the editor
+        if (restoreCursor && range) {
+          try {
+            setTimeout(() => {
+              selection?.removeAllRanges();
+              selection?.addRange(range);
+            }, 0);
+          } catch (e: any) {
+            // Cursor restoration failed, place at end
+            setTimeout(() => {
+              const newRange = document.createRange();
+              newRange.selectNodeContents(editorRef.current!);
+              newRange.collapse(false);
+              selection?.removeAllRanges();
+              selection?.addRange(newRange);
+            }, 0);
+          }
         }
       }
-      
-      lastContentRef.current = content;
     }
   }, [content, isPreview]);
 
@@ -85,8 +92,11 @@ export function BlogEditor({
   const handleContentChange = () => {
     if (editorRef.current && !isPreview) {
       const newContent = editorRef.current.innerHTML;
-      lastContentRef.current = newContent; // Update our tracking ref
-      onContentChange(newContent);
+      // Only update if content actually changed to avoid infinite loops
+      if (newContent !== lastContentRef.current) {
+        lastContentRef.current = newContent;
+        onContentChange(newContent);
+      }
     }
   };
 
