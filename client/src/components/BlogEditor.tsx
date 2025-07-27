@@ -296,7 +296,18 @@ export function BlogEditor({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setIsPreview(!isPreview)}
+            onClick={() => {
+              if (isPreview && editorRef.current) {
+                // Switching from preview to edit: restore the latest content
+                editorRef.current.innerHTML = editorContent || content || '';
+              } else if (!isPreview && editorRef.current) {
+                // Switching from edit to preview: save current content
+                const currentContent = editorRef.current.innerHTML;
+                setEditorContent(currentContent);
+                onContentChange(currentContent);
+              }
+              setIsPreview(!isPreview);
+            }}
           >
             {isPreview ? <EyeOff className="h-4 w-4 mr-1" /> : <Eye className="h-4 w-4 mr-1" />}
             {isPreview ? 'Edit' : 'Preview'}
