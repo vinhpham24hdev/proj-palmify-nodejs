@@ -5,12 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, Edit, Trash2, Eye } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { format, isValid, parseISO } from 'date-fns';
 
 export default function ProductBlogsIndex() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedBlogs, setSelectedBlogs] = useState<number[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const { toast } = useToast();
 
   const { data: productBlogs = [], isLoading, refetch } = useQuery({
@@ -38,10 +44,67 @@ export default function ProductBlogsIndex() {
     }
   };
 
-  const filteredBlogs = productBlogs.filter((blog: any) =>
-    blog.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    blog.product.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleBulkDelete = async () => {
+    if (selectedBlogs.length === 0) return;
+    
+    if (!confirm(`Are you sure you want to delete ${selectedBlogs.length} product blog(s)?`)) {
+      return;
+    }
+
+    try {
+      await Promise.all(
+        selectedBlogs.map(id => apiRequest(`/api/product-blogs/${id}`, 'DELETE'))
+      );
+      toast({
+        title: "Success",
+        description: `${selectedBlogs.length} product blog(s) deleted successfully`,
+      });
+      setSelectedBlogs([]);
+      refetch();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete some product blogs",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const toggleBlogSelection = (blogId: number) => {
+    setSelectedBlogs(prev => 
+      prev.includes(blogId) 
+        ? prev.filter(id => id !== blogId)
+        : [...prev, blogId]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedBlogs.length === filteredBlogs.length) {
+      setSelectedBlogs([]);
+    } else {
+      setSelectedBlogs(filteredBlogs.map((blog: any) => blog.id));
+    }
+  };
+
+  const filteredBlogs = (productBlogs as any[]).filter((blog: any) => {
+    const matchesSearch = blog.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      blog.product?.name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || blog.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const formatDate = (dateString: string | null) => {
+    if (!dateString) return 'Never';
+    
+    try {
+      const date = typeof dateString === 'string' ? parseISO(dateString) : new Date(dateString);
+      if (!isValid(date)) return 'Invalid Date';
+      return format(date, 'MMM dd, yyyy');
+    } catch (error) {
+      console.error('Date formatting error:', error);
+      return 'Invalid Date';
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -81,98 +144,212 @@ export default function ProductBlogsIndex() {
         </Link>
       </div>
 
-      <div className="mb-6">
-        <div className="relative max-w-sm">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-          <Input
-            placeholder="Search blogs or products..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-      </div>
+      <Card>
+        <CardContent className="p-6">
+          {/* Filters and Actions */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <Input
+                  placeholder="Search blogs or products..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 w-80"
+                />
+              </div>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    Status: {statusFilter === 'all' ? 'All' : statusFilter}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => setStatusFilter('all')}>
+                    All Status
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStatusFilter('published')}>
+                    Published
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStatusFilter('draft')}>
+                    Draft
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStatusFilter('archived')}>
+                    Archived
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-      <div className="border rounded-lg">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Views</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredBlogs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-10">
-                  <div className="text-muted-foreground">
-                    {searchTerm ? 'No product blogs found matching your search.' : 'No product blogs created yet.'}
-                  </div>
-                  {!searchTerm && (
-                    <Link href="/admin/products/blogs/add">
-                      <Button className="mt-4">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Create Your First Product Blog
-                      </Button>
-                    </Link>
-                  )}
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredBlogs.map((blog: any) => (
-                <TableRow key={blog.id}>
-                  <TableCell>
-                    <div>
-                      <div className="font-medium">{blog.title}</div>
-                      {blog.excerpt && (
-                        <div className="text-sm text-muted-foreground truncate max-w-xs">
-                          {blog.excerpt}
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">{blog.product.name}</div>
-                  </TableCell>
-                  <TableCell>
-                    {getStatusBadge(blog.status)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                      {blog.viewCount}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {new Date(blog.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <Link href={`/admin/products/blogs/${blog.id}/edit`}>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Link>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(blog.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
+            {selectedBlogs.length > 0 && (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {selectedBlogs.length} selected
+                </span>
+                <Button 
+                  variant="destructive" 
+                  size="sm"
+                  onClick={handleBulkDelete}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Delete Selected
+                </Button>
+              </div>
             )}
-          </TableBody>
-        </Table>
-      </div>
+          </div>
+
+          {/* Table */}
+          <div className="border rounded-lg">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedBlogs.length === filteredBlogs.length && filteredBlogs.length > 0}
+                      onCheckedChange={toggleSelectAll}
+                    />
+                  </TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Products</TableHead>
+                  <TableHead>Product conditions</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Views</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredBlogs.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-10">
+                      <div className="text-muted-foreground">
+                        {searchTerm || statusFilter !== 'all' 
+                          ? 'No product blogs found matching your criteria.' 
+                          : 'No product blogs created yet.'
+                        }
+                      </div>
+                      {!searchTerm && statusFilter === 'all' && (
+                        <Link href="/admin/products/blogs/add">
+                          <Button className="mt-4">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create Your First Product Blog
+                          </Button>
+                        </Link>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredBlogs.map((blog: any) => {
+                    const isSelected = selectedBlogs.includes(blog.id);
+                    return (
+                      <TableRow key={blog.id} className={isSelected ? "bg-muted/50" : ""}>
+                        <TableCell>
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleBlogSelection(blog.id)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            {blog.featuredImageUrl ? (
+                              <img 
+                                src={blog.featuredImageUrl} 
+                                alt={blog.title}
+                                className="w-10 h-10 rounded object-cover"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
+                                <Tag className="h-4 w-4 text-muted-foreground" />
+                              </div>
+                            )}
+                            <div>
+                              <div className="font-medium hover:text-primary cursor-pointer">
+                                <Link href={`/admin/products/blogs/${blog.id}/edit`}>
+                                  {blog.title}
+                                </Link>
+                              </div>
+                              {blog.excerpt && (
+                                <div className="text-sm text-muted-foreground truncate max-w-xs">
+                                  {blog.excerpt}
+                                </div>
+                              )}
+                              {blog.tags && blog.tags.length > 0 && (
+                                <div className="flex items-center gap-1 mt-1">
+                                  {blog.tags.slice(0, 2).map((tag: string, index: number) => (
+                                    <Badge key={index} variant="outline" className="text-xs px-1 py-0">
+                                      {tag}
+                                    </Badge>
+                                  ))}
+                                  {blog.tags.length > 2 && (
+                                    <span className="text-xs text-muted-foreground">
+                                      +{blog.tags.length - 2} more
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium">{blog.product?.name || 'Unknown Product'}</div>
+                          <div className="text-sm text-muted-foreground">1 product</div>
+                        </TableCell>
+                        <TableCell>
+                          <span className="text-muted-foreground">-</span>
+                        </TableCell>
+                        <TableCell>
+                          {getStatusBadge(blog.status)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-muted-foreground">
+                            <Eye className="h-4 w-4" />
+                            <span>{blog.viewCount || 0}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-muted-foreground">
+                            <Calendar className="h-4 w-4" />
+                            <span>{formatDate(blog.createdAt)}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem asChild>
+                                <Link href={`/admin/products/blogs/${blog.id}/edit`} className="flex items-center">
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit
+                                </Link>
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="flex items-center">
+                                <ExternalLink className="h-4 w-4 mr-2" />
+                                View on Site
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleDelete(blog.id)}
+                                className="text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
