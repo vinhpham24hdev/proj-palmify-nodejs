@@ -75,19 +75,21 @@ export default function EditProductBlog() {
     );
   }
 
+  console.log('Edit page - blog data:', blog);
+
   return (
     <ProductBlogForm
       initialData={{
-        title: (blog as any)?.title || '',
-        slug: (blog as any)?.slug || '',
-        excerpt: (blog as any)?.excerpt || '',
-        content: (blog as any)?.content || '',
-        productId: (blog as any)?.productId || null,
-        status: ((blog as any)?.status as 'draft' | 'published' | 'archived') || 'draft',
-        tags: (blog as any)?.tags || [],
-        seoTitle: (blog as any)?.seoTitle || null,
-        seoDescription: (blog as any)?.seoDescription || null,
-        featuredImageUrl: (blog as any)?.featuredImageUrl || null,
+        title: blog?.title || '',
+        slug: blog?.slug || '',
+        excerpt: blog?.excerpt || '',
+        content: blog?.content || '',
+        productId: blog?.productId || null,
+        status: (blog?.status as 'draft' | 'published' | 'archived') || 'draft',
+        tags: blog?.tags || [],
+        seoTitle: blog?.seoTitle || null,
+        seoDescription: blog?.seoDescription || null,
+        featuredImageUrl: blog?.featuredImageUrl || null,
       }}
       onSubmit={handleSubmit}
       isSubmitting={updateMutation.isPending}
