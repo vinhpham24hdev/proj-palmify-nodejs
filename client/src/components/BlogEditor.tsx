@@ -51,11 +51,18 @@ export function BlogEditor({
   
   // Update editor content when switching modes or external content changes
   React.useEffect(() => {
+    console.log('BlogEditor useEffect - content prop:', content?.substring(0, 100));
+    console.log('BlogEditor useEffect - editorContent state:', editorContent?.substring(0, 100));
+    
     if (editorRef.current) {
       if (!isPreview) {
         // Only update if content is significantly different to avoid cursor jumping
         const currentContent = editorRef.current.innerHTML;
-        if (content !== currentContent && content !== editorContent && content !== '') {
+        console.log('BlogEditor useEffect - current editor content:', currentContent?.substring(0, 100));
+        
+        // Always update on initial load or when content prop changes significantly
+        if (content !== currentContent && (content !== editorContent || editorContent === '' || content)) {
+          console.log('BlogEditor - Updating editor content from:', currentContent?.substring(0, 50), 'to:', content?.substring(0, 50));
           // Save cursor position
           const selection = window.getSelection();
           const range = selection?.rangeCount ? selection.getRangeAt(0) : null;

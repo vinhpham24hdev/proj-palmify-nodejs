@@ -49,9 +49,11 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
 
   // Update form data when initialData changes (for edit mode)
   React.useEffect(() => {
-    if (initialData) {
+    if (initialData && Object.keys(initialData).length > 0) {
+      console.log('ProductBlogForm - initialData received:', initialData);
       // Clean the initial content to remove Replit metadata
       const cleanedContent = initialData?.content ? cleanHtmlContent(initialData.content) : '';
+      console.log('ProductBlogForm - cleaned content:', cleanedContent.substring(0, 100));
       
       setFormData({
         title: initialData?.title || '',
@@ -236,6 +238,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
             <BlogEditor
+              key={`blog-editor-${mode}-${initialData?.title || 'new'}`}
               title={formData.title}
               excerpt={formData.excerpt}
               content={formData.content}
