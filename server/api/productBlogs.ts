@@ -4,6 +4,13 @@ import { insertProductBlogSchema, type InsertProductBlog } from "@shared/schema"
 import { requireAuth } from "../middleware/auth";
 // Note: Using manual validation since middleware/validation doesn't exist
 import { DatabaseProductBlogsStorage } from "../storage/productBlogs";
+import type { 
+  ProductBlogWithProduct,
+  CreateProductBlogRequest,
+  UpdateProductBlogRequest,
+  ProductBlogResponse,
+  ProductBlogListResponse
+} from "../../types/productBlog";
 
 const router = Router();
 const productBlogsStorage = new DatabaseProductBlogsStorage();
@@ -11,7 +18,7 @@ const productBlogsStorage = new DatabaseProductBlogsStorage();
 // Get all product blogs with product information
 router.get("/", async (req, res) => {
   try {
-    const blogs = await productBlogsStorage.getProductBlogs();
+    const blogs: ProductBlogWithProduct[] = await productBlogsStorage.getProductBlogs();
     res.json(blogs);
   } catch (error) {
     console.error("Error fetching product blogs:", error);
@@ -27,7 +34,7 @@ router.get("/:id", async (req, res) => {
       return res.status(400).json({ error: "Invalid blog ID" });
     }
 
-    const blog = await productBlogsStorage.getProductBlog(id);
+    const blog: ProductBlogWithProduct | null = await productBlogsStorage.getProductBlog(id);
     if (!blog) {
       return res.status(404).json({ error: "Product blog not found" });
     }
@@ -65,7 +72,7 @@ router.post("/",
       return res.status(400).json({ error: "Validation failed", details: result.error.issues });
     }
     try {
-      const data: InsertProductBlog = result.data;
+      const data: CreateProductBlogRequest = result.data;
       const blog = await productBlogsStorage.createProductBlog(data);
       
       res.status(201).json(blog);
@@ -80,18 +87,19 @@ router.post("/",
 router.put("/:id", 
   requireAuth, 
   async (req, res) => {
-    // Manual validation
+    // Manual validation for partial update
     const result = insertProductBlogSchema.partial().safeParse(req.body);
     if (!result.success) {
       return res.status(400).json({ error: "Validation failed", details: result.error.issues });
     }
+    
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ error: "Invalid blog ID" });
       }
 
-      const data: Partial<InsertProductBlog> = result.data;
+      const data: UpdateProductBlogRequest = { ...result.data, id };
       const blog = await productBlogsStorage.updateProductBlog(id, data);
       
       if (!blog) {
@@ -130,7 +138,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
 router.get("/search/:query", async (req, res) => {
   try {
     const query = req.params.query;
-    const blogs = await productBlogsStorage.searchProductBlogs(query);
+    const blogs: ProductBlogWithProduct[] = await productBlogsStorage.searchProductBlogs(query);
     res.json(blogs);
   } catch (error) {
     console.error("Error searching product blogs:", error);

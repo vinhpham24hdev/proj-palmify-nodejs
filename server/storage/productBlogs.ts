@@ -82,7 +82,7 @@ export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
         WHERE pb.id = $1
       `;
       
-      const result = await db.execute(sql.raw(query, [id]));
+      const result = await db.execute(sql.raw(query.replace('$1', id.toString())));
       const rows = result.rows as any[];
       
       if (!rows.length) return null;
@@ -130,7 +130,7 @@ export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
         WHERE pb.slug = $1
       `;
       
-      const result = await db.execute(sql.raw(query, [slug]));
+      const result = await db.execute(sql.raw(query.replace('$1', `'${slug}'`)));
       const rows = result.rows as any[];
       
       if (!rows.length) return null;
