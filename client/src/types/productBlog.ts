@@ -65,6 +65,70 @@ export interface ProductBlogListResponse {
   error?: string;
 }
 
+// STRICT API CONTRACT TYPES FOR MOBILE COMPATIBILITY
+// These types define exact request/response structure to prevent breaking changes
+export interface ProductBlogApiResponse {
+  id: number;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  content: string;
+  featuredImage: string | null;
+  status: "draft" | "published" | "archived";
+  publishedAt: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  tags: string[];
+  viewCount: number;
+  productId: number;
+  createdAt: string;
+  updatedAt: string;
+  product: {
+    id: number;
+    name: string;
+    slug: string;
+    featuredImage?: string | null;
+  };
+}
+
+export interface ProductBlogCreateApiRequest {
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  content: string;
+  featuredImage?: string | null;
+  status: "draft" | "published" | "archived";
+  publishedAt?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  tags?: string[];
+  productId: number;
+}
+
+export interface ProductBlogUpdateApiRequest {
+  title?: string;
+  slug?: string;
+  excerpt?: string | null;
+  content?: string;
+  featuredImage?: string | null;
+  status?: "draft" | "published" | "archived";
+  publishedAt?: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  tags?: string[];
+  productId?: number;
+}
+
+export interface ProductBlogDeleteApiResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface ProductBlogErrorApiResponse {
+  error: string;
+  details?: any;
+}
+
 // Filter and search types
 export interface ProductBlogFilters {
   status?: 'all' | 'draft' | 'published' | 'archived';

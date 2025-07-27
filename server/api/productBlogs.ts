@@ -9,17 +9,45 @@ import type {
   CreateProductBlogRequest,
   UpdateProductBlogRequest,
   ProductBlogResponse,
-  ProductBlogListResponse
-} from "../../types/productBlog";
+  ProductBlogListResponse,
+  ProductBlogApiResponse,
+  ProductBlogCreateApiRequest,
+  ProductBlogUpdateApiRequest,
+  ProductBlogDeleteApiResponse,
+  ProductBlogErrorApiResponse
+} from "../../client/src/types/productBlog";
 
 const router = Router();
 const productBlogsStorage = new DatabaseProductBlogsStorage();
 
 // Get all product blogs with product information
-router.get("/", async (req: Request, res: Response) => {
+router.get("/", async (req: Request, res: Response<ProductBlogApiResponse[] | ProductBlogErrorApiResponse>) => {
   try {
     const blogs: ProductBlogWithProduct[] = await productBlogsStorage.getProductBlogs();
-    res.json(blogs);
+    const response: ProductBlogApiResponse[] = blogs.map(blog => ({
+      id: blog.id,
+      title: blog.title,
+      slug: blog.slug,
+      excerpt: blog.excerpt,
+      content: blog.content,
+      featuredImage: blog.featuredImageUrl,
+      status: blog.status as "draft" | "published" | "archived",
+      publishedAt: blog.publishedAt,
+      metaTitle: blog.seoTitle,
+      metaDescription: blog.seoDescription,
+      tags: blog.tags || [],
+      viewCount: blog.viewCount,
+      productId: blog.productId,
+      createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
+      updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
+      product: {
+        id: blog.productId,
+        name: blog.product.name,
+        slug: blog.product.slug,
+        featuredImage: blog.product.featuredImageUrl
+      }
+    }));
+    res.json(response);
   } catch (error) {
     console.error("Error fetching product blogs:", error);
     res.status(500).json({ error: "Failed to fetch product blogs" });
@@ -27,7 +55,7 @@ router.get("/", async (req: Request, res: Response) => {
 });
 
 // Get product blog by ID
-router.get("/:id", async (req: Request, res: Response) => {
+router.get("/:id", async (req: Request, res: Response<ProductBlogApiResponse | ProductBlogErrorApiResponse>) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
@@ -39,7 +67,30 @@ router.get("/:id", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Product blog not found" });
     }
 
-    res.json(blog);
+    const response: ProductBlogApiResponse = {
+      id: blog.id,
+      title: blog.title,
+      slug: blog.slug,
+      excerpt: blog.excerpt,
+      content: blog.content,
+      featuredImage: blog.featuredImageUrl,
+      status: blog.status as "draft" | "published" | "archived",
+      publishedAt: blog.publishedAt,
+      metaTitle: blog.seoTitle,
+      metaDescription: blog.seoDescription,
+      tags: blog.tags || [],
+      viewCount: blog.viewCount,
+      productId: blog.productId,
+      createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
+      updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
+      product: {
+        id: blog.productId,
+        name: blog.product.name,
+        slug: blog.product.slug,
+        featuredImage: blog.product.featuredImageUrl
+      }
+    };
+    res.json(response);
   } catch (error) {
     console.error("Error fetching product blog:", error);
     res.status(500).json({ error: "Failed to fetch product blog" });
@@ -65,7 +116,7 @@ router.get("/product/:productId", async (req: Request, res: Response) => {
 // Create new product blog
 router.post("/", 
   requireAuth, 
-  async (req: Request, res: Response) => {
+  async (req: Request<{}, ProductBlogApiResponse | ProductBlogErrorApiResponse, ProductBlogCreateApiRequest>, res: Response<ProductBlogApiResponse | ProductBlogErrorApiResponse>) => {
     // Manual validation
     const result = insertProductBlogSchema.safeParse(req.body);
     if (!result.success) {
@@ -75,7 +126,30 @@ router.post("/",
       const data: CreateProductBlogRequest = result.data;
       const blog: ProductBlogWithProduct = await productBlogsStorage.createProductBlog(data);
       
-      res.status(201).json(blog);
+      const response: ProductBlogApiResponse = {
+        id: blog.id,
+        title: blog.title,
+        slug: blog.slug,
+        excerpt: blog.excerpt,
+        content: blog.content,
+        featuredImage: blog.featuredImage,
+        status: blog.status,
+        publishedAt: blog.publishedAt,
+        metaTitle: blog.metaTitle,
+        metaDescription: blog.metaDescription,
+        tags: blog.tags,
+        viewCount: blog.viewCount,
+        productId: blog.productId,
+        createdAt: blog.createdAt,
+        updatedAt: blog.updatedAt,
+        product: {
+          id: blog.product.id,
+          name: blog.product.name,
+          slug: blog.product.slug,
+          featuredImage: blog.product.featuredImage
+        }
+      };
+      res.status(201).json(response);
     } catch (error) {
       console.error("Error creating product blog:", error);
       res.status(500).json({ error: "Failed to create product blog" });
@@ -86,7 +160,7 @@ router.post("/",
 // Update product blog
 router.put("/:id", 
   requireAuth, 
-  async (req: Request, res: Response) => {
+  async (req: Request<{id: string}, ProductBlogApiResponse | ProductBlogErrorApiResponse, ProductBlogUpdateApiRequest>, res: Response<ProductBlogApiResponse | ProductBlogErrorApiResponse>) => {
     // Manual validation for partial update
     const result = insertProductBlogSchema.partial().safeParse(req.body);
     if (!result.success) {
@@ -106,7 +180,30 @@ router.put("/:id",
         return res.status(404).json({ error: "Product blog not found" });
       }
 
-      res.json(blog);
+      const response: ProductBlogApiResponse = {
+        id: blog.id,
+        title: blog.title,
+        slug: blog.slug,
+        excerpt: blog.excerpt,
+        content: blog.content,
+        featuredImage: blog.featuredImageUrl,
+        status: blog.status as "draft" | "published" | "archived",
+        publishedAt: blog.publishedAt,
+        metaTitle: blog.seoTitle,
+        metaDescription: blog.seoDescription,
+        tags: blog.tags || [],
+        viewCount: blog.viewCount,
+        productId: blog.productId,
+        createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
+        updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
+        product: {
+          id: blog.productId,
+          name: blog.product.name,
+          slug: blog.product.slug,
+          featuredImage: blog.product.featuredImageUrl
+        }
+      };
+      res.json(response);
     } catch (error) {
       console.error("Error updating product blog:", error);
       res.status(500).json({ error: "Failed to update product blog" });
@@ -115,7 +212,7 @@ router.put("/:id",
 );
 
 // Delete product blog
-router.delete("/:id", requireAuth, async (req: Request, res: Response) => {
+router.delete("/:id", requireAuth, async (req: Request<{id: string}>, res: Response<ProductBlogDeleteApiResponse | ProductBlogErrorApiResponse>) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
@@ -127,7 +224,8 @@ router.delete("/:id", requireAuth, async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Product blog not found" });
     }
 
-    res.json({ success: true });
+    const response: ProductBlogDeleteApiResponse = { success: true };
+    res.json(response);
   } catch (error) {
     console.error("Error deleting product blog:", error);
     res.status(500).json({ error: "Failed to delete product blog" });
