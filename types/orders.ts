@@ -309,8 +309,8 @@ export interface OrdersQueryOptions {
   page?: number;
   limit?: number;
   search?: string;
-  status?: Order['status'];
-  fulfillmentStatus?: Order['fulfillmentStatus'];
+  status?: 'all' | Order['status']; // Allow 'all' for filtering
+  fulfillmentStatus?: 'all' | Order['fulfillmentStatus']; // Allow 'all' for filtering
   customerId?: string;
   dateRange?: {
     start: Date | string;
@@ -417,8 +417,8 @@ export interface OrderListQueryParams {
   page?: string;
   limit?: string;
   search?: string;
-  status?: 'all' | Order['status'];
-  fulfillmentStatus?: 'all' | Order['fulfillmentStatus'];
+  status?: string; // Allow any string, validation happens in API
+  fulfillmentStatus?: string; // Allow any string, validation happens in API
   sortBy?: 'createdAt' | 'updatedAt' | 'finalTotal' | 'orderNumber';
   sortOrder?: 'asc' | 'desc';
 }

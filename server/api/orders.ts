@@ -37,23 +37,51 @@ export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
   app.get<{}, OrderListSuccessResponse | OrderErrorResponse, {}, OrderListQueryParams>("/api/orders", async (req, res) => {
     try {
+      // Validate order status filter
+      const validStatuses = ['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled', 'payment_failed'] as const;
+      const validFulfillmentStatuses = ['unfulfilled', 'fulfilled', 'partially_fulfilled', 'restocked'] as const;
+      
+      const statusParam = req.query.status;
+      const fulfillmentStatusParam = req.query.fulfillmentStatus;
+      
+      // Validate status parameter
+      let validatedStatus: Order['status'] | undefined = undefined;
+      if (statusParam && statusParam !== 'all') {
+        if (validStatuses.includes(statusParam as typeof validStatuses[number])) {
+          validatedStatus = statusParam as Order['status'];
+        }
+      }
+      
+      // Validate fulfillment status parameter
+      let validatedFulfillmentStatus: Order['fulfillmentStatus'] | undefined = undefined;
+      if (fulfillmentStatusParam && fulfillmentStatusParam !== 'all') {
+        if (validFulfillmentStatuses.includes(fulfillmentStatusParam as typeof validFulfillmentStatuses[number])) {
+          validatedFulfillmentStatus = fulfillmentStatusParam as Order['fulfillmentStatus'];
+        }
+      }
+      
       const params: OrderQueryParams = {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10,
         search: req.query.search as string,
-        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as Order['status'],
-        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as Order['fulfillmentStatus'],
+        status: validatedStatus,
+        fulfillmentStatus: validatedFulfillmentStatus,
         sortBy: (req.query.sortBy as 'createdAt' | 'updatedAt' | 'finalTotal' | 'orderNumber') || 'createdAt',
         sortOrder: (req.query.sortOrder as 'asc' | 'desc') || 'desc'
       };
       
-      const ordersResult = await ordersStorage.getOrders({
+      // Convert parameters for storage layer (filter out 'all' values)
+      const storageParams: OrdersQueryOptions = {
         page: params.page,
         limit: params.limit,
         search: params.search,
-        status: params.status,
-        fulfillmentStatus: params.fulfillmentStatus
-      });
+        status: validatedStatus === 'all' ? undefined : validatedStatus,
+        fulfillmentStatus: validatedFulfillmentStatus === 'all' ? undefined : validatedFulfillmentStatus,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder
+      };
+      
+      const ordersResult = await ordersStorage.getOrders(storageParams);
       
       // Transform orders to API response format
       if (Array.isArray(ordersResult)) {
@@ -648,7 +676,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment confirmation endpoint
-  app.post<OrderIdParams>("/api/orders/:id/confirm-payment", adminAuth, async (req, res) => {
+  app.post("/api/orders/:id/confirm-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
       const adminUserId = (req as { user?: { id: string } }).user?.id; // Get admin user ID from authenticated request
@@ -660,7 +688,14 @@ export function registerOrdersRoutes(app: Express) {
       }
 
       // Verify this is a manual payment order that's pending
-      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(((order as { paymentMethodId?: number }).paymentMethodId));
+      const paymentMethodId = (order as { paymentMethodId?: number }).paymentMethodId;
+      if (!paymentMethodId) {
+        return res.status(400).json({ 
+          error: 'Missing payment method',
+          message: 'Order does not have a valid payment method ID'
+        });
+      }
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(paymentMethodId);
       if (!paymentMethod || paymentMethod.type !== 'manual') {
         return res.status(400).json({ 
           error: 'Invalid payment method',
@@ -700,7 +735,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment rejection endpoint
-  app.post<OrderIdParams>("/api/orders/:id/reject-payment", adminAuth, async (req, res) => {
+  app.post("/api/orders/:id/reject-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
       const adminUserId = (req as { user?: { id: string } }).user?.id; // Get admin user ID from authenticated request
@@ -712,7 +747,14 @@ export function registerOrdersRoutes(app: Express) {
       }
 
       // Verify this is a manual payment order that's pending
-      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(((order as { paymentMethodId?: number }).paymentMethodId));
+      const paymentMethodId = (order as { paymentMethodId?: number }).paymentMethodId;
+      if (!paymentMethodId) {
+        return res.status(400).json({ 
+          error: 'Missing payment method',
+          message: 'Order does not have a valid payment method ID'
+        });
+      }
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(paymentMethodId);
       if (!paymentMethod || paymentMethod.type !== 'manual') {
         return res.status(400).json({ 
           error: 'Invalid payment method',
