@@ -1,6 +1,6 @@
 import { Request, Response, Application } from "express";
 import multer from "multer";
-import { supabase } from "../supabase";
+import { supabase, supabaseAdmin } from "../supabase";
 import { requireAuth } from "../middleware/auth";
 
 // Configure multer for memory storage
@@ -34,7 +34,13 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading blog image: ${fileName}, size: ${file.size} bytes`);
 
-      const { data, error } = await supabase.storage
+      // Use admin client to bypass RLS policies
+      const uploadClient = supabaseAdmin || supabase;
+      if (!uploadClient) {
+        return res.status(500).json({ message: "Storage not configured" });
+      }
+
+      const { data, error } = await uploadClient.storage
         .from('blog-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -78,7 +84,13 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading blog featured image: ${fileName}, size: ${file.size} bytes`);
 
-      const { data, error } = await supabase.storage
+      // Use admin client to bypass RLS policies
+      const uploadClient = supabaseAdmin || supabase;
+      if (!uploadClient) {
+        return res.status(500).json({ message: "Storage not configured" });
+      }
+
+      const { data, error } = await uploadClient.storage
         .from('blog-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,

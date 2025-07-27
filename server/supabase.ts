@@ -44,7 +44,8 @@ export const STORAGE_BUCKETS = {
   CATEGORIES: 'category-images', 
   BRANDS: 'brand-logos',
   BANNERS: 'banner-images',
-  AVATARS: 'user-avatars'
+  AVATARS: 'user-avatars',
+  BLOG_IMAGES: 'blog-images'
 } as const;
 
 export type StorageBucket = typeof STORAGE_BUCKETS[keyof typeof STORAGE_BUCKETS];
