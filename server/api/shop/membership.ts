@@ -1,49 +1,65 @@
-import type { Express, Request, Response } from "express";
+import type { Express, Response } from "express";
 import { shopStorage } from '../../storage/shop';
 import { 
   customerAuth,
   AuthenticatedRequest 
 } from '../../middleware/auth';
-import { db } from '../../db';
-import { customerRewardPoints } from '../../../shared/schema';
+import {
+  GetCustomerMembershipParams,
+  GetCustomerMembershipResponse,
+  GetCustomerMembershipRequestBody,
+  GetCustomerMembershipQuery,
+  GetMembershipSummaryParams,
+  MembershipSummaryResponse,
+  GetMembershipSummaryRequestBody,
+  GetMembershipSummaryQuery,
+  GetRewardPointsBalanceParams,
+  RewardPointsBalanceResponse,
+  GetRewardPointsBalanceRequestBody,
+  GetRewardPointsBalanceQuery
+} from '../../../types/shopMembership';
 
 export function registerMembershipRoutes(app: Express): void {
   
   // Get Customer Membership
-  app.get("/api/shop/membership", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>("/api/shop/membership", customerAuth, async (req: AuthenticatedRequest<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>, res: Response<GetCustomerMembershipResponse>) => {
     try {
-      const customerId = req.user?.id;
-      
-      if (!customerId) {
-        return res.status(401).json({ error: "Authentication required" });
-      }
+      const customerId = req.user!.id;
 
       const membership = await shopStorage.getCustomerMembershipWithLevel(customerId);
       
       if (!membership) {
-        return res.status(404).json({ message: "Customer membership not found" });
+        return res.status(404).json({ 
+          success: false,
+          message: "Customer membership not found" 
+        });
       }
       
-      res.json(membership);
+      res.json({
+        success: true,
+        data: membership
+      });
     } catch (error) {
       console.error("Error fetching customer membership:", error);
-      res.status(500).json({ message: "Failed to fetch customer membership" });
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to fetch customer membership" 
+      });
     }
   });
 
   // Get Membership Summary
-  app.get("/api/shop/membership/summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get<GetMembershipSummaryParams, MembershipSummaryResponse, GetMembershipSummaryRequestBody, GetMembershipSummaryQuery>("/api/shop/membership/summary", customerAuth, async (req: AuthenticatedRequest<GetMembershipSummaryParams, MembershipSummaryResponse, GetMembershipSummaryRequestBody, GetMembershipSummaryQuery>, res: Response<MembershipSummaryResponse>) => {
     try {
-      const customerId = req.user?.id;
-      
-      if (!customerId) {
-        return res.status(401).json({ error: "Authentication required" });
-      }
+      const customerId = req.user!.id;
 
       // Get customer data with total spent
       const customer = await shopStorage.getCustomer(customerId);
       if (!customer) {
-        return res.status(404).json({ message: "Customer not found" });
+        return res.status(404).json({ 
+          success: false,
+          message: "Customer not found" 
+        });
       }
 
       // Get current membership
@@ -57,6 +73,7 @@ export function registerMembershipRoutes(app: Express): void {
       // If no membership exists, return error - all customers should have membership records
       if (!membership) {
         return res.status(404).json({ 
+          success: false,
           error: "Customer membership not found",
           message: "Customer does not have a membership record. Please contact support." 
         });
@@ -108,6 +125,7 @@ export function registerMembershipRoutes(app: Express): void {
       
       // Return complete membership summary with tier calculations
       res.json({
+        success: true,
         customer: {
           id: customer.id,
           name: customer.name,
@@ -134,18 +152,17 @@ export function registerMembershipRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error fetching membership summary:", error);
-      res.status(500).json({ message: "Failed to fetch membership summary" });
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to fetch membership summary" 
+      });
     }
   });
 
   // Get Reward Points Balance
-  app.get('/api/shop/reward-points/balance', customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get<GetRewardPointsBalanceParams, RewardPointsBalanceResponse, GetRewardPointsBalanceRequestBody, GetRewardPointsBalanceQuery>('/api/shop/reward-points/balance', customerAuth, async (req: AuthenticatedRequest<GetRewardPointsBalanceParams, RewardPointsBalanceResponse, GetRewardPointsBalanceRequestBody, GetRewardPointsBalanceQuery>, res: Response<RewardPointsBalanceResponse>) => {
     try {
-      const customerId = req.user?.id;
-      
-      if (!customerId) {
-        return res.status(401).json({ error: "Authentication required" });
-      }
+      const customerId = req.user!.id;
 
       // Import rewardPointsService
       const { rewardPointsService } = await import('../../services/rewardPointsService');
@@ -153,6 +170,7 @@ export function registerMembershipRoutes(app: Express): void {
       const balance = await rewardPointsService.getCustomerPointsBalance(customerId);
       
       res.json({
+        success: true,
         customerId,
         totalPoints: balance,
         availablePoints: balance, // For now, all points are available
@@ -165,7 +183,10 @@ export function registerMembershipRoutes(app: Express): void {
       });
     } catch (error) {
       console.error("Error fetching reward points balance:", error);
-      res.status(500).json({ message: "Failed to fetch reward points balance" });
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to fetch reward points balance" 
+      });
     }
   });
 }
