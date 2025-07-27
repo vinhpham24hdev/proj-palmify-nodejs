@@ -1,29 +1,12 @@
 import type { Express, Request, Response } from "express";
-import type { ParamsDictionary } from "express-serve-static-core";
 import { shopStorage } from '../../storage/shop';
 import { customersStorage } from '../../storage/customers';
 import { 
   customerAuth,
   AuthenticatedRequest 
 } from '../../middleware/auth';
-import type {
-  ShopOrderApiResponse,
-  ShopOrderCreateApiRequest,
-  GuestOrderCreateApiRequest,
-  ShopOrderErrorApiResponse,
-  PriceCalculationRequest,
-  PriceCalculationResponse,
-  OrderSummaryRequest,
-  OrderSummaryResponse,
-  CreateShopOrderRequest,
-  CreateGuestOrderRequest,
-  ShopOrderWithDetails,
-  AddressInfo,
-  CartItemInfo
-} from '../../../types/shopOrder';
 import { calculateOrderTotal } from '../../services/priceCalculation';
 import { ordersStorage } from '../../storage/orders';
-import { shopOrdersStorage } from '../../storage/shopOrders';
 import { productsStorage } from '../../storage/products';
 import { marketsStorage } from '../../storage/markets';
 import { activitiesStorage } from '../../storage/activities';
@@ -32,17 +15,10 @@ import InventoryService from '../../services/inventoryService';
 import { db } from '../../db';
 import { orders, orderItems, activities } from '@shared/schema';
 
-// Utility function for safe date conversion
-function toISOString(date: Date | string | null): string {
-  if (!date) return new Date().toISOString();
-  if (typeof date === 'string') return new Date(date).toISOString();
-  return date.toISOString();
-}
-
 export function registerOrderRoutes(app: Express): void {
   
   // Price Calculation
-  app.post("/api/shop/calculate-price", async (req: Request<ParamsDictionary, PriceCalculationResponse | ShopOrderErrorApiResponse, PriceCalculationRequest>, res: Response<PriceCalculationResponse | ShopOrderErrorApiResponse>) => {
+  app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
     try {
       const { 
         cartItems: frontendCartItems = [], 
@@ -56,14 +32,14 @@ export function registerOrderRoutes(app: Express): void {
       // Validate required parameters
       if (!Array.isArray(frontendCartItems)) {
         return res.status(400).json({ 
-          error: "Cart items array is required"
+          message: "Cart items array is required" 
         });
       }
 
       if (frontendCartItems.length === 0) {
         return res.json({
           isEmpty: true,
-          error: "Cart is empty",
+          message: "Cart is empty",
           itemCount: 0,
           currency: country === 'HK' ? 'HK$' : '$',
           items: [],
@@ -131,14 +107,16 @@ export function registerOrderRoutes(app: Express): void {
     } catch (error) {
       console.error("Price calculation error:", error);
       res.status(500).json({ 
-        error: "Failed to calculate price",
-        details: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : 'Unknown error') : 'Internal server error'
+        message: "Failed to calculate price",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error',
+        appliedDiscounts: [],
+        ignoredDiscounts: []
       });
     }
   });
 
   // Order Summary for authenticated users
-  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest<ParamsDictionary, OrderSummaryResponse | ShopOrderErrorApiResponse, OrderSummaryRequest>, res: Response<OrderSummaryResponse | ShopOrderErrorApiResponse>) => {
+  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
       const { 
@@ -153,7 +131,10 @@ export function registerOrderRoutes(app: Express): void {
       
       if (cartItems.length === 0) {
         return res.status(400).json({ 
-          error: "Cart is empty"
+          message: "Cart is empty",
+          isEmpty: true,
+          currency: country === 'HK' ? 'HK$' : '$',
+          itemCount: 0
         });
       }
       
@@ -276,10 +257,7 @@ export function registerOrderRoutes(app: Express): void {
       res.json(response);
     } catch (error) {
       console.error("Error calculating order summary:", error);
-      res.status(500).json({ 
-        error: "Failed to calculate order summary",
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
+      res.status(500).json({ message: "Failed to calculate order summary" });
     }
   });
 
@@ -361,7 +339,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Create Order (Authenticated) - With Database Transaction
-  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest<ParamsDictionary, ShopOrderApiResponse | ShopOrderErrorApiResponse, ShopOrderCreateApiRequest>, res: Response<ShopOrderApiResponse | ShopOrderErrorApiResponse>) => {
+  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const result = await db.transaction(async (tx) => {
         const customerId = req.user!.id;
@@ -377,38 +355,38 @@ export function registerOrderRoutes(app: Express): void {
       // Validation
       if (!shippingAddress) {
         return res.status(400).json({ 
-          error: "Shipping address is required" 
+          message: "Shipping address is required" 
         });
       }
 
       if (!shippingMethodId) {
         return res.status(400).json({ 
-          error: "Shipping method ID is required" 
+          message: "Shipping method ID is required" 
         });
       }
 
       if (!paymentMethodId) {
         return res.status(400).json({ 
-          error: "Payment method ID is required" 
+          message: "Payment method ID is required" 
         });
       }
 
       // Validate shipping address fields
       if (!shippingAddress.firstName || !shippingAddress.lastName) {
         return res.status(400).json({ 
-          error: "First name and last name are required in shipping address" 
+          message: "First name and last name are required in shipping address" 
         });
       }
 
       if (!shippingAddress.address || !shippingAddress.city || !shippingAddress.country) {
         return res.status(400).json({ 
-          error: "Address, city, and country are required in shipping address" 
+          message: "Address, city, and country are required in shipping address" 
         });
       }
 
       if (!shippingAddress.email && !shippingAddress.phone) {
         return res.status(400).json({ 
-          error: "Either email or phone number is required in shipping address" 
+          message: "Either email or phone number is required in shipping address" 
         });
       }
 
@@ -416,13 +394,13 @@ export function registerOrderRoutes(app: Express): void {
       if (billingAddress) {
         if (!billingAddress.firstName || !billingAddress.lastName) {
           return res.status(400).json({ 
-            error: "First name and last name are required in billing address" 
+            message: "First name and last name are required in billing address" 
           });
         }
 
         if (!billingAddress.address || !billingAddress.city || !billingAddress.country) {
           return res.status(400).json({ 
-            error: "Address, city, and country are required in billing address" 
+            message: "Address, city, and country are required in billing address" 
           });
         }
       }
@@ -430,26 +408,26 @@ export function registerOrderRoutes(app: Express): void {
       // Validate promo codes array (can be null, undefined, or array)
       if (promoCodes !== null && promoCodes !== undefined && !Array.isArray(promoCodes)) {
         return res.status(400).json({ 
-          error: "Promo codes must be an array or null" 
+          message: "Promo codes must be an array or null" 
         });
       }
 
       // Validate marketId and shippingMethodId are numeric if provided
       if (marketId && (isNaN(Number(marketId)) || Number(marketId) <= 0)) {
         return res.status(400).json({ 
-          error: "Market ID must be a positive number" 
+          message: "Market ID must be a positive number" 
         });
       }
 
       if (isNaN(Number(shippingMethodId)) || Number(shippingMethodId) <= 0) {
         return res.status(400).json({ 
-          error: "Shipping method ID must be a positive number" 
+          message: "Shipping method ID must be a positive number" 
         });
       }
 
       if (isNaN(Number(paymentMethodId)) || Number(paymentMethodId) <= 0) {
         return res.status(400).json({ 
-          error: "Payment method ID must be a positive number" 
+          message: "Payment method ID must be a positive number" 
         });
       }
       
@@ -457,7 +435,7 @@ export function registerOrderRoutes(app: Express): void {
       const cartItems = await shopStorage.getCartItems(customerId);
       if (!cartItems || cartItems.length === 0) {
         return res.status(400).json({ 
-          error: "Cart is empty. Please add items to cart before placing order." 
+          message: "Cart is empty. Please add items to cart before placing order." 
         });
       }
       
@@ -498,7 +476,7 @@ export function registerOrderRoutes(app: Express): void {
       const selectedPaymentMethod = await paymentMethodsStorage.getPaymentMethod(paymentMethodId);
       if (!selectedPaymentMethod) {
         return res.status(400).json({ 
-          error: "Invalid payment method ID" 
+          message: "Invalid payment method ID" 
         });
       }
 
@@ -512,7 +490,7 @@ export function registerOrderRoutes(app: Express): void {
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
         shippingMethodId: shippingMethodId,
-        paymentMethodName: selectedPaymentMethod.name,
+        paymentMethod: selectedPaymentMethod.name,
         paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
@@ -618,8 +596,8 @@ export function registerOrderRoutes(app: Express): void {
           status: order.status,
           finalTotal: order.finalTotal,
           customerId: customer.id,
-          paymentMethodId: order.paymentMethodId,
-          createdAt: toISOString(order.createdAt)
+          paymentMethod: order.paymentMethod,
+          createdAt: order.createdAt
         },
         calculation: {
           totalItemsValue: calculation.totalItemsValue,
@@ -656,8 +634,8 @@ export function registerOrderRoutes(app: Express): void {
     } catch (error) {
       console.error("Order creation error:", error);
       res.status(500).json({ 
-        error: "Failed to create order",
-        details: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.message : 'Unknown error') : 'Internal server error'
+        message: "Failed to create order",
+        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
       });
     }
   });
@@ -680,25 +658,25 @@ export function registerOrderRoutes(app: Express): void {
       // Validation
       if (!Array.isArray(cartItems) || cartItems.length === 0) {
         return res.status(400).json({ 
-          error: "Cart items array is required and cannot be empty" 
+          message: "Cart items array is required and cannot be empty" 
         });
       }
       
       if (!shippingAddress) {
         return res.status(400).json({ 
-          error: "Shipping address is required" 
+          message: "Shipping address is required" 
         });
       }
 
       if (!shippingMethodId) {
         return res.status(400).json({ 
-          error: "Shipping method ID is required" 
+          message: "Shipping method ID is required" 
         });
       }
 
       if (!paymentMethodId) {
         return res.status(400).json({ 
-          error: "Payment method ID is required" 
+          message: "Payment method ID is required" 
         });
       }
       
@@ -776,7 +754,7 @@ export function registerOrderRoutes(app: Express): void {
           console.error("Error creating guest customer:", error);
           // If customer creation fails, return error instead of continuing with invalid ID
           return res.status(500).json({ 
-            error: "Failed to create guest customer",
+            message: "Failed to create guest customer",
             error: error instanceof Error ? error.message : "Unknown error"
           });
         }
@@ -799,7 +777,7 @@ export function registerOrderRoutes(app: Express): void {
         shippingAmount: calculation.shippingCost,
         taxAmount: calculation.taxAmount,
         shippingMethodId,
-        paymentMethodName: selectedPaymentMethod?.name,
+        paymentMethod: selectedPaymentMethod?.name,
         paymentMethodId: paymentMethodId,
         shippingAddress: shippingAddress,
         billingAddress: billingAddress || shippingAddress,
@@ -906,8 +884,8 @@ export function registerOrderRoutes(app: Express): void {
           status: order.status,
           finalTotal: order.finalTotal,
           customerId: guestCustomerId,
-          paymentMethodId: order.paymentMethodId,
-          createdAt: toISOString(order.createdAt)
+          paymentMethod: order.paymentMethod,
+          createdAt: order.createdAt
         },
         calculation: {
           totalItemsValue: calculation.totalItemsValue,
@@ -944,8 +922,8 @@ export function registerOrderRoutes(app: Express): void {
     } catch (error) {
       console.error("Error creating guest order:", error);
       res.status(500).json({ 
-        error: "Failed to create order",
-        details: error instanceof Error ? error.message : "Unknown error"
+        message: "Failed to create order",
+        error: error instanceof Error ? error.message : "Unknown error"
       });
     }
   });
@@ -1052,7 +1030,7 @@ export function registerOrderRoutes(app: Express): void {
     } catch (error) {
       console.error("Error fetching user orders:", error);
       res.status(500).json({ 
-        error: "Failed to fetch orders",
+        message: "Failed to fetch orders",
         error: error instanceof Error ? error.message : "Unknown error"
       });
     }
