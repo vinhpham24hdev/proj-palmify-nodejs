@@ -13,7 +13,7 @@ import { activitiesStorage } from '../../storage/activities';
 import { paymentMethodsStorage } from '../../storage/payments';
 import InventoryService from '../../services/inventoryService';
 import { db } from '../../db';
-import { orders, orderItems, activities } from '@shared/schema';
+import { orders, orderItems, activities } from '../../../shared/schema';
 import type {
   // Request Bodies
   CalculatePriceRequestBody,
@@ -64,7 +64,9 @@ export function registerOrderRoutes(app: Express): void {
       // Validate required parameters
       if (!Array.isArray(frontendCartItems)) {
         return res.status(400).json({ 
-          message: "Cart items array is required" 
+          message: "Cart items array is required",
+          appliedDiscounts: [],
+          ignoredDiscounts: []
         });
       }
 
@@ -128,14 +130,29 @@ export function registerOrderRoutes(app: Express): void {
       const appliedDiscounts = calculation.validatedDiscounts?.appliedDiscounts || [];
       const ignoredDiscounts = calculation.validatedDiscounts?.ignoredDiscounts || [];
 
-      // Create final response with enriched items and discount validation results
-      res.json({
-        ...calculation,
+      // Create final response with proper format
+      const response = {
         items: enrichedCartItems,
         itemCount: enrichedCartItems.reduce((total, item) => total + item.quantity, 0),
+        currency: country === 'HK' ? 'HK$' : '$',
         appliedDiscounts,
-        ignoredDiscounts
-      });
+        ignoredDiscounts,
+        breakdown: {
+          totalItemsValue: calculation.totalItemsValue,
+          productDiscount: calculation.productDiscount,
+          salesDiscount: calculation.salesDiscount,
+          promoDiscount: calculation.promoDiscount,
+          buyXGetYDiscount: 0, // Not calculated in current system
+          totalDiscount: calculation.totalDiscount,
+          subtotal: calculation.subtotal,
+          shippingCost: calculation.shippingCost,
+          taxAmount: calculation.taxAmount,
+          finalTotal: calculation.finalTotal,
+          salesDiscountDetails: calculation.salesDiscountDetails
+        }
+      };
+      
+      res.json(response);
     } catch (error) {
       console.error("Price calculation error:", error);
       res.status(500).json({ 
@@ -148,7 +165,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Order Summary for authenticated users
-  app.post<OrderSummaryParams, OrderSummaryResponse, OrderSummaryRequestBody, OrderSummaryQuery>("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
       const { 
@@ -371,7 +388,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Create Order (Authenticated) - With Database Transaction
-  app.post<CreateOrderParams, CreateOrderResponse, CreateOrderRequestBody, CreateOrderQuery>("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const result = await db.transaction(async (tx) => {
         const customerId = req.user!.id;
@@ -627,7 +644,7 @@ export function registerOrderRoutes(app: Express): void {
           orderNumber: order.orderNumber,
           status: order.status,
           finalTotal: order.finalTotal,
-          customerId: customer.id,
+          customerId: customer!.id,
           paymentMethodId: order.paymentMethodId,
           createdAt: order.createdAt
         },
@@ -770,7 +787,7 @@ export function registerOrderRoutes(app: Express): void {
         const customerEmail = customerInfo.email || shippingAddress.email;
         
         const guestCustomerData = {
-          email: customerEmail,
+          email: customerEmail || 'guest@example.com',
           firstName,
           lastName,
           name: `${firstName} ${lastName}`,
@@ -961,7 +978,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Get all orders for authenticated user
-  app.get<GetOrdersParams, GetOrdersResponse, never, GetOrdersQuery>("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
       console.log("Getting orders for customer:", customerId);

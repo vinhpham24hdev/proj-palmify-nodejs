@@ -105,10 +105,10 @@ export async function processDiscountValidation(
     if (discount.category === 'amount_off_products') {
       const appliesTo = discount.appliesTo || 'all_products';
       if (appliesTo === 'all_products') return true;
-      if (appliesTo === 'specific_products' && discount.productIds) {
-        const productIds = Array.isArray(discount.productIds) 
-          ? discount.productIds 
-          : Object.values(discount.productIds || {});
+      if (appliesTo === 'specific_products' && (discount as any).productIds) {
+        const productIds = Array.isArray((discount as any).productIds) 
+          ? (discount as any).productIds 
+          : Object.values((discount as any).productIds || {});
         return cartItems.some(item => productIds.includes(item.productId));
       }
     }
