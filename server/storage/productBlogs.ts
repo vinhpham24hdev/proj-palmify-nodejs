@@ -17,32 +17,42 @@ export interface IProductBlogsStorage {
 export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
   async getProductBlogs(): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
     try {
-      const result = await db
-        .select()
-        .from(productBlogs)
-        .innerJoin(products, eq(productBlogs.productId, products.id))
-        .orderBy(desc(productBlogs.createdAt));
+      // First get the blogs with raw SQL to ensure we get all fields
+      const query = `
+        SELECT 
+          pb.id, pb.title, pb.slug, pb.excerpt, pb.content, pb.product_id as "productId",
+          pb.status, pb.featured_image_url as "featuredImageUrl", pb.tags, 
+          pb.seo_title as "seoTitle", pb.seo_description as "seoDescription",
+          pb.published_at as "publishedAt", pb.view_count as "viewCount",
+          pb.created_at as "createdAt", pb.updated_at as "updatedAt",
+          p.name as "productName"
+        FROM product_blogs pb
+        INNER JOIN products p ON pb.product_id = p.id
+        ORDER BY pb.created_at DESC
+      `;
+      
+      const result = await db.execute(sql.raw(query));
 
       // Transform the result to match the expected interface
-      return result.map((row: any) => ({
-        id: row.product_blogs.id,
-        title: row.product_blogs.title,
-        slug: row.product_blogs.slug,
-        excerpt: row.product_blogs.excerpt,
-        content: row.product_blogs.content,
-        productId: row.product_blogs.product_id,
-        status: row.product_blogs.status,
-        featuredImageUrl: row.product_blogs.featured_image_url,
-        tags: row.product_blogs.tags,
-        seoTitle: row.product_blogs.seo_title,
-        seoDescription: row.product_blogs.seo_description,
-        publishedAt: row.product_blogs.published_at,
-        viewCount: row.product_blogs.view_count,
-        createdAt: row.product_blogs.created_at,
-        updatedAt: row.product_blogs.updated_at,
+      return result.rows.map((row: any) => ({
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        excerpt: row.excerpt,
+        content: row.content,
+        productId: row.productId,
+        status: row.status,
+        featuredImageUrl: row.featuredImageUrl,
+        tags: row.tags || [],
+        seoTitle: row.seoTitle,
+        seoDescription: row.seoDescription,
+        publishedAt: row.publishedAt,
+        viewCount: row.viewCount || 0,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
         product: {
-          name: row.products.name,
-          slug: row.products.slug,
+          name: row.productName || 'Unknown Product',
+          slug: row.slug || '',
         },
       }));
     } catch (error) {
