@@ -15,7 +15,7 @@ import type {
   OrderListSuccessResponse,
   OrderWithDetailsApiResponse,
   OrderWithDetailsSuccessResponse,
-  MobileOrderResponse,
+  OrderResponse,
   OrderCreateApiRequest,
   OrderUpdateApiRequest,
   OrderDeleteSuccessResponse,
@@ -222,7 +222,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order by ID with complete details
-  app.get<OrderIdParams, MobileOrderResponse | OrderErrorResponse>("/api/orders/:id", async (req, res) => {
+  app.get<OrderIdParams, OrderResponse | OrderErrorResponse>("/api/orders/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
@@ -369,8 +369,8 @@ export function registerOrdersRoutes(app: Express) {
         paymentIntentId: order.paymentIntentId
       };
       
-      // Return flat structure matching mobile app OrderResponse class
-      const mobileCompatibleResponse = {
+      // Return flat structure for order response
+      const orderResponse = {
         success: true,
         order: orderModel,
         calculation: calculationModel,
@@ -387,7 +387,7 @@ export function registerOrdersRoutes(app: Express) {
         appliedDiscounts: appliedDiscountsArray
       };
       
-      res.json(mobileCompatibleResponse);
+      res.json(orderResponse);
     } catch (error) {
       console.error("Error fetching order details:", error);
       const errorResponse: OrderErrorResponse = {

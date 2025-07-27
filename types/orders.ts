@@ -244,8 +244,8 @@ export interface OrderWithDetailsSuccessResponse {
   data: OrderWithDetailsApiResponse;
 }
 
-// Mobile app compatible response format for GET order by ID
-export interface MobileOrderResponse {
+// Order response format for GET order by ID
+export interface OrderResponse {
   success: boolean;
   order: {
     id: number;
