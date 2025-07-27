@@ -1,4 +1,5 @@
-import { Express } from 'express';
+import { Express, Request, Response } from 'express';
+import { ParamsDictionary } from 'express-serve-static-core';
 import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { paymentMethodsStorage } from '../storage/payments';
@@ -9,67 +10,170 @@ import { orders, customers } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 import InventoryService from '../services/inventoryService';
 import { adminAuth } from '../middleware/auth';
+import { toISOString } from '../utils/dateUtils';
+import type {
+  OrderApiResponse,
+  OrderListApiResponse,
+  OrderWithDetailsApiResponse,
+  OrderCreateApiRequest,
+  OrderUpdateApiRequest,
+  OrderDeleteApiResponse,
+  OrderErrorApiResponse,
+  OrderItemApiResponse,
+  OrderItemListApiResponse,
+  OrderQueryParams,
+  OrderWithCustomer,
+  OrderWithDetails,
+  OrderItemWithProduct
+} from '../../types/orders';
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
-  app.get("/api/orders", async (req, res) => {
+  app.get("/api/orders", async (req: Request<ParamsDictionary, OrderListApiResponse | OrderApiResponse[] | OrderErrorApiResponse, any>, res: Response<OrderListApiResponse | OrderApiResponse[] | OrderErrorApiResponse>) => {
     try {
-      const page = parseInt(req.query.page as string) || 1;
-      const limit = parseInt(req.query.limit as string) || 10;
-      const search = req.query.search as string;
-      const status = req.query.status as string;
-      const fulfillmentStatus = req.query.fulfillmentStatus as string;
+      const params: OrderQueryParams = {
+        page: parseInt(req.query.page as string) || 1,
+        limit: parseInt(req.query.limit as string) || 10,
+        search: req.query.search as string,
+        status: req.query.status as any,
+        fulfillmentStatus: req.query.fulfillmentStatus as any,
+        sortBy: req.query.sortBy as any || 'createdAt',
+        sortOrder: req.query.sortOrder as any || 'desc'
+      };
       
       const ordersResult = await ordersStorage.getOrders({
-        page,
-        limit,
-        search,
-        status,
-        fulfillmentStatus
+        page: params.page,
+        limit: params.limit,
+        search: params.search,
+        status: params.status,
+        fulfillmentStatus: params.fulfillmentStatus
       });
       
-      // Enhance orders with customer data
+      // Transform orders to API response format
       if (Array.isArray(ordersResult)) {
         // Simple array response
-        const ordersWithCustomers = await Promise.all(
+        const ordersWithCustomers: OrderWithCustomer[] = await Promise.all(
           ordersResult.map(async (order) => {
             let customer = null;
             if (order.customerId) {
-              customer = await customersStorage.getCustomer(order.customerId);
+              const customerData = await customersStorage.getCustomer(order.customerId);
+              if (customerData) {
+                customer = {
+                  id: customerData.id,
+                  firstName: customerData.firstName,
+                  lastName: customerData.lastName,
+                  name: customerData.name,
+                  email: customerData.email,
+                  phone: customerData.phone
+                };
+              }
             }
             return { ...order, customer };
           })
         );
-        res.json(ordersWithCustomers);
+        
+        const response: OrderApiResponse[] = ordersWithCustomers.map(order => ({
+          id: order.id,
+          customerId: order.customerId,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          fulfillmentStatus: order.fulfillmentStatus,
+          subtotalAmount: order.subtotalAmount,
+          appliedDiscounts: order.appliedDiscounts,
+          ignoredDiscounts: order.ignoredDiscounts,
+          shippingAmount: order.shippingAmount,
+          taxAmount: order.taxAmount,
+          shippingMethodId: order.shippingMethodId,
+          paymentMethodId: order.paymentMethodId,
+          shippingAddress: order.shippingAddress,
+          billingAddress: order.billingAddress,
+          paymentIntentId: order.paymentIntentId,
+          paidAt: toISOString(order.paidAt),
+          paymentFailedAt: toISOString(order.paymentFailedAt),
+          cancelledAt: toISOString(order.cancelledAt),
+          currency: order.currency,
+          finalTotal: order.finalTotal,
+          createdAt: toISOString(order.createdAt),
+          customer: order.customer
+        }));
+        res.json(response);
       } else if (ordersResult?.orders) {
         // Paginated response
-        const ordersWithCustomers = await Promise.all(
+        const ordersWithCustomers: OrderWithCustomer[] = await Promise.all(
           ordersResult.orders.map(async (order) => {
             let customer = null;
             if (order.customerId) {
-              customer = await customersStorage.getCustomer(order.customerId);
+              const customerData = await customersStorage.getCustomer(order.customerId);
+              if (customerData) {
+                customer = {
+                  id: customerData.id,
+                  firstName: customerData.firstName,
+                  lastName: customerData.lastName,
+                  name: customerData.name,
+                  email: customerData.email,
+                  phone: customerData.phone
+                };
+              }
             }
             return { ...order, customer };
           })
         );
-        res.json({ ...ordersResult, orders: ordersWithCustomers });
+        
+        const response: OrderListApiResponse = {
+          orders: ordersWithCustomers.map(order => ({
+            id: order.id,
+            customerId: order.customerId,
+            orderNumber: order.orderNumber,
+            status: order.status,
+            fulfillmentStatus: order.fulfillmentStatus,
+            subtotalAmount: order.subtotalAmount,
+            appliedDiscounts: order.appliedDiscounts,
+            ignoredDiscounts: order.ignoredDiscounts,
+            shippingAmount: order.shippingAmount,
+            taxAmount: order.taxAmount,
+            shippingMethodId: order.shippingMethodId,
+            paymentMethodId: order.paymentMethodId,
+            shippingAddress: order.shippingAddress,
+            billingAddress: order.billingAddress,
+            paymentIntentId: order.paymentIntentId,
+            paidAt: toISOString(order.paidAt),
+            paymentFailedAt: toISOString(order.paymentFailedAt),
+            cancelledAt: toISOString(order.cancelledAt),
+            currency: order.currency,
+            finalTotal: order.finalTotal,
+            createdAt: toISOString(order.createdAt),
+            customer: order.customer
+          })),
+          total: ordersResult.total,
+          page: ordersResult.page,
+          limit: ordersResult.limit,
+          totalPages: ordersResult.totalPages
+        };
+        res.json(response);
       } else {
         res.json(ordersResult);
       }
     } catch (error) {
       console.error("Error fetching orders:", error);
-      res.status(500).json({ message: "Failed to get orders" });
+      const errorResponse: OrderErrorApiResponse = {
+        error: "Failed to get orders",
+        details: error instanceof Error ? error.message : "Unknown error"
+      };
+      res.status(500).json(errorResponse);
     }
   });
 
   // Get order by ID with complete details
-  app.get("/api/orders/:id", async (req, res) => {
+  app.get("/api/orders/:id", async (req: Request<{ id: string }, OrderWithDetailsApiResponse | OrderErrorApiResponse, any>, res: Response<OrderWithDetailsApiResponse | OrderErrorApiResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
       if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+        const errorResponse: OrderErrorApiResponse = {
+          error: "Order not found"
+        };
+        return res.status(404).json(errorResponse);
       }
       
       // Get order items with product information
@@ -138,63 +242,125 @@ export function registerOrdersRoutes(app: Express) {
                       shippingAddr?.country === 'AU' ? 'A$' : 
                       shippingAddr?.country === 'MO' ? 'HK$' : '$';
 
-      // Return nested structure matching mobile app expectations and order creation format
-      res.json({
-        success: true,
-        order: {
-          id: order.id,
-          orderNumber: order.orderNumber,
-          status: order.status,
-          fulfillmentStatus: order.fulfillmentStatus,
-          finalTotal: order.finalTotal,
-          customerId: order.customerId,
-          paymentMethod: paymentMethod?.name || 'Unknown',
-          paymentMethodId: order.paymentMethodId,
-          shippingMethodId: order.shippingMethodId,
-          createdAt: order.createdAt,
-          paidAt: order.paidAt,
-          cancelledAt: order.cancelledAt,
-          paymentFailedAt: order.paymentFailedAt,
-          paymentIntentId: order.paymentIntentId
-        },
-        calculation: {
-          totalItemsValue: totalItemsValue,
-          productDiscount: productDiscount, // Sale discount from compare prices
-          salesDiscount: productDiscount, // Same as productDiscount for consistency  
-          promoDiscount: promoDiscount, // Promotional discounts from appliedDiscounts
-          totalDiscount: totalDiscount, // Sum of product + promo discounts
-          subtotal: order.subtotalAmount || 0,
-          shippingCost: order.shippingAmount || 0,
-          taxAmount: order.taxAmount || 0,
-          finalTotal: order.finalTotal || 0
-        },
-        items: orderItemsWithProducts,
-        currency: currency,
+      // Get customer information
+      let customer = null;
+      if (order.customerId) {
+        const customerData = await customersStorage.getCustomer(order.customerId);
+        if (customerData) {
+          customer = {
+            id: customerData.id,
+            firstName: customerData.firstName,
+            lastName: customerData.lastName,
+            name: customerData.name,
+            email: customerData.email,
+            phone: customerData.phone
+          };
+        }
+      }
+
+      // Transform items to API response format
+      const itemsApiResponse: OrderItemApiResponse[] = orderItemsWithProducts.map(item => ({
+        id: item.id,
+        orderId: item.orderId,
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        totalPrice: item.totalPrice,
+        fulfillmentStatus: item.fulfillmentStatus,
+        fulfilledQuantity: item.fulfilledQuantity,
+        trackingNumber: item.trackingNumber,
+        shippingCarrier: item.shippingCarrier,
+        createdAt: toISOString(item.createdAt),
+        product: item.product ? {
+          id: item.product.id,
+          name: item.product.name,
+          sku: item.product.sku || '',
+          featuredImageUrl: item.product.featuredImageUrl,
+          price: item.product.price,
+          comparePrice: item.product.comparePrice
+        } : undefined
+      }));
+
+      // Return structured API response
+      const response: OrderWithDetailsApiResponse = {
+        id: order.id,
+        customerId: order.customerId,
+        orderNumber: order.orderNumber,
+        status: order.status,
+        fulfillmentStatus: order.fulfillmentStatus,
+        subtotalAmount: order.subtotalAmount,
+        appliedDiscounts: order.appliedDiscounts,
+        ignoredDiscounts: order.ignoredDiscounts,
+        shippingAmount: order.shippingAmount,
+        taxAmount: order.taxAmount,
+        shippingMethodId: order.shippingMethodId,
+        paymentMethodId: order.paymentMethodId,
         shippingAddress: order.shippingAddress,
         billingAddress: order.billingAddress,
-        shippingMethod: shippingMethod,
-        appliedDiscounts: order.appliedDiscounts || [],
-        // Include ignored discounts for completeness
-        validatedDiscounts: {
-          appliedDiscounts: order.appliedDiscounts || [],
-          ignoredDiscounts: order.ignoredDiscounts || []
-        }
-      });
+        paymentIntentId: order.paymentIntentId,
+        paidAt: toISOString(order.paidAt),
+        paymentFailedAt: toISOString(order.paymentFailedAt),
+        cancelledAt: toISOString(order.cancelledAt),
+        currency: order.currency,
+        finalTotal: order.finalTotal,
+        createdAt: toISOString(order.createdAt),
+        customer: customer,
+        items: itemsApiResponse,
+        itemCount: itemsApiResponse.length
+      };
+      
+      res.json(response);
     } catch (error) {
       console.error("Error fetching order details:", error);
-      res.status(500).json({ message: "Failed to get order" });
+      const errorResponse: OrderErrorApiResponse = {
+        error: "Failed to get order details",
+        details: error instanceof Error ? error.message : "Unknown error"
+      };
+      res.status(500).json(errorResponse);
     }
   });
 
   // Get order items endpoint
-  app.get("/api/orders/:id/items", async (req, res) => {
+  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, OrderItemListApiResponse | OrderErrorApiResponse, any>, res: Response<OrderItemListApiResponse | OrderErrorApiResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const orderItems = await ordersStorage.getOrderItems(id);
-      res.json(orderItems);
+      
+      // Transform to API response format
+      const itemsApiResponse: OrderItemApiResponse[] = orderItems.map(item => ({
+        id: item.id,
+        orderId: item.orderId,
+        productId: item.productId,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        totalPrice: item.totalPrice,
+        fulfillmentStatus: item.fulfillmentStatus,
+        fulfilledQuantity: item.fulfilledQuantity,
+        trackingNumber: item.trackingNumber,
+        shippingCarrier: item.shippingCarrier,
+        createdAt: toISOString(item.createdAt),
+        product: item.product ? {
+          id: item.product.id,
+          name: item.product.name,
+          sku: item.product.sku || '',
+          featuredImageUrl: item.product.featuredImageUrl,
+          price: item.product.price,
+          comparePrice: item.product.comparePrice
+        } : undefined
+      }));
+      
+      const response: OrderItemListApiResponse = {
+        items: itemsApiResponse
+      };
+      
+      res.json(response);
     } catch (error) {
       console.error("Error fetching order items:", error);
-      res.status(500).json({ error: "Failed to fetch order items" });
+      const errorResponse: OrderErrorApiResponse = {
+        error: "Failed to fetch order items",
+        details: error instanceof Error ? error.message : "Unknown error"
+      };
+      res.status(500).json(errorResponse);
     }
   });
 

@@ -9,23 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { UserAvatar } from "@/components/layout/user-avatar";
-import type { Order, Customer, OrderStatus } from "@/types";
-
-type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "restocked";
-
-interface OrderWithCustomer extends Order {
-  customer: Customer;
-  fulfillmentStatus: FulfillmentStatus;
-  itemCount?: number;
-}
-
-interface PaginatedOrdersResponse {
-  orders: OrderWithCustomer[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
+import type {
+  OrderApiResponse,
+  OrderListApiResponse,
+  OrderTableData,
+  OrderFilters,
+  OrderQueryParams,
+  CustomerInfo
+} from "../../../types/orders";
 
 // Pagination Component
 function Pagination({ 
@@ -111,9 +102,9 @@ function Pagination({
   );
 }
 
-// Fulfillment Status Badge Component
-function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
-  const getStatusColor = (status: FulfillmentStatus) => {
+// Fulfillment Status Badge Component  
+function FulfillmentStatusBadge({ status }: { status: string }) {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case "unfulfilled":
         return "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300";
@@ -128,7 +119,7 @@ function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
     }
   };
 
-  const getStatusLabel = (status: FulfillmentStatus) => {
+  const getStatusLabel = (status: string) => {
     switch (status) {
       case "unfulfilled":
         return "Unfulfilled";
@@ -153,8 +144,8 @@ function FulfillmentStatusBadge({ status }: { status: FulfillmentStatus }) {
 export default function Orders() {
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
-  const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -174,7 +165,7 @@ export default function Orders() {
     setCurrentPage(1);
   }, [statusFilter, fulfillmentFilter]);
   
-  const { data: ordersResponse, isLoading } = useQuery<PaginatedOrdersResponse | OrderWithCustomer[]>({
+  const { data: ordersResponse, isLoading } = useQuery<OrderListApiResponse | OrderApiResponse[]>({
     queryKey: [
       "/api/orders", 
       currentPage, 

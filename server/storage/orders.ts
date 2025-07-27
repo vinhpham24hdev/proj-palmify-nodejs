@@ -1,37 +1,22 @@
 import { eq, desc, and, sql, or, isNull } from 'drizzle-orm';
 import { db } from '../db';
 import { orders, orderItems, products, customers, type Order, type OrderItem, type InsertOrder, type InsertOrderItem } from '../../shared/schema';
+import type {
+  OrderWithCustomer,
+  OrderWithDetails,
+  OrderItemWithProduct,
+  CreateOrderRequest,
+  CreateOrderItemRequest,
+  UpdateOrderRequest,
+  UpdateOrderItemRequest,
+  OrdersQueryOptions,
+  PaginatedOrdersResponse,
+  IOrdersStorage,
+  CustomerInfo,
+  ProductInfo
+} from '../../types/orders';
 
-export interface OrdersQueryOptions {
-  page?: number;
-  limit?: number;
-  search?: string;
-  status?: string;
-  fulfillmentStatus?: string;
-}
-
-export interface PaginatedOrdersResponse {
-  orders: Order[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
-}
-
-export interface IOrdersStorage {
-  // Order CRUD
-  getOrders(options?: OrdersQueryOptions): Promise<Order[] | PaginatedOrdersResponse>;
-  getOrder(id: number): Promise<Order | undefined>;
-  createOrder(orderData: InsertOrder): Promise<Order>;
-  updateOrder(id: number, orderData: Partial<InsertOrder>): Promise<Order | undefined>;
-  deleteOrder(id: number): Promise<boolean>;
-  
-  // Order Items
-  getOrderItems(orderId: number): Promise<any[]>;
-  createOrderItem(itemData: InsertOrderItem): Promise<OrderItem>;
-  updateOrderItem(id: number, itemData: Partial<InsertOrderItem>): Promise<OrderItem | undefined>;
-  deleteOrderItem(id: number): Promise<boolean>;
-}
+// Storage interfaces moved to shared types for consistency
 
 class DatabaseOrdersStorage implements IOrdersStorage {
   async getOrders(options?: OrdersQueryOptions): Promise<Order[] | PaginatedOrdersResponse> {
@@ -134,7 +119,7 @@ class DatabaseOrdersStorage implements IOrdersStorage {
     return result.rowCount > 0;
   }
 
-  async getOrderItems(orderId: number): Promise<any[]> {
+  async getOrderItems(orderId: number): Promise<OrderItemWithProduct[]> {
     return await db
       .select({
         id: orderItems.id,
