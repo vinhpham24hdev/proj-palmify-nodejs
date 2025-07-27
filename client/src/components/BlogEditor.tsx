@@ -303,18 +303,29 @@ export function BlogEditor({
                 setEditorContent(currentContent);
                 onContentChange(currentContent);
               }
-              setIsPreview(!isPreview);
+              
+              const newPreviewState = !isPreview;
+              setIsPreview(newPreviewState);
               
               // When switching back to edit mode, restore content
-              if (isPreview && editorRef.current) {
+              if (!newPreviewState && editorRef.current) {
+                // Use setTimeout to ensure the DOM has updated
                 setTimeout(() => {
                   if (editorRef.current) {
                     const contentToRestore = editorContent || content || '';
-                    console.log('Restoring content to editor:', contentToRestore.substring(0, 50));
+                    console.log('Restoring content to editor:', contentToRestore.substring(0, 100));
                     editorRef.current.innerHTML = contentToRestore;
+                    
+                    // Focus and place cursor at end
                     editorRef.current.focus();
+                    const range = document.createRange();
+                    const selection = window.getSelection();
+                    range.selectNodeContents(editorRef.current);
+                    range.collapse(false);
+                    selection?.removeAllRanges();
+                    selection?.addRange(range);
                   }
-                }, 10);
+                }, 50);
               }
             }}
           >
