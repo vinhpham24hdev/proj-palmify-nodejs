@@ -1091,4 +1091,35 @@ export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
 export type BlogPost = typeof blogPosts.$inferSelect;
 export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
 
+// Product Blogs Schema (for product-specific featured content)
+export const productBlogs = pgTable("product_blogs", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  excerpt: text("excerpt"),
+  content: text("content").notNull(),
+  productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("draft"), // draft, published, archived
+  featuredImageUrl: text("featured_image_url"),
+  tags: text("tags").array().default([]),
+  seoTitle: text("seo_title"),
+  seoDescription: text("seo_description"),
+  publishedAt: timestamp("published_at"),
+  viewCount: integer("view_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertProductBlogSchema = createInsertSchema(productBlogs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  status: z.enum(["draft", "published", "archived"]).default("draft"),
+  tags: z.array(z.string()).default([]),
+});
+
+export type ProductBlog = typeof productBlogs.$inferSelect;
+export type InsertProductBlog = z.infer<typeof insertProductBlogSchema>;
+
 

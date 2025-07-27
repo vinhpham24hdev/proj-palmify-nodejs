@@ -1,0 +1,245 @@
+import { db } from "../db";
+import { productBlogs, products, type ProductBlog, type InsertProductBlog } from "@shared/schema";
+import { eq, desc, ilike, and, sql } from "drizzle-orm";
+
+export interface IProductBlogsStorage {
+  getProductBlogs(): Promise<(ProductBlog & { product: { name: string; slug: string } })[]>;
+  getProductBlog(id: number): Promise<ProductBlog | null>;
+  getProductBlogBySlug(slug: string): Promise<ProductBlog | null>;
+  getProductBlogsByProduct(productId: number): Promise<ProductBlog[]>;
+  createProductBlog(data: InsertProductBlog): Promise<ProductBlog>;
+  updateProductBlog(id: number, data: Partial<InsertProductBlog>): Promise<ProductBlog | null>;
+  deleteProductBlog(id: number): Promise<boolean>;
+  searchProductBlogs(query: string): Promise<(ProductBlog & { product: { name: string; slug: string } })[]>;
+  incrementViewCount(id: number): Promise<void>;
+}
+
+export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
+  async getProductBlogs(): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
+    const result = await db
+      .select({
+        id: productBlogs.id,
+        title: productBlogs.title,
+        slug: productBlogs.slug,
+        excerpt: productBlogs.excerpt,
+        content: productBlogs.content,
+        productId: productBlogs.productId,
+        status: productBlogs.status,
+        featuredImageUrl: productBlogs.featuredImageUrl,
+        tags: productBlogs.tags,
+        seoTitle: productBlogs.seoTitle,
+        seoDescription: productBlogs.seoDescription,
+        publishedAt: productBlogs.publishedAt,
+        viewCount: productBlogs.viewCount,
+        createdAt: productBlogs.createdAt,
+        updatedAt: productBlogs.updatedAt,
+        product: {
+          name: products.name,
+          slug: products.slug,
+        },
+      })
+      .from(productBlogs)
+      .innerJoin(products, eq(productBlogs.productId, products.id))
+      .orderBy(desc(productBlogs.createdAt));
+
+    return result;
+  }
+
+  async getProductBlog(id: number): Promise<ProductBlog | null> {
+    const result = await db
+      .select()
+      .from(productBlogs)
+      .where(eq(productBlogs.id, id))
+      .limit(1);
+
+    return result[0] || null;
+  }
+
+  async getProductBlogBySlug(slug: string): Promise<ProductBlog | null> {
+    const result = await db
+      .select()
+      .from(productBlogs)
+      .where(eq(productBlogs.slug, slug))
+      .limit(1);
+
+    return result[0] || null;
+  }
+
+  async getProductBlogsByProduct(productId: number): Promise<ProductBlog[]> {
+    return await db
+      .select()
+      .from(productBlogs)
+      .where(eq(productBlogs.productId, productId))
+      .orderBy(desc(productBlogs.createdAt));
+  }
+
+  async createProductBlog(data: InsertProductBlog): Promise<ProductBlog> {
+    const result = await db
+      .insert(productBlogs)
+      .values({
+        ...data,
+        publishedAt: data.status === "published" ? new Date() : null,
+      })
+      .returning();
+
+    return result[0];
+  }
+
+  async updateProductBlog(id: number, data: Partial<InsertProductBlog>): Promise<ProductBlog | null> {
+    const updateData: any = { ...data };
+    
+    // Set publishedAt if status is being changed to published
+    if (data.status === "published") {
+      updateData.publishedAt = new Date();
+    } else if (data.status === "draft" || data.status === "archived") {
+      updateData.publishedAt = null;
+    }
+
+    const result = await db
+      .update(productBlogs)
+      .set(updateData)
+      .where(eq(productBlogs.id, id))
+      .returning();
+
+    return result[0] || null;
+  }
+
+  async deleteProductBlog(id: number): Promise<boolean> {
+    const result = await db
+      .delete(productBlogs)
+      .where(eq(productBlogs.id, id));
+
+    return result.rowCount > 0;
+  }
+
+  async searchProductBlogs(query: string): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
+    const result = await db
+      .select({
+        id: productBlogs.id,
+        title: productBlogs.title,
+        slug: productBlogs.slug,
+        excerpt: productBlogs.excerpt,
+        content: productBlogs.content,
+        productId: productBlogs.productId,
+        status: productBlogs.status,
+        featuredImageUrl: productBlogs.featuredImageUrl,
+        tags: productBlogs.tags,
+        seoTitle: productBlogs.seoTitle,
+        seoDescription: productBlogs.seoDescription,
+        publishedAt: productBlogs.publishedAt,
+        viewCount: productBlogs.viewCount,
+        createdAt: productBlogs.createdAt,
+        updatedAt: productBlogs.updatedAt,
+        product: {
+          name: products.name,
+          slug: products.slug,
+        },
+      })
+      .from(productBlogs)
+      .innerJoin(products, eq(productBlogs.productId, products.id))
+      .where(
+        and(
+          ilike(productBlogs.title, `%${query}%`),
+          eq(productBlogs.status, "published")
+        )
+      )
+      .orderBy(desc(productBlogs.createdAt));
+
+    return result;
+  }
+
+  async incrementViewCount(id: number): Promise<void> {
+    await db
+      .update(productBlogs)
+      .set({
+        viewCount: sql`${productBlogs.viewCount} + 1`,
+      })
+      .where(eq(productBlogs.id, id));
+  }
+}
+
+export class MemoryProductBlogsStorage implements IProductBlogsStorage {
+  private productBlogs: ProductBlog[] = [];
+  private nextId = 1;
+
+  async getProductBlogs(): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
+    // Mock implementation for memory storage
+    return this.productBlogs.map(blog => ({
+      ...blog,
+      product: { name: "Sample Product", slug: "sample-product" }
+    }));
+  }
+
+  async getProductBlog(id: number): Promise<ProductBlog | null> {
+    return this.productBlogs.find(blog => blog.id === id) || null;
+  }
+
+  async getProductBlogBySlug(slug: string): Promise<ProductBlog | null> {
+    return this.productBlogs.find(blog => blog.slug === slug) || null;
+  }
+
+  async getProductBlogsByProduct(productId: number): Promise<ProductBlog[]> {
+    return this.productBlogs.filter(blog => blog.productId === productId);
+  }
+
+  async createProductBlog(data: InsertProductBlog): Promise<ProductBlog> {
+    const newBlog: ProductBlog = {
+      id: this.nextId++,
+      ...data,
+      publishedAt: data.status === "published" ? new Date() : null,
+      viewCount: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    this.productBlogs.push(newBlog);
+    return newBlog;
+  }
+
+  async updateProductBlog(id: number, data: Partial<InsertProductBlog>): Promise<ProductBlog | null> {
+    const index = this.productBlogs.findIndex(blog => blog.id === id);
+    if (index === -1) return null;
+
+    const updateData: any = { ...data };
+    if (data.status === "published") {
+      updateData.publishedAt = new Date();
+    } else if (data.status === "draft" || data.status === "archived") {
+      updateData.publishedAt = null;
+    }
+
+    this.productBlogs[index] = {
+      ...this.productBlogs[index],
+      ...updateData,
+      updatedAt: new Date(),
+    };
+
+    return this.productBlogs[index];
+  }
+
+  async deleteProductBlog(id: number): Promise<boolean> {
+    const index = this.productBlogs.findIndex(blog => blog.id === id);
+    if (index === -1) return false;
+
+    this.productBlogs.splice(index, 1);
+    return true;
+  }
+
+  async searchProductBlogs(query: string): Promise<(ProductBlog & { product: { name: string; slug: string } })[]> {
+    return this.productBlogs
+      .filter(blog => 
+        blog.title.toLowerCase().includes(query.toLowerCase()) && 
+        blog.status === "published"
+      )
+      .map(blog => ({
+        ...blog,
+        product: { name: "Sample Product", slug: "sample-product" }
+      }));
+  }
+
+  async incrementViewCount(id: number): Promise<void> {
+    const blog = this.productBlogs.find(b => b.id === id);
+    if (blog) {
+      blog.viewCount++;
+    }
+  }
+}
