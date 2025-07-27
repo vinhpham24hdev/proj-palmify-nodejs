@@ -5,20 +5,11 @@ import type {
   ProductBlogWithProduct, 
   CreateProductBlogRequest, 
   UpdateProductBlogRequest,
-  ProductInfo
-} from "../../types/productBlog";
+  ProductInfo,
+  IProductBlogsStorage
+} from "../types/productBlog";
 
-export interface IProductBlogsStorage {
-  getProductBlogs(): Promise<ProductBlogWithProduct[]>;
-  getProductBlog(id: number): Promise<ProductBlogWithProduct | null>;
-  getProductBlogBySlug(slug: string): Promise<ProductBlogWithProduct | null>;
-  getProductBlogsByProduct(productId: number): Promise<ProductBlog[]>;
-  createProductBlog(data: CreateProductBlogRequest): Promise<ProductBlog>;
-  updateProductBlog(id: number, data: UpdateProductBlogRequest): Promise<ProductBlog | null>;
-  deleteProductBlog(id: number): Promise<boolean>;
-  searchProductBlogs(query: string): Promise<ProductBlogWithProduct[]>;
-  incrementViewCount(id: number): Promise<void>;
-}
+// Interface moved to ../types/productBlog.ts for better organization
 
 export class DatabaseProductBlogsStorage implements IProductBlogsStorage {
   async getProductBlogs(): Promise<ProductBlogWithProduct[]> {

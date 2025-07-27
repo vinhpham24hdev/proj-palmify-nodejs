@@ -8,45 +8,51 @@ import type {
   ProductBlogWithProduct,
   CreateProductBlogRequest,
   UpdateProductBlogRequest,
-  ProductBlogResponse,
-  ProductBlogListResponse,
   ProductBlogApiResponse,
   ProductBlogCreateApiRequest,
   ProductBlogUpdateApiRequest,
   ProductBlogDeleteApiResponse,
   ProductBlogErrorApiResponse
-} from "../../client/src/types/productBlog";
+} from "../types/productBlog";
 
 const router = Router();
 const productBlogsStorage = new DatabaseProductBlogsStorage();
+
+// Utility function to safely convert dates to ISO strings
+function toISOString(date: Date | string | null): string {
+  if (!date) return new Date().toISOString();
+  if (date instanceof Date) return date.toISOString();
+  if (typeof date === 'string') return date;
+  return new Date().toISOString();
+}
 
 // Get all product blogs with product information
 router.get("/", async (req: Request, res: Response<ProductBlogApiResponse[] | ProductBlogErrorApiResponse>) => {
   try {
     const blogs: ProductBlogWithProduct[] = await productBlogsStorage.getProductBlogs();
     const response: ProductBlogApiResponse[] = blogs.map(blog => ({
-      id: blog.id,
-      title: blog.title,
-      slug: blog.slug,
-      excerpt: blog.excerpt,
-      content: blog.content,
-      featuredImage: blog.featuredImageUrl,
-      status: blog.status as "draft" | "published" | "archived",
-      publishedAt: blog.publishedAt,
-      metaTitle: blog.seoTitle,
-      metaDescription: blog.seoDescription,
-      tags: blog.tags || [],
-      viewCount: blog.viewCount,
-      productId: blog.productId,
-      createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
-      updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
-      product: {
-        id: blog.productId,
-        name: blog.product.name,
-        slug: blog.product.slug,
-        featuredImage: blog.product.featuredImageUrl
-      }
-    }));
+        id: blog.id,
+        title: blog.title,
+        slug: blog.slug,
+        excerpt: blog.excerpt,
+        content: blog.content,
+        featuredImage: blog.featuredImageUrl,
+        status: blog.status as "draft" | "published" | "archived",
+        publishedAt: blog.publishedAt,
+        metaTitle: blog.seoTitle,
+        metaDescription: blog.seoDescription,
+        tags: blog.tags || [],
+        viewCount: blog.viewCount,
+        productId: blog.productId,
+        createdAt: toISOString(blog.createdAt),
+        updatedAt: toISOString(blog.updatedAt),
+        product: {
+          id: blog.productId,
+          name: blog.product.name,
+          slug: blog.product.slug,
+          featuredImage: blog.product.featuredImageUrl
+        }
+      }));
     res.json(response);
   } catch (error) {
     console.error("Error fetching product blogs:", error);
@@ -81,8 +87,8 @@ router.get("/:id", async (req: Request, res: Response<ProductBlogApiResponse | P
       tags: blog.tags || [],
       viewCount: blog.viewCount,
       productId: blog.productId,
-      createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
-      updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
+      createdAt: toISOString(blog.createdAt),
+      updatedAt: toISOString(blog.updatedAt),
       product: {
         id: blog.productId,
         name: blog.product.name,
@@ -194,8 +200,8 @@ router.put("/:id",
         tags: blog.tags || [],
         viewCount: blog.viewCount,
         productId: blog.productId,
-        createdAt: blog.createdAt ? blog.createdAt.toISOString() : new Date().toISOString(),
-        updatedAt: blog.updatedAt ? blog.updatedAt.toISOString() : new Date().toISOString(),
+        createdAt: toISOString(blog.createdAt),
+        updatedAt: toISOString(blog.updatedAt),
         product: {
           id: blog.productId,
           name: blog.product.name,
