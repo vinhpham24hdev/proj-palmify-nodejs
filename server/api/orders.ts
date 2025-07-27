@@ -35,7 +35,7 @@ import type {
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
-  app.get<{}, OrderListSuccessResponse | OrderErrorResponse, any, OrderListQueryParams>("/api/orders", async (req, res) => {
+  app.get<{}, OrderListSuccessResponse | OrderErrorResponse, {}, OrderListQueryParams>("/api/orders", async (req, res) => {
     try {
       const params: OrderQueryParams = {
         page: parseInt(req.query.page as string) || 1,
@@ -263,7 +263,7 @@ export function registerOrdersRoutes(app: Express) {
       const totalDiscount = productDiscount + promoDiscount;
 
       // Format currency based on shipping address country for mobile compatibility
-      const shippingAddr = order.shippingAddress as any;
+      const shippingAddr = order.shippingAddress as { country?: string };
       const currency = shippingAddr?.country === 'HK' ? 'HK$' : 
                       shippingAddr?.country === 'US' ? '$' : 
                       shippingAddr?.country === 'GB' ? '£' : 
@@ -303,7 +303,7 @@ export function registerOrdersRoutes(app: Express) {
           id: item.product.id,
           name: item.product.name,
           sku: item.product.sku || '',
-          featuredImageUrl: (item.product as any).featuredImageUrl || null,
+          featuredImageUrl: (item.product as { featuredImageUrl?: string }).featuredImageUrl || null,
           price: item.product.price,
           comparePrice: item.product.comparePrice
         } : undefined
@@ -377,7 +377,7 @@ export function registerOrdersRoutes(app: Express) {
           id: item.product.id,
           name: item.product.name,
           sku: item.product.sku || '',
-          featuredImageUrl: (item.product as any).featuredImageUrl || null,
+          featuredImageUrl: (item.product as { featuredImageUrl?: string }).featuredImageUrl || null,
           price: item.product.price,
           comparePrice: item.product.comparePrice
         } : undefined
@@ -403,7 +403,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Create order endpoint with proper initial status
-  app.post<{}, any, OrderCreateRequestBody>('/api/orders/create', async (req, res) => {
+  app.post<{}, {}, OrderCreateRequestBody>('/api/orders/create', async (req, res) => {
     try {
       const orderData = req.body;
 
@@ -498,7 +498,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Update order endpoint
-  app.patch<OrderIdParams, any, OrderUpdateRequestBody>("/api/orders/:id", async (req, res) => {
+  app.patch<OrderIdParams, {}, OrderUpdateRequestBody>("/api/orders/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const orderData = req.body;
@@ -577,7 +577,7 @@ export function registerOrdersRoutes(app: Express) {
         
         if (inventoryUpdates.length > 0) {
           // Add admin user ID to inventory updates for fulfillment
-          const adminUserId = (req as any).user?.id;
+          const adminUserId = (req as { user?: { id: string } }).user?.id;
           const updatesWithAdmin = inventoryUpdates.map(update => ({
             ...update,
             adminUserId: adminUserId,
@@ -651,7 +651,7 @@ export function registerOrdersRoutes(app: Express) {
   app.post<OrderIdParams>("/api/orders/:id/confirm-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
-      const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request
+      const adminUserId = (req as { user?: { id: string } }).user?.id; // Get admin user ID from authenticated request
       
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
@@ -660,7 +660,7 @@ export function registerOrdersRoutes(app: Express) {
       }
 
       // Verify this is a manual payment order that's pending
-      const paymentMethod = await paymentMethodsStorage.getPaymentMethod((order as any).paymentMethodId);
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(((order as { paymentMethodId?: number }).paymentMethodId));
       if (!paymentMethod || paymentMethod.type !== 'manual') {
         return res.status(400).json({ 
           error: 'Invalid payment method',
@@ -703,7 +703,7 @@ export function registerOrdersRoutes(app: Express) {
   app.post<OrderIdParams>("/api/orders/:id/reject-payment", adminAuth, async (req, res) => {
     try {
       const orderId = parseInt(req.params.id);
-      const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request
+      const adminUserId = (req as { user?: { id: string } }).user?.id; // Get admin user ID from authenticated request
       
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
@@ -712,7 +712,7 @@ export function registerOrdersRoutes(app: Express) {
       }
 
       // Verify this is a manual payment order that's pending
-      const paymentMethod = await paymentMethodsStorage.getPaymentMethod((order as any).paymentMethodId);
+      const paymentMethod = await paymentMethodsStorage.getPaymentMethod(((order as { paymentMethodId?: number }).paymentMethodId));
       if (!paymentMethod || paymentMethod.type !== 'manual') {
         return res.status(400).json({ 
           error: 'Invalid payment method',
