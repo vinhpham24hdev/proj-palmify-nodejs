@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag, ExternalLink } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { format, isValid, parseISO } from 'date-fns';
@@ -326,10 +326,6 @@ export default function ProductBlogsIndex() {
                                   <Edit className="h-4 w-4 mr-2" />
                                   Edit
                                 </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem className="flex items-center">
-                                <ExternalLink className="h-4 w-4 mr-2" />
-                                View on Site
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => handleDelete(blog.id)}
