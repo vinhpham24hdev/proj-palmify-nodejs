@@ -2,55 +2,24 @@ import { discountsStorage } from "../storage/discounts";
 import { marketsStorage } from "../storage/markets";
 import { productsStorage } from "../storage/products";
 
-// Import discount validation interfaces from discountValidation service
+// Import comprehensive types from shared types
 import type { 
   DiscountValidationContext, 
   AppliedDiscount, 
   IgnoredDiscount, 
   DiscountValidationResult, 
-  CartItemWithProduct 
-} from './discountValidation';
+  CartItemWithProduct,
+  PriceCalculationResult,
+  SalesDiscountDetails,
+  ShippingInfo,
+  ShippingMethod,
+  Market,
+  ProductBase,
+  CalculateOrderTotalParams,
+  ProcessDiscountValidationParams
+} from '../../types/priceCalculation';
 
-export interface PriceCalculationResult {
-  totalItemsValue: number;
-  productDiscount: number;
-  salesDiscount: number; // Added dedicated sales discount tracking
-  promoDiscount: number;
-  totalDiscount: number;
-  subtotal: number;
-  shippingCost: number;
-  taxAmount: number;
-  finalTotal: number;
-  // Additional sales discount details
-  salesDiscountDetails: {
-    itemsOnSale: number;
-    totalSavings: number;
-    averageDiscountPercentage: number;
-  };
-  // All discount information moved to validatedDiscounts
-  validatedDiscounts: DiscountValidationResult;
-}
-
-// Interface removed - discount information now handled by validatedDiscounts
-
-export interface ShippingZone {
-  id: number;
-  name: string;
-  regions?: Array<{
-    id: number;
-    name: string;
-    countryCode?: string;
-  }>;
-  methods?: Array<{
-    id: number;
-    name: string;
-    price: string | number;
-  }>;
-}
-
-// Interface removed - using string arrays for promo codes with discount validation service
-
-// Interface removed - discount information now handled by validatedDiscounts
+// All interfaces now imported from shared types file
 
 // Interface removed - discount information now handled by validatedDiscounts
 
@@ -90,7 +59,7 @@ export function calculateProductDiscount(
  */
 export function calculateSalesDiscountDetails(
   cartItems: CartItemWithProduct[],
-) {
+): SalesDiscountDetails {
   let itemsOnSale = 0;
   let totalOriginalValue = 0;
   let totalDiscountValue = 0;
@@ -274,13 +243,34 @@ export async function calculateOrderTotal(
   customerEmail?: string
 ): Promise<PriceCalculationResult> {
   // Enrich cart items with product data
-  const enrichedCartItems = await Promise.all(
-    cartItems.map(async (item) => {
+  const enrichedCartItems: CartItemWithProduct[] = await Promise.all(
+    cartItems.map(async (item): Promise<CartItemWithProduct> => {
       if (!item.product) {
         const product = await productsStorage.getProduct(item.productId);
-        return { ...item, product };
+        if (!product) {
+          throw new Error(`Product with ID ${item.productId} not found`);
+        }
+        return { 
+          ...item, 
+          product: {
+            id: product.id,
+            name: product.name,
+            price: product.price,
+            comparePrice: product.comparePrice,
+            imageUrl: product.imageUrl
+          }
+        };
       }
-      return item;
+      return {
+        ...item,
+        product: {
+          id: item.product.id,
+          name: item.product.name,
+          price: item.product.price,
+          comparePrice: item.product.comparePrice,
+          imageUrl: item.product.imageUrl
+        }
+      };
     }),
   );
 
@@ -301,11 +291,9 @@ export async function calculateOrderTotal(
   // Process discount validation - always process to get automatic discounts
   let validatedDiscounts: DiscountValidationResult;
   try {
-    const { processDiscountValidation } = await import('./discountValidation');
-    
     // Build validation context from customer email and enriched cart items
     const cartTotal = enrichedCartItems.reduce((sum, item) => 
-      sum + (item.product?.price || 0) * item.quantity, 0
+      sum + item.product.price * item.quantity, 0
     );
     
     const validationContext: DiscountValidationContext = {
@@ -319,11 +307,22 @@ export async function calculateOrderTotal(
       shippingCost: shippingCost
     };
     
-    validatedDiscounts = await processDiscountValidation(
-      enrichedCartItems,
+    // Import and use discount validation - convert types
+    const { processDiscountValidation } = await import('./discountValidation');
+    const discountResult = await processDiscountValidation(
+      enrichedCartItems.map(item => ({
+        id: item.id || 0,
+        customerId: item.customerId || 'guest',
+        productId: item.productId,
+        quantity: item.quantity,
+        product: item.product
+      })),
       promoCodes,
       validationContext
     );
+    
+    // Use discount result directly since it should match shared types
+    validatedDiscounts = discountResult;
   } catch (discountError) {
     console.error("Error processing discount validation:", discountError);
     validatedDiscounts = {
@@ -342,7 +341,7 @@ export async function calculateOrderTotal(
   const subtotal = totalItemsValue - totalDiscount;
   const taxAmount = calculateTaxAmount(subtotal, shippingCost, marketId);
   const finalTotal = subtotal + shippingCost + taxAmount;
-  const salesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
+  const salesDiscountDetails: SalesDiscountDetails = calculateSalesDiscountDetails(enrichedCartItems);
 
   // Calculate free shipping qualification using market-based configuration
   let qualifiesForFreeShipping = false;
@@ -396,8 +395,8 @@ export async function calculateOrderTotal(
       const market = markets.find(
         (m: any) => m.id.toString() === marketId.toString(),
       );
-      if (market && market.currency) {
-        currencySymbol = market.currency;
+      if (market && 'currency' in market) {
+        currencySymbol = (market as any).currency || "HK$";
       }
     } catch (error) {
       // Use default currency
@@ -416,46 +415,6 @@ export async function calculateOrderTotal(
     finalTotal,
     salesDiscountDetails,
     validatedDiscounts,
-    currency: currencySymbol,
-    breakdown: {
-      totalItemsValue,
-      productDiscount,
-      salesDiscount,
-      promoDiscount,
-      totalDiscount,
-      subtotal,
-      shippingCost,
-      taxAmount,
-      finalTotal,
-    },
-    display: {
-      subtotal: `${currencySymbol}${subtotal.toFixed(2)}`,
-      finalTotal: `${currencySymbol}${finalTotal.toFixed(2)}`,
-      totalItemsValue: `${currencySymbol}${totalItemsValue.toFixed(2)}`,
-      shippingCost:
-        shippingCost > 0
-          ? `${currencySymbol}${shippingCost.toFixed(2)}`
-          : "Free",
-      productDiscount:
-        productDiscount > 0
-          ? `-${currencySymbol}${productDiscount.toFixed(2)}`
-          : null,
-      promoDiscount:
-        promoDiscount > 0
-          ? `-${currencySymbol}${promoDiscount.toFixed(2)}`
-          : null,
-      totalDiscount:
-        totalDiscount > 0
-          ? `-${currencySymbol}${totalDiscount.toFixed(2)}`
-          : null,
-    },
-    shipping: {
-      qualifiesForFreeShipping,
-      amountForFreeShipping: freeShippingSupported 
-        ? (qualifiesForFreeShipping ? 0 : amountForFreeShipping) 
-        : null,
-      freeShippingSupported,
-    },
   };
 }
 

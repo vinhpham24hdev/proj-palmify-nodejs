@@ -2,6 +2,17 @@ import { discountsStorage } from '../storage/discounts';
 import { marketsStorage } from '../storage/markets';
 import { productsStorage } from '../storage/products';
 
+// Import shared types
+import type {
+  DiscountValidationContext,
+  AppliedDiscount,
+  IgnoredDiscount,
+  DiscountValidationResult,
+  CartItemWithProduct,
+  DiscountEntity
+} from '../../types/priceCalculation';
+
+// Legacy interfaces for backward compatibility
 export interface CartItem {
   productId: number;
   quantity: number;
@@ -13,55 +24,10 @@ export interface ValidationContext {
   cartItems: CartItem[];
   cartTotal: number;
   shippingCountry?: string;
-  shippingCost?: number; // Add shipping cost for free shipping discount calculation
+  shippingCost?: number;
 }
 
-// Enhanced discount validation interfaces
-export interface DiscountValidationContext {
-  customerEmail?: string;
-  cartItems: Array<{
-    productId: number;
-    quantity: number;
-    price: number;
-  }>;
-  cartTotal: number;
-  shippingCountry?: string;
-  shippingCost?: number; // Add shipping cost for free shipping discount calculation
-}
-
-export interface AppliedDiscount {
-  id?: number;
-  code: string;
-  type: 'percentage' | 'fixed_amount' | 'free_shipping' | 'buy_x_get_y';
-  value: number;
-  combinable: boolean;
-  description: string;
-  discountAmount: number;
-  productIds?: number[]; // For amount_off_products discounts - which products the discount applies to
-}
-
-export interface IgnoredDiscount {
-  code: string;
-  reason: string;
-}
-
-export interface DiscountValidationResult {
-  appliedDiscounts: AppliedDiscount[];
-  ignoredDiscounts: IgnoredDiscount[];
-}
-
-export interface CartItemWithProduct {
-  id: number;
-  customerId: string;
-  productId: number;
-  quantity: number;
-  product?: {
-    id: number;
-    name: string;
-    price: number;
-    comparePrice?: number | null;
-  };
-}
+// All main interfaces now imported from shared types
 
 interface ValidatedDiscount {
   id: number;
@@ -454,29 +420,55 @@ export class DiscountValidationService {
       }
     }
 
-    // Convert assigned discounts to applied discounts
+    // Convert assigned discounts to applied discounts with shared type format
+    const finalAppliedDiscounts: AppliedDiscount[] = [];
     Object.values(categorySlots).forEach(discount => {
       if (discount) {
-        appliedDiscounts.push({
-          id: discount.id,
-          code: discount.code,
-          type: discount.type,
-          value: discount.value,
-          combinable: discount.combinable,
-          description: discount.description,
+        finalAppliedDiscounts.push({
+          id: discount.id || 0,
+          code: discount.code || null,
+          name: discount.description || `Discount ${discount.id}`,
+          category: discount.category as 'amount_off_order' | 'amount_off_products' | 'buy_x_get_y' | 'free_shipping',
           discountAmount: isNaN(discount.discountAmount) ? 0 : discount.discountAmount,
-          category: discount.category,
+          discountType: discount.type === 'percentage' ? 'percentage' : 'fixed_amount',
+          value: discount.value,
+          description: discount.description,
+          productIds: (discount as any).productIds || undefined,
+          combinable: discount.combinable,
+          combineWithProductDiscounts: discount.combineWithProductDiscounts || false,
+          combineWithOrderDiscounts: discount.combineWithOrderDiscounts || false,
+          combineWithShippingDiscounts: discount.combineWithShippingDiscounts || false,
           isAutomatic: discount.isAutomatic,
-          productIds: discount.productIds,
-          customerGetsProductIds: discount.customerGetsProductIds
+          appliedAt: new Date().toISOString(),
+          usageCount: discount.usageCount,
+          maxUses: discount.maxUses,
+          usageLimitPerCustomer: discount.usageLimitPerCustomer,
+          minimumAmount: discount.minimumAmount,
+          validFrom: discount.validFrom,
+          validUntil: discount.validUntil
         });
       }
     });
 
-    console.log('Final applied discounts:', appliedDiscounts.map(d => ({ code: d.code, discountAmount: d.discountAmount })));
-    console.log('Final ignored discounts:', ignoredDiscounts.map(d => ({ code: d.code, reason: d.reason })));
+    // Convert ignored discounts to shared type format
+    const finalIgnoredDiscounts: IgnoredDiscount[] = ignoredDiscounts.map(discount => ({
+      id: (discount as any).id || 0,
+      code: discount.code || null,
+      name: discount.description || `Discount ${(discount as any).id}`,
+      category: discount.category as 'amount_off_order' | 'amount_off_products' | 'buy_x_get_y' | 'free_shipping',
+      reason: discount.reason,
+      details: discount.reason,
+      discountType: discount.type === 'percentage' ? 'percentage' : 'fixed_amount',
+      value: discount.value,
+      minimumAmount: (discount as any).minimumAmount,
+      maxUses: (discount as any).maxUses,
+      usageLimitPerCustomer: (discount as any).usageLimitPerCustomer
+    }));
 
-    return { appliedDiscounts, ignoredDiscounts };
+    console.log('Final applied discounts:', finalAppliedDiscounts.map(d => ({ code: d.code, discountAmount: d.discountAmount })));
+    console.log('Final ignored discounts:', finalIgnoredDiscounts.map(d => ({ code: d.code, reason: d.reason })));
+
+    return { appliedDiscounts: finalAppliedDiscounts, ignoredDiscounts: finalIgnoredDiscounts };
   }
 
   /**

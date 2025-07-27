@@ -266,7 +266,7 @@ export function registerOrderRoutes(app: Express): void {
         validatedDiscounts: calculation.validatedDiscounts,
         
         // Shipping information (enhanced with market-based data)
-        shipping: (calculation as any).shipping || {
+        shipping: 'shipping' in calculation ? (calculation as any).shipping : {
           selectedMethod: null,
           availableMethods: [],
           freeShippingThreshold: 0,
@@ -1034,19 +1034,19 @@ export function registerOrderRoutes(app: Express): void {
             createdAt: order.createdAt
           },
           calculation: {
-            totalItemsValue: (order as any).subtotalAmount + ((order as any).discountAmount || 0),
+            totalItemsValue: ('subtotalAmount' in order ? (order as any).subtotalAmount : 0) + (('discountAmount' in order ? (order as any).discountAmount : 0) || 0),
             productDiscount: 0, // Would need to calculate from item details
-            salesDiscount: (order as any).discountAmount || 0,
+            salesDiscount: ('discountAmount' in order ? (order as any).discountAmount : 0) || 0,
             promoDiscount: 0, // Would need to parse from appliedDiscounts
-            totalDiscount: (order as any).discountAmount || 0,
-            subtotal: (order as any).subtotalAmount,
-            shippingCost: (order as any).shippingAmount,
-            taxAmount: (order as any).taxAmount,
+            totalDiscount: ('discountAmount' in order ? (order as any).discountAmount : 0) || 0,
+            subtotal: 'subtotalAmount' in order ? (order as any).subtotalAmount : 0,
+            shippingCost: 'shippingAmount' in order ? (order as any).shippingAmount : 0,
+            taxAmount: 'taxAmount' in order ? (order as any).taxAmount : 0,
             finalTotal: order.finalTotal
           },
           validatedDiscounts: {
-            appliedDiscounts: (order as any).appliedDiscounts || [],
-            ignoredDiscounts: (order as any).ignoredDiscounts || []
+            appliedDiscounts: ('appliedDiscounts' in order ? (order as any).appliedDiscounts : []) || [],
+            ignoredDiscounts: ('ignoredDiscounts' in order ? (order as any).ignoredDiscounts : []) || []
           },
           items: enrichedItems,
           currency,
