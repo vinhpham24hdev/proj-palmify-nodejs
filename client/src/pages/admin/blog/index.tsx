@@ -280,7 +280,7 @@ export default function BlogIndex() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">{formatDate(post.createdAt!)}</span>
+                        <span className="text-sm">{formatDate(post.createdAt?.toString() || '')}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right">

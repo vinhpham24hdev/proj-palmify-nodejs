@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'wouter';
+import { useLocation } from 'wouter';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { apiRequest } from "@/lib/queryClient";
 import type { InsertBlogPost, BlogCategory } from "@shared/schema";
 
 export default function AddBlogPost() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -37,17 +37,14 @@ export default function AddBlogPost() {
   // Create blog post mutation
   const createMutation = useMutation({
     mutationFn: (data: InsertBlogPost) =>
-      apiRequest(`/api/blog/posts`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-      }),
+      apiRequest(`/api/blog/posts`, 'POST', data),
     onSuccess: () => {
       toast({
         title: "Success",
         description: "Blog post created successfully",
       });
       queryClient.invalidateQueries({ queryKey: ['/api/blog/posts'] });
-      navigate('/admin/blog');
+      setLocation('/admin/blog');
     },
     onError: (error: any) => {
       toast({
@@ -144,7 +141,7 @@ export default function AddBlogPost() {
           <h1 className="text-2xl font-bold">Add New Blog Post</h1>
           <p className="text-muted-foreground">Create a new blog post with rich content and SEO optimization</p>
         </div>
-        <Button variant="outline" onClick={() => navigate('/admin/blog')}>
+        <Button variant="outline" onClick={() => setLocation('/admin/blog')}>
           Cancel
         </Button>
       </div>

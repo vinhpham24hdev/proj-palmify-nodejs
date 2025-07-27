@@ -1,15 +1,15 @@
 import { db } from "../db";
 import { blogCategories } from "@shared/schema";
-import { eq, desc, asc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import type { BlogCategory, InsertBlogCategory } from "@shared/schema";
 
 export interface IBlogCategoriesStorage {
   getBlogCategories(): Promise<BlogCategory[]>;
+  getActiveBlogCategories(): Promise<BlogCategory[]>;
   getBlogCategory(id: number): Promise<BlogCategory | null>;
   createBlogCategory(category: InsertBlogCategory): Promise<BlogCategory>;
   updateBlogCategory(id: number, category: Partial<InsertBlogCategory>): Promise<BlogCategory | null>;
   deleteBlogCategory(id: number): Promise<boolean>;
-  getActiveBlogCategories(): Promise<BlogCategory[]>;
 }
 
 export class DatabaseBlogCategoriesStorage implements IBlogCategoriesStorage {
@@ -17,7 +17,15 @@ export class DatabaseBlogCategoriesStorage implements IBlogCategoriesStorage {
     return await db
       .select()
       .from(blogCategories)
-      .orderBy(asc(blogCategories.sortOrder), asc(blogCategories.name));
+      .orderBy(blogCategories.sortOrder, blogCategories.name);
+  }
+
+  async getActiveBlogCategories(): Promise<BlogCategory[]> {
+    return await db
+      .select()
+      .from(blogCategories)
+      .where(eq(blogCategories.isActive, true))
+      .orderBy(blogCategories.sortOrder, blogCategories.name);
   }
 
   async getBlogCategory(id: number): Promise<BlogCategory | null> {
@@ -59,14 +67,6 @@ export class DatabaseBlogCategoriesStorage implements IBlogCategoriesStorage {
   async deleteBlogCategory(id: number): Promise<boolean> {
     const result = await db.delete(blogCategories).where(eq(blogCategories.id, id));
     return result.rowCount > 0;
-  }
-
-  async getActiveBlogCategories(): Promise<BlogCategory[]> {
-    return await db
-      .select()
-      .from(blogCategories)
-      .where(eq(blogCategories.isActive, true))
-      .orderBy(asc(blogCategories.sortOrder), asc(blogCategories.name));
   }
 }
 

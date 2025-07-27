@@ -1,4 +1,5 @@
 import { pgTable, text, serial, integer, boolean, timestamp, json, doublePrecision, jsonb, varchar, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -945,6 +946,8 @@ export const insertReferralSettingsSchema = createInsertSchema(referralSettings)
 export type ReferralSettings = typeof referralSettings.$inferSelect;
 export type InsertReferralSettings = z.infer<typeof insertReferralSettingsSchema>;
 
+
+
 // System Settings Schema (for general application configuration)
 export const systemSettings = pgTable("system_settings", {
   id: serial("id").primaryKey(),
@@ -1066,7 +1069,7 @@ export const blogPosts = pgTable("blog_posts", {
   featuredImageUrl: text("featured_image_url"),
   authorId: text("author_id").notNull().references(() => profiles.id),
   categoryId: integer("category_id").references(() => blogCategories.id),
-  tags: text("tags").array().default([]),
+  tags: text("tags").array().default(sql`'{}'::text[]`),
   status: text("status").notNull().default("draft"), // draft, published, archived
   seoTitle: text("seo_title"),
   seoDescription: text("seo_description"),
@@ -1087,3 +1090,5 @@ export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
 
 export type BlogPost = typeof blogPosts.$inferSelect;
 export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
+
+

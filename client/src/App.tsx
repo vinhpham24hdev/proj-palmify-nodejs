@@ -40,6 +40,8 @@ import EditBannerSlide from "@/pages/banner-slides/edit";
 import PromoBannersPage from "@/pages/promo-banners";
 import AddPromoBanner from "@/pages/promo-banners/add";
 import EditPromoBanner from "@/pages/promo-banners/edit";
+import BlogIndex from "@/pages/admin/blog/index";
+import AddBlogPost from "@/pages/admin/blog/add";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
@@ -155,6 +157,10 @@ function AdminRoutes() {
         <Route path="/admin/promo-banners/add" component={AddPromoBanner} />
         <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
         <Route path="/admin/promo-banners" component={PromoBannersPage} />
+        
+        {/* Blog management */}
+        <Route path="/admin/blog/add" component={AddBlogPost} />
+        <Route path="/admin/blog" component={BlogIndex} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
