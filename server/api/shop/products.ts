@@ -4,11 +4,25 @@ import {
   customerAuth,
   AuthenticatedRequest 
 } from '../../middleware/auth';
+import {
+  // Express Parameter Types
+  CategoriesParams, CategoriesResponse, CategoriesRequestBody, CategoriesQuery,
+  ProductsParams, ProductsResponse, ProductsRequestBody, ProductsQuery,
+  ProductParams, ProductResponse, ProductRequestBody, ProductQuery,
+  PaymentMethodsParams, PaymentMethodsResponse, PaymentMethodsRequestBody, PaymentMethodsQuery,
+  AutomaticDiscountsParams, AutomaticDiscountsResponse, AutomaticDiscountsRequestBody, AutomaticDiscountsQuery,
+  TestValidationParams, TestValidationResponse, TestValidationRequestBody, TestValidationQuery,
+  AvailableDiscountsParams, AvailableDiscountsResponse, AvailableDiscountsRequestBody, AvailableDiscountsQuery,
+  ApplyDiscountsParams, ApplyDiscountsResponse, ApplyDiscountsRequestBody, ApplyDiscountsQuery,
+  CalculateOrderTotalParams, CalculateOrderTotalResponse, CalculateOrderTotalRequestBody, CalculateOrderTotalQuery,
+  // Data Models
+  ShopDiscount
+} from '../../../types/shopProducts';
 
 export function registerProductRoutes(app: Express): void {
   
-  // Get Categories
-  app.get("/api/shop/categories", async (req: Request, res: Response) => {
+  // Get Categories (Public endpoint)
+  app.get<CategoriesParams, CategoriesResponse, CategoriesRequestBody, CategoriesQuery>("/api/shop/categories", async (req: Request<CategoriesParams, CategoriesResponse, CategoriesRequestBody, CategoriesQuery>, res: Response<CategoriesResponse>) => {
     try {
       const categories = await shopStorage.getShopCategories();
       res.json(categories);
@@ -18,8 +32,8 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Get Products with pagination and filtering
-  app.get("/api/shop/products", async (req: Request, res: Response) => {
+  // Get Products with pagination and filtering (Public endpoint)
+  app.get<ProductsParams, ProductsResponse, ProductsRequestBody, ProductsQuery>("/api/shop/products", async (req: Request<ProductsParams, ProductsResponse, ProductsRequestBody, ProductsQuery>, res: Response<ProductsResponse>) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 12;
@@ -40,7 +54,21 @@ export function registerProductRoutes(app: Express): void {
         sort
       };
 
-      const products = await shopStorage.getProducts(queryOptions);
+      // Use shop products with pagination - transform parameters to match storage method
+      const transformedOptions = {
+        page,
+        limit,
+        search,
+        category: category || categoryId || '', // Support both category and categoryId
+        brand: brand || '',
+        collection: collection || '',
+        sortBy: sort === 'name' ? 'name' : sort === 'price' ? 'price' : 'createdAt',
+        sortOrder: 'desc' as 'asc' | 'desc'
+      };
+      
+      // Use products storage directly for pagination functionality
+      const { productsStorage } = await import('../../storage/products');
+      const products = await productsStorage.getProductsWithPagination(transformedOptions);
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
@@ -48,8 +76,8 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Get Single Product
-  app.get("/api/shop/products/:id", async (req: Request, res: Response) => {
+  // Get Single Product (Public endpoint)
+  app.get<ProductParams, ProductResponse, ProductRequestBody, ProductQuery>("/api/shop/products/:id", async (req: Request<ProductParams, ProductResponse, ProductRequestBody, ProductQuery>, res: Response<ProductResponse>) => {
     try {
       const productId = parseInt(req.params.id);
       
@@ -70,8 +98,8 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Get Payment Methods
-  app.get("/api/shop/payment-methods", async (req, res) => {
+  // Get Payment Methods (Public endpoint)
+  app.get<PaymentMethodsParams, PaymentMethodsResponse, PaymentMethodsRequestBody, PaymentMethodsQuery>("/api/shop/payment-methods", async (req: Request<PaymentMethodsParams, PaymentMethodsResponse, PaymentMethodsRequestBody, PaymentMethodsQuery>, res: Response<PaymentMethodsResponse>) => {
     try {
       const paymentMethods = await shopStorage.getActivePaymentMethods();
       res.json(paymentMethods);
@@ -81,8 +109,8 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Get Available Automatic Discounts
-  app.get("/api/shop/automatic-discounts", async (req: Request, res: Response) => {
+  // Get Available Automatic Discounts (Public endpoint)
+  app.get<AutomaticDiscountsParams, AutomaticDiscountsResponse, AutomaticDiscountsRequestBody, AutomaticDiscountsQuery>("/api/shop/automatic-discounts", async (req: Request<AutomaticDiscountsParams, AutomaticDiscountsResponse, AutomaticDiscountsRequestBody, AutomaticDiscountsQuery>, res: Response<AutomaticDiscountsResponse>) => {
     try {
       const automaticDiscounts = await shopStorage.getAutomaticDiscounts();
       
@@ -105,14 +133,14 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Test validation endpoint (for debugging)
-  app.get("/api/shop/test-validation", async (req: Request, res: Response) => {
+  // Test validation endpoint (Public endpoint for debugging)
+  app.get<TestValidationParams, TestValidationResponse, TestValidationRequestBody, TestValidationQuery>("/api/shop/test-validation", async (req: Request<TestValidationParams, TestValidationResponse, TestValidationRequestBody, TestValidationQuery>, res: Response<TestValidationResponse>) => {
     try {
       res.json({
         message: "Enhanced discount validation test endpoint",
         status: "operational",
         timestamp: new Date().toISOString(),
-        availableDiscounts: await shopStorage.getActiveDiscounts()
+        availableDiscounts: await shopStorage.getAutomaticDiscounts()
       });
     } catch (error) {
       console.error("Error testing validation:", error);
@@ -121,7 +149,7 @@ export function registerProductRoutes(app: Express): void {
   });
 
   // Available discounts endpoint (authenticated)
-  app.post("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<AvailableDiscountsParams, AvailableDiscountsResponse, AvailableDiscountsRequestBody, AvailableDiscountsQuery>("/api/shop/available-discounts", customerAuth, async (req: AuthenticatedRequest<AvailableDiscountsParams, AvailableDiscountsResponse, AvailableDiscountsRequestBody, AvailableDiscountsQuery>, res: Response<AvailableDiscountsResponse>) => {
     try {
       const { cartItems, cartTotal } = req.body;
       
@@ -130,20 +158,25 @@ export function registerProductRoutes(app: Express): void {
       }
       
       // Get all active automatic discounts
-      const allDiscounts = await shopStorage.getActiveDiscounts();
-      const automaticDiscounts = allDiscounts.filter(d => 
+      const allDiscounts = await shopStorage.getAutomaticDiscounts();
+      const automaticDiscounts = allDiscounts.filter((d: ShopDiscount) => 
         d.isAutomatic && 
         (!d.minimumAmount || cartTotal >= d.minimumAmount)
       );
       
       // Format for response
-      const availableDiscounts = automaticDiscounts.map(discount => ({
+      const availableDiscounts = automaticDiscounts.map((discount: ShopDiscount) => ({
         id: discount.id,
         name: discount.name,
         description: discount.description,
         type: discount.type,
         value: discount.value,
-        minimumAmount: discount.minimumAmount
+        minimumAmount: discount.minimumAmount,
+        category: discount.category,
+        isActive: discount.isActive,
+        isAutomatic: discount.isAutomatic,
+        productIds: discount.productIds,
+        createdAt: discount.createdAt
       }));
       
       res.json({
@@ -157,7 +190,7 @@ export function registerProductRoutes(app: Express): void {
   });
 
   // Apply discounts endpoint (authenticated)
-  app.post("/api/shop/apply-discounts", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<ApplyDiscountsParams, ApplyDiscountsResponse, ApplyDiscountsRequestBody, ApplyDiscountsQuery>("/api/shop/apply-discounts", customerAuth, async (req: AuthenticatedRequest<ApplyDiscountsParams, ApplyDiscountsResponse, ApplyDiscountsRequestBody, ApplyDiscountsQuery>, res: Response<ApplyDiscountsResponse>) => {
     try {
       const { cartItems, discountIds, promoCodes } = req.body;
       
@@ -167,11 +200,23 @@ export function registerProductRoutes(app: Express): void {
       
       // Calculate order total with applied discounts
       const { calculateOrderTotal } = await import('../../services/priceCalculation');
+      
+      // Transform cart items to include product data if missing
+      const cartItemsWithProducts = cartItems.map((item: any) => ({
+        ...item,
+        product: item.product || {
+          id: item.productId,
+          name: item.name || `Product ${item.productId}`,
+          price: item.price,
+          comparePrice: item.comparePrice
+        }
+      }));
+      
       const calculation = await calculateOrderTotal(
-        cartItems,
+        cartItemsWithProducts,
         promoCodes || [],
-        null, // No shipping method for discount calculation
-        null, // No market ID for discount calculation
+        undefined, // No shipping method for discount calculation
+        undefined, // No market ID for discount calculation
         '' // No customer email for unauthenticated calculation
       );
       
@@ -179,7 +224,7 @@ export function registerProductRoutes(app: Express): void {
         originalTotal: calculation.subtotal,
         discountAmount: calculation.productDiscount + calculation.promoDiscount,
         finalTotal: calculation.finalTotal,
-        validatedDiscounts: calculation.validatedDiscounts
+        validatedDiscounts: calculation.validatedDiscounts?.appliedDiscounts || []
       });
     } catch (error) {
       console.error("Error applying discounts:", error);
@@ -187,8 +232,8 @@ export function registerProductRoutes(app: Express): void {
     }
   });
 
-  // Calculate order total endpoint
-  app.post("/api/shop/calculate-order-total", async (req: Request, res: Response) => {
+  // Calculate order total endpoint (Public endpoint)
+  app.post<CalculateOrderTotalParams, CalculateOrderTotalResponse, CalculateOrderTotalRequestBody, CalculateOrderTotalQuery>("/api/shop/calculate-order-total", async (req: Request<CalculateOrderTotalParams, CalculateOrderTotalResponse, CalculateOrderTotalRequestBody, CalculateOrderTotalQuery>, res: Response<CalculateOrderTotalResponse>) => {
     try {
       const { cartItems, promoCodes, shippingMethod } = req.body;
       
@@ -198,11 +243,23 @@ export function registerProductRoutes(app: Express): void {
       
       // Calculate total
       const { calculateOrderTotal } = await import('../../services/priceCalculation');
+      
+      // Transform cart items to include product data if missing
+      const cartItemsWithProducts = cartItems.map((item: any) => ({
+        ...item,
+        product: item.product || {
+          id: item.productId,
+          name: item.name || `Product ${item.productId}`,
+          price: item.price,
+          comparePrice: item.comparePrice
+        }
+      }));
+      
       const calculation = await calculateOrderTotal(
-        cartItems,
+        cartItemsWithProducts,
         promoCodes,
         shippingMethod,
-        null, // No market ID for simple calculation
+        undefined, // No market ID for simple calculation
         '' // No customer email for unauthenticated calculation
       );
       
