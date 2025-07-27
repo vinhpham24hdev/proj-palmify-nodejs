@@ -316,14 +316,15 @@ export function BlogEditor({
                 
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-8 px-3 bg-blue-100 hover:bg-blue-200 border-blue-300 text-blue-700"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading}
-                  title="Insert Image"
+                  title="Insert Image - Click to Upload"
                 >
-                  <Image className="h-4 w-4" />
+                  <Image className="h-4 w-4 mr-1" />
+                  Image
                 </Button>
 
                 {uploading && (
