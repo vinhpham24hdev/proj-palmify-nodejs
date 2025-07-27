@@ -5,6 +5,7 @@ import { ProductBlogForm } from '@/components/ProductBlogForm';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import type { InsertProductBlog } from '@shared/schema';
+import type { ProductBlogFormData, ProductBlogCreateApiRequest } from '../../../../types/productBlog';
 
 export default function AddProductBlog() {
   const [, setLocation] = useLocation();

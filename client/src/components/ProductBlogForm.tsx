@@ -10,7 +10,7 @@ import { useLocation } from 'wouter';
 import type { 
   ProductBlogFormData,
   ProductBlogWithProduct
-} from '@/types/productBlog';
+} from '../../../types/productBlog';
 
 interface ProductBlogFormProps {
   initialData?: Partial<ProductBlogFormData>;
@@ -49,7 +49,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
       setFormData({
         title: initialData?.title || '',
         slug: initialData?.slug || '',
-        excerpt: initialData?.excerpt || '',
+        excerpt: initialData?.excerpt || null,
         content: cleanedContent,
         productId: initialData?.productId || null,
         status: initialData?.status || 'draft',

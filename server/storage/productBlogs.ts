@@ -7,7 +7,7 @@ import type {
   UpdateProductBlogRequest,
   ProductInfo,
   IProductBlogsStorage
-} from "../types/productBlog";
+} from "../../types/productBlog";
 
 // Interface moved to ../types/productBlog.ts for better organization
 

@@ -13,7 +13,7 @@ import type {
   ProductBlogUpdateApiRequest,
   ProductBlogDeleteApiResponse,
   ProductBlogErrorApiResponse
-} from "../types/productBlog";
+} from "../../types/productBlog";
 
 const router = Router();
 const productBlogsStorage = new DatabaseProductBlogsStorage();

@@ -16,7 +16,7 @@ import type {
   ProductBlogWithProduct,
   ProductBlogTableData,
   ProductBlogFilters
-} from '@/types/productBlog';
+} from '../../../../../types/productBlog';
 
 export default function ProductBlogsIndex() {
   const [searchTerm, setSearchTerm] = useState('');
