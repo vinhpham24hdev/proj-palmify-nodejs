@@ -22,6 +22,7 @@ import type {
   OrderItemApiResponse,
   OrderItemListSuccessResponse,
   OrderQueryParams,
+  OrdersQueryOptions,
   OrderWithCustomer,
   OrderWithDetails,
   OrderItemWithProduct,
@@ -64,8 +65,8 @@ export function registerOrdersRoutes(app: Express) {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10,
         search: req.query.search as string,
-        status: validatedStatus,
-        fulfillmentStatus: validatedFulfillmentStatus,
+        status: validatedStatus || (statusParam === 'all' ? 'all' : undefined),
+        fulfillmentStatus: validatedFulfillmentStatus || (fulfillmentStatusParam === 'all' ? 'all' : undefined),
         sortBy: (req.query.sortBy as 'createdAt' | 'updatedAt' | 'finalTotal' | 'orderNumber') || 'createdAt',
         sortOrder: (req.query.sortOrder as 'asc' | 'desc') || 'desc'
       };
@@ -75,8 +76,8 @@ export function registerOrdersRoutes(app: Express) {
         page: params.page,
         limit: params.limit,
         search: params.search,
-        status: validatedStatus === 'all' ? undefined : validatedStatus,
-        fulfillmentStatus: validatedFulfillmentStatus === 'all' ? undefined : validatedFulfillmentStatus,
+        status: params.status === 'all' ? 'all' : validatedStatus,
+        fulfillmentStatus: params.fulfillmentStatus === 'all' ? 'all' : validatedFulfillmentStatus,
         sortBy: params.sortBy,
         sortOrder: params.sortOrder
       };
