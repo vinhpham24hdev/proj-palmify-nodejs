@@ -55,7 +55,7 @@ export function BlogEditor({
       if (!isPreview) {
         // Only update if content is significantly different to avoid cursor jumping
         const currentContent = editorRef.current.innerHTML;
-        if (content !== currentContent && content !== editorContent) {
+        if (content !== currentContent && content !== editorContent && content !== '') {
           // Save cursor position
           const selection = window.getSelection();
           const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
@@ -297,16 +297,25 @@ export function BlogEditor({
             variant="outline"
             size="sm"
             onClick={() => {
-              if (isPreview && editorRef.current) {
-                // Switching from preview to edit: restore the latest content
-                editorRef.current.innerHTML = editorContent || content || '';
-              } else if (!isPreview && editorRef.current) {
-                // Switching from edit to preview: save current content
+              if (!isPreview && editorRef.current) {
+                // Switching from edit to preview: save current content first
                 const currentContent = editorRef.current.innerHTML;
                 setEditorContent(currentContent);
                 onContentChange(currentContent);
               }
               setIsPreview(!isPreview);
+              
+              // When switching back to edit mode, restore content
+              if (isPreview && editorRef.current) {
+                setTimeout(() => {
+                  if (editorRef.current) {
+                    const contentToRestore = editorContent || content || '';
+                    console.log('Restoring content to editor:', contentToRestore.substring(0, 50));
+                    editorRef.current.innerHTML = contentToRestore;
+                    editorRef.current.focus();
+                  }
+                }, 10);
+              }
             }}
           >
             {isPreview ? <EyeOff className="h-4 w-4 mr-1" /> : <Eye className="h-4 w-4 mr-1" />}
@@ -474,7 +483,7 @@ export function BlogEditor({
             <div className="min-h-[400px] p-4">
               <div 
                 className="prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: content || '<p class="text-muted-foreground">No content to preview</p>' }}
+                dangerouslySetInnerHTML={{ __html: editorContent || content || '<p class="text-muted-foreground">No content to preview</p>' }}
               />
             </div>
           )}
