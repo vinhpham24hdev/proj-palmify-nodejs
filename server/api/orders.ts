@@ -25,22 +25,27 @@ import type {
   OrderQueryParams,
   OrderWithCustomer,
   OrderWithDetails,
-  OrderItemWithProduct
+  OrderItemWithProduct,
+  OrderIdParams,
+  OrderIdByOrderIdParams,
+  OrderListQueryParams,
+  OrderCreateRequestBody,
+  OrderUpdateRequestBody
 } from '../../types/orders';
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
-  app.get("/api/orders", async (req: Request<ParamsDictionary, OrderListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderListSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders", async (req: Request<{}, OrderListSuccessResponse | OrderErrorResponse, any, OrderListQueryParams>, res: Response<OrderListSuccessResponse | OrderErrorResponse>) => {
     try {
       const params: OrderQueryParams = {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10,
         search: req.query.search as string,
-        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as any,
-        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as any,
-        sortBy: req.query.sortBy as any || 'createdAt',
-        sortOrder: req.query.sortOrder as any || 'desc'
+        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as Order['status'],
+        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as Order['fulfillmentStatus'],
+        sortBy: (req.query.sortBy as 'createdAt' | 'updatedAt' | 'finalTotal' | 'orderNumber') || 'createdAt',
+        sortOrder: (req.query.sortOrder as 'asc' | 'desc') || 'desc'
       };
       
       const ordersResult = await ordersStorage.getOrders({
@@ -188,7 +193,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order by ID with complete details
-  app.get("/api/orders/:id", async (req: Request<{ id: string }, OrderWithDetailsSuccessResponse | OrderErrorResponse, any>, res: Response<OrderWithDetailsSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders/:id", async (req: Request<OrderIdParams, OrderWithDetailsSuccessResponse | OrderErrorResponse, any>, res: Response<OrderWithDetailsSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
@@ -351,7 +356,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order items endpoint
-  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, OrderItemListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderItemListSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders/:id/items", async (req: Request<OrderIdParams, OrderItemListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderItemListSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const orderItems = await ordersStorage.getOrderItems(id);
@@ -399,15 +404,15 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Create order endpoint with proper initial status
-  app.post('/api/orders/create', async (req, res) => {
+  app.post('/api/orders/create', async (req: Request<{}, any, OrderCreateRequestBody>, res: Response) => {
     try {
       const orderData = req.body;
 
       // Set initial order status for new orders
       const newOrder = {
         ...orderData,
-        status: 'pending', // Initial status before payment
-        fulfillmentStatus: 'unfulfilled',
+        status: 'pending' as const, // Initial status before payment
+        fulfillmentStatus: 'unfulfilled' as const,
         createdAt: new Date(),
       };
 
@@ -430,7 +435,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Cancel order endpoint
-  app.post('/api/orders/:orderId/cancel', async (req, res) => {
+  app.post('/api/orders/:orderId/cancel', async (req: Request<OrderIdByOrderIdParams>, res: Response) => {
     try {
       const orderId = parseInt(req.params.orderId);
       
@@ -494,7 +499,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Update order endpoint
-  app.patch("/api/orders/:id", async (req, res) => {
+  app.patch("/api/orders/:id", async (req: Request<OrderIdParams, any, OrderUpdateRequestBody>, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const orderData = req.body;
@@ -510,7 +515,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Fulfill order endpoint
-  app.post("/api/orders/:id/fulfill", async (req, res) => {
+  app.post("/api/orders/:id/fulfill", async (req: Request<OrderIdParams>, res: Response) => {
     try {
       const orderId = parseInt(req.params.id);
       const { trackingNumber, shippingCarrier, notifyCustomer, selectedItems, fulfillQuantities } = req.body;
@@ -624,7 +629,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get fulfillment batches endpoint
-  app.get("/api/orders/:id/fulfillment-batches", async (req: Request, res: Response) => {
+  app.get("/api/orders/:id/fulfillment-batches", async (req: Request<OrderIdParams>, res: Response) => {
     try {
       const orderId = parseInt(req.params.id);
       
@@ -772,7 +777,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Delete order endpoint
-  app.delete("/api/orders/:id", async (req, res) => {
+  app.delete("/api/orders/:id", async (req: Request<OrderIdParams>, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       const success = await ordersStorage.deleteOrder(id);

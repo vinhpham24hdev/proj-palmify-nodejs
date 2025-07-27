@@ -261,6 +261,22 @@ export interface OrderDeleteSuccessResponse {
   };
 }
 
+// Additional API response aliases for LSP compatibility
+export interface OrderListApiResponse extends OrderListSuccessResponse {}
+export interface OrderDeleteApiResponse extends OrderDeleteSuccessResponse {}
+export interface OrderItemListApiResponse extends OrderItemListSuccessResponse {}
+
+// Fulfillment interface types for missing functionality
+export interface FulfillmentBatch {
+  id?: number;
+  orderId: number;
+  trackingNumber: string;
+  shippingCarrier: string;
+  fulfilledAt: string;
+  itemIds: number[];
+  notifyCustomer: boolean;
+}
+
 // Storage interface types
 export interface IOrdersStorage {
   // Order CRUD
@@ -273,6 +289,9 @@ export interface IOrdersStorage {
   
   // Order Items CRUD
   getOrderItems(orderId: number): Promise<OrderItemWithProduct[]>;
+  
+  // Optional fulfillment functionality
+  createFulfillmentBatch?(data: FulfillmentBatch): Promise<FulfillmentBatch>;
   getOrderItem(id: number): Promise<OrderItem | undefined>;
   createOrderItem(data: CreateOrderItemRequest): Promise<OrderItem>;
   updateOrderItem(id: number, data: UpdateOrderItemRequest): Promise<OrderItem | undefined>;
@@ -379,6 +398,34 @@ export interface OrderApiEndpoints {
   updateStatus: (id: number, status: Order['status']) => Promise<OrderApiResponse>;
   updateFulfillment: (id: number, fulfillmentStatus: Order['fulfillmentStatus']) => Promise<OrderApiResponse>;
 }
+
+// ===== EXPRESS REQUEST PARAMETER TYPES =====
+// Proper TypeScript typing for Express Request parameters
+
+// Order ID parameter for single order endpoints
+export interface OrderIdParams {
+  id: string;
+}
+
+// Order ID parameter with orderId naming
+export interface OrderIdByOrderIdParams {
+  orderId: string;
+}
+
+// Order query parameters for list endpoint  
+export interface OrderListQueryParams {
+  page?: string;
+  limit?: string;
+  search?: string;
+  status?: 'all' | Order['status'];
+  fulfillmentStatus?: 'all' | Order['fulfillmentStatus'];
+  sortBy?: 'createdAt' | 'updatedAt' | 'finalTotal' | 'orderNumber';
+  sortOrder?: 'asc' | 'desc';
+}
+
+// Request body types for order creation/updates
+export interface OrderCreateRequestBody extends OrderCreateApiRequest {}
+export interface OrderUpdateRequestBody extends OrderUpdateApiRequest {}
 
 // HTTP method types for API calls
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
