@@ -47,6 +47,25 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
     tags: initialData?.tags || [],
   });
 
+  // Update form data when initialData changes (for edit mode)
+  React.useEffect(() => {
+    if (initialData) {
+      setFormData({
+        title: initialData?.title || '',
+        slug: initialData?.slug || '',
+        excerpt: initialData?.excerpt || '',
+        content: initialData?.content || '',
+        productId: initialData?.productId || null,
+        status: initialData?.status || 'draft',
+        featuredImageUrl: initialData?.featuredImageUrl || null,
+        seoTitle: initialData?.seoTitle || null,
+        seoDescription: initialData?.seoDescription || null,
+        tags: initialData?.tags || [],
+      });
+      contentRef.current = initialData?.content || '';
+    }
+  }, [initialData]);
+
   const { data: productsData } = useQuery({
     queryKey: ['/api/products'],
   });

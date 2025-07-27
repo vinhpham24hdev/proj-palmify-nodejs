@@ -13,9 +13,8 @@ export default function EditProductBlog() {
   const queryClient = useQueryClient();
 
   // Fetch product blog
-  const { data: blog, isLoading: isLoadingBlog } = useQuery<ProductBlog>({
+  const { data: blog, isLoading: isLoadingBlog } = useQuery({
     queryKey: ['/api/product-blogs', id],
-    queryFn: () => apiRequest(`/api/product-blogs/${id}`),
     enabled: !!id,
   });
 
@@ -84,7 +83,7 @@ export default function EditProductBlog() {
         excerpt: blog.excerpt || '',
         content: blog.content,
         productId: blog.productId || null,
-        status: blog.status,
+        status: blog.status as 'draft' | 'published' | 'archived',
         tags: blog.tags || [],
         seoTitle: blog.seoTitle || null,
         seoDescription: blog.seoDescription || null,
