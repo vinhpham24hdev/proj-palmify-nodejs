@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { insertProductBlogSchema, type InsertProductBlog } from "@shared/schema";
 import { requireAuth } from "../middleware/auth";
@@ -16,7 +16,7 @@ const router = Router();
 const productBlogsStorage = new DatabaseProductBlogsStorage();
 
 // Get all product blogs with product information
-router.get("/", async (req, res) => {
+router.get("/", async (req: Request, res: Response) => {
   try {
     const blogs: ProductBlogWithProduct[] = await productBlogsStorage.getProductBlogs();
     res.json(blogs);
@@ -27,7 +27,7 @@ router.get("/", async (req, res) => {
 });
 
 // Get product blog by ID
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
@@ -47,14 +47,14 @@ router.get("/:id", async (req, res) => {
 });
 
 // Get product blogs by product ID
-router.get("/product/:productId", async (req, res) => {
+router.get("/product/:productId", async (req: Request, res: Response) => {
   try {
     const productId = parseInt(req.params.productId);
     if (isNaN(productId)) {
       return res.status(400).json({ error: "Invalid product ID" });
     }
 
-    const blogs = await productBlogsStorage.getProductBlogsByProduct(productId);
+    const blogs: ProductBlogWithProduct[] = await productBlogsStorage.getProductBlogsByProduct(productId);
     res.json(blogs);
   } catch (error) {
     console.error("Error fetching product blogs:", error);
@@ -65,7 +65,7 @@ router.get("/product/:productId", async (req, res) => {
 // Create new product blog
 router.post("/", 
   requireAuth, 
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     // Manual validation
     const result = insertProductBlogSchema.safeParse(req.body);
     if (!result.success) {
@@ -73,7 +73,7 @@ router.post("/",
     }
     try {
       const data: CreateProductBlogRequest = result.data;
-      const blog = await productBlogsStorage.createProductBlog(data);
+      const blog: ProductBlogWithProduct = await productBlogsStorage.createProductBlog(data);
       
       res.status(201).json(blog);
     } catch (error) {
@@ -86,7 +86,7 @@ router.post("/",
 // Update product blog
 router.put("/:id", 
   requireAuth, 
-  async (req, res) => {
+  async (req: Request, res: Response) => {
     // Manual validation for partial update
     const result = insertProductBlogSchema.partial().safeParse(req.body);
     if (!result.success) {
@@ -100,7 +100,7 @@ router.put("/:id",
       }
 
       const data: UpdateProductBlogRequest = { ...result.data, id };
-      const blog = await productBlogsStorage.updateProductBlog(id, data);
+      const blog: ProductBlogWithProduct | null = await productBlogsStorage.updateProductBlog(id, data);
       
       if (!blog) {
         return res.status(404).json({ error: "Product blog not found" });
@@ -115,14 +115,14 @@ router.put("/:id",
 );
 
 // Delete product blog
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
       return res.status(400).json({ error: "Invalid blog ID" });
     }
 
-    const success = await productBlogsStorage.deleteProductBlog(id);
+    const success: boolean = await productBlogsStorage.deleteProductBlog(id);
     if (!success) {
       return res.status(404).json({ error: "Product blog not found" });
     }
@@ -135,9 +135,9 @@ router.delete("/:id", requireAuth, async (req, res) => {
 });
 
 // Search product blogs
-router.get("/search/:query", async (req, res) => {
+router.get("/search/:query", async (req: Request, res: Response) => {
   try {
-    const query = req.params.query;
+    const query: string = req.params.query;
     const blogs: ProductBlogWithProduct[] = await productBlogsStorage.searchProductBlogs(query);
     res.json(blogs);
   } catch (error) {
@@ -147,7 +147,7 @@ router.get("/search/:query", async (req, res) => {
 });
 
 // Increment view count
-router.post("/:id/view", async (req, res) => {
+router.post("/:id/view", async (req: Request, res: Response) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
