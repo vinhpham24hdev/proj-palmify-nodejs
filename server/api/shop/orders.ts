@@ -14,11 +14,43 @@ import { paymentMethodsStorage } from '../../storage/payments';
 import InventoryService from '../../services/inventoryService';
 import { db } from '../../db';
 import { orders, orderItems, activities } from '@shared/schema';
+import type {
+  // Request Bodies
+  CalculatePriceRequestBody,
+  OrderSummaryRequestBody,
+  ValidateDiscountRequestBody,
+  CreateOrderRequestBody,
+  CreateGuestOrderRequestBody,
+  
+  // Response Types
+  CalculatePriceResponse,
+  OrderSummaryResponse,
+  ValidateDiscountResponse,
+  CreateOrderResponse,
+  CreateGuestOrderResponse,
+  GetOrdersResponse,
+  
+  // Parameter Types
+  CalculatePriceParams,
+  OrderSummaryParams,
+  ValidateDiscountParams,
+  CreateOrderParams,
+  CreateGuestOrderParams,
+  GetOrdersParams,
+  
+  // Query Types
+  CalculatePriceQuery,
+  OrderSummaryQuery,
+  ValidateDiscountQuery,
+  CreateOrderQuery,
+  CreateGuestOrderQuery,
+  GetOrdersQuery
+} from '../../../types/shopOrders';
 
 export function registerOrderRoutes(app: Express): void {
   
   // Price Calculation
-  app.post("/api/shop/calculate-price", async (req: Request, res: Response) => {
+  app.post<CalculatePriceParams, CalculatePriceResponse, CalculatePriceRequestBody, CalculatePriceQuery>("/api/shop/calculate-price", async (req, res) => {
     try {
       const { 
         cartItems: frontendCartItems = [], 
@@ -67,7 +99,7 @@ export function registerOrderRoutes(app: Express): void {
 
       // Enrich cart items with full product data
       const enrichedCartItems = await Promise.all(
-        frontendCartItems.map(async (item: any) => {
+        frontendCartItems.map(async (item) => {
           const product = await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
@@ -108,7 +140,7 @@ export function registerOrderRoutes(app: Express): void {
       console.error("Price calculation error:", error);
       res.status(500).json({ 
         message: "Failed to calculate price",
-        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error',
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : 'Internal server error',
         appliedDiscounts: [],
         ignoredDiscounts: []
       });
@@ -116,7 +148,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Order Summary for authenticated users
-  app.post("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<OrderSummaryParams, OrderSummaryResponse, OrderSummaryRequestBody, OrderSummaryQuery>("/api/shop/order-summary", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
       const { 
@@ -234,7 +266,7 @@ export function registerOrderRoutes(app: Express): void {
         validatedDiscounts: calculation.validatedDiscounts,
         
         // Shipping information (enhanced with market-based data)
-        shipping: calculation.shipping || {
+        shipping: (calculation as any).shipping || {
           selectedMethod: null,
           availableMethods: [],
           freeShippingThreshold: 0,
@@ -262,7 +294,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Validate Discount Code
-  app.post("/api/shop/validate-discount", async (req: Request, res: Response) => {
+  app.post<ValidateDiscountParams, ValidateDiscountResponse, ValidateDiscountRequestBody, ValidateDiscountQuery>("/api/shop/validate-discount", async (req, res: Response) => {
     try {
       const { 
         codes = [], 
@@ -339,7 +371,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Create Order (Authenticated) - With Database Transaction
-  app.post("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.post<CreateOrderParams, CreateOrderResponse, CreateOrderRequestBody, CreateOrderQuery>("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const result = await db.transaction(async (tx) => {
         const customerId = req.user!.id;
@@ -596,7 +628,7 @@ export function registerOrderRoutes(app: Express): void {
           status: order.status,
           finalTotal: order.finalTotal,
           customerId: customer.id,
-          paymentMethod: order.paymentMethod,
+          paymentMethodId: order.paymentMethodId,
           createdAt: order.createdAt
         },
         calculation: {
@@ -635,13 +667,13 @@ export function registerOrderRoutes(app: Express): void {
       console.error("Order creation error:", error);
       res.status(500).json({ 
         message: "Failed to create order",
-        error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+        error: process.env.NODE_ENV === 'development' ? (error as Error).message : 'Internal server error'
       });
     }
   });
 
   // Guest Order Creation - With Database Transaction
-  app.post("/api/shop/orders/guest", async (req: Request, res: Response) => {
+  app.post<CreateGuestOrderParams, CreateGuestOrderResponse, CreateGuestOrderRequestBody, CreateGuestOrderQuery>("/api/shop/orders/guest", async (req, res: Response) => {
     try {
       const result = await db.transaction(async (tx) => {
         const { 
@@ -685,7 +717,7 @@ export function registerOrderRoutes(app: Express): void {
       
       // Enrich cart items with full product data for calculation
       const enrichedCartItems = await Promise.all(
-        cartItems.map(async (item: any) => {
+        cartItems.map(async (item) => {
           const product = await productsStorage.getProduct(item.productId);
           if (!product) {
             throw new Error(`Product with ID ${item.productId} not found`);
@@ -884,7 +916,7 @@ export function registerOrderRoutes(app: Express): void {
           status: order.status,
           finalTotal: order.finalTotal,
           customerId: guestCustomerId,
-          paymentMethod: order.paymentMethod,
+          paymentMethodId: order.paymentMethodId,
           createdAt: order.createdAt
         },
         calculation: {
@@ -929,7 +961,7 @@ export function registerOrderRoutes(app: Express): void {
   });
 
   // Get all orders for authenticated user
-  app.get("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get<GetOrdersParams, GetOrdersResponse, never, GetOrdersQuery>("/api/shop/orders", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const customerId = req.user!.id;
       console.log("Getting orders for customer:", customerId);
@@ -1002,19 +1034,19 @@ export function registerOrderRoutes(app: Express): void {
             createdAt: order.createdAt
           },
           calculation: {
-            totalItemsValue: order.subtotalAmount + (order.discountAmount || 0),
+            totalItemsValue: (order as any).subtotalAmount + ((order as any).discountAmount || 0),
             productDiscount: 0, // Would need to calculate from item details
-            salesDiscount: order.discountAmount || 0,
+            salesDiscount: (order as any).discountAmount || 0,
             promoDiscount: 0, // Would need to parse from appliedDiscounts
-            totalDiscount: order.discountAmount || 0,
-            subtotal: order.subtotalAmount,
-            shippingCost: order.shippingAmount,
-            taxAmount: order.taxAmount,
+            totalDiscount: (order as any).discountAmount || 0,
+            subtotal: (order as any).subtotalAmount,
+            shippingCost: (order as any).shippingAmount,
+            taxAmount: (order as any).taxAmount,
             finalTotal: order.finalTotal
           },
           validatedDiscounts: {
-            appliedDiscounts: order.appliedDiscounts || [],
-            ignoredDiscounts: order.ignoredDiscounts || []
+            appliedDiscounts: (order as any).appliedDiscounts || [],
+            ignoredDiscounts: (order as any).ignoredDiscounts || []
           },
           items: enrichedItems,
           currency,
