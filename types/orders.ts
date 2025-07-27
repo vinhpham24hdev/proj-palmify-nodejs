@@ -244,6 +244,48 @@ export interface OrderWithDetailsSuccessResponse {
   data: OrderWithDetailsApiResponse;
 }
 
+// Mobile app compatible response format for GET order by ID
+export interface MobileOrderResponse {
+  success: boolean;
+  order: {
+    id: number;
+    customerId: string;
+    orderNumber: string;
+    status: Order['status'];
+    fulfillmentStatus: Order['fulfillmentStatus'];
+    subtotalAmount: number | null;
+    shippingAmount: number | null;
+    taxAmount: number | null;
+    finalTotal: number;
+    paidAt: string | null;
+    paymentFailedAt: string | null;
+    cancelledAt: string | null;
+    createdAt: string;
+    paymentIntentId: string | null;
+  };
+  calculation: {
+    totalItemsValue: number;
+    productDiscount: number;
+    promoDiscount: number;
+    totalDiscount: number;
+    subtotal: number;
+    shippingAmount: number;
+    taxAmount: number;
+    finalTotal: number;
+  };
+  items: OrderItemApiResponse[];
+  currency: string;
+  shippingAddress: any;
+  billingAddress: any;
+  shippingMethod: {
+    id: number;
+    name: string;
+    price: number;
+    estimatedDays: number | null;
+  } | null;
+  appliedDiscounts: any[];
+}
+
 export interface OrderItemListSuccessResponse {
   success: true;
   data: {

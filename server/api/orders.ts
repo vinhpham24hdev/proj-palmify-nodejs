@@ -15,6 +15,7 @@ import type {
   OrderListSuccessResponse,
   OrderWithDetailsApiResponse,
   OrderWithDetailsSuccessResponse,
+  MobileOrderResponse,
   OrderCreateApiRequest,
   OrderUpdateApiRequest,
   OrderDeleteSuccessResponse,
@@ -221,7 +222,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order by ID with complete details
-  app.get<OrderIdParams, OrderWithDetailsSuccessResponse | OrderErrorResponse>("/api/orders/:id", async (req, res) => {
+  app.get<OrderIdParams, MobileOrderResponse | OrderErrorResponse>("/api/orders/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
@@ -338,40 +339,55 @@ export function registerOrdersRoutes(app: Express) {
         } : undefined
       }));
 
-      // Return structured API response
-      const orderDetailsResponse: OrderWithDetailsApiResponse = {
+      // Create calculation model for mobile app compatibility
+      const calculationModel = {
+        totalItemsValue: totalItemsValue,
+        productDiscount: productDiscount,
+        promoDiscount: promoDiscount,
+        totalDiscount: totalDiscount,
+        subtotal: order.subtotalAmount || 0,
+        shippingAmount: shippingMethod?.price || order.shippingAmount || 0,
+        taxAmount: order.taxAmount || 0,
+        finalTotal: order.finalTotal
+      };
+      
+      // Create order model matching mobile app expectations
+      const orderModel = {
         id: order.id,
         customerId: order.customerId,
         orderNumber: order.orderNumber,
         status: order.status,
         fulfillmentStatus: order.fulfillmentStatus,
         subtotalAmount: order.subtotalAmount,
-        appliedDiscounts: order.appliedDiscounts,
-        ignoredDiscounts: order.ignoredDiscounts,
         shippingAmount: order.shippingAmount,
         taxAmount: order.taxAmount,
-        shippingMethodId: order.shippingMethodId,
-        paymentMethodId: order.paymentMethodId,
-        shippingAddress: order.shippingAddress,
-        billingAddress: order.billingAddress,
-        paymentIntentId: order.paymentIntentId,
+        finalTotal: order.finalTotal,
         paidAt: order.paidAt ? toISOString(order.paidAt) : null,
         paymentFailedAt: order.paymentFailedAt ? toISOString(order.paymentFailedAt) : null,
         cancelledAt: order.cancelledAt ? toISOString(order.cancelledAt) : null,
-        currency: order.currency,
-        finalTotal: order.finalTotal,
         createdAt: toISOString(order.createdAt),
-        customer: customer,
-        items: itemsApiResponse,
-        itemCount: itemsApiResponse.length
+        paymentIntentId: order.paymentIntentId
       };
       
-      const successResponse: OrderWithDetailsSuccessResponse = {
+      // Return flat structure matching mobile app OrderResponse class
+      const mobileCompatibleResponse = {
         success: true,
-        data: orderDetailsResponse
+        order: orderModel,
+        calculation: calculationModel,
+        items: itemsApiResponse,
+        currency: currency,
+        shippingAddress: order.shippingAddress,
+        billingAddress: order.billingAddress,
+        shippingMethod: shippingMethod ? {
+          id: shippingMethod.id,
+          name: shippingMethod.name,
+          price: shippingMethod.price,
+          estimatedDays: (shippingMethod as { estimatedDays?: number }).estimatedDays || null
+        } : null,
+        appliedDiscounts: appliedDiscountsArray
       };
       
-      res.json(successResponse);
+      res.json(mobileCompatibleResponse);
     } catch (error) {
       console.error("Error fetching order details:", error);
       const errorResponse: OrderErrorResponse = {
