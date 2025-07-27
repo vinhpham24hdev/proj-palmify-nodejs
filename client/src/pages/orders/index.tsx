@@ -11,12 +11,16 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { UserAvatar } from "@/components/layout/user-avatar";
 import type {
   OrderApiResponse,
-  OrderListApiResponse,
+  OrderListSuccessResponse,
   OrderTableData,
   OrderFilters,
   OrderQueryParams,
   CustomerInfo
 } from "../../../types/orders";
+
+// Define status types locally if not exported from orders types
+type OrderStatus = "pending" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "payment_failed";
+type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "restocked";
 
 // Pagination Component
 function Pagination({ 
@@ -165,7 +169,7 @@ export default function Orders() {
     setCurrentPage(1);
   }, [statusFilter, fulfillmentFilter]);
   
-  const { data: ordersResponse, isLoading } = useQuery<OrderListApiResponse | OrderApiResponse[]>({
+  const { data: ordersResponse, isLoading } = useQuery<OrderListSuccessResponse>({
     queryKey: [
       "/api/orders", 
       currentPage, 
@@ -192,14 +196,21 @@ export default function Orders() {
       }
 
       const response = await fetch(`/api/orders?${params.toString()}`);
-      return response.json();
+      const result = await response.json();
+      
+      // Handle error response
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch orders');
+      }
+      
+      return result;
     },
   });
 
-  // Handle both paginated and simple array responses
-  const orders = Array.isArray(ordersResponse) ? ordersResponse : ordersResponse?.orders || [];
-  const total = Array.isArray(ordersResponse) ? ordersResponse.length : ordersResponse?.total || 0;
-  const totalPages = Array.isArray(ordersResponse) ? 1 : ordersResponse?.totalPages || 1;
+  // Handle standardized success response format
+  const orders = ordersResponse?.data?.orders || [];
+  const total = ordersResponse?.data?.total || 0;
+  const totalPages = ordersResponse?.data?.totalPages || 1;
 
   // Since filtering and pagination is now handled server-side, 
   // we don't need client-side filtering anymore
@@ -345,7 +356,7 @@ export default function Orders() {
                       </tr>
                     ))
                   ) : displayedOrders && displayedOrders.length > 0 ? (
-                    displayedOrders.map((order) => (
+                    displayedOrders.map((order: OrderApiResponse) => (
                       <tr key={order.id}>
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600 dark:text-primary-400">
                           <button 

@@ -215,30 +215,50 @@ export interface OrderUpdateApiRequest {
   finalTotal?: number;
 }
 
-export interface OrderDeleteApiResponse {
-  success: boolean;
-  message?: string;
-}
-
-export interface OrderErrorApiResponse {
+// Standardized Error Response - used by all order endpoints
+export interface OrderErrorResponse {
+  success: false;
   error: string;
-  details?: any;
+  details?: string;
 }
 
-// List response with pagination
-export interface OrderListApiResponse {
-  orders: OrderApiResponse[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+// Standardized Success Responses - only two response types per endpoint
+export interface OrderListSuccessResponse {
+  success: true;
+  data: {
+    orders: OrderApiResponse[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
 }
 
-export interface OrderItemListApiResponse {
-  items: OrderItemApiResponse[];
-  total?: number;
-  page?: number;
-  limit?: number;
+export interface OrderSuccessResponse {
+  success: true;
+  data: OrderApiResponse;
+}
+
+export interface OrderWithDetailsSuccessResponse {
+  success: true;
+  data: OrderWithDetailsApiResponse;
+}
+
+export interface OrderItemListSuccessResponse {
+  success: true;
+  data: {
+    items: OrderItemApiResponse[];
+  };
+}
+
+// Clean up obsolete interfaces that are no longer used
+// These are replaced by the standardized success/error response pattern above
+
+export interface OrderDeleteSuccessResponse {
+  success: true;
+  data: {
+    message: string;
+  };
 }
 
 // Storage interface types

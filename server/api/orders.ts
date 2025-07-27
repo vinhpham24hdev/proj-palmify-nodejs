@@ -13,14 +13,15 @@ import { adminAuth } from '../middleware/auth';
 import { toISOString } from '../utils/dateUtils';
 import type {
   OrderApiResponse,
-  OrderListApiResponse,
+  OrderListSuccessResponse,
   OrderWithDetailsApiResponse,
+  OrderWithDetailsSuccessResponse,
   OrderCreateApiRequest,
   OrderUpdateApiRequest,
-  OrderDeleteApiResponse,
-  OrderErrorApiResponse,
+  OrderDeleteSuccessResponse,
+  OrderErrorResponse,
   OrderItemApiResponse,
-  OrderItemListApiResponse,
+  OrderItemListSuccessResponse,
   OrderQueryParams,
   OrderWithCustomer,
   OrderWithDetails,
@@ -30,7 +31,7 @@ import type {
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
-  app.get("/api/orders", async (req: Request<ParamsDictionary, OrderListApiResponse | OrderApiResponse[] | OrderErrorApiResponse, any>, res: Response<OrderListApiResponse | OrderApiResponse[] | OrderErrorApiResponse>) => {
+  app.get("/api/orders", async (req: Request<ParamsDictionary, OrderListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderListSuccessResponse | OrderErrorResponse>) => {
     try {
       const params: OrderQueryParams = {
         page: parseInt(req.query.page as string) || 1,
@@ -97,7 +98,18 @@ export function registerOrdersRoutes(app: Express) {
           createdAt: toISOString(order.createdAt),
           customer: order.customer
         }));
-        res.json(response);
+        
+        const successResponse: OrderListSuccessResponse = {
+          success: true,
+          data: {
+            orders: response,
+            total: response.length,
+            page: 1,
+            limit: response.length,
+            totalPages: 1
+          }
+        };
+        res.json(successResponse);
       } else if (ordersResult?.orders) {
         // Paginated response
         const ordersWithCustomers: OrderWithCustomer[] = await Promise.all(
@@ -120,43 +132,49 @@ export function registerOrdersRoutes(app: Express) {
           })
         );
         
-        const response: OrderListApiResponse = {
-          orders: ordersWithCustomers.map(order => ({
-            id: order.id,
-            customerId: order.customerId,
-            orderNumber: order.orderNumber,
-            status: order.status,
-            fulfillmentStatus: order.fulfillmentStatus,
-            subtotalAmount: order.subtotalAmount,
-            appliedDiscounts: order.appliedDiscounts,
-            ignoredDiscounts: order.ignoredDiscounts,
-            shippingAmount: order.shippingAmount,
-            taxAmount: order.taxAmount,
-            shippingMethodId: order.shippingMethodId,
-            paymentMethodId: order.paymentMethodId,
-            shippingAddress: order.shippingAddress,
-            billingAddress: order.billingAddress,
-            paymentIntentId: order.paymentIntentId,
-            paidAt: toISOString(order.paidAt),
-            paymentFailedAt: toISOString(order.paymentFailedAt),
-            cancelledAt: toISOString(order.cancelledAt),
-            currency: order.currency,
-            finalTotal: order.finalTotal,
-            createdAt: toISOString(order.createdAt),
-            customer: order.customer
-          })),
-          total: ordersResult.total,
-          page: ordersResult.page,
-          limit: ordersResult.limit,
-          totalPages: ordersResult.totalPages
+        const ordersApiResponse = ordersWithCustomers.map(order => ({
+          id: order.id,
+          customerId: order.customerId,
+          orderNumber: order.orderNumber,
+          status: order.status,
+          fulfillmentStatus: order.fulfillmentStatus,
+          subtotalAmount: order.subtotalAmount,
+          appliedDiscounts: order.appliedDiscounts,
+          ignoredDiscounts: order.ignoredDiscounts,
+          shippingAmount: order.shippingAmount,
+          taxAmount: order.taxAmount,
+          shippingMethodId: order.shippingMethodId,
+          paymentMethodId: order.paymentMethodId,
+          shippingAddress: order.shippingAddress,
+          billingAddress: order.billingAddress,
+          paymentIntentId: order.paymentIntentId,
+          paidAt: toISOString(order.paidAt),
+          paymentFailedAt: toISOString(order.paymentFailedAt),
+          cancelledAt: toISOString(order.cancelledAt),
+          currency: order.currency,
+          finalTotal: order.finalTotal,
+          createdAt: toISOString(order.createdAt),
+          customer: order.customer
+        }));
+        
+        const successResponse: OrderListSuccessResponse = {
+          success: true,
+          data: {
+            orders: ordersApiResponse,
+            total: ordersResult.total,
+            page: ordersResult.page,
+            limit: ordersResult.limit,
+            totalPages: ordersResult.totalPages
+          }
         };
-        res.json(response);
+        res.json(successResponse);
       } else {
         res.json(ordersResult);
       }
     } catch (error) {
       console.error("Error fetching orders:", error);
-      const errorResponse: OrderErrorApiResponse = {
+      const errorResponse: OrderErrorResponse = {
+        success: false,
         error: "Failed to get orders",
         details: error instanceof Error ? error.message : "Unknown error"
       };
@@ -165,12 +183,13 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order by ID with complete details
-  app.get("/api/orders/:id", async (req: Request<{ id: string }, OrderWithDetailsApiResponse | OrderErrorApiResponse, any>, res: Response<OrderWithDetailsApiResponse | OrderErrorApiResponse>) => {
+  app.get("/api/orders/:id", async (req: Request<{ id: string }, OrderWithDetailsSuccessResponse | OrderErrorResponse, any>, res: Response<OrderWithDetailsSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
       if (!order) {
-        const errorResponse: OrderErrorApiResponse = {
+        const errorResponse: OrderErrorResponse = {
+          success: false,
           error: "Order not found"
         };
         return res.status(404).json(errorResponse);
@@ -282,7 +301,7 @@ export function registerOrdersRoutes(app: Express) {
       }));
 
       // Return structured API response
-      const response: OrderWithDetailsApiResponse = {
+      const orderDetailsResponse: OrderWithDetailsApiResponse = {
         id: order.id,
         customerId: order.customerId,
         orderNumber: order.orderNumber,
@@ -309,10 +328,16 @@ export function registerOrdersRoutes(app: Express) {
         itemCount: itemsApiResponse.length
       };
       
-      res.json(response);
+      const successResponse: OrderWithDetailsSuccessResponse = {
+        success: true,
+        data: orderDetailsResponse
+      };
+      
+      res.json(successResponse);
     } catch (error) {
       console.error("Error fetching order details:", error);
-      const errorResponse: OrderErrorApiResponse = {
+      const errorResponse: OrderErrorResponse = {
+        success: false,
         error: "Failed to get order details",
         details: error instanceof Error ? error.message : "Unknown error"
       };
@@ -321,7 +346,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order items endpoint
-  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, OrderItemListApiResponse | OrderErrorApiResponse, any>, res: Response<OrderItemListApiResponse | OrderErrorApiResponse>) => {
+  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, OrderItemListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderItemListSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const orderItems = await ordersStorage.getOrderItems(id);
@@ -349,14 +374,18 @@ export function registerOrdersRoutes(app: Express) {
         } : undefined
       }));
       
-      const response: OrderItemListApiResponse = {
-        items: itemsApiResponse
+      const successResponse: OrderItemListSuccessResponse = {
+        success: true,
+        data: {
+          items: itemsApiResponse
+        }
       };
       
-      res.json(response);
+      res.json(successResponse);
     } catch (error) {
       console.error("Error fetching order items:", error);
-      const errorResponse: OrderErrorApiResponse = {
+      const errorResponse: OrderErrorResponse = {
+        success: false,
         error: "Failed to fetch order items",
         details: error instanceof Error ? error.message : "Unknown error"
       };
