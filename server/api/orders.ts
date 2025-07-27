@@ -25,20 +25,22 @@ import type {
   OrderQueryParams,
   OrderWithCustomer,
   OrderWithDetails,
-  OrderItemWithProduct
+  OrderItemWithProduct,
+  OrderStatus,
+  FulfillmentStatus
 } from '../../types/orders';
 // Removed centralized storage import - using dedicated ordersStorage
 
 export function registerOrdersRoutes(app: Express) {
   // Get all orders with pagination and filtering
-  app.get("/api/orders", async (req: Request<ParamsDictionary, OrderListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderListSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders", async (req: Request<ParamsDictionary, any, any>, res: Response<OrderListSuccessResponse | OrderErrorResponse>) => {
     try {
       const params: OrderQueryParams = {
         page: parseInt(req.query.page as string) || 1,
         limit: parseInt(req.query.limit as string) || 10,
         search: req.query.search as string,
-        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as any,
-        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as any,
+        status: req.query.status === 'all' || !req.query.status ? undefined : req.query.status as OrderStatus | undefined,
+        fulfillmentStatus: req.query.fulfillmentStatus === 'all' || !req.query.fulfillmentStatus ? undefined : req.query.fulfillmentStatus as FulfillmentStatus | undefined,
         sortBy: req.query.sortBy as any || 'createdAt',
         sortOrder: req.query.sortOrder as any || 'desc'
       };
@@ -188,7 +190,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order by ID with complete details
-  app.get("/api/orders/:id", async (req: Request<{ id: string }, OrderWithDetailsSuccessResponse | OrderErrorResponse, any>, res: Response<OrderWithDetailsSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders/:id", async (req: Request<{ id: string }, any, any>, res: Response<OrderWithDetailsSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const order = await ordersStorage.getOrder(id);
@@ -351,7 +353,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Get order items endpoint
-  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, OrderItemListSuccessResponse | OrderErrorResponse, any>, res: Response<OrderItemListSuccessResponse | OrderErrorResponse>) => {
+  app.get("/api/orders/:id/items", async (req: Request<{ id: string }, any, any>, res: Response<OrderItemListSuccessResponse | OrderErrorResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const orderItems = await ordersStorage.getOrderItems(id);
@@ -589,8 +591,8 @@ export function registerOrdersRoutes(app: Express) {
 
       // Create fulfillment batch record (if storage supports it)
       try {
-        if (ordersStorage.createFulfillmentBatch) {
-          await ordersStorage.createFulfillmentBatch({
+        if ((ordersStorage as any).createFulfillmentBatch) {
+          await (ordersStorage as any).createFulfillmentBatch({
             orderId,
             trackingNumber: trackingNumber || '',
             shippingCarrier: shippingCarrier || '',
@@ -696,7 +698,7 @@ export function registerOrdersRoutes(app: Express) {
   });
 
   // Manual payment rejection endpoint
-  app.post("/api/orders/:id/reject-payment", adminAuth, async (req, res) => {
+  app.post("/api/orders/:id/reject-payment", adminAuth, async (req: Request, res: Response) => {
     try {
       const orderId = parseInt(req.params.id);
       const adminUserId = (req as any).user?.id; // Get admin user ID from authenticated request

@@ -1,6 +1,10 @@
 // SHARED ORDER TYPES
 // Used by both client and server for consistency
 
+// Status enums for type safety
+export type OrderStatus = "pending" | "paid" | "processing" | "shipped" | "completed" | "cancelled" | "payment_failed";
+export type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "restocked";
+
 // Base order interface matching database schema
 export interface Order {
   id: number;
