@@ -19,6 +19,7 @@ interface BlogFormData {
   seoTitle: string | null;
   seoDescription: string | null;
   tags: string[];
+  linkedProductIds: number[];
 }
 
 interface BlogFormProps {
@@ -44,10 +45,15 @@ export function BlogForm({ initialData, onSubmit, isSubmitting, mode }: BlogForm
     seoTitle: initialData?.seoTitle || null,
     seoDescription: initialData?.seoDescription || null,
     tags: initialData?.tags || [],
+    linkedProductIds: initialData?.linkedProductIds || [],
   });
 
   const { data: categories = [] } = useQuery({
     queryKey: ['/api/blog/categories'],
+  });
+
+  const { data: products = [] } = useQuery({
+    queryKey: ['/api/products'],
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -261,6 +267,58 @@ export function BlogForm({ initialData, onSubmit, isSubmitting, mode }: BlogForm
                 accept="image/*"
                 onChange={handleFeaturedImageUpload}
               />
+            </div>
+
+            {/* Linked Products */}
+            <div className="bg-card border rounded-lg p-6">
+              <h3 className="text-base font-medium mb-4">Linked Products</h3>
+              <div className="space-y-2">
+                <Select
+                  onValueChange={(value) => {
+                    const productId = parseInt(value);
+                    if (!formData.linkedProductIds.includes(productId)) {
+                      setFormData(prev => ({
+                        ...prev,
+                        linkedProductIds: [...prev.linkedProductIds, productId]
+                      }));
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select products to link..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.isArray(products) ? (products as any[])
+                      .filter((product: any) => !formData.linkedProductIds.includes(product.id))
+                      .map((product: any) => (
+                        <SelectItem key={product.id} value={product.id.toString()}>
+                          {product.name}
+                        </SelectItem>
+                      )) : []
+                    }
+                  </SelectContent>
+                </Select>
+                <div className="space-y-2 max-h-32 overflow-y-auto">
+                  {formData.linkedProductIds.map((productId) => {
+                    const product = Array.isArray(products) ? (products as any[]).find((p: any) => p.id === productId) : null;
+                    return product ? (
+                      <div key={productId} className="flex items-center justify-between bg-secondary p-2 rounded">
+                        <span className="text-sm">{product.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => setFormData(prev => ({
+                            ...prev,
+                            linkedProductIds: prev.linkedProductIds.filter(id => id !== productId)
+                          }))}
+                          className="text-xs hover:text-destructive"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
+              </div>
             </div>
 
             {/* Tags */}
