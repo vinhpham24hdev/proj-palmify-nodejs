@@ -42,6 +42,7 @@ import AddPromoBanner from "@/pages/promo-banners/add";
 import EditPromoBanner from "@/pages/promo-banners/edit";
 import BlogIndex from "@/pages/admin/blog/index";
 import AddBlogPost from "@/pages/admin/blog/add";
+import EditBlogPost from "@/pages/admin/blog/edit";
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
@@ -160,6 +161,7 @@ function AdminRoutes() {
         
         {/* Blog management */}
         <Route path="/admin/blog/add" component={AddBlogPost} />
+        <Route path="/admin/blog/:id/edit" component={EditBlogPost} />
         <Route path="/admin/blog" component={BlogIndex} />
         
         {/* Referral management */}
