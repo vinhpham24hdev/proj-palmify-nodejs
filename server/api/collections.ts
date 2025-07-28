@@ -1,14 +1,27 @@
 import type { Express, Request, Response } from "express";
-import { z } from "zod";
 import { ZodError } from "zod";
-// Removed centralized storage import - using dedicated collectionsStorage
-import { adminAuth, requireAuth } from "../middleware/auth";
 import { insertCollectionSchema } from "../../shared/schema";
 import { db } from "../db";
-import { productCollections, collections, brands, products } from "@shared/schema";
+import { productCollections, products } from "../../shared/schema";
 import { eq, sql } from "drizzle-orm";
 import { collectionsStorage } from '../storage/collections';
 import { brandsStorage } from '../storage/brands';
+import {
+  // Get all collections
+  GetCollectionsParams, GetCollectionsResponse, GetCollectionsRequestBody, GetCollectionsQuery,
+  // Get single collection
+  GetCollectionByIdParams, GetCollectionByIdResponse, GetCollectionByIdRequestBody, GetCollectionByIdQuery,
+  // Create new collection
+  PostCollectionsParams, PostCollectionsResponse, PostCollectionsRequestBody, PostCollectionsQuery,
+  // Update collection (PATCH)
+  PatchCollectionParams, PatchCollectionResponse, PatchCollectionRequestBody, PatchCollectionQuery,
+  // Update collection (PUT)
+  PutCollectionParams, PutCollectionResponse, PutCollectionRequestBody, PutCollectionQuery,
+  // Get products in collection
+  GetCollectionProductsParams, GetCollectionProductsResponse, GetCollectionProductsRequestBody, GetCollectionProductsQuery,
+  // Delete collection
+  DeleteCollectionParams, DeleteCollectionResponse, DeleteCollectionRequestBody, DeleteCollectionQuery
+} from '../../types/collections';
 
 /**
  * Handle Zod validation errors
@@ -30,7 +43,7 @@ function handleZodError(err: ZodError, res: Response) {
 export function registerCollectionRoutes(app: Express): void {
   
   // Get all collections
-  app.get("/api/collections", async (req: Request, res: Response) => {
+  app.get<GetCollectionsParams, GetCollectionsResponse, GetCollectionsRequestBody, GetCollectionsQuery>("/api/collections", async (req: Request<GetCollectionsParams, GetCollectionsResponse, GetCollectionsRequestBody, GetCollectionsQuery>, res: Response<GetCollectionsResponse>) => {
     try {
       const collections = await collectionsStorage.getCollections();
       
@@ -56,7 +69,7 @@ export function registerCollectionRoutes(app: Express): void {
         })
       );
       
-      res.json(collectionsWithCounts);
+      res.json(collectionsWithCounts as GetCollectionsResponse);
     } catch (error) {
       console.error("Error fetching collections:", error);
       res.status(500).json({ message: "Failed to get collections" });
@@ -64,14 +77,14 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Get collection by ID
-  app.get("/api/collections/:id", async (req: Request, res: Response) => {
+  app.get<GetCollectionByIdParams, GetCollectionByIdResponse, GetCollectionByIdRequestBody, GetCollectionByIdQuery>("/api/collections/:id", async (req: Request<GetCollectionByIdParams, GetCollectionByIdResponse, GetCollectionByIdRequestBody, GetCollectionByIdQuery>, res: Response<GetCollectionByIdResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const collection = await collectionsStorage.getCollection(id);
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
-      res.json(collection);
+      res.json(collection as GetCollectionByIdResponse);
     } catch (error) {
       console.error("Error fetching collection:", error);
       res.status(500).json({ message: "Failed to get collection" });
@@ -79,14 +92,14 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Create collection
-  app.post("/api/collections", async (req: Request, res: Response) => {
+  app.post<PostCollectionsParams, PostCollectionsResponse, PostCollectionsRequestBody, PostCollectionsQuery>("/api/collections", async (req: Request<PostCollectionsParams, PostCollectionsResponse, PostCollectionsRequestBody, PostCollectionsQuery>, res: Response<PostCollectionsResponse>) => {
     try {
       const result = insertCollectionSchema.safeParse(req.body);
       if (!result.success) {
         return handleZodError(result.error, res);
       }
       const collection = await collectionsStorage.createCollection(result.data);
-      res.status(201).json(collection);
+      res.status(201).json(collection as PostCollectionsResponse);
     } catch (error) {
       console.error("Error creating collection:", error);
       if (error instanceof ZodError) {
@@ -97,7 +110,7 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Update collection
-  app.patch("/api/collections/:id", async (req: Request, res: Response) => {
+  app.patch<PatchCollectionParams, PatchCollectionResponse, PatchCollectionRequestBody, PatchCollectionQuery>("/api/collections/:id", async (req: Request<PatchCollectionParams, PatchCollectionResponse, PatchCollectionRequestBody, PatchCollectionQuery>, res: Response<PatchCollectionResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const result = insertCollectionSchema.partial().safeParse(req.body);
@@ -108,7 +121,7 @@ export function registerCollectionRoutes(app: Express): void {
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
-      res.json(collection);
+      res.json(collection as PatchCollectionResponse);
     } catch (error) {
       console.error("Error updating collection:", error);
       if (error instanceof ZodError) {
@@ -119,7 +132,7 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Update collection (PUT method)
-  app.put("/api/collections/:id", async (req: Request, res: Response) => {
+  app.put<PutCollectionParams, PutCollectionResponse, PutCollectionRequestBody, PutCollectionQuery>("/api/collections/:id", async (req: Request<PutCollectionParams, PutCollectionResponse, PutCollectionRequestBody, PutCollectionQuery>, res: Response<PutCollectionResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const result = insertCollectionSchema.partial().safeParse(req.body);
@@ -130,7 +143,7 @@ export function registerCollectionRoutes(app: Express): void {
       if (!collection) {
         return res.status(404).json({ message: "Collection not found" });
       }
-      res.json(collection);
+      res.json(collection as PutCollectionResponse);
     } catch (error) {
       console.error("Error updating collection:", error);
       if (error instanceof ZodError) {
@@ -141,7 +154,7 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Get products in collection
-  app.get("/api/collections/:id/products", async (req: Request, res: Response) => {
+  app.get<GetCollectionProductsParams, GetCollectionProductsResponse, GetCollectionProductsRequestBody, GetCollectionProductsQuery>("/api/collections/:id/products", async (req: Request<GetCollectionProductsParams, GetCollectionProductsResponse, GetCollectionProductsRequestBody, GetCollectionProductsQuery>, res: Response<GetCollectionProductsResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const collectionProducts = await db.select({ 
@@ -154,7 +167,7 @@ export function registerCollectionRoutes(app: Express): void {
         .from(productCollections)
         .leftJoin(products, eq(productCollections.productId, products.id))
         .where(eq(productCollections.collectionId, id));
-      res.json(collectionProducts);
+      res.json(collectionProducts as GetCollectionProductsResponse);
     } catch (error) {
       console.error("Error fetching collection products:", error);
       res.status(500).json({ message: "Failed to get collection products" });
@@ -162,14 +175,14 @@ export function registerCollectionRoutes(app: Express): void {
   });
 
   // Delete collection
-  app.delete("/api/collections/:id", async (req: Request, res: Response) => {
+  app.delete<DeleteCollectionParams, DeleteCollectionResponse, DeleteCollectionRequestBody, DeleteCollectionQuery>("/api/collections/:id", async (req: Request<DeleteCollectionParams, DeleteCollectionResponse, DeleteCollectionRequestBody, DeleteCollectionQuery>, res: Response<DeleteCollectionResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await collectionsStorage.deleteCollection(id);
       if (!deleted) {
         return res.status(404).json({ message: "Collection not found" });
       }
-      res.json({ message: "Collection deleted successfully" });
+      res.json({ message: "Collection deleted successfully" } as DeleteCollectionResponse);
     } catch (error) {
       console.error("Error deleting collection:", error);
       res.status(500).json({ message: "Failed to delete collection" });

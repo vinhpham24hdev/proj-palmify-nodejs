@@ -1,4 +1,4 @@
-import { eq, and, sql, desc, asc, like, ilike } from 'drizzle-orm';
+import { eq, sql, desc } from 'drizzle-orm';
 import { db } from '../db';
 import { collections, products } from '../../shared/schema';
 import type { Collection, InsertCollection } from '../../shared/schema';
@@ -22,6 +22,7 @@ export class DatabaseCollectionsStorage implements ICollectionsStorage {
           name: collections.name,
           description: collections.description,
           imageUrl: collections.imageUrl,
+          brandId: collections.brandId,
           collectionType: collections.collectionType,
           onlineStore: collections.onlineStore,
           pointOfSale: collections.pointOfSale,
