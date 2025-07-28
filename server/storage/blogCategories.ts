@@ -1,7 +1,7 @@
 import { db } from "../db";
-import { blogCategories } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
-import type { BlogCategory, InsertBlogCategory } from "@shared/schema";
+import { blogCategories } from "../../shared/schema";
+import { eq } from "drizzle-orm";
+import type { BlogCategory, InsertBlogCategory } from "../../shared/schema";
 
 export interface IBlogCategoriesStorage {
   getBlogCategories(): Promise<BlogCategory[]>;
@@ -39,10 +39,7 @@ export class DatabaseBlogCategoriesStorage implements IBlogCategoriesStorage {
   }
 
   async createBlogCategory(category: InsertBlogCategory): Promise<BlogCategory> {
-    const result = await db.insert(blogCategories).values({
-      ...category,
-      updatedAt: new Date(),
-    }).returning();
+    const result = await db.insert(blogCategories).values(category).returning();
 
     if (!result[0]) {
       throw new Error("Failed to create blog category");
@@ -54,10 +51,7 @@ export class DatabaseBlogCategoriesStorage implements IBlogCategoriesStorage {
   async updateBlogCategory(id: number, category: Partial<InsertBlogCategory>): Promise<BlogCategory | null> {
     const result = await db
       .update(blogCategories)
-      .set({
-        ...category,
-        updatedAt: new Date(),
-      })
+      .set(category)
       .where(eq(blogCategories.id, id))
       .returning();
 

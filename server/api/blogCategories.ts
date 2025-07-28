@@ -1,9 +1,23 @@
-import { Request, Response, Application } from "express";
+import type { Request, Response, Application } from "express";
 import { ZodError } from "zod";
 import { blogCategoriesStorage } from "../storage/blogCategories";
 import { activitiesStorage } from "../storage/activities";
-import { insertBlogCategorySchema } from "@shared/schema";
-import { requireAuth } from "../middleware/auth";
+import { insertBlogCategorySchema } from "../../shared/schema";
+import { requireAuth, AuthenticatedRequest } from "../middleware/auth";
+import {
+  // Get all blog categories
+  GetBlogCategoriesParams, GetBlogCategoriesResponse, GetBlogCategoriesRequestBody, GetBlogCategoriesQuery,
+  // Get active blog categories (public)
+  GetActiveBlogCategoriesParams, GetActiveBlogCategoriesResponse, GetActiveBlogCategoriesRequestBody, GetActiveBlogCategoriesQuery,
+  // Get specific blog category
+  GetBlogCategoryByIdParams, GetBlogCategoryByIdResponse, GetBlogCategoryByIdRequestBody, GetBlogCategoryByIdQuery,
+  // Create new blog category
+  PostBlogCategoriesParams, PostBlogCategoriesResponse, PostBlogCategoriesRequestBody, PostBlogCategoriesQuery,
+  // Update blog category
+  PutBlogCategoryParams, PutBlogCategoryResponse, PutBlogCategoryRequestBody, PutBlogCategoryQuery,
+  // Delete blog category
+  DeleteBlogCategoryParams, DeleteBlogCategoryResponse, DeleteBlogCategoryRequestBody, DeleteBlogCategoryQuery
+} from '../../types/blogCategories';
 
 // Error handling utility
 const handleZodError = (error: ZodError, res: Response) => {
@@ -26,7 +40,7 @@ const generateSlug = (name: string): string => {
 
 export function registerBlogCategoriesRoutes(app: Application) {
   // GET /api/blog/categories - Get all blog categories
-  app.get("/api/blog/categories", async (req: Request, res: Response) => {
+  app.get<GetBlogCategoriesParams, GetBlogCategoriesResponse, GetBlogCategoriesRequestBody, GetBlogCategoriesQuery>("/api/blog/categories", async (req: Request<GetBlogCategoriesParams, GetBlogCategoriesResponse, GetBlogCategoriesRequestBody, GetBlogCategoriesQuery>, res: Response<GetBlogCategoriesResponse>) => {
     try {
       const categories = await blogCategoriesStorage.getBlogCategories();
       res.json(categories);
@@ -37,7 +51,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
   });
 
   // GET /api/blog/categories/active - Get active blog categories (public)
-  app.get("/api/blog/categories/active", async (req: Request, res: Response) => {
+  app.get<GetActiveBlogCategoriesParams, GetActiveBlogCategoriesResponse, GetActiveBlogCategoriesRequestBody, GetActiveBlogCategoriesQuery>("/api/blog/categories/active", async (req: Request<GetActiveBlogCategoriesParams, GetActiveBlogCategoriesResponse, GetActiveBlogCategoriesRequestBody, GetActiveBlogCategoriesQuery>, res: Response<GetActiveBlogCategoriesResponse>) => {
     try {
       const categories = await blogCategoriesStorage.getActiveBlogCategories();
       res.json(categories);
@@ -48,7 +62,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
   });
 
   // GET /api/blog/categories/:id - Get specific blog category
-  app.get("/api/blog/categories/:id", async (req: Request, res: Response) => {
+  app.get<GetBlogCategoryByIdParams, GetBlogCategoryByIdResponse, GetBlogCategoryByIdRequestBody, GetBlogCategoryByIdQuery>("/api/blog/categories/:id", async (req: Request<GetBlogCategoryByIdParams, GetBlogCategoryByIdResponse, GetBlogCategoryByIdRequestBody, GetBlogCategoryByIdQuery>, res: Response<GetBlogCategoryByIdResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const category = await blogCategoriesStorage.getBlogCategory(id);
@@ -65,7 +79,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
   });
 
   // POST /api/blog/categories - Create new blog category
-  app.post("/api/blog/categories", requireAuth, async (req: Request, res: Response) => {
+  app.post<PostBlogCategoriesParams, PostBlogCategoriesResponse, PostBlogCategoriesRequestBody, PostBlogCategoriesQuery>("/api/blog/categories", requireAuth, async (req: AuthenticatedRequest<PostBlogCategoriesParams, PostBlogCategoriesResponse, PostBlogCategoriesRequestBody, PostBlogCategoriesQuery>, res: Response<PostBlogCategoriesResponse>) => {
     try {
       // Generate slug from name
       const slug = generateSlug(req.body.name);
@@ -80,7 +94,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
       // Log activity
       await activitiesStorage.createActivity({
         type: "blog_category_created",
-        description: `Created blog category: ${categoryData.name}`,
+        description: `Created blog category: ${category.name}`,
         entityId: category.id.toString(),
         entityType: "blog_category"
       });
@@ -96,7 +110,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
   });
 
   // PUT /api/blog/categories/:id - Update blog category
-  app.put("/api/blog/categories/:id", requireAuth, async (req: Request, res: Response) => {
+  app.put<PutBlogCategoryParams, PutBlogCategoryResponse, PutBlogCategoryRequestBody, PutBlogCategoryQuery>("/api/blog/categories/:id", requireAuth, async (req: AuthenticatedRequest<PutBlogCategoryParams, PutBlogCategoryResponse, PutBlogCategoryRequestBody, PutBlogCategoryQuery>, res: Response<PutBlogCategoryResponse>) => {
     try {
       const id = parseInt(req.params.id);
       
@@ -133,7 +147,7 @@ export function registerBlogCategoriesRoutes(app: Application) {
   });
 
   // DELETE /api/blog/categories/:id - Delete blog category
-  app.delete("/api/blog/categories/:id", requireAuth, async (req: Request, res: Response) => {
+  app.delete<DeleteBlogCategoryParams, DeleteBlogCategoryResponse, DeleteBlogCategoryRequestBody, DeleteBlogCategoryQuery>("/api/blog/categories/:id", requireAuth, async (req: AuthenticatedRequest<DeleteBlogCategoryParams, DeleteBlogCategoryResponse, DeleteBlogCategoryRequestBody, DeleteBlogCategoryQuery>, res: Response<DeleteBlogCategoryResponse>) => {
     try {
       const id = parseInt(req.params.id);
       
