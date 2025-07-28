@@ -1,16 +1,32 @@
-import express from "express";
+import type { Request, Response, Application } from "express";
+import * as express from "express";
 import { db } from "../db";
 import { sql } from "drizzle-orm";
-// Removed centralized storage import - using dedicated brandsStorage
-import { insertBrandSchema } from "@shared/schema";
+import { insertBrandSchema } from "../../shared/schema";
 import { ZodError } from "zod";
-import { uploadFile, getPublicUrl, deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS } from "../supabase";
+import { deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS } from "../supabase";
 import { brandsStorage } from '../storage/brands';
+import {
+  // Get all brands
+  GetBrandsParams, GetBrandsResponse, GetBrandsRequestBody, GetBrandsQuery,
+  // Get single brand
+  GetBrandByIdParams, GetBrandByIdResponse, GetBrandByIdRequestBody, GetBrandByIdQuery,
+  // Create new brand
+  PostBrandsParams, PostBrandsResponse, PostBrandsRequestBody, PostBrandsQuery,
+  // Update brand
+  PatchBrandParams, PatchBrandResponse, PatchBrandRequestBody, PatchBrandQuery,
+  // Delete brand
+  DeleteBrandParams, DeleteBrandResponse, DeleteBrandRequestBody, DeleteBrandQuery,
+  // Get products by brand
+  GetBrandProductsParams, GetBrandProductsResponse, GetBrandProductsRequestBody, GetBrandProductsQuery,
+  // Get categories for brand
+  GetBrandCategoriesParams, GetBrandCategoriesResponse, GetBrandCategoriesRequestBody, GetBrandCategoriesQuery
+} from '../../types/brands';
 
 const router = express.Router();
 
 // Helper function for Zod error handling
-function handleZodError(error: ZodError, res: any) {
+function handleZodError(error: ZodError, res: Response) {
   console.error("Validation error:", error);
   res.status(400).json({ 
     message: "Validation error",
@@ -19,10 +35,10 @@ function handleZodError(error: ZodError, res: any) {
 }
 
 // GET /api/brands - Get all brands
-router.get("/", async (req, res) => {
+router.get<GetBrandsParams, GetBrandsResponse, GetBrandsRequestBody, GetBrandsQuery>("/", async (req: Request<GetBrandsParams, GetBrandsResponse, GetBrandsRequestBody, GetBrandsQuery>, res: Response<GetBrandsResponse>) => {
   try {
     const brands = await brandsStorage.getBrands();
-    res.json(brands);
+    res.json(brands as GetBrandsResponse);
   } catch (error) {
     console.error("Error fetching brands:", error);
     res.status(500).json({ message: "Failed to fetch brands" });
@@ -30,7 +46,7 @@ router.get("/", async (req, res) => {
 });
 
 // GET /api/brands/:id - Get single brand
-router.get("/:id", async (req, res) => {
+router.get<GetBrandByIdParams, GetBrandByIdResponse, GetBrandByIdRequestBody, GetBrandByIdQuery>("/:id", async (req: Request<GetBrandByIdParams, GetBrandByIdResponse, GetBrandByIdRequestBody, GetBrandByIdQuery>, res: Response<GetBrandByIdResponse>) => {
   try {
     const id = parseInt(req.params.id);
     const brand = await brandsStorage.getBrand(id);
@@ -39,7 +55,7 @@ router.get("/:id", async (req, res) => {
       return res.status(404).json({ message: "Brand not found" });
     }
     
-    res.json(brand);
+    res.json(brand as GetBrandByIdResponse);
   } catch (error) {
     console.error("Error fetching brand:", error);
     res.status(500).json({ message: "Failed to fetch brand" });
@@ -47,14 +63,14 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST /api/brands - Create new brand
-router.post("/", async (req, res) => {
+router.post<PostBrandsParams, PostBrandsResponse, PostBrandsRequestBody, PostBrandsQuery>("/", async (req: Request<PostBrandsParams, PostBrandsResponse, PostBrandsRequestBody, PostBrandsQuery>, res: Response<PostBrandsResponse>) => {
   try {
     console.log("Brand creation request body:", req.body);
     const validatedData = insertBrandSchema.parse(req.body);
     console.log("Validated data:", validatedData);
     const brand = await brandsStorage.createBrand(validatedData);
     
-    res.status(201).json(brand);
+    res.status(201).json(brand as PostBrandsResponse);
   } catch (error) {
     console.error("Brand creation error:", error);
     if (error instanceof ZodError) {
@@ -65,7 +81,7 @@ router.post("/", async (req, res) => {
 });
 
 // PATCH /api/brands/:id - Update brand
-router.patch("/:id", async (req, res) => {
+router.patch<PatchBrandParams, PatchBrandResponse, PatchBrandRequestBody, PatchBrandQuery>("/:id", async (req: Request<PatchBrandParams, PatchBrandResponse, PatchBrandRequestBody, PatchBrandQuery>, res: Response<PatchBrandResponse>) => {
   try {
     const id = parseInt(req.params.id);
     const validatedData = insertBrandSchema.partial().parse(req.body);
@@ -77,8 +93,8 @@ router.patch("/:id", async (req, res) => {
     }
     
     // If updating image URL and there's an old image, delete it from storage
-    if (validatedData.imageUrl && currentBrand.imageUrl && 
-        validatedData.imageUrl !== currentBrand.imageUrl) {
+    if ((validatedData as any).imageUrl && currentBrand.imageUrl && 
+        (validatedData as any).imageUrl !== currentBrand.imageUrl) {
       try {
         const oldImagePath = extractFilePathFromUrl(currentBrand.imageUrl, STORAGE_BUCKETS.BRANDS);
         if (oldImagePath) {
@@ -92,7 +108,7 @@ router.patch("/:id", async (req, res) => {
     }
     
     const brand = await brandsStorage.updateBrand(id, validatedData);
-    res.json(brand);
+    res.json(brand as PatchBrandResponse);
   } catch (error) {
     if (error instanceof ZodError) {
       return handleZodError(error, res);
@@ -103,7 +119,7 @@ router.patch("/:id", async (req, res) => {
 });
 
 // DELETE /api/brands/:id - Delete brand
-router.delete("/:id", async (req, res) => {
+router.delete<DeleteBrandParams, DeleteBrandResponse, DeleteBrandRequestBody, DeleteBrandQuery>("/:id", async (req: Request<DeleteBrandParams, DeleteBrandResponse, DeleteBrandRequestBody, DeleteBrandQuery>, res: Response<DeleteBrandResponse>) => {
   try {
     const id = parseInt(req.params.id);
     const brand = await brandsStorage.getBrand(id);
@@ -128,7 +144,7 @@ router.delete("/:id", async (req, res) => {
     
     await brandsStorage.deleteBrand(id);
     
-    res.json({ message: "Brand deleted successfully" });
+    res.json({ message: "Brand deleted successfully" } as DeleteBrandResponse);
   } catch (error) {
     console.error("Error deleting brand:", error);
     res.status(500).json({ message: "Failed to delete brand" });
@@ -136,7 +152,7 @@ router.delete("/:id", async (req, res) => {
 });
 
 // GET /api/brands/:brandId/products - Get products by brand with optional category filtering and pagination
-router.get("/:brandId/products", async (req, res) => {
+router.get<GetBrandProductsParams, GetBrandProductsResponse, GetBrandProductsRequestBody, GetBrandProductsQuery>("/:brandId/products", async (req: Request<GetBrandProductsParams, GetBrandProductsResponse, GetBrandProductsRequestBody, GetBrandProductsQuery>, res: Response<GetBrandProductsResponse>) => {
   try {
     const brandId = parseInt(req.params.brandId);
     
@@ -166,7 +182,7 @@ router.get("/:brandId/products", async (req, res) => {
       categoryId
     });
 
-    res.json(result);
+    res.json(result as GetBrandProductsResponse);
   } catch (error) {
     console.error("Error fetching brand products:", error);
     res.status(500).json({ message: "Failed to fetch brand products" });
@@ -174,7 +190,7 @@ router.get("/:brandId/products", async (req, res) => {
 });
 
 // GET /api/brands/:brandId/categories - Get categories for a specific brand (mobile API)
-router.get("/:brandId/categories", async (req, res) => {
+router.get<GetBrandCategoriesParams, GetBrandCategoriesResponse, GetBrandCategoriesRequestBody, GetBrandCategoriesQuery>("/:brandId/categories", async (req: Request<GetBrandCategoriesParams, GetBrandCategoriesResponse, GetBrandCategoriesRequestBody, GetBrandCategoriesQuery>, res: Response<GetBrandCategoriesResponse>) => {
   try {
     const brandId = parseInt(req.params.brandId);
     
@@ -211,13 +227,13 @@ router.get("/:brandId/categories", async (req, res) => {
       createdAt: category.created_at
     }));
     
-    res.json(formattedCategories);
+    res.json(formattedCategories as GetBrandCategoriesResponse);
   } catch (error) {
     console.error("Error getting brand categories:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
-export function registerBrandsRoutes(app: express.Application) {
+export function registerBrandsRoutes(app: Application) {
   app.use("/api/brands", router);
 }

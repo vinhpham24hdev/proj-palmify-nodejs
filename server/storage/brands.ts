@@ -1,6 +1,6 @@
-import type { Brand, InsertBrand, Product } from "@shared/schema";
+import type { Brand, InsertBrand, Product } from "../../shared/schema";
 import { db } from "../db";
-import { brands, products, productCategories } from "@shared/schema";
+import { brands, products, productCategories } from "../../shared/schema";
 import { eq, and, sql } from "drizzle-orm";
 
 export interface BrandProductsQueryOptions {
