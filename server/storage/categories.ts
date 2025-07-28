@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { categories, type Category, type InsertCategory } from '@shared/schema';
+import { categories, type Category, type InsertCategory } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
 
 // Categories storage interface

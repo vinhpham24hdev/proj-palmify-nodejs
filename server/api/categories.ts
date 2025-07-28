@@ -1,9 +1,21 @@
 import type { Express, Request, Response } from "express";
 import { categoriesStorage } from '../storage/categories';
-import { insertCategorySchema } from '@shared/schema';
+import { insertCategorySchema } from '../../shared/schema';
 import { ZodError } from 'zod';
 import { adminAuth } from '../middleware/auth';
 import { extractFilePathFromUrl, deleteFile, STORAGE_BUCKETS } from '../supabase';
+import {
+  // Get all categories
+  GetCategoriesParams, GetCategoriesResponse, GetCategoriesRequestBody, GetCategoriesQuery,
+  // Get single category
+  GetCategoryByIdParams, GetCategoryByIdResponse, GetCategoryByIdRequestBody, GetCategoryByIdQuery,
+  // Create new category
+  PostCategoriesParams, PostCategoriesResponse, PostCategoriesRequestBody, PostCategoriesQuery,
+  // Update category
+  PatchCategoryParams, PatchCategoryResponse, PatchCategoryRequestBody, PatchCategoryQuery,
+  // Delete category
+  DeleteCategoryParams, DeleteCategoryResponse, DeleteCategoryRequestBody, DeleteCategoryQuery
+} from '../../types/categories';
 
 // Helper function for Zod error handling
 function handleZodError(error: ZodError, res: Response) {
@@ -22,10 +34,10 @@ function handleZodError(error: ZodError, res: Response) {
 export function registerCategoriesRoutes(app: Express) {
   
   // GET /api/categories - Get all categories
-  app.get("/api/categories", async (req: Request, res: Response) => {
+  app.get<GetCategoriesParams, GetCategoriesResponse, GetCategoriesRequestBody, GetCategoriesQuery>("/api/categories", async (req: Request<GetCategoriesParams, GetCategoriesResponse, GetCategoriesRequestBody, GetCategoriesQuery>, res: Response<GetCategoriesResponse>) => {
     try {
       const categories = await categoriesStorage.getCategories();
-      res.json(categories);
+      res.json(categories as GetCategoriesResponse);
     } catch (error) {
       console.error("Error fetching categories:", error);
       res.status(500).json({ message: "Failed to get categories" });
@@ -33,14 +45,14 @@ export function registerCategoriesRoutes(app: Express) {
   });
   
   // GET /api/categories/:id - Get single category
-  app.get("/api/categories/:id", async (req: Request, res: Response) => {
+  app.get<GetCategoryByIdParams, GetCategoryByIdResponse, GetCategoryByIdRequestBody, GetCategoryByIdQuery>("/api/categories/:id", async (req: Request<GetCategoryByIdParams, GetCategoryByIdResponse, GetCategoryByIdRequestBody, GetCategoryByIdQuery>, res: Response<GetCategoryByIdResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const category = await categoriesStorage.getCategory(id);
       if (!category) {
         return res.status(404).json({ message: "Category not found" });
       }
-      res.json(category);
+      res.json(category as GetCategoryByIdResponse);
     } catch (error) {
       console.error("Error fetching category:", error);
       res.status(500).json({ message: "Failed to get category" });
@@ -48,14 +60,14 @@ export function registerCategoriesRoutes(app: Express) {
   });
   
   // POST /api/categories - Create new category
-  app.post("/api/categories", adminAuth, async (req: Request, res: Response) => {
+  app.post<PostCategoriesParams, PostCategoriesResponse, PostCategoriesRequestBody, PostCategoriesQuery>("/api/categories", adminAuth, async (req: Request<PostCategoriesParams, PostCategoriesResponse, PostCategoriesRequestBody, PostCategoriesQuery>, res: Response<PostCategoriesResponse>) => {
     try {
       const result = insertCategorySchema.safeParse(req.body);
       if (!result.success) {
         return handleZodError(result.error, res);
       }
       const category = await categoriesStorage.createCategory(result.data);
-      res.status(201).json(category);
+      res.status(201).json(category as PostCategoriesResponse);
     } catch (error) {
       console.error("Error creating category:", error);
       if (error instanceof ZodError) {
@@ -66,7 +78,7 @@ export function registerCategoriesRoutes(app: Express) {
   });
   
   // PATCH /api/categories/:id - Update category
-  app.patch("/api/categories/:id", adminAuth, async (req: Request, res: Response) => {
+  app.patch<PatchCategoryParams, PatchCategoryResponse, PatchCategoryRequestBody, PatchCategoryQuery>("/api/categories/:id", adminAuth, async (req: Request<PatchCategoryParams, PatchCategoryResponse, PatchCategoryRequestBody, PatchCategoryQuery>, res: Response<PatchCategoryResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const result = insertCategorySchema.partial().safeParse(req.body);
@@ -95,7 +107,7 @@ export function registerCategoriesRoutes(app: Express) {
       }
       
       const category = await categoriesStorage.updateCategory(id, result.data);
-      res.json(category);
+      res.json(category as PatchCategoryResponse);
     } catch (error) {
       console.error("Error updating category:", error);
       if (error instanceof ZodError) {
@@ -106,7 +118,7 @@ export function registerCategoriesRoutes(app: Express) {
   });
   
   // DELETE /api/categories/:id - Delete category
-  app.delete("/api/categories/:id", async (req: Request, res: Response) => {
+  app.delete<DeleteCategoryParams, DeleteCategoryResponse, DeleteCategoryRequestBody, DeleteCategoryQuery>("/api/categories/:id", async (req: Request<DeleteCategoryParams, DeleteCategoryResponse, DeleteCategoryRequestBody, DeleteCategoryQuery>, res: Response<DeleteCategoryResponse>) => {
     try {
       const id = parseInt(req.params.id);
       
