@@ -251,7 +251,7 @@ export default function RegionSelector({ selectedRegions, onRegionsChange, zoneI
                         checked={isCountrySelected(country)}
                         ref={(el) => {
                           if (el && isCountryPartiallySelected(country)) {
-                            el.indeterminate = true;
+                            (el as any).indeterminate = true;
                           }
                         }}
                         onCheckedChange={() => toggleCountrySelection(country)}

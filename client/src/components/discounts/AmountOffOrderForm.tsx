@@ -119,7 +119,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
     queryKey: ["/api/customers"],
   });
   
-  const customers = customersResponse?.customers || [];
+  const customers = (customersResponse as any)?.customers || [];
 
   // Populate form with existing discount data in edit mode
   useEffect(() => {
@@ -182,8 +182,8 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
         usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
         isActive: true,
-        startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : new Date().toISOString(),
-        expiresAt: data.setEndDate && data.endsAt ? new Date(data.endsAt).toISOString() : undefined,
+        startsAt: data.startsAt ? new Date(data.startsAt) : new Date(),
+        expiresAt: data.setEndDate && data.endsAt ? new Date(data.endsAt) : null,
         appliesTo: "specific_products",
         customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
@@ -912,14 +912,14 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="setEndDate"
-                      checked={!!watchedValues.expiresAt}
+                      checked={!!watchedValues.endsAt}
                       onCheckedChange={(checked) => {
                         if (checked) {
                           const today = new Date();
                           today.setDate(today.getDate() + 1);
-                          form.setValue('expiresAt', today.toISOString().split('T')[0] + 'T23:59');
+                          form.setValue('endsAt', today.toISOString().split('T')[0] + 'T23:59');
                         } else {
-                          form.setValue('expiresAt', undefined);
+                          form.setValue('endsAt', undefined);
                         }
                       }}
                     />
@@ -928,11 +928,11 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                     </label>
                   </div>
 
-                  {watchedValues.expiresAt && (
+                  {watchedValues.endsAt && (
                     <div className="grid grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
-                        name="expiresAt"
+                        name="endsAt"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>End date</FormLabel>
@@ -954,7 +954,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
 
                       <FormField
                         control={form.control}
-                        name="expiresAt"
+                        name="endsAt"
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>End time (GMT+7)</FormLabel>

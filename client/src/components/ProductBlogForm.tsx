@@ -231,7 +231,7 @@ export function ProductBlogForm({ initialData, onSubmit, isSubmitting, mode }: P
             <BlogEditor
               key={`blog-editor-${mode}-${initialData?.title || 'new'}`}
               title={formData.title}
-              excerpt={formData.excerpt}
+              excerpt={formData.excerpt || ''}
               content={formData.content}
               onTitleChange={(title) => setFormData(prev => ({ ...prev, title }))}
               onExcerptChange={(excerpt) => setFormData(prev => ({ ...prev, excerpt }))}
