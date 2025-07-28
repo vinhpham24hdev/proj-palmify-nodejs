@@ -74,10 +74,7 @@ export interface InventoryOperationSuccessResponse {
 export interface InventoryErrorResponse {
   error: string;
   message?: string;
-  details?: Array<{
-    path: string | number;
-    message: string;
-  }>;
+  details?: unknown;
 }
 
 // ==============================================

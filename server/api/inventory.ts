@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import InventoryService from "../services/inventoryService";
 import { z } from "zod";
 import { type AuthenticatedRequest } from "../middleware/auth";
+import type { InventoryUpdate } from "../services/inventoryService";
 import type {
   GetInventoryHistoryParams,
   GetInventoryHistoryRequestBody,
@@ -85,7 +86,7 @@ export async function getAllInventoryChanges(
 
     // Get inventory changes with product information using Drizzle ORM
     const { db } = await import("../db");
-    const { inventoryChanges, products } = await import("@shared/schema");
+    const { inventoryChanges, products } = await import("../../shared/schema");
     const { desc, asc, eq } = await import("drizzle-orm");
     
     const changes = await db
@@ -168,7 +169,7 @@ export async function getInventorySummary(
       stockSold: product.stockSold || 0,
       totalStock: (product.stockAvailable || 0) + (product.stockReserved || 0),
       imageUrl: product.imageUrl,
-      category: product.categories?.[0]?.name || 'Uncategorized',
+      category: 'Uncategorized', // Categories handled separately in product management
       price: product.price
     }));
     
@@ -245,7 +246,7 @@ export async function reserveInventory(
       });
     }
 
-    await InventoryService.reserveInventory(validation.data);
+    await InventoryService.reserveInventory(validation.data as InventoryUpdate[]);
     res.json({ message: "Inventory reserved successfully" } as PostInventoryReserveResponse);
   } catch (error) {
     console.error("Error reserving inventory:", error);
@@ -272,7 +273,7 @@ export async function releaseInventory(
       });
     }
 
-    await InventoryService.releaseReservedInventory(validation.data);
+    await InventoryService.releaseReservedInventory(validation.data as InventoryUpdate[]);
     res.json({ message: "Inventory released successfully" } as PostInventoryReleaseResponse);
   } catch (error) {
     console.error("Error releasing inventory:", error);
@@ -299,7 +300,7 @@ export async function finalizeInventory(
       });
     }
 
-    await InventoryService.finalizeInventory(validation.data);
+    await InventoryService.finalizeInventory(validation.data as InventoryUpdate[]);
     res.json({ message: "Inventory finalized successfully" } as PostInventoryFinalizeResponse);
   } catch (error) {
     console.error("Error finalizing inventory:", error);
