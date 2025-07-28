@@ -6,10 +6,6 @@ import type { Customer, InsertCustomer } from '../shared/schema';
 // ==============================================
 
 export interface CustomerModel extends Customer {
-  id: number;
-  firstName: string;
-  lastName: string;
-  name: string | null;
   email: string;
   phone: string | null;
   address: string | null;

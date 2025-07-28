@@ -49,7 +49,7 @@ function handleZodError(error: ZodError, res: Response) {
 }
 
 // Customer CRUD routes - All require admin authentication
-router.get<GetCustomersParams, GetCustomersResponse, GetCustomersRequestBody, GetCustomersQuery>("/", adminAuth, async (req: Request<GetCustomersParams, GetCustomersResponse, GetCustomersRequestBody, GetCustomersQuery>, res: Response<GetCustomersResponse>) => {
+router.get("/", adminAuth, async (req: Request, res: Response<GetCustomersResponse>) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 20;
@@ -83,7 +83,7 @@ router.get<GetCustomersParams, GetCustomersResponse, GetCustomersRequestBody, Ge
   }
 });
 
-router.get<GetCustomerByIdParams, GetCustomerByIdResponse, GetCustomerByIdRequestBody, GetCustomerByIdQuery>("/:id", adminAuth, async (req: Request<GetCustomerByIdParams, GetCustomerByIdResponse, GetCustomerByIdRequestBody, GetCustomerByIdQuery>, res: Response<GetCustomerByIdResponse>) => {
+router.get("/:id", adminAuth, async (req: Request, res: Response<GetCustomerByIdResponse>) => {
   try {
     const id = req.params.id; // Customer ID is UUID string
     const customer = await customersStorage.getCustomer(id);
@@ -97,7 +97,7 @@ router.get<GetCustomerByIdParams, GetCustomerByIdResponse, GetCustomerByIdReques
   }
 });
 
-router.post<PostCustomersParams, PostCustomersResponse, PostCustomersRequestBody, PostCustomersQuery>("/", adminAuth, auditLog, async (req: AuthenticatedRequest, res: Response<PostCustomersResponse>) => {
+router.post("/", adminAuth, auditLog("create", "customer"), async (req: AuthenticatedRequest, res: Response<PostCustomersResponse>) => {
   try {
     const customerData = insertCustomerSchema.parse(req.body);
     const customer = await customersStorage.createCustomer(customerData);
@@ -107,8 +107,7 @@ router.post<PostCustomersParams, PostCustomersResponse, PostCustomersRequestBody
       type: "customer_created",
       description: "New customer registered",
       entityId: customer.id,
-      entityType: "customer",
-      userId: req.user?.id || null
+      entityType: "customer"
     });
     
     res.status(201).json(customer as PostCustomersResponse);
@@ -121,7 +120,7 @@ router.post<PostCustomersParams, PostCustomersResponse, PostCustomersRequestBody
   }
 });
 
-router.patch<PatchCustomerParams, PatchCustomerResponse, PatchCustomerRequestBody, PatchCustomerQuery>("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res: Response<PatchCustomerResponse>) => {
+router.patch("/:id", adminAuth, auditLog("update", "customer"), async (req: AuthenticatedRequest, res: Response<PatchCustomerResponse>) => {
   try {
     const id = req.params.id; // Customer ID is UUID string
     const customerData = insertCustomerSchema.partial().parse(req.body);
@@ -135,8 +134,7 @@ router.patch<PatchCustomerParams, PatchCustomerResponse, PatchCustomerRequestBod
       type: "customer_updated",
       description: "Customer information updated",
       entityId: customer.id,
-      entityType: "customer",
-      userId: req.user?.id || null
+      entityType: "customer"
     });
     
     res.json(customer as PatchCustomerResponse);
@@ -149,7 +147,7 @@ router.patch<PatchCustomerParams, PatchCustomerResponse, PatchCustomerRequestBod
   }
 });
 
-router.delete<DeleteCustomerParams, DeleteCustomerResponse, DeleteCustomerRequestBody, DeleteCustomerQuery>("/:id", adminAuth, auditLog, async (req: AuthenticatedRequest, res: Response<DeleteCustomerResponse>) => {
+router.delete("/:id", adminAuth, auditLog("delete", "customer"), async (req: AuthenticatedRequest, res: Response<DeleteCustomerResponse>) => {
   try {
     const id = req.params.id; // Customer ID is UUID string
     const success = await customersStorage.deleteCustomer(id);
@@ -162,8 +160,7 @@ router.delete<DeleteCustomerParams, DeleteCustomerResponse, DeleteCustomerReques
       type: "customer_deleted",
       description: "Customer deleted",
       entityId: id,
-      entityType: "customer",
-      userId: req.user?.id || null
+      entityType: "customer"
     });
     
     res.status(204).end();
@@ -174,11 +171,11 @@ router.delete<DeleteCustomerParams, DeleteCustomerResponse, DeleteCustomerReques
 });
 
 // Customer reward points endpoint
-router.get<GetCustomerRewardPointsParams, GetCustomerRewardPointsResponse, GetCustomerRewardPointsRequestBody, GetCustomerRewardPointsQuery>("/:id/reward-points", adminAuth, async (req: Request<GetCustomerRewardPointsParams, GetCustomerRewardPointsResponse, GetCustomerRewardPointsRequestBody, GetCustomerRewardPointsQuery>, res: Response<GetCustomerRewardPointsResponse>) => {
+router.get("/:id/reward-points", adminAuth, async (req: Request, res: Response<GetCustomerRewardPointsResponse>) => {
   try {
     const customerId = req.params.id;
     const result = await customersStorage.getCustomerRewardPoints(customerId);
-    res.json(result as GetCustomerRewardPointsResponse);
+    res.json(result as unknown as GetCustomerRewardPointsResponse);
   } catch (error) {
     console.error("Error fetching customer reward points:", error);
     res.status(500).json({ message: "Failed to get customer reward points" } as GetCustomerRewardPointsResponse);
@@ -186,18 +183,18 @@ router.get<GetCustomerRewardPointsParams, GetCustomerRewardPointsResponse, GetCu
 });
 
 // Customer tags endpoints
-router.get<GetCustomerTagsParams, GetCustomerTagsResponse, GetCustomerTagsRequestBody, GetCustomerTagsQuery>("/:id/tags", adminAuth, async (req: Request<GetCustomerTagsParams, GetCustomerTagsResponse, GetCustomerTagsRequestBody, GetCustomerTagsQuery>, res: Response<GetCustomerTagsResponse>) => {
+router.get("/:id/tags", adminAuth, async (req: Request, res: Response<GetCustomerTagsResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     const tags = await customersStorage.getCustomerTags(customerId);
-    res.json(tags as GetCustomerTagsResponse);
+    res.json(tags as unknown as GetCustomerTagsResponse);
   } catch (error) {
     console.error("Error fetching customer tags:", error);
     res.status(500).json({ message: "Failed to fetch customer tags" } as GetCustomerTagsResponse);
   }
 });
 
-router.post<PostCustomerTagsParams, PostCustomerTagsResponse, PostCustomerTagsRequestBody, PostCustomerTagsQuery>("/:id/tags", adminAuth, async (req: Request<PostCustomerTagsParams, PostCustomerTagsResponse, PostCustomerTagsRequestBody, PostCustomerTagsQuery>, res: Response<PostCustomerTagsResponse>) => {
+router.post("/:id/tags", adminAuth, async (req: Request, res: Response<PostCustomerTagsResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     const { tagId } = req.body;
@@ -207,14 +204,14 @@ router.post<PostCustomerTagsParams, PostCustomerTagsResponse, PostCustomerTagsRe
     }
     
     const customerTag = await customersStorage.addTagToCustomer(customerId, tagId);
-    res.status(201).json(customerTag as PostCustomerTagsResponse);
+    res.status(201).json(customerTag as unknown as PostCustomerTagsResponse);
   } catch (error) {
     console.error("Error adding tag to customer:", error);
     res.status(500).json({ message: "Failed to add tag to customer" } as PostCustomerTagsResponse);
   }
 });
 
-router.delete<DeleteCustomerTagParams, DeleteCustomerTagResponse, DeleteCustomerTagRequestBody, DeleteCustomerTagQuery>("/:id/tags/:tagId", adminAuth, async (req: Request<DeleteCustomerTagParams, DeleteCustomerTagResponse, DeleteCustomerTagRequestBody, DeleteCustomerTagQuery>, res: Response<DeleteCustomerTagResponse>) => {
+router.delete("/:id/tags/:tagId", adminAuth, async (req: Request, res: Response<DeleteCustomerTagResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     const tagId = parseInt(req.params.tagId);
@@ -233,7 +230,7 @@ router.delete<DeleteCustomerTagParams, DeleteCustomerTagResponse, DeleteCustomer
 });
 
 // Customer membership discount endpoint  
-router.get<GetCustomerMembershipDiscountParams, GetCustomerMembershipDiscountResponse, GetCustomerMembershipDiscountRequestBody, GetCustomerMembershipDiscountQuery>("/:id/membership-discount", adminAuth, async (req: Request<GetCustomerMembershipDiscountParams, GetCustomerMembershipDiscountResponse, GetCustomerMembershipDiscountRequestBody, GetCustomerMembershipDiscountQuery>, res: Response<GetCustomerMembershipDiscountResponse>) => {
+router.get("/:id/membership-discount", adminAuth, async (req: Request, res: Response<GetCustomerMembershipDiscountResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     const membership = await customersStorage.getCustomerMembershipWithLevel(customerId);
@@ -253,7 +250,7 @@ router.get<GetCustomerMembershipDiscountParams, GetCustomerMembershipDiscountRes
 });
 
 // Customer referral code endpoints
-router.get<GetCustomerReferralCodeParams, GetCustomerReferralCodeResponse, GetCustomerReferralCodeRequestBody, GetCustomerReferralCodeQuery>("/:id/referral-code", adminAuth, async (req: Request<GetCustomerReferralCodeParams, GetCustomerReferralCodeResponse, GetCustomerReferralCodeRequestBody, GetCustomerReferralCodeQuery>, res: Response<GetCustomerReferralCodeResponse>) => {
+router.get("/:id/referral-code", adminAuth, async (req: Request, res: Response<GetCustomerReferralCodeResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     let code = await customersStorage.getReferralCodeByCustomer(customerId);
@@ -271,11 +268,11 @@ router.get<GetCustomerReferralCodeParams, GetCustomerReferralCodeResponse, GetCu
   }
 });
 
-router.get<GetCustomerReferralsParams, GetCustomerReferralsResponse, GetCustomerReferralsRequestBody, GetCustomerReferralsQuery>("/:id/referrals", adminAuth, async (req: Request<GetCustomerReferralsParams, GetCustomerReferralsResponse, GetCustomerReferralsRequestBody, GetCustomerReferralsQuery>, res: Response<GetCustomerReferralsResponse>) => {
+router.get("/:id/referrals", adminAuth, async (req: Request, res: Response<GetCustomerReferralsResponse>) => {
   try {
     const customerId = req.params.id; // Customer ID is UUID string
     const referrals = await referralsStorage.getReferralsByReferrer(customerId);
-    res.json(referrals as GetCustomerReferralsResponse);
+    res.json(referrals as unknown as GetCustomerReferralsResponse);
   } catch (error) {
     console.error("Error fetching customer referrals:", error);
     res.status(500).json({ message: "Failed to fetch customer referrals" } as GetCustomerReferralsResponse);
