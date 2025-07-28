@@ -1,36 +1,11 @@
 import type { ParamsDictionary } from 'express-serve-static-core';
-import type { Customer, InsertCustomer } from '../shared/schema';
+import type { Customer } from '../shared/schema';
 
 // ==============================================
 // SHARED DATA MODELS
 // ==============================================
 
-export interface CustomerModel extends Customer {
-  email: string;
-  phone: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  country: string | null;
-  zipCode: string | null;
-  birthMonth: number | null;
-  birthDay: number | null;
-  birthYear: number | null;
-  ageGroup: string | null;
-  gender: string | null;
-  languagePreference: string | null;
-  referrer: string | null;
-  marketingConsent: boolean | null;
-  termsAccepted: boolean | null;
-  privacyPolicyAccepted: boolean | null;
-  dataCollectionConsent: boolean | null;
-  emailNotifications: boolean | null;
-  mobileAppPush: boolean | null;
-  totalSpent: number | null;
-  isActive: boolean | null;
-  createdAt: Date | null;
-  updatedAt: Date | null;
-}
+export interface CustomerModel extends Customer {}
 
 export interface CreateCustomerRequestBody {
   firstName: string;

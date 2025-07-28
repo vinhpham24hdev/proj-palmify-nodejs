@@ -1,4 +1,4 @@
-import { Request, Response, Router, Express } from 'express';
+import { Request, Response, Router } from 'express';
 import { ZodError } from 'zod';
 import { insertCustomerSchema } from '../../shared/schema';
 import { customersStorage } from '../storage/customers';
@@ -10,28 +10,18 @@ import {
   AuthenticatedRequest 
 } from '../middleware/auth';
 import {
-  // Get all customers
-  GetCustomersParams, GetCustomersResponse, GetCustomersRequestBody, GetCustomersQuery,
-  // Get single customer
-  GetCustomerByIdParams, GetCustomerByIdResponse, GetCustomerByIdRequestBody, GetCustomerByIdQuery,
-  // Create customer
-  PostCustomersParams, PostCustomersResponse, PostCustomersRequestBody, PostCustomersQuery,
-  // Update customer
-  PatchCustomerParams, PatchCustomerResponse, PatchCustomerRequestBody, PatchCustomerQuery,
-  // Delete customer
-  DeleteCustomerParams, DeleteCustomerResponse, DeleteCustomerRequestBody, DeleteCustomerQuery,
-  // Customer reward points
-  GetCustomerRewardPointsParams, GetCustomerRewardPointsResponse, GetCustomerRewardPointsRequestBody, GetCustomerRewardPointsQuery,
-  // Customer tags
-  GetCustomerTagsParams, GetCustomerTagsResponse, GetCustomerTagsRequestBody, GetCustomerTagsQuery,
-  PostCustomerTagsParams, PostCustomerTagsResponse, PostCustomerTagsRequestBody, PostCustomerTagsQuery,
-  DeleteCustomerTagParams, DeleteCustomerTagResponse, DeleteCustomerTagRequestBody, DeleteCustomerTagQuery,
-  // Customer membership discount
-  GetCustomerMembershipDiscountParams, GetCustomerMembershipDiscountResponse, GetCustomerMembershipDiscountRequestBody, GetCustomerMembershipDiscountQuery,
-  // Customer referral code
-  GetCustomerReferralCodeParams, GetCustomerReferralCodeResponse, GetCustomerReferralCodeRequestBody, GetCustomerReferralCodeQuery,
-  // Customer referrals
-  GetCustomerReferralsParams, GetCustomerReferralsResponse, GetCustomerReferralsRequestBody, GetCustomerReferralsQuery
+  GetCustomersResponse,
+  GetCustomerByIdResponse,
+  PostCustomersResponse,
+  PatchCustomerResponse,
+  DeleteCustomerResponse,
+  GetCustomerRewardPointsResponse,
+  GetCustomerTagsResponse,
+  PostCustomerTagsResponse,
+  DeleteCustomerTagResponse,
+  GetCustomerMembershipDiscountResponse,
+  GetCustomerReferralCodeResponse,
+  GetCustomerReferralsResponse
 } from '../../types/customers';
 
 const router = Router();
@@ -278,9 +268,5 @@ router.get("/:id/referrals", adminAuth, async (req: Request, res: Response<GetCu
     res.status(500).json({ message: "Failed to fetch customer referrals" } as GetCustomerReferralsResponse);
   }
 });
-
-export function registerCustomersRoutes(app: Express) {
-  app.use('/api/customers', router);
-}
 
 export default router;

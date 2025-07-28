@@ -1,14 +1,12 @@
 import type { Express, Request, Response } from "express";
 import {
-  // Get Supabase configuration
-  GetSupabaseConfigParams, GetSupabaseConfigResponse, GetSupabaseConfigRequestBody, GetSupabaseConfigQuery,
-  // Get health status
-  GetHealthParams, GetHealthResponse, GetHealthRequestBody, GetHealthQuery
+  GetSupabaseConfigResponse,
+  GetHealthResponse
 } from '../../types/config';
 
 export function registerConfigRoutes(app: Express): void {
   // Supabase configuration endpoint for frontend
-  app.get<GetSupabaseConfigParams, GetSupabaseConfigResponse, GetSupabaseConfigRequestBody, GetSupabaseConfigQuery>('/api/config/supabase', (req: Request<GetSupabaseConfigParams, GetSupabaseConfigResponse, GetSupabaseConfigRequestBody, GetSupabaseConfigQuery>, res: Response<GetSupabaseConfigResponse>) => {
+  app.get('/api/config/supabase', (req: Request, res: Response<GetSupabaseConfigResponse>) => {
     const config = {
       url: process.env.SUPABASE_URL || '',
       anonKey: process.env.SUPABASE_ANON_KEY || ''
@@ -23,7 +21,7 @@ export function registerConfigRoutes(app: Express): void {
   });
 
   // Health check endpoint for production debugging
-  app.get<GetHealthParams, GetHealthResponse, GetHealthRequestBody, GetHealthQuery>("/api/health", async (req: Request<GetHealthParams, GetHealthResponse, GetHealthRequestBody, GetHealthQuery>, res: Response<GetHealthResponse>) => {
+  app.get("/api/health", async (req: Request, res: Response<GetHealthResponse>) => {
     const { supabaseAdmin } = await import('../supabase');
     
     res.json({
