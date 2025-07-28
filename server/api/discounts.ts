@@ -7,6 +7,21 @@ import {
 } from '../middleware/auth';
 import { insertDiscountSchema } from '../../shared/schema';
 import { z } from 'zod';
+import {
+  GetDiscountsResponse,
+  GetAutomaticDiscountsResponse,
+  GetDiscountByIdResponse,
+  GetDiscountByCodeResponse,
+  PostDiscountsResponse,
+  PutDiscountResponse,
+  PatchDiscountResponse,
+  DeleteDiscountResponse,
+  GetDiscountUsagesResponse,
+  PostDiscountUsagesResponse,
+  GetDiscountUsageByIdResponse,
+  PutDiscountUsageResponse,
+  DeleteDiscountUsageResponse
+} from '../../types/discounts';
 
 // Helper function for Zod validation errors
 const handleZodError = (err: z.ZodError, res: Response) => {
@@ -20,7 +35,7 @@ const handleZodError = (err: z.ZodError, res: Response) => {
 export function registerDiscountsRoutes(app: Express): void {
   
   // Get all discounts with pagination (Admin only)
-  app.get("/api/discounts", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get("/api/discounts", adminAuth, async (req: AuthenticatedRequest, res: Response<GetDiscountsResponse>) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 20;
@@ -45,35 +60,35 @@ export function registerDiscountsRoutes(app: Express): void {
         sortOrder
       });
       
-      res.json(result);
+      res.json(result as GetDiscountsResponse);
     } catch (error) {
       console.error('Error fetching discounts:', error);
-      res.status(500).json({ message: "Failed to fetch discounts" });
+      res.status(500).json({ message: "Failed to fetch discounts" } as GetDiscountsResponse);
     }
   });
 
   // Get active automatic discounts (Public for checkout calculations)
-  app.get("/api/discounts/automatic", async (req: Request, res: Response) => {
+  app.get("/api/discounts/automatic", async (req: Request, res: Response<GetAutomaticDiscountsResponse>) => {
     try {
       const discounts = await discountsStorage.getActiveAutomaticDiscounts();
-      res.json(discounts);
+      res.json(discounts as GetAutomaticDiscountsResponse);
     } catch (error) {
       console.error('Error fetching automatic discounts:', error);
-      res.status(500).json({ message: "Failed to fetch automatic discounts" });
+      res.status(500).json({ message: "Failed to fetch automatic discounts" } as GetAutomaticDiscountsResponse);
     }
   });
 
   // Get single discount (Admin only)
-  app.get("/api/discounts/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get("/api/discounts/:id", adminAuth, async (req: AuthenticatedRequest, res: Response<GetDiscountByIdResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid discount ID" });
+        return res.status(400).json({ message: "Invalid discount ID" } as GetDiscountByIdResponse);
       }
 
       const discount = await discountsStorage.getDiscount(id);
       if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
+        return res.status(404).json({ message: "Discount not found" } as GetDiscountByIdResponse);
       }
 
       // Calculate actual usedCount from discount_usages table
@@ -82,46 +97,46 @@ export function registerDiscountsRoutes(app: Express): void {
       res.json({
         ...discount,
         usedCount
-      });
+      } as GetDiscountByIdResponse);
     } catch (error) {
       console.error('Error fetching discount:', error);
-      res.status(500).json({ message: "Failed to fetch discount" });
+      res.status(500).json({ message: "Failed to fetch discount" } as GetDiscountByIdResponse);
     }
   });
 
   // Get discount by code (Public for validation)
-  app.get("/api/discounts/code/:code", async (req: Request, res: Response) => {
+  app.get("/api/discounts/code/:code", async (req: Request, res: Response<GetDiscountByCodeResponse>) => {
     try {
       const { code } = req.params;
       
       const discount = await discountsStorage.getDiscountByCode(code);
       if (!discount) {
-        return res.status(404).json({ message: "Discount code not found" });
+        return res.status(404).json({ message: "Discount code not found" } as GetDiscountByCodeResponse);
       }
 
       // Check if discount is active and within date range
       const now = new Date();
       if (!discount.isActive) {
-        return res.status(400).json({ message: "Discount code is not active" });
+        return res.status(400).json({ message: "Discount code is not active" } as GetDiscountByCodeResponse);
       }
 
       if (discount.startsAt && new Date(discount.startsAt) > now) {
-        return res.status(400).json({ message: "Discount code is not yet valid" });
+        return res.status(400).json({ message: "Discount code is not yet valid" } as GetDiscountByCodeResponse);
       }
 
       if (discount.expiresAt && new Date(discount.expiresAt) < now) {
-        return res.status(400).json({ message: "Discount code has expired" });
+        return res.status(400).json({ message: "Discount code has expired" } as GetDiscountByCodeResponse);
       }
 
-      res.json(discount);
+      res.json(discount as GetDiscountByCodeResponse);
     } catch (error) {
       console.error('Error validating discount code:', error);
-      res.status(500).json({ message: "Failed to validate discount code" });
+      res.status(500).json({ message: "Failed to validate discount code" } as GetDiscountByCodeResponse);
     }
   });
 
   // Create discount (Admin only)
-  app.post("/api/discounts", adminAuth, auditLog('create', 'discount'), async (req: AuthenticatedRequest, res: Response) => {
+  app.post("/api/discounts", adminAuth, auditLog('create', 'discount'), async (req: AuthenticatedRequest, res: Response<PostDiscountsResponse>) => {
     try {
       console.log('🚀 SERVER - Raw request body:', JSON.stringify(req.body, null, 2));
       console.log('🚀 SERVER - Value field specifically:', req.body.value, 'Type:', typeof req.body.value);
@@ -135,27 +150,27 @@ export function registerDiscountsRoutes(app: Express): void {
       if (discountData.code) {
         const existingDiscount = await discountsStorage.getDiscountByCode(discountData.code);
         if (existingDiscount) {
-          return res.status(400).json({ message: "A discount with this code already exists" });
+          return res.status(400).json({ message: "A discount with this code already exists" } as PostDiscountsResponse);
         }
       }
 
       const discount = await discountsStorage.createDiscount(discountData);
-      res.status(201).json(discount);
+      res.status(201).json(discount as PostDiscountsResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error creating discount:', error);
-      res.status(500).json({ message: "Failed to create discount" });
+      res.status(500).json({ message: "Failed to create discount" } as PostDiscountsResponse);
     }
   });
 
   // Update discount (Admin only)
-  app.put("/api/discounts/:id", adminAuth, auditLog('update', 'discount'), async (req: AuthenticatedRequest, res: Response) => {
+  app.put("/api/discounts/:id", adminAuth, auditLog('update', 'discount'), async (req: AuthenticatedRequest, res: Response<PutDiscountResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid discount ID" });
+        return res.status(400).json({ message: "Invalid discount ID" } as PutDiscountResponse);
       }
 
       const discountData = insertDiscountSchema.partial().parse(req.body);
@@ -164,31 +179,31 @@ export function registerDiscountsRoutes(app: Express): void {
       if (discountData.code) {
         const existingDiscount = await discountsStorage.getDiscountByCode(discountData.code);
         if (existingDiscount && existingDiscount.id !== id) {
-          return res.status(400).json({ message: "A discount with this code already exists" });
+          return res.status(400).json({ message: "A discount with this code already exists" } as PutDiscountResponse);
         }
       }
 
       const discount = await discountsStorage.updateDiscount(id, discountData);
       if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
+        return res.status(404).json({ message: "Discount not found" } as PutDiscountResponse);
       }
 
-      res.json(discount);
+      res.json(discount as PutDiscountResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error updating discount:', error);
-      res.status(500).json({ message: "Failed to update discount" });
+      res.status(500).json({ message: "Failed to update discount" } as PutDiscountResponse);
     }
   });
 
   // PATCH endpoint for partial updates (Admin only)
-  app.patch("/api/discounts/:id", adminAuth, auditLog('update', 'discount'), async (req: AuthenticatedRequest, res: Response) => {
+  app.patch("/api/discounts/:id", adminAuth, auditLog('update', 'discount'), async (req: AuthenticatedRequest, res: Response<PatchDiscountResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid discount ID" });
+        return res.status(400).json({ message: "Invalid discount ID" } as PatchDiscountResponse);
       }
 
       const discountData = insertDiscountSchema.partial().parse(req.body);
@@ -197,100 +212,100 @@ export function registerDiscountsRoutes(app: Express): void {
       if (discountData.code) {
         const existingDiscount = await discountsStorage.getDiscountByCode(discountData.code);
         if (existingDiscount && existingDiscount.id !== id) {
-          return res.status(400).json({ message: "A discount with this code already exists" });
+          return res.status(400).json({ message: "A discount with this code already exists" } as PatchDiscountResponse);
         }
       }
 
       const discount = await discountsStorage.updateDiscount(id, discountData);
       if (!discount) {
-        return res.status(404).json({ message: "Discount not found" });
+        return res.status(404).json({ message: "Discount not found" } as PatchDiscountResponse);
       }
 
-      res.json(discount);
+      res.json(discount as PatchDiscountResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error updating discount:', error);
-      res.status(500).json({ message: "Failed to update discount" });
+      res.status(500).json({ message: "Failed to update discount" } as PatchDiscountResponse);
     }
   });
 
   // Delete discount (Admin only)
-  app.delete("/api/discounts/:id", adminAuth, auditLog('delete', 'discount'), async (req: AuthenticatedRequest, res: Response) => {
+  app.delete("/api/discounts/:id", adminAuth, auditLog('delete', 'discount'), async (req: AuthenticatedRequest, res: Response<DeleteDiscountResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid discount ID" });
+        return res.status(400).json({ message: "Invalid discount ID" } as DeleteDiscountResponse);
       }
 
       const success = await discountsStorage.deleteDiscount(id);
       if (!success) {
-        return res.status(404).json({ message: "Discount not found" });
+        return res.status(404).json({ message: "Discount not found" } as DeleteDiscountResponse);
       }
 
-      res.json({ message: "Discount deleted successfully" });
+      res.json({ message: "Discount deleted successfully" } as DeleteDiscountResponse);
     } catch (error) {
       console.error('Error deleting discount:', error);
-      res.status(500).json({ message: "Failed to delete discount" });
+      res.status(500).json({ message: "Failed to delete discount" } as DeleteDiscountResponse);
     }
   });
 
   // Discount Usage endpoints
   
   // Get all discount usages (Admin only)
-  app.get("/api/discount-usages", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get("/api/discount-usages", adminAuth, async (req: AuthenticatedRequest, res: Response<GetDiscountUsagesResponse>) => {
     try {
       const usages = await discountsStorage.getDiscountUsages();
-      res.json(usages);
+      res.json(usages as GetDiscountUsagesResponse);
     } catch (error) {
       console.error('Error fetching discount usages:', error);
-      res.status(500).json({ message: "Failed to fetch discount usages" });
+      res.status(500).json({ message: "Failed to fetch discount usages" } as GetDiscountUsagesResponse);
     }
   });
 
   // Create discount usage (Internal/Public for order processing)
-  app.post("/api/discount-usages", async (req: Request, res: Response) => {
+  app.post("/api/discount-usages", async (req: Request, res: Response<PostDiscountUsagesResponse>) => {
     try {
       // Basic validation for discount usage data
       const usageData = req.body;
       const usage = await discountsStorage.createDiscountUsage(usageData);
-      res.status(201).json(usage);
+      res.status(201).json(usage as PostDiscountUsagesResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error creating discount usage:', error);
-      res.status(500).json({ message: "Failed to create discount usage" });
+      res.status(500).json({ message: "Failed to create discount usage" } as PostDiscountUsagesResponse);
     }
   });
 
   // Get single discount usage (Admin only)
-  app.get("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.get("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response<GetDiscountUsageByIdResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid usage ID" });
+        return res.status(400).json({ message: "Invalid usage ID" } as GetDiscountUsageByIdResponse);
       }
 
       const usage = await discountsStorage.getDiscountUsage(id);
       if (!usage) {
-        return res.status(404).json({ message: "Discount usage not found" });
+        return res.status(404).json({ message: "Discount usage not found" } as GetDiscountUsageByIdResponse);
       }
 
-      res.json(usage);
+      res.json(usage as GetDiscountUsageByIdResponse);
     } catch (error) {
       console.error('Error fetching discount usage:', error);
-      res.status(500).json({ message: "Failed to fetch discount usage" });
+      res.status(500).json({ message: "Failed to fetch discount usage" } as GetDiscountUsageByIdResponse);
     }
   });
 
   // Update discount usage (Admin only)
-  app.put("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.put("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response<PutDiscountUsageResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid usage ID" });
+        return res.status(400).json({ message: "Invalid usage ID" } as PutDiscountUsageResponse);
       }
 
       // Basic validation for discount usage data
@@ -298,36 +313,36 @@ export function registerDiscountsRoutes(app: Express): void {
       const usage = await discountsStorage.updateDiscountUsage(id, usageData);
       
       if (!usage) {
-        return res.status(404).json({ message: "Discount usage not found" });
+        return res.status(404).json({ message: "Discount usage not found" } as PutDiscountUsageResponse);
       }
 
-      res.json(usage);
+      res.json(usage as PutDiscountUsageResponse);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error updating discount usage:', error);
-      res.status(500).json({ message: "Failed to update discount usage" });
+      res.status(500).json({ message: "Failed to update discount usage" } as PutDiscountUsageResponse);
     }
   });
 
   // Delete discount usage (Admin only)
-  app.delete("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete("/api/discount-usages/:id", adminAuth, async (req: AuthenticatedRequest, res: Response<DeleteDiscountUsageResponse>) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid usage ID" });
+        return res.status(400).json({ message: "Invalid usage ID" } as DeleteDiscountUsageResponse);
       }
 
       const success = await discountsStorage.deleteDiscountUsage(id);
       if (!success) {
-        return res.status(404).json({ message: "Discount usage not found" });
+        return res.status(404).json({ message: "Discount usage not found" } as DeleteDiscountUsageResponse);
       }
 
-      res.json({ message: "Discount usage deleted successfully" });
+      res.json({ message: "Discount usage deleted successfully" } as DeleteDiscountUsageResponse);
     } catch (error) {
       console.error('Error deleting discount usage:', error);
-      res.status(500).json({ message: "Failed to delete discount usage" });
+      res.status(500).json({ message: "Failed to delete discount usage" } as DeleteDiscountUsageResponse);
     }
   });
 }

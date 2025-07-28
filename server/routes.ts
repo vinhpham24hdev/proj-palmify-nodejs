@@ -15,7 +15,7 @@ import { setupInitializationRoutes } from './api/initialization';
 import { registerStripeRoutes } from './api/stripe';
 import { registerOrdersRoutes } from './api/orders';
 import { registerProductsRoutes } from './api/products';
-import { registerCustomersRoutes } from './api/customers';
+import customersRoutes from './api/customers';
 import { registerBrandsRoutes } from './api/brands';
 import { registerUploadsRoutes } from './api/uploads';
 import { registerCollectionRoutes } from './api/collections';
@@ -68,7 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerStripeRoutes(app);
   registerOrdersRoutes(app);
   registerProductsRoutes(app);
-  registerCustomersRoutes(app);
+  app.use('/api/customers', customersRoutes);
   registerBrandsRoutes(app);
   // registerUploadRoutes already handled in API modules
   registerCollectionRoutes(app);
