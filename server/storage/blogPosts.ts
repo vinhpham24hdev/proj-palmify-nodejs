@@ -1,7 +1,7 @@
 import { db } from "../db";
-import { blogPosts, blogCategories, profiles } from "@shared/schema";
-import { eq, desc, asc, like, and, sql } from "drizzle-orm";
-import type { BlogPost, InsertBlogPost } from "@shared/schema";
+import { blogPosts, blogCategories, profiles } from "../../shared/schema";
+import { eq, desc, and, sql } from "drizzle-orm";
+import type { BlogPost, InsertBlogPost } from "../../shared/schema";
 
 export interface IBlogPostsStorage {
   getBlogPosts(page: number, limit: number, status?: string, categoryId?: number): Promise<{
@@ -199,10 +199,7 @@ export class DatabaseBlogPostsStorage implements IBlogPostsStorage {
   }
 
   async createBlogPost(post: InsertBlogPost): Promise<BlogPost> {
-    const result = await db.insert(blogPosts).values({
-      ...post,
-      updatedAt: new Date(),
-    }).returning();
+    const result = await db.insert(blogPosts).values(post).returning();
 
     if (!result[0]) {
       throw new Error("Failed to create blog post");
@@ -214,10 +211,7 @@ export class DatabaseBlogPostsStorage implements IBlogPostsStorage {
   async updateBlogPost(id: number, post: Partial<InsertBlogPost>): Promise<BlogPost | null> {
     const result = await db
       .update(blogPosts)
-      .set({
-        ...post,
-        updatedAt: new Date(),
-      })
+      .set(post)
       .where(eq(blogPosts.id, id))
       .returning();
 
@@ -234,7 +228,6 @@ export class DatabaseBlogPostsStorage implements IBlogPostsStorage {
       .update(blogPosts)
       .set({
         viewCount: sql`${blogPosts.viewCount} + 1`,
-        updatedAt: new Date(),
       })
       .where(eq(blogPosts.id, id));
   }
