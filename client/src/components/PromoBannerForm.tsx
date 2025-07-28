@@ -185,7 +185,7 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
       console.error('Upload error:', error);
       toast({
         title: "Error",
-        description: `Failed to upload image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        description: `Failed to upload image: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -264,7 +264,6 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                         <Input
                           placeholder="Enter promo code (optional)"
                           {...field}
-                          value={field.value || ''}
                         />
                       </FormControl>
                       <FormDescription>
@@ -287,7 +286,6 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                         placeholder="Enter banner description (optional)"
                         rows={3}
                         {...field}
-                        value={field.value || ''}
                       />
                     </FormControl>
                     <FormDescription>
@@ -308,7 +306,6 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                       <Input
                         placeholder="Enter destination URL (optional)"
                         {...field}
-                        value={field.value || ''}
                       />
                     </FormControl>
                     <FormDescription>
@@ -431,7 +428,6 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                           type="number"
                           placeholder="1"
                           {...field}
-                          value={field.value || 0}
                           onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                         />
                       </FormControl>
@@ -456,7 +452,7 @@ export default function PromoBannerForm({ mode, banner, bannerId }: PromoBannerF
                       </div>
                       <FormControl>
                         <Switch
-                          checked={field.value || false}
+                          checked={field.value}
                           onCheckedChange={field.onChange}
                         />
                       </FormControl>
