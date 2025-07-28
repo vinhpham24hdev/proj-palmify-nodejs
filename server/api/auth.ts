@@ -1,10 +1,22 @@
-import { Express, Request, Response } from 'express';
+import type { Express, Request, Response } from 'express';
 import { ZodError, z } from 'zod';
 import { db } from "../db";
-import { profiles } from "@shared/schema";
+import { profiles } from "../../shared/schema";
 import { eq, inArray, and, or, ilike, sql } from "drizzle-orm";
 import { supabaseAdmin } from '../supabase';
-import { requireAuth, adminAuth } from '../middleware/auth';
+import { requireAuth, adminAuth, AuthenticatedRequest } from '../middleware/auth';
+import {
+  // Auth Session Endpoints
+  GetAuthUserParams, GetAuthUserResponse, GetAuthUserRequestBody, GetAuthUserQuery,
+  GetAuthMeParams, GetAuthMeResponse, GetAuthMeRequestBody, GetAuthMeQuery,
+  PostAuthLogoutParams, PostAuthLogoutResponse, PostAuthLogoutRequestBody, PostAuthLogoutQuery,
+  // User Management Endpoints  
+  GetUsersParams, GetUsersResponse, GetUsersRequestBody, GetUsersQuery,
+  GetUserByIdParams, GetUserByIdResponse, GetUserByIdRequestBody, GetUserByIdQuery,
+  PostUsersParams, PostUsersResponse, PostUsersRequestBody, PostUsersQuery,
+  PatchUserParams, PatchUserResponse, PatchUserRequestBody, PatchUserQuery,
+  DeleteUserParams, DeleteUserResponse, DeleteUserRequestBody, DeleteUserQuery
+} from '../../types/auth';
 
 // User creation schema for admin interface
 const createUserSchema = z.object({
@@ -34,7 +46,7 @@ export function registerAuthRoutes(app: Express) {
   // ===============================
 
   // Get current user session
-  app.get("/api/auth/user", async (req: Request, res: Response) => {
+  app.get<GetAuthUserParams, GetAuthUserResponse, GetAuthUserRequestBody, GetAuthUserQuery>("/api/auth/user", async (req: Request<GetAuthUserParams, GetAuthUserResponse, GetAuthUserRequestBody, GetAuthUserQuery>, res: Response<GetAuthUserResponse>) => {
     try {
       // Return current user session if authenticated
       const session = (req as any).session;
@@ -50,12 +62,12 @@ export function registerAuthRoutes(app: Express) {
   });
 
   // Get authenticated user info
-  app.get("/api/auth/me", requireAuth, (req: Request, res: Response) => {
-    res.json((req as any).user);
+  app.get<GetAuthMeParams, GetAuthMeResponse, GetAuthMeRequestBody, GetAuthMeQuery>("/api/auth/me", requireAuth, (req: AuthenticatedRequest<GetAuthMeParams, GetAuthMeResponse, GetAuthMeRequestBody, GetAuthMeQuery>, res: Response<GetAuthMeResponse>) => {
+    res.json(req.user);
   });
 
   // Unified logout API for all user roles with server-side Supabase cleanup
-  app.post("/api/auth/logout", async (req: any, res: Response) => {
+  app.post<PostAuthLogoutParams, PostAuthLogoutResponse, PostAuthLogoutRequestBody, PostAuthLogoutQuery>("/api/auth/logout", async (req: Request<PostAuthLogoutParams, PostAuthLogoutResponse, PostAuthLogoutRequestBody, PostAuthLogoutQuery>, res: Response<PostAuthLogoutResponse>) => {
     try {
       const authHeader = req.headers.authorization;
       let logoutResults = {
@@ -68,10 +80,10 @@ export function registerAuthRoutes(app: Express) {
       };
 
       // Clear server-side session data
-      if (req.session?.id) {
+      if ((req as any).session?.id) {
         logoutResults.sessionCleared = true;
       }
-      req.session = { id: Date.now().toString() };
+      (req as any).session = { id: Date.now().toString() };
 
       // Handle Supabase logout if JWT token is provided
       if (authHeader?.startsWith('Bearer ')) {
@@ -142,7 +154,7 @@ export function registerAuthRoutes(app: Express) {
   // ===============================
 
   // Get all system users (admin only) - excludes customers with pagination and search
-  app.get("/api/users", adminAuth, async (req: Request, res: Response) => {
+  app.get<GetUsersParams, GetUsersResponse, GetUsersRequestBody, GetUsersQuery>("/api/users", adminAuth, async (req: AuthenticatedRequest<GetUsersParams, GetUsersResponse, GetUsersRequestBody, GetUsersQuery>, res: Response<GetUsersResponse>) => {
     try {
       console.log('Attempting to get system users from storage...');
       
@@ -227,7 +239,7 @@ export function registerAuthRoutes(app: Express) {
   });
 
   // Get user by ID (admin only)
-  app.get("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
+  app.get<GetUserByIdParams, GetUserByIdResponse, GetUserByIdRequestBody, GetUserByIdQuery>("/api/users/:id", adminAuth, async (req: AuthenticatedRequest<GetUserByIdParams, GetUserByIdResponse, GetUserByIdRequestBody, GetUserByIdQuery>, res: Response<GetUserByIdResponse>) => {
     try {
       const id = req.params.id;
       console.log("Fetching individual user with ID:", id);
@@ -259,7 +271,7 @@ export function registerAuthRoutes(app: Express) {
   });
 
   // Create new user (admin only)
-  app.post("/api/users", adminAuth, async (req: Request, res: Response) => {
+  app.post<PostUsersParams, PostUsersResponse, PostUsersRequestBody, PostUsersQuery>("/api/users", adminAuth, async (req: AuthenticatedRequest<PostUsersParams, PostUsersResponse, PostUsersRequestBody, PostUsersQuery>, res: Response<PostUsersResponse>) => {
     try {
       const userData = createUserSchema.parse(req.body);
       const { email, firstName, lastName, password, role, phone } = userData;
@@ -351,10 +363,10 @@ export function registerAuthRoutes(app: Express) {
   });
 
   // Update user (admin only - self-editing logic removed for simplicity)
-  app.patch("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
+  app.patch<PatchUserParams, PatchUserResponse, PatchUserRequestBody, PatchUserQuery>("/api/users/:id", adminAuth, async (req: AuthenticatedRequest<PatchUserParams, PatchUserResponse, PatchUserRequestBody, PatchUserQuery>, res: Response<PatchUserResponse>) => {
     try {
       const id = req.params.id;
-      const currentUser = (req as any).user;
+      const currentUser = req.user;
       
       // Users can only edit their own profile unless they're admin+
       if (id !== currentUser.id && !['admin', 'system_admin'].includes(currentUser.role)) {
@@ -398,10 +410,10 @@ export function registerAuthRoutes(app: Express) {
   });
 
   // Delete user (admin only)
-  app.delete("/api/users/:id", adminAuth, async (req: Request, res: Response) => {
+  app.delete<DeleteUserParams, DeleteUserResponse, DeleteUserRequestBody, DeleteUserQuery>("/api/users/:id", adminAuth, async (req: AuthenticatedRequest<DeleteUserParams, DeleteUserResponse, DeleteUserRequestBody, DeleteUserQuery>, res: Response<DeleteUserResponse>) => {
     try {
       const id = req.params.id;
-      const currentUser = (req as any).user;
+      const currentUser = req.user;
       
       // Admin and system_admin can delete users, but cannot delete themselves
       if (!['admin', 'system_admin'].includes(currentUser.role)) {
@@ -433,30 +445,4 @@ export function registerAuthRoutes(app: Express) {
     }
   });
 
-  // ===============================
-  // TOKEN VERIFICATION MIDDLEWARE (for reference)
-  // ===============================
-
-  // Middleware to verify Supabase JWT token
-  const verifySupabaseToken = async (req: any, res: Response, next: any) => {
-    try {
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: "No authorization token provided" });
-      }
-
-      const token = authHeader.substring(7);
-      const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-
-      if (error || !user) {
-        return res.status(401).json({ message: "Invalid or expired token" });
-      }
-
-      req.user = user;
-      next();
-    } catch (error) {
-      console.error("Token verification error:", error);
-      res.status(401).json({ message: "Token verification failed" });
-    }
-  };
 }
