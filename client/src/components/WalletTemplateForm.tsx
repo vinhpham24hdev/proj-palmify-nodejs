@@ -154,7 +154,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
 
   // Fetch existing template data for edit mode
   const { data: templateResponse, isLoading: isLoadingTemplate } = useQuery<WalletPassResponse>({
-    queryKey: ['/api/wallet/templates', templateId],
+    queryKey: [`/api/wallet/templates/${templateId}`],
     enabled: mode === 'edit' && !!templateId,
   });
 
@@ -162,6 +162,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
   useEffect(() => {
     if (mode === 'edit' && templateResponse?.success && templateResponse.data) {
       const template = templateResponse.data;
+      console.log('Loading template data for edit:', template);
       form.reset({
         passHeader: template.passHeader,
         cardColor: template.cardColor,
