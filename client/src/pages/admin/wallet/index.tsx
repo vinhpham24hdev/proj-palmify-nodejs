@@ -58,16 +58,13 @@ export default function WalletUI() {
   // Fetch wallet pass templates
   const { data: templatesResponse, isLoading, error } = useQuery<WalletPassResponse>({
     queryKey: ['/api/wallet/templates'],
-    queryFn: () => apiRequest('/api/wallet/templates'),
   });
 
   const templates = templatesResponse?.success ? templatesResponse.data : [];
 
   // Delete template mutation
   const deleteTemplateMutation = useMutation({
-    mutationFn: (id: number) => apiRequest(`/api/wallet/templates/${id}`, {
-      method: 'DELETE',
-    }),
+    mutationFn: (id: number) => apiRequest(`/api/wallet/templates/${id}`, 'DELETE'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/wallet/templates'] });
       toast({
@@ -217,8 +214,29 @@ export default function WalletUI() {
               <Wallet className="w-6 h-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Wallet UI Management</h1>
-              <p className="text-gray-600">Design and manage wallet pass templates for mobile apps</p>
+              <h1 className="text-2xl font-bold text-gray-900">Apple Wallet Configuration</h1>
+              <p className="text-gray-600">Set up wallet pass templates for gift cards, loyalty cards, and promotions</p>
+            </div>
+          </div>
+          
+          {/* Template Guidance */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div className="flex items-start space-x-3">
+              <div className="p-1 bg-blue-100 rounded">
+                <Smartphone className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="font-medium text-blue-900 mb-1">Template Recommendations</h3>
+                <p className="text-blue-700 text-sm mb-2">
+                  Most businesses need only <strong>one template per type</strong>: Gift Cards, Loyalty Cards, Coupons, and Store Cards.
+                </p>
+                <ul className="text-blue-700 text-sm space-y-1">
+                  <li>• <strong>Gift Card</strong> - For digital gift cards and store credit</li>
+                  <li>• <strong>Loyalty Card</strong> - For customer loyalty programs</li>
+                  <li>• <strong>Coupon</strong> - For promotional discounts and special offers</li>
+                  <li>• <strong>Store Card</strong> - For membership cards and VIP access</li>
+                </ul>
+              </div>
             </div>
           </div>
 
