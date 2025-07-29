@@ -496,16 +496,85 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                       Member Card
                     </div>
                     
-                    {/* Sample Content */}
-                    <div className="absolute bottom-6 left-6 right-6">
-                      <div className="text-2xl font-bold mb-1">
-                        $13.56
+                    {/* Sample Content with QR Code */}
+                    <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
+                      <div>
+                        <div className="text-2xl font-bold mb-1">
+                          $13.56
+                        </div>
+                        <div 
+                          className="text-xs"
+                          style={{ color: watchedValues.secondaryTextColor }}
+                        >
+                          BALANCE
+                        </div>
                       </div>
-                      <div 
-                        className="text-xs"
-                        style={{ color: watchedValues.secondaryTextColor }}
-                      >
-                        BALANCE
+                      
+                      {/* QR Code */}
+                      <div className="bg-white p-2 rounded">
+                        <svg 
+                          width="60" 
+                          height="60" 
+                          viewBox="0 0 100 100" 
+                          className="block"
+                        >
+                          {/* QR Code pattern - simplified representation */}
+                          <rect width="100" height="100" fill="white"/>
+                          <rect x="0" y="0" width="30" height="30" fill="black"/>
+                          <rect x="70" y="0" width="30" height="30" fill="black"/>
+                          <rect x="0" y="70" width="30" height="30" fill="black"/>
+                          <rect x="10" y="10" width="10" height="10" fill="white"/>
+                          <rect x="80" y="10" width="10" height="10" fill="white"/>
+                          <rect x="10" y="80" width="10" height="10" fill="white"/>
+                          <rect x="40" y="5" width="5" height="5" fill="black"/>
+                          <rect x="50" y="5" width="5" height="5" fill="black"/>
+                          <rect x="60" y="5" width="5" height="5" fill="black"/>
+                          <rect x="35" y="15" width="5" height="5" fill="black"/>
+                          <rect x="45" y="15" width="5" height="5" fill="black"/>
+                          <rect x="55" y="15" width="5" height="5" fill="black"/>
+                          <rect x="65" y="15" width="5" height="5" fill="black"/>
+                          <rect x="40" y="25" width="5" height="5" fill="black"/>
+                          <rect x="60" y="25" width="5" height="5" fill="black"/>
+                          <rect x="35" y="35" width="5" height="5" fill="black"/>
+                          <rect x="50" y="35" width="5" height="5" fill="black"/>
+                          <rect x="65" y="35" width="5" height="5" fill="black"/>
+                          <rect x="5" y="40" width="5" height="5" fill="black"/>
+                          <rect x="15" y="40" width="5" height="5" fill="black"/>
+                          <rect x="25" y="40" width="5" height="5" fill="black"/>
+                          <rect x="40" y="45" width="5" height="5" fill="black"/>
+                          <rect x="55" y="45" width="5" height="5" fill="black"/>
+                          <rect x="70" y="45" width="5" height="5" fill="black"/>
+                          <rect x="85" y="45" width="5" height="5" fill="black"/>
+                          <rect x="95" y="45" width="5" height="5" fill="black"/>
+                          <rect x="35" y="55" width="5" height="5" fill="black"/>
+                          <rect x="50" y="55" width="5" height="5" fill="black"/>
+                          <rect x="75" y="55" width="5" height="5" fill="black"/>
+                          <rect x="90" y="55" width="5" height="5" fill="black"/>
+                          <rect x="5" y="65" width="5" height="5" fill="black"/>
+                          <rect x="20" y="65" width="5" height="5" fill="black"/>
+                          <rect x="40" y="65" width="5" height="5" fill="black"/>
+                          <rect x="55" y="65" width="5" height="5" fill="black"/>
+                          <rect x="70" y="65" width="5" height="5" fill="black"/>
+                          <rect x="85" y="65" width="5" height="5" fill="black"/>
+                          <rect x="35" y="75" width="5" height="5" fill="black"/>
+                          <rect x="45" y="75" width="5" height="5" fill="black"/>
+                          <rect x="60" y="75" width="5" height="5" fill="black"/>
+                          <rect x="75" y="75" width="5" height="5" fill="black"/>
+                          <rect x="40" y="85" width="5" height="5" fill="black"/>
+                          <rect x="55" y="85" width="5" height="5" fill="black"/>
+                          <rect x="70" y="85" width="5" height="5" fill="black"/>
+                          <rect x="85" y="85" width="5" height="5" fill="black"/>
+                          <rect x="95" y="85" width="5" height="5" fill="black"/>
+                          <rect x="50" y="95" width="5" height="5" fill="black"/>
+                          <rect x="65" y="95" width="5" height="5" fill="black"/>
+                          <rect x="80" y="95" width="5" height="5" fill="black"/>
+                        </svg>
+                        <div 
+                          className="text-xs text-center mt-1 text-black font-mono"
+                          style={{ fontSize: '8px' }}
+                        >
+                          A081 C2D3 E4F5 G6H7
+                        </div>
                       </div>
                     </div>
                     
