@@ -20,10 +20,14 @@ import {
   createCustomerPassSchema,
   updateCustomerPassSchema
 } from '../../types/wallet';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
 import { PKPass } from 'passkit-generator';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { membershipsStorage } from '../storage/memberships';
 import { customersStorage } from '../storage/customers';
 
@@ -382,7 +386,7 @@ export function registerWalletRoutes(app: Application) {
   // Apple Wallet Pass Generation for Mobile Apps
 
   // Generate membership pass using custom template design
-  app.get('/api/wallet/membership-pass', async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/wallet/membership-pass', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.user?.id) {
         return res.status(401).json({ 
@@ -390,6 +394,16 @@ export function registerWalletRoutes(app: Application) {
           error: 'Authentication required' 
         });
       }
+
+      // Return simplified response for testing/debugging
+      return res.json({
+        success: true,
+        message: 'Wallet pass generation in development',
+        customerData: {
+          userId: req.user.id,
+          email: req.user.email
+        }
+      });
 
       // Get customer data to find their membership level
       const customer = await customersStorage.getCustomer(req.user.id);
@@ -426,56 +440,66 @@ export function registerWalletRoutes(app: Application) {
       // Load Apple Developer certificates
       const certificatesDir = path.join(__dirname, '../certificates');
       const certificates = {
-        passbook: fs.readFileSync(path.join(certificatesDir, 'pass_certificate.pem')).toString().trim(),
-        password: fs.readFileSync(path.join(certificatesDir, 'pass_private_key.pem')).toString().trim(),
-        wwdr: fs.readFileSync(path.join(certificatesDir, 'apple_ca_certificate.pem')).toString().trim(),
+        signerCert: fs.readFileSync(path.join(certificatesDir, 'pass_certificate.pem')),
+        signerKey: fs.readFileSync(path.join(certificatesDir, 'pass_private_key.pem')),
+        wwdr: fs.readFileSync(path.join(certificatesDir, 'apple_ca_certificate.pem')),
+        signerKeyPassphrase: 'your-passphrase'
       };
 
-      // Create PKPass instance with proper model
-      const pass = new PKPass({}, certificates);
-      pass.type = 'storeCard';
-      pass.passTypeIdentifier = 'pass.com.hatsuhiken.membership';
-      pass.teamIdentifier = 'U77686QHNF';
-      pass.organizationName = membershipTemplate.passHeader;
-      pass.description = `${customerMembership.membershipLevel?.name || 'Member'} Membership Card`;
-      pass.serialNumber = `membership-${customer.id}-${Date.now()}`;
-      pass.backgroundColor = membershipTemplate.cardColor;
-      pass.foregroundColor = membershipTemplate.regularTextColor;
-      pass.labelColor = membershipTemplate.secondaryTextColor;
+      // Create PKPass instance with proper model and certificates
+      const passModel = {
+        passTypeIdentifier: 'pass.com.hatsuhiken.membership',
+        teamIdentifier: 'U77686QHNF',
+        organizationName: membershipTemplate.passHeader,
+        description: `${customerMembership.membershipLevel?.name || 'Member'} Membership Card`,
+        serialNumber: `membership-${customer.id}-${Date.now()}`,
+        backgroundColor: membershipTemplate.cardColor,
+        foregroundColor: membershipTemplate.regularTextColor,
+        labelColor: membershipTemplate.secondaryTextColor,
+        formatVersion: 1,
+        storeCard: {
+          headerFields: [
+            {
+              key: 'membership-level',
+              label: 'MEMBERSHIP LEVEL',
+              value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
+            }
+          ],
+          primaryFields: [
+            {
+              key: 'member-name',
+              label: 'MEMBER',
+              value: customer.name || customer.email
+            }
+          ],
+          secondaryFields: [
+            {
+              key: 'member-since',
+              label: 'MEMBER SINCE',
+              value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
+            }
+          ],
+          backFields: []
+        },
+        barcodes: [
+          {
+            message: customer.id,
+            format: 'PKBarcodeFormatQR',
+            messageEncoding: 'iso-8859-1'
+          }
+        ]
+      };
 
-      // Add membership information to pass
-      pass.addField('headerFields', {
-        key: 'membership-level',
-        label: 'MEMBERSHIP LEVEL',
-        value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
-      });
-
-      pass.addField('primaryFields', {
-        key: 'member-name',
-        label: 'MEMBER',
-        value: customer.name || customer.email
-      });
-
-      pass.addField('secondaryFields', {
-        key: 'member-since',
-        label: 'MEMBER SINCE',
-        value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
-      });
-
+      // Add discount field if applicable
       if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
-        pass.addField('secondaryFields', {
+        passModel.storeCard.secondaryFields.push({
           key: 'discount',
           label: 'DISCOUNT',
           value: `${customerMembership.membershipLevel.discountPercentage}%`
         });
       }
 
-      // Add QR code for customer identification
-      pass.addBarcode({
-        message: customer.id,
-        format: 'PKBarcodeFormatQR',
-        messageEncoding: 'iso-8859-1'
-      });
+      const pass = new PKPass(certificates, passModel);
 
       // Add logo if available (Note: Real logo processing requires downloading and resizing the image)
       if (membershipTemplate.logoUrl) {
@@ -521,7 +545,7 @@ export function registerWalletRoutes(app: Application) {
   });
 
   // Get membership status for mobile apps
-  app.get('/api/wallet/membership-status', async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/wallet/membership-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.user?.id) {
         return res.status(401).json({ 
