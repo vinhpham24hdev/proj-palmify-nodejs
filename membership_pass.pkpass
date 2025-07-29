@@ -1,0 +1,1 @@
+{"success":false,"error":"Failed to generate membership pass","details":"ValidationError happened. Invalid certificate(s) loaded. \"signerCert\" is required. Please provide valid WWDR certificates and developer signer certificate and key (with passphrase).\nRefer to docs to obtain them"}

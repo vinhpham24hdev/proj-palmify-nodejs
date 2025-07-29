@@ -20,10 +20,15 @@ import {
   createCustomerPassSchema,
   updateCustomerPassSchema
 } from '../../types/wallet';
-import { AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
 import { PKPass } from 'passkit-generator';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+// ESM equivalent of __dirname
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import { membershipsStorage } from '../storage/memberships';
 import { customersStorage } from '../storage/customers';
 
@@ -382,9 +387,17 @@ export function registerWalletRoutes(app: Application) {
   // Apple Wallet Pass Generation for Mobile Apps
 
   // Generate membership pass using custom template design
-  app.get('/api/wallet/membership-pass', async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/wallet/membership-pass', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      console.log('Membership pass request - Auth check:', {
+        userExists: !!req.user,
+        userId: req.user?.id,
+        userEmail: req.user?.email,
+        userRole: req.user?.role
+      });
+      
       if (!req.user?.id) {
+        console.log('Authentication failed - no user ID');
         return res.status(401).json({ 
           success: false, 
           error: 'Authentication required' 
@@ -423,12 +436,63 @@ export function registerWalletRoutes(app: Application) {
         });
       }
 
-      // Load Apple Developer certificates
+      // Development mode: Check if certificates exist
       const certificatesDir = path.join(__dirname, '../certificates');
+      const certPaths = {
+        signerCert: path.join(certificatesDir, 'pass_certificate.pem'),
+        signerKey: path.join(certificatesDir, 'pass_private_key.pem'),
+        wwdr: path.join(certificatesDir, 'apple_ca_certificate.pem')
+      };
+
+      // Check if all required certificate files exist
+      const missingCerts = Object.entries(certPaths).filter(([key, certPath]) => {
+        return !fs.existsSync(certPath);
+      });
+
+      if (missingCerts.length > 0) {
+        // Development mode: Return detailed information about what would be generated
+        const serialNumber = `membership-${customer.id}-${Date.now()}`;
+        return res.status(200).json({
+          success: true,
+          developmentMode: true,
+          message: 'Apple Wallet pass generation (development mode)',
+          customerInfo: {
+            customerId: customer.id,
+            name: `${customer.firstName} ${customer.lastName}`,
+            email: customer.email,
+            membershipLevel: customerMembership.membershipLevel?.name || 'Member',
+            discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
+            memberSince: customer.createdAt
+          },
+          walletTemplate: {
+            id: membershipTemplate.id,
+            cardType: membershipTemplate.cardType,
+            passHeader: membershipTemplate.passHeader,
+            cardColor: membershipTemplate.cardColor,
+            regularTextColor: membershipTemplate.regularTextColor,
+            secondaryTextColor: membershipTemplate.secondaryTextColor,
+            logoUrl: membershipTemplate.logoUrl,
+            bannerUrl: membershipTemplate.bannerUrl
+          },
+          passConfiguration: {
+            passTypeIdentifier: 'pass.com.hatsuhiken.membership',
+            teamIdentifier: 'U77686QHNF',
+            serialNumber: serialNumber,
+            organizationName: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
+            backgroundColor: membershipTemplate.cardColor,
+            foregroundColor: membershipTemplate.regularTextColor,
+            labelColor: membershipTemplate.secondaryTextColor
+          },
+          requiredCertificates: missingCerts.map(([key]) => key),
+          note: 'To generate actual .pkpass files, add valid Apple Developer certificates to server/certificates/ directory'
+        });
+      }
+
+      // Production mode: Load certificates and generate actual pass
       const certificates = {
-        passbook: fs.readFileSync(path.join(certificatesDir, 'pass_certificate.pem')).toString().trim(),
-        password: fs.readFileSync(path.join(certificatesDir, 'pass_private_key.pem')).toString().trim(),
-        wwdr: fs.readFileSync(path.join(certificatesDir, 'apple_ca_certificate.pem')).toString().trim(),
+        signerCert: fs.readFileSync(certPaths.signerCert).toString().trim(),
+        signerKey: fs.readFileSync(certPaths.signerKey).toString().trim(),
+        wwdr: fs.readFileSync(certPaths.wwdr).toString().trim(),
       };
 
       // Create PKPass instance with proper model
@@ -521,7 +585,7 @@ export function registerWalletRoutes(app: Application) {
   });
 
   // Get membership status for mobile apps
-  app.get('/api/wallet/membership-status', async (req: AuthenticatedRequest, res: Response) => {
+  app.get('/api/wallet/membership-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (!req.user?.id) {
         return res.status(401).json({ 
