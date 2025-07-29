@@ -67,7 +67,7 @@ export default function MembershipLevelsPage() {
     queryKey: ['/api/wallet/templates'],
   });
 
-  const walletTemplates = walletTemplatesResponse?.success ? walletTemplatesResponse.data || [] : [];
+  const walletTemplates: WalletPassTemplate[] = walletTemplatesResponse?.success ? walletTemplatesResponse.data || [] : [];
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -117,7 +117,7 @@ export default function MembershipLevelsPage() {
   const unassignWalletTemplateMutation = useMutation({
     mutationFn: async ({ templateId }: { templateId: number }) => {
       return apiRequest(`/api/wallet/templates/${templateId}`, 'PATCH', {
-        membershipLevelId: undefined
+        membershipLevelId: null
       });
     },
     onSuccess: () => {
@@ -154,20 +154,25 @@ export default function MembershipLevelsPage() {
   };
 
   const handleWalletTemplateChange = (membershipLevelId: number, templateId: string) => {
+    console.log('Wallet template change requested:', { membershipLevelId, templateId });
+    
     if (templateId === 'none') {
       // Find any currently assigned template for this membership level and unassign it
-      const currentlyAssigned = walletTemplates.find(t => t.membershipLevelId === membershipLevelId);
+      const currentlyAssigned = walletTemplates.find((t: WalletPassTemplate) => t.membershipLevelId === membershipLevelId);
+      console.log('Currently assigned template to unassign:', currentlyAssigned);
       if (currentlyAssigned) {
         unassignWalletTemplateMutation.mutate({ templateId: currentlyAssigned.id });
       }
     } else {
       // First unassign any template currently assigned to this membership level
-      const currentlyAssigned = walletTemplates.find(t => t.membershipLevelId === membershipLevelId);
+      const currentlyAssigned = walletTemplates.find((t: WalletPassTemplate) => t.membershipLevelId === membershipLevelId);
+      console.log('Currently assigned template before reassign:', currentlyAssigned);
       if (currentlyAssigned) {
         unassignWalletTemplateMutation.mutate({ templateId: currentlyAssigned.id });
       }
       
       // Then assign the new template
+      console.log('Assigning new template:', { templateId: parseInt(templateId), membershipLevelId });
       assignWalletTemplateMutation.mutate({ 
         templateId: parseInt(templateId), 
         membershipLevelId 
@@ -176,7 +181,7 @@ export default function MembershipLevelsPage() {
   };
 
   const getAssignedWalletTemplate = (membershipLevelId: number) => {
-    return walletTemplates.find(template => template.membershipLevelId === membershipLevelId);
+    return walletTemplates.find((template: WalletPassTemplate) => template.membershipLevelId === membershipLevelId);
   };
 
   const getIconComponent = (iconName: string) => {
@@ -304,13 +309,13 @@ export default function MembershipLevelsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {levels.map((level: MembershipLevel) => (
+                  {(levels as MembershipLevel[]).map((level: MembershipLevel) => (
                     <TableRow key={level.id}>
                         <TableCell>
                           <div className="flex items-center space-x-3">
                             <div 
                               className="p-2 rounded-lg"
-                              style={{ backgroundColor: level.color + '20', color: level.color }}
+                              style={{ backgroundColor: (level.color || '#000000') + '20', color: level.color || '#000000' }}
                             >
                               {getIconComponent(level.icon || 'Star')}
                             </div>
@@ -385,10 +390,10 @@ export default function MembershipLevelsPage() {
                                       {assignedTemplate ? (
                                         <div className="flex items-center gap-2">
                                           {(() => {
-                                            const IconComponent = walletPassTypeIcons[assignedTemplate.passType];
+                                            const IconComponent = walletPassTypeIcons[assignedTemplate.passType as keyof typeof walletPassTypeIcons];
                                             return <IconComponent className="h-3 w-3" />;
                                           })()}
-                                          <span>{walletPassTypeLabels[assignedTemplate.passType]}</span>
+                                          <span>{walletPassTypeLabels[assignedTemplate.passType as keyof typeof walletPassTypeLabels]}</span>
                                         </div>
                                       ) : (
                                         <span className="text-gray-500">No template</span>
@@ -400,14 +405,14 @@ export default function MembershipLevelsPage() {
                                       <span className="text-gray-500">No template assigned</span>
                                     </SelectItem>
                                     {walletTemplates
-                                      .filter(template => !template.membershipLevelId || template.membershipLevelId === level.id)
-                                      .map((template) => {
-                                        const IconComponent = walletPassTypeIcons[template.passType];
+                                      .filter((template: WalletPassTemplate) => !template.membershipLevelId || template.membershipLevelId === level.id)
+                                      .map((template: WalletPassTemplate) => {
+                                        const IconComponent = walletPassTypeIcons[template.passType as keyof typeof walletPassTypeIcons];
                                         return (
                                           <SelectItem key={template.id} value={template.id.toString()}>
                                             <div className="flex items-center gap-2">
                                               <IconComponent className="h-4 w-4" />
-                                              <span>{walletPassTypeLabels[template.passType]}</span>
+                                              <span>{walletPassTypeLabels[template.passType as keyof typeof walletPassTypeLabels]}</span>
                                               <div 
                                                 className="w-3 h-3 rounded-full border border-gray-300" 
                                                 style={{ backgroundColor: template.cardColor }}
