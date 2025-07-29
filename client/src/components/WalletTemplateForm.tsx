@@ -297,9 +297,17 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                               className="font-mono text-lg"
                             />
                           </FormControl>
-                          <Button type="button" variant="outline" size="sm">
-                            <Palette className="h-4 w-4" />
-                          </Button>
+                          <div className="relative">
+                            <input
+                              type="color"
+                              value={field.value || "#e33434"}
+                              onChange={(e) => field.onChange(e.target.value)}
+                              className="opacity-0 absolute inset-0 w-10 h-10 cursor-pointer"
+                            />
+                            <Button type="button" variant="outline" size="sm" className="w-10 h-10">
+                              <Palette className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                         <FormMessage />
                       </FormItem>
@@ -327,9 +335,17 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                               className="font-mono text-lg"
                             />
                           </FormControl>
-                          <Button type="button" variant="outline" size="sm">
-                            <Palette className="h-4 w-4" />
-                          </Button>
+                          <div className="relative">
+                            <input
+                              type="color"
+                              value={field.value || "#ffffff"}
+                              onChange={(e) => field.onChange(e.target.value)}
+                              className="opacity-0 absolute inset-0 w-10 h-10 cursor-pointer"
+                            />
+                            <Button type="button" variant="outline" size="sm" className="w-10 h-10">
+                              <Palette className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                         <FormMessage />
                       </FormItem>
@@ -357,9 +373,17 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                               className="font-mono text-lg"
                             />
                           </FormControl>
-                          <Button type="button" variant="outline" size="sm">
-                            <Palette className="h-4 w-4" />
-                          </Button>
+                          <div className="relative">
+                            <input
+                              type="color"
+                              value={field.value || "#ffb4b4"}
+                              onChange={(e) => field.onChange(e.target.value)}
+                              className="opacity-0 absolute inset-0 w-10 h-10 cursor-pointer"
+                            />
+                            <Button type="button" variant="outline" size="sm" className="w-10 h-10">
+                              <Palette className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                         <FormMessage />
                       </FormItem>
