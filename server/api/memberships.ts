@@ -172,7 +172,7 @@ export function registerMembershipsRoutes(app: Express): void {
   // Customer Memberships Management
   app.get<GetCustomerMembershipsParams, GetCustomerMembershipsResponse, GetCustomerMembershipsRequestBody, GetCustomerMembershipsQuery>("/api/customer-memberships", adminAuth, async (req: AuthenticatedRequest<GetCustomerMembershipsParams, GetCustomerMembershipsResponse, GetCustomerMembershipsRequestBody, GetCustomerMembershipsQuery>, res: Response<GetCustomerMembershipsResponse>) => {
     try {
-      const memberships = await customersStorage.getCustomerMemberships();
+      const memberships = await membershipsStorage.getCustomerMemberships();
       res.json(memberships as GetCustomerMembershipsResponse);
     } catch (error) {
       console.error('Error fetching customer memberships:', error);
@@ -183,7 +183,7 @@ export function registerMembershipsRoutes(app: Express): void {
   app.get<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>("/api/customer-memberships/:customerId", requireAuth, async (req: AuthenticatedRequest<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>, res: Response<GetCustomerMembershipResponse>) => {
     try {
       const customerId = req.params.customerId;
-      const membership = await customersStorage.getCustomerMembershipWithLevel(customerId);
+      const membership = await membershipsStorage.getCustomerMembershipWithLevel(customerId);
       res.json(membership as GetCustomerMembershipResponse);
     } catch (error) {
       console.error('Error fetching customer membership:', error);
@@ -194,7 +194,7 @@ export function registerMembershipsRoutes(app: Express): void {
   app.post<PostCustomerMembershipParams, PostCustomerMembershipResponse, PostCustomerMembershipRequestBody, PostCustomerMembershipQuery>("/api/customer-memberships", adminAuth, async (req: AuthenticatedRequest<PostCustomerMembershipParams, PostCustomerMembershipResponse, PostCustomerMembershipRequestBody, PostCustomerMembershipQuery>, res: Response<PostCustomerMembershipResponse>) => {
     try {
       const validatedData = insertCustomerMembershipSchema.parse(req.body);
-      const membership = await customersStorage.createCustomerMembership(validatedData);
+      const membership = await membershipsStorage.createCustomerMembership(validatedData);
       
       // Log activity
       await activitiesStorage.createActivity({
@@ -218,7 +218,7 @@ export function registerMembershipsRoutes(app: Express): void {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertCustomerMembershipSchema.partial().parse(req.body);
-      const membership = await customersStorage.updateCustomerMembership(id, validatedData);
+      const membership = await membershipsStorage.updateCustomerMembership(id, validatedData);
       
       if (!membership) {
         return res.status(404).json({ error: 'Customer membership not found' });
@@ -245,7 +245,7 @@ export function registerMembershipsRoutes(app: Express): void {
   app.delete<DeleteCustomerMembershipParams, DeleteCustomerMembershipResponse, DeleteCustomerMembershipRequestBody, DeleteCustomerMembershipQuery>("/api/customer-memberships/:id", adminAuth, async (req: AuthenticatedRequest<DeleteCustomerMembershipParams, DeleteCustomerMembershipResponse, DeleteCustomerMembershipRequestBody, DeleteCustomerMembershipQuery>, res: Response<DeleteCustomerMembershipResponse>) => {
     try {
       const id = parseInt(req.params.id);
-      const deleted = await customersStorage.deleteCustomerMembership(id);
+      const deleted = await membershipsStorage.deleteCustomerMembership(id);
       
       if (!deleted) {
         return res.status(404).json({ error: 'Customer membership not found' });
