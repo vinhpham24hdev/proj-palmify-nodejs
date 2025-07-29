@@ -500,13 +500,13 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                     <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
                       <div>
                         <div className="text-2xl font-bold mb-1">
-                          $13.56
+                          VIP Member
                         </div>
                         <div 
                           className="text-xs"
                           style={{ color: watchedValues.secondaryTextColor }}
                         >
-                          BALANCE
+                          MEMBERSHIP LEVEL
                         </div>
                       </div>
                       
