@@ -56,7 +56,7 @@ export default function AddWalletTemplate() {
     queryKey: ['/api/membership-levels'],
   });
 
-  const membershipLevels = membershipLevelsResponse || [];
+  const membershipLevels = Array.isArray(membershipLevelsResponse) ? membershipLevelsResponse : [];
 
   const form = useForm<CreateWalletPassForm>({
     resolver: zodResolver(createWalletPassSchema),
@@ -85,10 +85,7 @@ export default function AddWalletTemplate() {
         logoUrl: data.logoUrl || undefined,
         bannerUrl: data.bannerUrl || undefined,
       };
-      return apiRequest('/api/wallet/templates', {
-        method: 'POST',
-        body: JSON.stringify(cleanData),
-      });
+      return apiRequest('/api/wallet/templates', 'POST', cleanData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/wallet/templates'] });
@@ -304,8 +301,8 @@ export default function AddWalletTemplate() {
                         <FormItem>
                           <FormLabel>Membership Level (Optional)</FormLabel>
                           <Select 
-                            onValueChange={(value) => field.onChange(value ? parseInt(value) : undefined)} 
-                            value={field.value?.toString() || ''}
+                            onValueChange={(value) => field.onChange(value === 'none' ? undefined : parseInt(value))} 
+                            value={field.value?.toString() || 'none'}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -313,7 +310,7 @@ export default function AddWalletTemplate() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">
+                              <SelectItem value="none">
                                 <span className="text-gray-500">No specific membership level</span>
                               </SelectItem>
                               {membershipLevels.map((level: MembershipLevel) => (

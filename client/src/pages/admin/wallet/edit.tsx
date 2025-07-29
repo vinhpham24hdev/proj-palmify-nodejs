@@ -82,7 +82,7 @@ export default function EditWalletTemplate() {
     queryKey: ['/api/membership-levels'],
   });
 
-  const membershipLevels = membershipLevelsResponse || [];
+  const membershipLevels = Array.isArray(membershipLevelsResponse) ? membershipLevelsResponse : [];
 
   const form = useForm<UpdateWalletPassForm>({
     resolver: zodResolver(updateWalletPassSchema),
@@ -106,7 +106,6 @@ export default function EditWalletTemplate() {
   // Fetch existing template data
   const { data: templateResponse, isLoading: isLoadingTemplate, error: templateError } = useQuery<WalletPassResponse>({
     queryKey: ['/api/wallet/templates', templateId],
-    queryFn: () => apiRequest(`/api/wallet/templates/${templateId}`),
     enabled: !!templateId,
   });
 
@@ -406,8 +405,8 @@ export default function EditWalletTemplate() {
                         <FormItem>
                           <FormLabel>Membership Level (Optional)</FormLabel>
                           <Select 
-                            onValueChange={(value) => field.onChange(value ? parseInt(value) : undefined)} 
-                            value={field.value?.toString() || ''}
+                            onValueChange={(value) => field.onChange(value === 'none' ? undefined : parseInt(value))} 
+                            value={field.value?.toString() || 'none'}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -415,7 +414,7 @@ export default function EditWalletTemplate() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="">
+                              <SelectItem value="none">
                                 <span className="text-gray-500">No specific membership level</span>
                               </SelectItem>
                               {membershipLevels.map((level: MembershipLevel) => (
