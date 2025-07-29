@@ -1,6 +1,6 @@
 import { Response, Express, Request } from 'express';
 import { ZodError } from 'zod';
-import { insertProductSchema } from '@shared/schema';
+import { insertProductSchema } from '../../shared/schema';
 import { adminAuth, requireResourcePermission, auditLog, AuthenticatedRequest } from '../middleware/auth';
 import { productsStorage } from '../storage/products';
 import { activitiesStorage } from '../storage/activities';
@@ -32,7 +32,11 @@ import {
   GetShopProductsQuery,
   GetShopProductParams,
   GetShopProductRequestBody,
-  GetShopProductQuery
+  GetShopProductQuery,
+  PostProductParams,
+  PostProductQuery,
+  PatchProductParams,
+  PatchProductQuery
 } from '../../types/products';
 // handleZodError function (inline)
 function handleZodError(error: ZodError, res: Response) {
@@ -139,8 +143,8 @@ export function registerProductsRoutes(app: Express): void {
       const { selectedCategories, ...productData } = req.body;
       
       // Validate main product data (excluding selectedCategories)
-      const validatedProductData = insertProductSchema.parse(productData);
-      const product = await productsStorage.createProduct(validatedProductData);
+      const validatedProductData = insertProductSchema.parse(productData) as any;
+      const product = await productsStorage.createProduct(validatedProductData as any);
       
       // Handle category relationships
       if (selectedCategories && Array.isArray(selectedCategories) && selectedCategories.length > 0) {
@@ -181,7 +185,7 @@ export function registerProductsRoutes(app: Express): void {
       const { selectedCategories, ...productData } = req.body;
       
       // Validate main product data (excluding selectedCategories)
-      const validatedProductData = insertProductSchema.partial().parse(productData);
+      const validatedProductData = insertProductSchema.partial().parse(productData) as any;
       
       // Get current product to check for existing image
       const currentProduct = await productsStorage.getProduct(id);
@@ -203,7 +207,7 @@ export function registerProductsRoutes(app: Express): void {
         }
       }
       
-      const product = await productsStorage.updateProduct(id, validatedProductData);
+      const product = await productsStorage.updateProduct(id, validatedProductData as any);
       
       // Handle category relationships if provided
       if (selectedCategories !== undefined && Array.isArray(selectedCategories)) {
@@ -239,7 +243,11 @@ export function registerProductsRoutes(app: Express): void {
   });
 
   // DELETE /api/products/:id - Delete product
-  app.delete("/api/products/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
+  app.delete("/api/products/:id", 
+    adminAuth, 
+    requireResourcePermission('products', 'delete'),
+    auditLog('delete', 'product'),
+    async (req: AuthenticatedRequest, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       

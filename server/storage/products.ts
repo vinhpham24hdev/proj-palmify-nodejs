@@ -59,7 +59,7 @@ class DatabaseProductsStorage implements IProductsStorage {
   }
 
   async createProduct(productData: InsertProduct): Promise<ProductModel> {
-    const [product] = await db.insert(products).values(productData).returning();
+    const [product] = await db.insert(products).values(productData as any).returning();
     return product as unknown as ProductModel;
   }
 
@@ -174,7 +174,7 @@ class DatabaseProductsStorage implements IProductsStorage {
       page,
       limit,
       totalPages
-    };
+    } as PaginatedProductsModel;
   }
 
   async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {
@@ -301,7 +301,7 @@ class MemoryProductsStorage implements IProductsStorage {
       page,
       limit,
       totalPages
-    };
+    } as PaginatedProductsModel;
   }
 
   async createProductCategories(productId: number, categoryIds: number[]): Promise<void> {

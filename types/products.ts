@@ -181,10 +181,14 @@ export interface GetProductQuery {}
 // POST /api/products
 export interface CreateProductParams extends ParamsDictionary {}
 export interface CreateProductQuery {}
+export interface PostProductParams extends ParamsDictionary {}
+export interface PostProductQuery {}
 
-// PATCH /api/products/:id
+// PATCH /api/products/:id  
 export interface UpdateProductParams extends ProductIdParams {}
 export interface UpdateProductQuery {}
+export interface PatchProductParams extends ProductIdParams {}
+export interface PatchProductQuery {}
 
 // DELETE /api/products/:id
 export interface DeleteProductParams extends ProductIdParams {}
