@@ -1,12 +1,10 @@
 import { Express, Request, Response } from 'express';
-import { adminAuth } from '../middleware/auth';
+import { adminAuth, AuthenticatedRequest } from '../middleware/auth';
 import Stripe from 'stripe';
 import { ordersStorage } from '../storage/orders';
 import { productsStorage } from '../storage/products';
 import { stripeStorage } from '../storage/stripe';
 import { customersStorage } from '../storage/customers';
-import { discountsStorage } from '../storage/discounts';
-import { rewardPointsService } from '../services/rewardPointsService';
 import { executeTimeoutCleanup, getPendingTimeouts } from '../lib/database';
 import { sql } from 'drizzle-orm';
 import { db } from '../db';
@@ -15,6 +13,44 @@ import { eq } from 'drizzle-orm';
 import InventoryService from '../services/inventoryService';
 import { paymentMethodsStorage } from '../storage/payments';
 import { PaymentProcessingService } from '../services/paymentProcessingService';
+import {
+  GetStripeSettingsParams,
+  GetStripeSettingsResponse,
+  GetStripeSettingsRequestBody,
+  GetStripeSettingsQuery,
+  UpdateStripeSettingsParams,
+  UpdateStripeSettingsRequestBody,
+  UpdateStripeSettingsResponse,
+  UpdateStripeSettingsQuery,
+  GetPublishableKeyParams,
+  GetPublishableKeyRequestBody,
+  GetPublishableKeyResponse,
+  GetPublishableKeyQuery,
+  InitiatePaymentParams,
+  InitiatePaymentRequestBody,
+  InitiatePaymentResponse,
+  InitiatePaymentQuery,
+  StripeWebhookParams,
+  StripeWebhookRequestBody,
+  StripeWebhookResponse,
+  StripeWebhookQuery,
+  CancelOrderParams,
+  CancelOrderRequestBody,
+  CancelOrderResponse,
+  CancelOrderQuery,
+  GetPaymentTimeoutsParams,
+  GetPaymentTimeoutsRequestBody,
+  GetPaymentTimeoutsResponse,
+  GetPaymentTimeoutsQuery,
+  PaymentTimeoutCleanupParams,
+  PaymentTimeoutCleanupRequestBody,
+  PaymentTimeoutCleanupResponse,
+  PaymentTimeoutCleanupQuery,
+  GetPaymentTimeoutStatsParams,
+  GetPaymentTimeoutStatsRequestBody,
+  GetPaymentTimeoutStatsResponse,
+  GetPaymentTimeoutStatsQuery
+} from '../../types/stripe';
 
 // Currency mapping function for Stripe compatibility
 function mapCurrencyForStripe(currency?: string): string {
@@ -98,21 +134,21 @@ async function restoreInventoryForOrder(orderId: number) {
 
 export function registerStripeRoutes(app: Express) {
   // Admin - Get Stripe settings
-  app.get('/api/stripe-settings', adminAuth, async (req: Request, res: Response) => {
+  app.get<GetStripeSettingsParams, GetStripeSettingsResponse, GetStripeSettingsRequestBody, GetStripeSettingsQuery>('/api/stripe-settings', adminAuth, async (req: AuthenticatedRequest<GetStripeSettingsParams, GetStripeSettingsResponse, GetStripeSettingsRequestBody, GetStripeSettingsQuery>, res: Response<GetStripeSettingsResponse>) => {
     try {
       const settings = await stripeStorage.getStripeSettings();
       if (!settings) {
-        return res.status(404).json({ error: 'Stripe settings not found' });
+        return res.status(404).json({ error: 'Stripe settings not found' } as GetStripeSettingsResponse);
       }
-      res.json(settings);
+      res.json(settings as GetStripeSettingsResponse);
     } catch (error) {
       console.error('Error fetching Stripe settings:', error);
-      res.status(500).json({ error: 'Failed to fetch Stripe settings' });
+      res.status(500).json({ error: 'Failed to fetch Stripe settings' } as GetStripeSettingsResponse);
     }
   });
 
   // Admin - Update Stripe settings
-  app.patch('/api/stripe-settings', adminAuth, async (req: Request, res: Response) => {
+  app.patch<UpdateStripeSettingsParams, UpdateStripeSettingsResponse, UpdateStripeSettingsRequestBody, UpdateStripeSettingsQuery>('/api/stripe-settings', adminAuth, async (req: AuthenticatedRequest<UpdateStripeSettingsParams, UpdateStripeSettingsResponse, UpdateStripeSettingsRequestBody, UpdateStripeSettingsQuery>, res: Response<UpdateStripeSettingsResponse>) => {
     try {
       const { 
         publishableKey, 
@@ -133,7 +169,7 @@ export function registerStripeRoutes(app: Express) {
         const mode = testMode ? 'test' : 'live';
         return res.status(400).json({ 
           error: `${mode.charAt(0).toUpperCase() + mode.slice(1)} mode publishable key and secret key are required` 
-        });
+        } as UpdateStripeSettingsResponse);
       }
 
       const updatedSettings = await stripeStorage.updateStripeSettings({
@@ -146,47 +182,48 @@ export function registerStripeRoutes(app: Express) {
         liveWebhookSecret: liveWebhookSecret || ''
       });
 
-      res.json(updatedSettings);
+      res.json(updatedSettings as UpdateStripeSettingsResponse);
     } catch (error) {
       console.error('Error updating Stripe settings:', error);
-      res.status(500).json({ error: 'Failed to update Stripe settings' });
+      res.status(500).json({ error: 'Failed to update Stripe settings' } as UpdateStripeSettingsResponse);
     }
   });
 
   // Public - Get Stripe publishable key (no auth required for frontend payment processing)
-  app.get('/api/stripe/publishable-key', async (req, res) => {
+  app.get<GetPublishableKeyParams, GetPublishableKeyResponse, GetPublishableKeyRequestBody, GetPublishableKeyQuery>('/api/stripe/publishable-key', async (req: Request<GetPublishableKeyParams, GetPublishableKeyResponse, GetPublishableKeyRequestBody, GetPublishableKeyQuery>, res: Response<GetPublishableKeyResponse>) => {
     try {
       const settings = await stripeStorage.getStripeSettings();
       
       if (!settings || !settings.publishableKey) {
-        return res.status(404).json({ error: 'Stripe configuration not found' });
+        return res.status(404).json({ error: 'Stripe configuration not found' } as GetPublishableKeyResponse);
       }
       
       // Only return the publishable key and test mode - never expose secret key
       res.json({
         publishableKey: settings.publishableKey,
         testMode: settings.testMode
-      });
+      } as GetPublishableKeyResponse);
     } catch (error) {
       console.error('Error fetching Stripe publishable key:', error);
-      res.status(500).json({ error: 'Failed to fetch Stripe configuration' });
+      res.status(500).json({ error: 'Failed to fetch Stripe configuration' } as GetPublishableKeyResponse);
     }
   });
 
   // Helper function to calculate order amount in cents
-  const calculateOrderAmount = (order: any): number => {
-    if (!order.finalTotal) {
-      throw new Error(`Order ${order.id} missing required finalTotal field`);
+  const calculateOrderAmount = (order: unknown): number => {
+    const orderObj = order as Record<string, unknown>;
+    if (!orderObj.finalTotal) {
+      throw new Error(`Order ${orderObj.id} missing required finalTotal field`);
     }
     
-    const amount = parseFloat(order.finalTotal.toString());
+    const amount = parseFloat(orderObj.finalTotal.toString());
     
     if (isNaN(amount) || amount <= 0) {
-      throw new Error(`Order ${order.id} has invalid finalTotal: ${order.finalTotal}`);
+      throw new Error(`Order ${orderObj.id} has invalid finalTotal: ${orderObj.finalTotal}`);
     }
     
-    console.log(`Order ${order.id} total calculation:`, {
-      finalTotal: order.finalTotal,
+    console.log(`Order ${orderObj.id} total calculation:`, {
+      finalTotal: orderObj.finalTotal,
       amountInCents: Math.round(amount * 100)
     });
     
@@ -195,10 +232,11 @@ export function registerStripeRoutes(app: Express) {
   };
 
   // Helper function to get or create Stripe customer
-  const getOrCreateStripeCustomer = async (stripe: any, order: any): Promise<string | null> => {
-    if (!order.customerId) return null;
+  const getOrCreateStripeCustomer = async (stripe: unknown, order: unknown): Promise<string | null> => {
+    const orderObj = order as Record<string, unknown>;
+    if (!orderObj.customerId) return null;
 
-    const customer = await customersStorage.getCustomer(order.customerId);
+    const customer = await customersStorage.getCustomer(orderObj.customerId as number);
     if (!customer) return null;
 
     // Return existing Stripe customer ID
@@ -209,17 +247,18 @@ export function registerStripeRoutes(app: Express) {
     // Create new Stripe customer if email exists
     if (customer.email) {
       try {
-        const stripeCustomer = await stripe.customers.create({
+        const stripeObj = stripe as { customers: { create: (data: unknown) => Promise<{ id: string }> } };
+        const stripeCustomer = await stripeObj.customers.create({
           email: customer.email,
           name: customer.name || `${customer.firstName || ''} ${customer.lastName || ''}`.trim(),
           metadata: {
-            customerId: order.customerId,
-            orderNumber: order.orderNumber || `ORDER-${order.id}`,
+            customerId: orderObj.customerId as string,
+            orderNumber: (orderObj.orderNumber as string) || `ORDER-${orderObj.id}`,
           },
         });
 
         // Save Stripe customer ID to database
-        await customersStorage.updateCustomer(order.customerId, {
+        await customersStorage.updateCustomer(orderObj.customerId as number, {
           stripeCustomerId: stripeCustomer.id,
         });
 
@@ -234,7 +273,7 @@ export function registerStripeRoutes(app: Express) {
   };
 
   // Clean payment initiation endpoint - creates PaymentIntent for mobile clients
-  app.post('/api/payments/initiate', async (req, res) => {
+  app.post<InitiatePaymentParams, InitiatePaymentResponse, InitiatePaymentRequestBody, InitiatePaymentQuery>('/api/payments/initiate', async (req: Request<InitiatePaymentParams, InitiatePaymentResponse, InitiatePaymentRequestBody, InitiatePaymentQuery>, res: Response<InitiatePaymentResponse>) => {
     try {
       const { orderId, paymentMethodId } = req.body;
       
@@ -242,13 +281,13 @@ export function registerStripeRoutes(app: Express) {
       if (!orderId) {
         return res.status(400).json({ 
           error: 'Missing required parameter: orderId'
-        });
+        } as InitiatePaymentResponse);
       }
 
       // Get Stripe configuration
       const stripeSettings = await stripeStorage.getStripeSettings();
       if (!stripeSettings?.secretKey) {
-        return res.status(500).json({ error: 'Stripe configuration not found' });
+        return res.status(500).json({ error: 'Stripe configuration not found' } as InitiatePaymentResponse);
       }
 
       const stripe = new Stripe(stripeSettings.secretKey, { apiVersion: '2025-06-30.basil' });
@@ -256,7 +295,7 @@ export function registerStripeRoutes(app: Express) {
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
       if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
+        return res.status(404).json({ error: 'Order not found' } as InitiatePaymentResponse);
       }
 
       // Calculate payment amount
@@ -266,7 +305,7 @@ export function registerStripeRoutes(app: Express) {
       const stripeCustomerId = await getOrCreateStripeCustomer(stripe, order);
 
       // Prepare metadata including discount information if available
-      const metadata: any = {
+      const metadata: Record<string, string> = {
         orderId: orderId.toString(),
         orderNumber: order.orderNumber || `ORDER-${orderId}`,
         customerId: order.customerId || '',
@@ -298,7 +337,7 @@ export function registerStripeRoutes(app: Express) {
       }
 
       // Create PaymentIntent with conditional confirmation
-      const paymentIntentData: any = {
+      const paymentIntentData: Record<string, unknown> = {
         amount: amountInCents,
         currency: mapCurrencyForStripe(order.currency || 'HKD'),
         metadata,
@@ -386,7 +425,7 @@ export function registerStripeRoutes(app: Express) {
       }
 
       // Build response object
-      const response: any = {
+      const response: Record<string, unknown> = {
         amount: amountInCents,
         currency: mapCurrencyForStripe(order.currency || 'HKD'),
         payment_intent_id: paymentIntent.id,
@@ -398,19 +437,19 @@ export function registerStripeRoutes(app: Express) {
         response.client_secret = paymentIntent.client_secret;
       }
 
-      res.json(response);
+      res.json(response as InitiatePaymentResponse);
 
     } catch (error) {
       console.error('Payment initiation failed:', error);
       res.status(500).json({ 
         error: 'Failed to initiate payment',
         message: error instanceof Error ? error.message : 'Unknown error'
-      });
+      } as InitiatePaymentResponse);
     }
   });
 
   // Stripe webhook handler for payment events
-  app.post('/api/webhooks/stripe', async (req, res) => {
+  app.post<StripeWebhookParams, StripeWebhookResponse, StripeWebhookRequestBody, StripeWebhookQuery>('/api/webhooks/stripe', async (req: Request<StripeWebhookParams, StripeWebhookResponse, StripeWebhookRequestBody, StripeWebhookQuery>, res: Response<StripeWebhookResponse>) => {
     const sig = req.headers['stripe-signature'];
 
     let event;
@@ -422,13 +461,13 @@ export function registerStripeRoutes(app: Express) {
 
       if (!endpointSecret) {
         console.error('Stripe webhook secret not configured');
-        return res.status(400).send('Webhook secret not configured');
+        return res.status(400).json({ error: 'Webhook secret not configured' } as StripeWebhookResponse);
       }
 
       // Initialize Stripe with secret key for webhook verification
       if (!stripeSettings?.secretKey) {
         console.error('Stripe secret key not configured');
-        return res.status(400).send('Stripe secret key not configured');
+        return res.status(400).json({ error: 'Stripe secret key not configured' } as StripeWebhookResponse);
       }
 
       const stripe = new Stripe(stripeSettings.secretKey);
@@ -437,7 +476,7 @@ export function registerStripeRoutes(app: Express) {
       event = stripe.webhooks.constructEvent(req.body, sig!, endpointSecret);
     } catch (err) {
       console.error('Webhook signature verification failed:', err);
-      return res.status(400).send(`Webhook Error: ${err}`);
+      return res.status(400).json({ error: `Webhook Error: ${err}` } as StripeWebhookResponse);
     }
 
     // Handle the event using centralized payment processing service
@@ -476,7 +515,7 @@ export function registerStripeRoutes(app: Express) {
         console.log(`Unhandled event type ${event.type}`);
     }
 
-    res.json({ received: true });
+    res.json({ received: true } as StripeWebhookResponse);
   });
 
 
@@ -484,14 +523,14 @@ export function registerStripeRoutes(app: Express) {
 
 
   // Enhanced order cancellation with inventory management
-  app.post('/api/orders/:orderId/cancel', async (req, res) => {
+  app.post<CancelOrderParams, CancelOrderResponse, CancelOrderRequestBody, CancelOrderQuery>('/api/orders/:orderId/cancel', async (req: Request<CancelOrderParams, CancelOrderResponse, CancelOrderRequestBody, CancelOrderQuery>, res: Response<CancelOrderResponse>) => {
     try {
       const orderId = parseInt(req.params.orderId);
       
       // Get order details
       const order = await ordersStorage.getOrder(orderId);
       if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
+        return res.status(404).json({ error: 'Order not found' } as CancelOrderResponse);
       }
 
       // Only allow cancellation for unpaid or processing orders
@@ -499,7 +538,7 @@ export function registerStripeRoutes(app: Express) {
         return res.status(400).json({ 
           error: 'Cannot cancel order',
           message: `Orders with status '${order.status}' cannot be cancelled`
-        });
+        } as CancelOrderResponse);
       }
 
       // Cancel order and restore inventory if it was reserved
@@ -518,19 +557,19 @@ export function registerStripeRoutes(app: Express) {
         message: 'Order cancelled successfully',
         orderId,
         status: 'cancelled'
-      });
+      } as CancelOrderResponse);
 
     } catch (error) {
       console.error('Error cancelling order:', error);
       res.status(500).json({ 
         error: 'Failed to cancel order',
         message: error instanceof Error ? error.message : 'Unknown error'
-      });
+      } as CancelOrderResponse);
     }
   });
 
   // Admin endpoint to monitor pending payment timeouts
-  app.get('/api/admin/payment-timeouts', adminAuth, async (req: Request, res: Response) => {
+  app.get<GetPaymentTimeoutsParams, GetPaymentTimeoutsResponse, GetPaymentTimeoutsRequestBody, GetPaymentTimeoutsQuery>('/api/admin/payment-timeouts', adminAuth, async (req: AuthenticatedRequest<GetPaymentTimeoutsParams, GetPaymentTimeoutsResponse, GetPaymentTimeoutsRequestBody, GetPaymentTimeoutsQuery>, res: Response<GetPaymentTimeoutsResponse>) => {
     try {
       const data = await getPendingTimeouts();
 
@@ -539,36 +578,36 @@ export function registerStripeRoutes(app: Express) {
         pendingPayments: data || [],
         count: data?.length || 0,
         message: data?.length > 0 ? `${data.length} orders pending payment` : 'No pending payments'
-      });
+      } as GetPaymentTimeoutsResponse);
     } catch (error) {
       console.error('Error fetching pending payment timeouts:', error);
       res.status(500).json({
         error: 'Failed to fetch pending payment timeouts',
         message: error instanceof Error ? error.message : 'Timeout service not available - check DATABASE_URL'
-      });
+      } as GetPaymentTimeoutsResponse);
     }
   });
 
   // Admin endpoint to force timeout cleanup
-  app.post('/api/admin/payment-timeouts/cleanup', adminAuth, async (req: Request, res: Response) => {
+  app.post<PaymentTimeoutCleanupParams, PaymentTimeoutCleanupResponse, PaymentTimeoutCleanupRequestBody, PaymentTimeoutCleanupQuery>('/api/admin/payment-timeouts/cleanup', adminAuth, async (req: AuthenticatedRequest<PaymentTimeoutCleanupParams, PaymentTimeoutCleanupResponse, PaymentTimeoutCleanupRequestBody, PaymentTimeoutCleanupQuery>, res: Response<PaymentTimeoutCleanupResponse>) => {
     try {
       await executeTimeoutCleanup();
 
       res.json({
         success: true,
         message: 'Payment timeout cleanup completed successfully'
-      });
+      } as PaymentTimeoutCleanupResponse);
     } catch (error) {
       console.error('Error running timeout cleanup:', error);
       res.status(500).json({
         error: 'Failed to run timeout cleanup',
         message: error instanceof Error ? error.message : 'Timeout service not available - check DATABASE_URL'
-      });
+      } as PaymentTimeoutCleanupResponse);
     }
   });
 
   // Admin endpoint to get timeout statistics
-  app.get('/api/admin/payment-timeouts/stats', adminAuth, async (req: Request, res: Response) => {
+  app.get<GetPaymentTimeoutStatsParams, GetPaymentTimeoutStatsResponse, GetPaymentTimeoutStatsRequestBody, GetPaymentTimeoutStatsQuery>('/api/admin/payment-timeouts/stats', adminAuth, async (req: AuthenticatedRequest<GetPaymentTimeoutStatsParams, GetPaymentTimeoutStatsResponse, GetPaymentTimeoutStatsRequestBody, GetPaymentTimeoutStatsQuery>, res: Response<GetPaymentTimeoutStatsResponse>) => {
     try {
       // Note: getTimeoutService is not available in the current architecture
       // Return basic timeout statistics instead
@@ -581,13 +620,13 @@ export function registerStripeRoutes(app: Express) {
       res.json({
         success: true,
         statistics: stats
-      });
+      } as GetPaymentTimeoutStatsResponse);
     } catch (error) {
       console.error('Error fetching timeout statistics:', error);
       res.status(500).json({
         error: 'Failed to fetch timeout statistics',
         message: error instanceof Error ? error.message : 'Unknown error'
-      });
+      } as GetPaymentTimeoutStatsResponse);
     }
   });
 }
