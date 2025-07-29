@@ -91,12 +91,13 @@ async function reserveInventoryForOrder(orderId: number) {
       if (!product) continue;
 
       // Calculate new inventory (subtract ordered quantity)
-      const newInventory = (product.stockAvailable || 0) - item.quantity;
+      const productObj = product as unknown as Record<string, unknown>;
+      const newInventory = ((productObj.stockAvailable as number) || 0) - item.quantity;
       
       // Update product inventory (using stockAvailable field)
       await productsStorage.updateProduct(item.productId, {
         stockAvailable: Math.max(0, newInventory) // Prevent negative inventory
-      });
+      } as any);
 
       console.log(`Reserved inventory for product ${item.productId}: ${item.quantity} units, new total: ${newInventory}`);
     }
@@ -117,12 +118,13 @@ async function restoreInventoryForOrder(orderId: number) {
       if (!product) continue;
 
       // Calculate restored inventory (add back ordered quantity)
-      const restoredInventory = (product.stockAvailable || 0) + item.quantity;
+      const productObj = product as unknown as Record<string, unknown>;
+      const restoredInventory = ((productObj.stockAvailable as number) || 0) + item.quantity;
       
       // Update product inventory (using stockAvailable field)
       await productsStorage.updateProduct(item.productId, {
         stockAvailable: restoredInventory
-      });
+      } as any);
 
       console.log(`Restored inventory for product ${item.productId}: ${item.quantity} units, new total: ${restoredInventory}`);
     }
@@ -236,7 +238,7 @@ export function registerStripeRoutes(app: Express) {
     const orderObj = order as Record<string, unknown>;
     if (!orderObj.customerId) return null;
 
-    const customer = await customersStorage.getCustomer(orderObj.customerId as number);
+    const customer = await customersStorage.getCustomer(orderObj.customerId as string);
     if (!customer) return null;
 
     // Return existing Stripe customer ID
@@ -258,9 +260,9 @@ export function registerStripeRoutes(app: Express) {
         });
 
         // Save Stripe customer ID to database
-        await customersStorage.updateCustomer(orderObj.customerId as number, {
+        await customersStorage.updateCustomer(orderObj.customerId as string, {
           stripeCustomerId: stripeCustomer.id,
-        });
+        } as any);
 
         return stripeCustomer.id;
       } catch (error) {
@@ -359,7 +361,8 @@ export function registerStripeRoutes(app: Express) {
         paymentIntentData.confirmation_method = 'manual';
       }
 
-      const paymentIntent = await stripe.paymentIntents.create(paymentIntentData);
+      const stripeObj = stripe as { paymentIntents: { create: (data: unknown) => Promise<{ id: string; status: string; client_secret: string }> } };
+      const paymentIntent = await stripeObj.paymentIntents.create(paymentIntentData);
 
       // Update order with PaymentIntent ID for tracking and webhook processing
       try {
@@ -473,37 +476,47 @@ export function registerStripeRoutes(app: Express) {
       const stripe = new Stripe(stripeSettings.secretKey);
 
       // Verify webhook signature
-      event = stripe.webhooks.constructEvent(req.body, sig!, endpointSecret);
+      const stripeObj = stripe as { webhooks: { constructEvent: (body: unknown, sig: string, secret: string) => unknown } };
+      const sigStr = Array.isArray(sig) ? sig[0] : sig;
+      event = stripeObj.webhooks.constructEvent(req.body, sigStr!, endpointSecret);
     } catch (err) {
       console.error('Webhook signature verification failed:', err);
       return res.status(400).json({ error: `Webhook Error: ${err}` } as StripeWebhookResponse);
     }
 
     // Handle the event using centralized payment processing service
-    switch (event.type) {
+    const eventObj = event as Record<string, unknown>;
+    switch (eventObj.type) {
       case 'payment_intent.succeeded':
-        const paymentIntentSucceeded = event.data.object;
-        const orderIdSucceeded = paymentIntentSucceeded.metadata?.orderId;
+        const dataSucceeded = (eventObj.data as Record<string, unknown>);
+        const paymentIntentSucceeded = (dataSucceeded.object as Record<string, unknown>);
+        const metadataSucceeded = (paymentIntentSucceeded.metadata as Record<string, unknown>);
+        const orderIdSucceeded = metadataSucceeded?.orderId as string;
         if (orderIdSucceeded) {
-          await PaymentProcessingService.handlePaymentSuccess(parseInt(orderIdSucceeded), paymentIntentSucceeded.id);
+          await PaymentProcessingService.handlePaymentSuccess(parseInt(orderIdSucceeded), paymentIntentSucceeded.id as string);
         } else {
           console.error('No orderId found in payment intent metadata for succeeded payment');
         }
         break;
         
       case 'payment_intent.payment_failed':
-        const paymentIntentFailed = event.data.object;
-        const orderIdFailed = paymentIntentFailed.metadata?.orderId;
+        const dataFailed = (eventObj.data as Record<string, unknown>);
+        const paymentIntentFailed = (dataFailed.object as Record<string, unknown>);
+        const metadataFailed = (paymentIntentFailed.metadata as Record<string, unknown>);
+        const orderIdFailed = metadataFailed?.orderId as string;
         if (orderIdFailed) {
-          await PaymentProcessingService.handlePaymentFailure(parseInt(orderIdFailed), paymentIntentFailed.last_payment_error?.message || 'Payment failed');
+          const lastError = (paymentIntentFailed.last_payment_error as Record<string, unknown>);
+          await PaymentProcessingService.handlePaymentFailure(parseInt(orderIdFailed), (lastError?.message as string) || 'Payment failed');
         } else {
           console.error('No orderId found in payment intent metadata for failed payment');
         }
         break;
         
       case 'payment_intent.canceled':
-        const paymentIntentCanceled = event.data.object;
-        const orderIdCanceled = paymentIntentCanceled.metadata?.orderId;
+        const dataCanceled = (eventObj.data as Record<string, unknown>);
+        const paymentIntentCanceled = (dataCanceled.object as Record<string, unknown>);
+        const metadataCanceled = (paymentIntentCanceled.metadata as Record<string, unknown>);
+        const orderIdCanceled = metadataCanceled?.orderId as string;
         if (orderIdCanceled) {
           await PaymentProcessingService.handlePaymentCancellation(parseInt(orderIdCanceled), 'Payment cancelled by customer');
         } else {
@@ -512,7 +525,7 @@ export function registerStripeRoutes(app: Express) {
         break;
         
       default:
-        console.log(`Unhandled event type ${event.type}`);
+        console.log(`Unhandled event type ${eventObj.type}`);
     }
 
     res.json({ received: true } as StripeWebhookResponse);
@@ -544,8 +557,8 @@ export function registerStripeRoutes(app: Express) {
       // Cancel order and restore inventory if it was reserved
       await ordersStorage.updateOrder(orderId, {
         status: 'cancelled',
-        cancelledAt: new Date(),
-      });
+        cancelledAt: new Date().toISOString(),
+      } as any);
 
       // Restore inventory if order was paid (inventory was reserved)
       if (order.status === 'paid') {
