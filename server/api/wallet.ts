@@ -554,8 +554,8 @@ export function registerWalletRoutes(app: Application) {
         };
       }
 
-      // Create pass.json structure with proper fields following Apple PassKit specifications
-      const passJson = {
+      // Prepare minimal pass properties for PKPass constructor (fields added via methods)
+      const passProps = {
         formatVersion: 1,
         passTypeIdentifier: 'pass.com.hatsuhiken.membership',
         teamIdentifier: 'U77686QHNF',
@@ -565,60 +565,11 @@ export function registerWalletRoutes(app: Application) {
         backgroundColor: membershipTemplate.cardColor || '#1f2937',
         foregroundColor: membershipTemplate.regularTextColor || '#ffffff',
         labelColor: membershipTemplate.secondaryTextColor || '#9ca3af',
-        logoText: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
-        storeCard: {
-          headerFields: [
-            {
-              key: 'membership-level',
-              label: 'MEMBERSHIP LEVEL',
-              value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
-            }
-          ],
-          primaryFields: [
-            {
-              key: 'member-name',
-              label: 'MEMBER',
-              value: customer.name || customer.email
-            }
-          ],
-          secondaryFields: [
-            {
-              key: 'member-since',
-              label: 'MEMBER SINCE',
-              value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
-            }
-          ],
-          auxiliaryFields: [],
-          backFields: [
-            {
-              key: 'customer-id',
-              label: 'Customer ID',
-              value: customer.id
-            }
-          ]
-        },
-        barcodes: [
-          {
-            message: customer.id,
-            format: 'PKBarcodeFormatQR',
-            messageEncoding: 'iso-8859-1'
-          }
-        ]
+        logoText: membershipTemplate.passHeader || 'Hatsuhiken Beauty'
       };
 
-      // Add discount field if applicable
-      if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
-        passJson.storeCard.secondaryFields.push({
-          key: 'discount',
-          label: 'DISCOUNT',
-          value: `${customerMembership.membershipLevel.discountPercentage}%`
-        });
-      }
-
-      // Create buffers object with pass.json
-      const buffers: { [key: string]: Buffer } = {
-        'pass.json': Buffer.from(JSON.stringify(passJson))
-      };
+      // Create empty buffers object (only for images)
+      const buffers: { [key: string]: Buffer } = {};
 
       // Download and process template logo for Apple Wallet icons
       if (membershipTemplate.logoUrl) {
@@ -658,7 +609,7 @@ export function registerWalletRoutes(app: Application) {
               discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
               memberSince: customer.createdAt
             },
-            passConfiguration: passJson
+            passConfiguration: passProps
           });
         }
       } else {
@@ -676,34 +627,69 @@ export function registerWalletRoutes(app: Application) {
             discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
             memberSince: customer.createdAt
           },
-          passConfiguration: passJson
+          passConfiguration: passProps
         });
       }
 
       try {
-        // Try multiple certificate loading approaches for encrypted keys
-        let passInstance;
+        console.log('Creating PKPass with correct API: PKPass(buffers, certificates, props)');
         
-        try {
-          // First attempt: with potential passphrase
-          passInstance = new PKPass(buffers, certificates);
-        } catch (certError) {
-          console.log('Certificate loading failed, trying alternative approach:', certError instanceof Error ? certError.message : 'Unknown error');
-          
-          // Second attempt: without passphrase field
-          const altCertificates = {
-            signerCert: certificates.signerCert,
-            signerKey: certificates.signerKey,
-            wwdr: certificates.wwdr
-          };
-          passInstance = new PKPass(buffers, altCertificates);
+        // Create PKPass instance using the CORRECT API pattern from documentation
+        const passInstance = new PKPass(buffers, certificates, passProps);
+        
+        console.log('PKPass instance created, setting type to storeCard...');
+        
+        // Set the pass type - this is CRITICAL and must be done BEFORE adding fields
+        passInstance.type = 'storeCard';
+        
+        console.log('Pass type set to storeCard, adding fields...');
+        
+        // Add header fields (displayed prominently at top)
+        passInstance.headerFields.push({
+          key: 'membership-level',
+          label: 'MEMBERSHIP LEVEL',
+          value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
+        });
+        
+        // Add primary fields (main content on front)
+        passInstance.primaryFields.push({
+          key: 'member-name',
+          label: 'MEMBER',
+          value: customer.name || customer.email
+        });
+        
+        // Add secondary fields
+        passInstance.secondaryFields.push({
+          key: 'member-since',
+          label: 'MEMBER SINCE',
+          value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
+        });
+        
+        // Add discount field if applicable
+        if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
+          passInstance.secondaryFields.push({
+            key: 'discount',
+            label: 'DISCOUNT',
+            value: `${customerMembership.membershipLevel.discountPercentage}%`
+          });
         }
-
-        // Set barcode using the proper method
+        
+        // Add back fields (displayed on back of pass)
+        passInstance.backFields.push({
+          key: 'customer-id',
+          label: 'Customer ID',
+          value: customer.id
+        });
+        
+        console.log('All fields added, setting barcode...');
+        
+        // Set barcode using the proper method according to API documentation
         passInstance.setBarcodes(customer.id);
-
-        // Generate the .pkpass file
-        const buffer = await passInstance.getAsBuffer();
+        
+        console.log('Barcode set, generating .pkpass buffer...');
+        
+        // Generate the .pkpass file using correct API method
+        const buffer = passInstance.getAsBuffer();
 
         // Create customer pass record for tracking  
         const customerPassData = {
@@ -768,7 +754,7 @@ export function registerWalletRoutes(app: Application) {
             foregroundColor: membershipTemplate.regularTextColor,
             labelColor: membershipTemplate.secondaryTextColor
           },
-          passJsonStructure: passJson,
+          passJsonStructure: passProps,
           filesIncluded: ['pass.json', 'icon.png', 'icon@2x.png', 'logo.png'],
           certificatesAvailable: true,
           resolution: 'Certificates may need unencrypted format or proper Apple Developer setup'
