@@ -1032,6 +1032,7 @@ export type InsertBlogCategory = z.infer<typeof insertBlogCategorySchema>;
 export const walletPassTemplates = pgTable("wallet_pass_templates", {
   id: serial("id").primaryKey(),
   passType: text("pass_type").notNull(), // 'gift_card', 'loyalty_card', 'coupon', 'store_card'
+  membershipLevelId: integer("membership_level_id").references(() => membershipLevels.id), // Optional: link to specific membership tier
   passHeader: text("pass_header").notNull(),
   cardColor: text("card_color").notNull(), // Hex color
   regularTextColor: text("regular_text_color").notNull(), // Hex color
@@ -1050,6 +1051,7 @@ export const insertWalletPassTemplateSchema = createInsertSchema(walletPassTempl
   updatedAt: true,
 }).extend({
   passType: z.enum(["gift_card", "loyalty_card", "coupon", "store_card"]),
+  membershipLevelId: z.number().optional(),
   cardColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),
   regularTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),
   secondaryTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),

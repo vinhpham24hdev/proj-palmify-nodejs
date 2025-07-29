@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { walletPassTemplates, walletPassInstances, type WalletPassTemplate, type WalletPassInstance } from '../../shared/schema';
+import { walletPassTemplates, walletPassInstances, membershipLevels, type WalletPassTemplate, type WalletPassInstance } from '../../shared/schema';
 import { eq, and } from 'drizzle-orm';
 import { 
   WalletPassModel, 
@@ -15,18 +15,86 @@ import { randomBytes } from 'crypto';
 export class DatabaseWalletStorage implements IWalletStorage {
   // Wallet Pass Templates
   async getWalletPasses(): Promise<WalletPassModel[]> {
-    const passes = await db.select().from(walletPassTemplates);
-    return passes.map(this.mapWalletPassToModel);
+    const passes = await db
+      .select({
+        id: walletPassTemplates.id,
+        passType: walletPassTemplates.passType,
+        membershipLevelId: walletPassTemplates.membershipLevelId,
+        membershipLevelName: membershipLevels.name,
+        passHeader: walletPassTemplates.passHeader,
+        cardColor: walletPassTemplates.cardColor,
+        regularTextColor: walletPassTemplates.regularTextColor,
+        secondaryTextColor: walletPassTemplates.secondaryTextColor,
+        logoUrl: walletPassTemplates.logoUrl,
+        bannerUrl: walletPassTemplates.bannerUrl,
+        isActive: walletPassTemplates.isActive,
+        activateForGiftCards: walletPassTemplates.activateForGiftCards,
+        createdAt: walletPassTemplates.createdAt,
+        updatedAt: walletPassTemplates.updatedAt,
+      })
+      .from(walletPassTemplates)
+      .leftJoin(membershipLevels, eq(walletPassTemplates.membershipLevelId, membershipLevels.id));
+    
+    return passes.map(pass => ({
+      id: pass.id,
+      passType: pass.passType as 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card',
+      membershipLevelId: pass.membershipLevelId ?? undefined,
+      membershipLevelName: pass.membershipLevelName ?? undefined,
+      passHeader: pass.passHeader,
+      cardColor: pass.cardColor,
+      regularTextColor: pass.regularTextColor,
+      secondaryTextColor: pass.secondaryTextColor,
+      logoUrl: pass.logoUrl ?? undefined,
+      bannerUrl: pass.bannerUrl ?? undefined,
+      isActive: pass.isActive,
+      activateForGiftCards: pass.activateForGiftCards,
+      createdAt: pass.createdAt?.toISOString() || '',
+      updatedAt: pass.updatedAt?.toISOString() || '',
+    }));
   }
 
   async getWalletPass(id: number): Promise<WalletPassModel | null> {
     const result = await db
-      .select()
+      .select({
+        id: walletPassTemplates.id,
+        passType: walletPassTemplates.passType,
+        membershipLevelId: walletPassTemplates.membershipLevelId,
+        membershipLevelName: membershipLevels.name,
+        passHeader: walletPassTemplates.passHeader,
+        cardColor: walletPassTemplates.cardColor,
+        regularTextColor: walletPassTemplates.regularTextColor,
+        secondaryTextColor: walletPassTemplates.secondaryTextColor,
+        logoUrl: walletPassTemplates.logoUrl,
+        bannerUrl: walletPassTemplates.bannerUrl,
+        isActive: walletPassTemplates.isActive,
+        activateForGiftCards: walletPassTemplates.activateForGiftCards,
+        createdAt: walletPassTemplates.createdAt,
+        updatedAt: walletPassTemplates.updatedAt,
+      })
       .from(walletPassTemplates)
+      .leftJoin(membershipLevels, eq(walletPassTemplates.membershipLevelId, membershipLevels.id))
       .where(eq(walletPassTemplates.id, id))
       .limit(1);
     
-    return result[0] ? this.mapWalletPassToModel(result[0]) : null;
+    if (!result[0]) return null;
+    
+    const pass = result[0];
+    return {
+      id: pass.id,
+      passType: pass.passType as 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card',
+      membershipLevelId: pass.membershipLevelId ?? undefined,
+      membershipLevelName: pass.membershipLevelName ?? undefined,
+      passHeader: pass.passHeader,
+      cardColor: pass.cardColor,
+      regularTextColor: pass.regularTextColor,
+      secondaryTextColor: pass.secondaryTextColor,
+      logoUrl: pass.logoUrl ?? undefined,
+      bannerUrl: pass.bannerUrl ?? undefined,
+      isActive: pass.isActive,
+      activateForGiftCards: pass.activateForGiftCards,
+      createdAt: pass.createdAt?.toISOString() || '',
+      updatedAt: pass.updatedAt?.toISOString() || '',
+    };
   }
 
   async createWalletPass(data: CreateWalletPassRequestBody): Promise<WalletPassModel> {
@@ -34,6 +102,7 @@ export class DatabaseWalletStorage implements IWalletStorage {
       .insert(walletPassTemplates)
       .values({
         passType: data.passType,
+        membershipLevelId: data.membershipLevelId || null,
         passHeader: data.passHeader,
         cardColor: data.cardColor,
         regularTextColor: data.regularTextColor,
@@ -55,6 +124,7 @@ export class DatabaseWalletStorage implements IWalletStorage {
     };
 
     if (data.passType !== undefined) updateData.passType = data.passType;
+    if (data.membershipLevelId !== undefined) updateData.membershipLevelId = data.membershipLevelId || null;
     if (data.passHeader !== undefined) updateData.passHeader = data.passHeader;
     if (data.cardColor !== undefined) updateData.cardColor = data.cardColor;
     if (data.regularTextColor !== undefined) updateData.regularTextColor = data.regularTextColor;
@@ -173,6 +243,7 @@ export class DatabaseWalletStorage implements IWalletStorage {
     return {
       id: pass.id,
       passType: pass.passType as 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card',
+      membershipLevelId: pass.membershipLevelId || undefined,
       passHeader: pass.passHeader,
       cardColor: pass.cardColor,
       regularTextColor: pass.regularTextColor,
@@ -228,6 +299,7 @@ export class MemoryWalletStorage implements IWalletStorage {
     const walletPass: WalletPassModel = {
       id: this.nextId++,
       passType: data.passType,
+      membershipLevelId: data.membershipLevelId,
       passHeader: data.passHeader,
       cardColor: data.cardColor,
       regularTextColor: data.regularTextColor,

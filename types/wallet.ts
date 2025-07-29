@@ -5,6 +5,8 @@ import { ParamsDictionary } from 'express-serve-static-core';
 export interface WalletPassModel {
   id: number;
   passType: 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card';
+  membershipLevelId?: number;
+  membershipLevelName?: string; // Populated when joined with membership levels
   passHeader: string;
   cardColor: string;
   regularTextColor: string;
@@ -32,6 +34,7 @@ export interface WalletPassCustomerModel {
 // Request Body Types
 export interface CreateWalletPassRequestBody {
   passType: 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card';
+  membershipLevelId?: number;
   passHeader: string;
   cardColor: string;
   regularTextColor: string;
@@ -44,6 +47,7 @@ export interface CreateWalletPassRequestBody {
 
 export interface UpdateWalletPassRequestBody {
   passType?: 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card';
+  membershipLevelId?: number;
   passHeader?: string;
   cardColor?: string;
   regularTextColor?: string;

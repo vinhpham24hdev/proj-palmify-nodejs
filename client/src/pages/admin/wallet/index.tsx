@@ -15,6 +15,8 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 interface WalletPassTemplate {
   id: number;
   passType: 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card';
+  membershipLevelId?: number;
+  membershipLevelName?: string;
   passHeader: string;
   cardColor: string;
   regularTextColor: string;
@@ -161,6 +163,11 @@ export default function WalletUI() {
               className="text-sm opacity-80"
               style={{ color: template.secondaryTextColor }}
             >
+              {template.membershipLevelName && (
+                <div className="mb-1">
+                  <span className="font-medium">For {template.membershipLevelName} Members</span>
+                </div>
+              )}
               {template.activateForGiftCards && template.passType === 'gift_card' && (
                 <span>Auto-activate for gift cards</span>
               )}
