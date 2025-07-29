@@ -490,11 +490,69 @@ export function registerWalletRoutes(app: Application) {
       }
 
       // Production mode: Load certificates and generate actual pass
-      const certificates = {
-        signerCert: fs.readFileSync(certPaths.signerCert).toString().trim(),
-        signerKey: fs.readFileSync(certPaths.signerKey).toString().trim(),
-        wwdr: fs.readFileSync(certPaths.wwdr).toString().trim(),
-      };
+      let certificates;
+      const privateKeyContent = fs.readFileSync(certPaths.signerKey).toString().trim();
+      
+      // Check if the private key is encrypted
+      const isEncrypted = privateKeyContent.includes('ENCRYPTED PRIVATE KEY');
+      console.log('Private key encryption status:', isEncrypted ? 'encrypted' : 'unencrypted');
+      
+      if (isEncrypted) {
+        // For encrypted keys, we need to provide a passphrase or convert to unencrypted
+        const passphrase = process.env.PASS_CERT_PASSPHRASE;
+        if (!passphrase) {
+          console.log('Encrypted private key detected but no passphrase provided');
+          // Return development mode with explanation about missing passphrase
+          return res.status(200).json({
+            success: true,
+            developmentMode: true,
+            message: 'Apple Wallet pass structure ready (encrypted private key)',
+            note: 'Private key is encrypted and requires PASS_CERT_PASSPHRASE environment variable',
+            logoProcessed: membershipTemplate.logoUrl ? true : false,
+            logoUrl: membershipTemplate.logoUrl,
+            customerInfo: {
+              customerId: customer.id,
+              name: `${customer.firstName} ${customer.lastName}`,
+              email: customer.email,
+              membershipLevel: customerMembership.membershipLevel?.name || 'Member',
+              discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
+              memberSince: customer.createdAt
+            },
+            walletTemplate: {
+              id: membershipTemplate.id,
+              passHeader: membershipTemplate.passHeader,
+              cardColor: membershipTemplate.cardColor,
+              regularTextColor: membershipTemplate.regularTextColor,
+              secondaryTextColor: membershipTemplate.secondaryTextColor,
+              logoUrl: membershipTemplate.logoUrl,
+              bannerUrl: membershipTemplate.bannerUrl
+            },
+            passConfiguration: {
+              passTypeIdentifier: 'pass.com.hatsuhiken.membership',
+              teamIdentifier: 'U77686QHNF',
+              serialNumber: serialNumber,
+              organizationName: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
+              backgroundColor: membershipTemplate.cardColor,
+              foregroundColor: membershipTemplate.regularTextColor,
+              labelColor: membershipTemplate.secondaryTextColor
+            },
+            resolution: 'Set PASS_CERT_PASSPHRASE environment variable with certificate passphrase or provide unencrypted private key'
+          });
+        }
+        
+        certificates = {
+          signerCert: fs.readFileSync(certPaths.signerCert).toString().trim(),
+          signerKey: privateKeyContent,
+          wwdr: fs.readFileSync(certPaths.wwdr).toString().trim(),
+          signerKeyPassphrase: passphrase
+        };
+      } else {
+        certificates = {
+          signerCert: fs.readFileSync(certPaths.signerCert).toString().trim(),
+          signerKey: privateKeyContent,
+          wwdr: fs.readFileSync(certPaths.wwdr).toString().trim()
+        };
+      }
 
       // Create pass.json structure with proper fields following Apple PassKit specifications
       const passJson = {
@@ -623,14 +681,29 @@ export function registerWalletRoutes(app: Application) {
       }
 
       try {
-        // Attempt to create PKPass instance with buffers and certificates
-        const pass = new PKPass(buffers, certificates);
+        // Try multiple certificate loading approaches for encrypted keys
+        let passInstance;
+        
+        try {
+          // First attempt: with potential passphrase
+          passInstance = new PKPass(buffers, certificates);
+        } catch (certError) {
+          console.log('Certificate loading failed, trying alternative approach:', certError instanceof Error ? certError.message : 'Unknown error');
+          
+          // Second attempt: without passphrase field
+          const altCertificates = {
+            signerCert: certificates.signerCert,
+            signerKey: certificates.signerKey,
+            wwdr: certificates.wwdr
+          };
+          passInstance = new PKPass(buffers, altCertificates);
+        }
 
         // Set barcode using the proper method
-        pass.setBarcodes(customer.id);
+        passInstance.setBarcodes(customer.id);
 
         // Generate the .pkpass file
-        const buffer = await pass.getAsBuffer();
+        const buffer = await passInstance.getAsBuffer();
 
         // Create customer pass record for tracking  
         const customerPassData = {
@@ -654,7 +727,7 @@ export function registerWalletRoutes(app: Application) {
           'Content-Length': buffer.length.toString()
         });
 
-        console.log('Successfully generated Apple Wallet .pkpass file');
+        console.log('Successfully generated Apple Wallet .pkpass file with dynamic template');
         return res.send(buffer);
       } catch (certificateError) {
         console.log('Certificate parsing failed, returning detailed pass data:', certificateError instanceof Error ? certificateError.message : 'Unknown error');
