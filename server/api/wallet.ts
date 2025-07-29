@@ -21,6 +21,11 @@ import {
   updateCustomerPassSchema
 } from '../../types/wallet';
 import { AuthenticatedRequest } from '../middleware/auth';
+import { PKPass } from 'passkit-generator';
+import path from 'path';
+import fs from 'fs';
+import { membershipsStorage } from '../storage/memberships';
+import { customersStorage } from '../storage/customers';
 
 export function registerWalletRoutes(app: Application) {
   
@@ -371,6 +376,200 @@ export function registerWalletRoutes(app: Application) {
         error: 'Failed to fetch customer wallet passes',
         details: error instanceof Error ? error.message : 'Unknown error'
       } as MobileWalletApiResponse);
+    }
+  });
+
+  // Apple Wallet Pass Generation for Mobile Apps
+
+  // Generate membership pass using custom template design
+  app.get('/api/wallet/membership-pass', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ 
+          success: false, 
+          error: 'Authentication required' 
+        });
+      }
+
+      // Get customer data to find their membership level
+      const customer = await customersStorage.getCustomer(req.user.id);
+      if (!customer) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Customer not found' 
+        });
+      }
+
+      // Get customer's membership information
+      const customerMemberships = await membershipsStorage.getCustomerMemberships();
+      const customerMembership = customerMemberships.find(cm => cm.customerId === customer.id);
+      if (!customerMembership) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Customer membership not found' 
+        });
+      }
+
+      // Find wallet template assigned to this membership level
+      const templates = await walletStorage.getWalletPasses();
+      const membershipTemplate = templates.find(template => 
+        template.membershipLevelId === customerMembership.membershipLevelId
+      );
+
+      if (!membershipTemplate) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'No wallet template assigned to your membership level' 
+        });
+      }
+
+      // Load Apple Developer certificates
+      const certificatesDir = path.join(__dirname, '../certificates');
+      const certificates = {
+        passbook: fs.readFileSync(path.join(certificatesDir, 'pass_certificate.pem')).toString().trim(),
+        password: fs.readFileSync(path.join(certificatesDir, 'pass_private_key.pem')).toString().trim(),
+        wwdr: fs.readFileSync(path.join(certificatesDir, 'apple_ca_certificate.pem')).toString().trim(),
+      };
+
+      // Create PKPass instance with proper model
+      const pass = new PKPass({}, certificates);
+      pass.type = 'storeCard';
+      pass.passTypeIdentifier = 'pass.com.hatsuhiken.membership';
+      pass.teamIdentifier = 'U77686QHNF';
+      pass.organizationName = membershipTemplate.passHeader;
+      pass.description = `${customerMembership.membershipLevel?.name || 'Member'} Membership Card`;
+      pass.serialNumber = `membership-${customer.id}-${Date.now()}`;
+      pass.backgroundColor = membershipTemplate.cardColor;
+      pass.foregroundColor = membershipTemplate.regularTextColor;
+      pass.labelColor = membershipTemplate.secondaryTextColor;
+
+      // Add membership information to pass
+      pass.addField('headerFields', {
+        key: 'membership-level',
+        label: 'MEMBERSHIP LEVEL',
+        value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
+      });
+
+      pass.addField('primaryFields', {
+        key: 'member-name',
+        label: 'MEMBER',
+        value: customer.name || customer.email
+      });
+
+      pass.addField('secondaryFields', {
+        key: 'member-since',
+        label: 'MEMBER SINCE',
+        value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
+      });
+
+      if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
+        pass.addField('secondaryFields', {
+          key: 'discount',
+          label: 'DISCOUNT',
+          value: `${customerMembership.membershipLevel.discountPercentage}%`
+        });
+      }
+
+      // Add QR code for customer identification
+      pass.addBarcode({
+        message: customer.id,
+        format: 'PKBarcodeFormatQR',
+        messageEncoding: 'iso-8859-1'
+      });
+
+      // Add logo if available (Note: Real logo processing requires downloading and resizing the image)
+      if (membershipTemplate.logoUrl) {
+        console.log('Logo URL available for pass:', membershipTemplate.logoUrl);
+        // In production, download and add the logo as a buffer to the pass
+      }
+
+      // Generate the .pkpass file
+      const buffer = await pass.getAsBuffer();
+
+      // Create customer pass record for tracking  
+      const serialNumber = `membership-${customer.id}-${Date.now()}`;
+      const customerPassData = {
+        customerId: customer.id,
+        passId: membershipTemplate.id,
+        serialNumber: serialNumber,
+        passData: {
+          membershipLevel: customerMembership.membershipLevel?.name,
+          discountPercentage: customerMembership.membershipLevel?.discountPercentage || 0,
+          customerName: customer.name || customer.email,
+          createdAt: new Date().toISOString()
+        }
+      };
+
+      await walletStorage.createCustomerPass(customerPassData);
+
+      // Set proper headers for Apple Wallet
+      res.set({
+        'Content-Type': 'application/vnd.apple.pkpass',
+        'Content-Disposition': `attachment; filename="membership-${customerMembership.membershipLevel?.name?.toLowerCase() || 'card'}.pkpass"`,
+        'Content-Length': buffer.length.toString()
+      });
+
+      res.send(buffer);
+    } catch (error) {
+      console.error('Error generating membership pass:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to generate membership pass',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Get membership status for mobile apps
+  app.get('/api/wallet/membership-status', async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user?.id) {
+        return res.status(401).json({ 
+          success: false, 
+          error: 'Authentication required' 
+        });
+      }
+
+      const customer = await customersStorage.getCustomer(req.user.id);
+      if (!customer) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'Customer not found' 
+        });
+      }
+
+      const customerMemberships = await membershipsStorage.getCustomerMemberships();
+      const customerMembership = customerMemberships.find(cm => cm.customerId === customer.id);
+      if (!customerMembership) {
+        return res.json({ 
+          success: true,
+          walletEligible: false,
+          membership: null
+        });
+      }
+
+      // Check if there's a wallet template for this membership level
+      const templates = await walletStorage.getWalletPasses();
+      const hasWalletTemplate = templates.some(template => 
+        template.membershipLevelId === customerMembership.membershipLevelId
+      );
+
+      res.json({ 
+        success: true,
+        walletEligible: hasWalletTemplate,
+        membership: {
+          level: customerMembership.membershipLevel?.name,
+          discountPercentage: customerMembership.membershipLevel?.discountPercentage || 0,
+          memberSince: customerMembership.createdAt
+        }
+      });
+    } catch (error) {
+      console.error('Error checking membership status:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to check membership status',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
