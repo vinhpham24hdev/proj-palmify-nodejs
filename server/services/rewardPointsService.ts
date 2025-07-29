@@ -1,45 +1,23 @@
 import { db } from '../db';
-import { rewardPointsSettings, customerRewardPoints, customers, orders } from '../../shared/schema';
+import { rewardPointsSettings, customerRewardPoints } from '../../shared/schema';
 import { eq, and, sum, isNull, or, lt } from 'drizzle-orm';
+import {
+  PointCalculation,
+  RedemptionValidation,
+  CustomerPointsSummary,
+  CustomerPointTransaction,
+  RewardPointsServiceInterface,
+  RewardPointsSettingsModel
+} from '../../types/rewardPoints';
 
-export interface PointCalculation {
-  pointsToEarn: number;
-  eligibleAmount: number;
-}
-
-export interface RedemptionValidation {
-  isValid: boolean;
-  error?: string;
-  discountAmount?: number;
-  pointsToRedeem?: number;
-}
-
-export interface CustomerPointsSummary {
-  totalPoints: number;
-  availablePoints: number;
-  expiredPoints: number;
-  pendingExpiry: number;
-  transactions: CustomerPointTransaction[];
-}
-
-export interface CustomerPointTransaction {
-  id: number;
-  points: number;
-  type: 'earned' | 'redeemed' | 'expired';
-  orderId?: number;
-  description: string;
-  date: string;
-  expiryDate?: string;
-}
-
-class RewardPointsService {
+class RewardPointsService implements RewardPointsServiceInterface {
   
   /**
    * Get current reward points settings
    */
-  async getSettings() {
+  async getSettings(): Promise<RewardPointsSettingsModel | undefined> {
     const [settings] = await db.select().from(rewardPointsSettings).limit(1);
-    return settings;
+    return settings as unknown as RewardPointsSettingsModel | undefined;
   }
 
   /**
