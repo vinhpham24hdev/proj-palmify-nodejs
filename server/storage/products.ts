@@ -1,40 +1,13 @@
 import { eq, desc, and, sql, or, isNull, like, asc } from 'drizzle-orm';
 import { db } from '../db';
 import { products, brands, categories, productCategories, type Product, type InsertProduct } from '../../shared/schema';
+import { ProductModel, PaginatedProductsModel, ProductsStorageInterface } from '../../types/products';
 
-export interface IProductsStorage {
-  // Product CRUD - Simple version for backward compatibility
-  getProducts(): Promise<Product[]>;
-  getProduct(id: number): Promise<Product | undefined>;
-  createProduct(productData: InsertProduct): Promise<Product>;
-  updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined>;
-  deleteProduct(id: number): Promise<boolean>;
-  getProductsByCollection(collectionId: number): Promise<Product[]>;
-  getProductsWithPagination(params: {
-    page: number;
-    limit: number;
-    search: string;
-    category: string;
-    brand: string;
-    collection: string;
-    sortBy: string;
-    sortOrder: "asc" | "desc";
-  }): Promise<{
-    products: Product[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }>;
-  
-  // Product category management
-  createProductCategories(productId: number, categoryIds: number[]): Promise<void>;
-  clearProductCategories(productId: number): Promise<void>;
-}
+export interface IProductsStorage extends ProductsStorageInterface {}
 
 class DatabaseProductsStorage implements IProductsStorage {
   // Helper method to add brand names and categories to products
-  private async addBrandNamesAndCategoriesToProducts(products: Product[]): Promise<any[]> {
+  private async addBrandNamesAndCategoriesToProducts(products: Product[]): Promise<ProductModel[]> {
     const brandsResult = await db.select().from(brands);
     const brandMap = new Map(brandsResult.map(b => [b.id, b.name]));
     
@@ -64,15 +37,15 @@ class DatabaseProductsStorage implements IProductsStorage {
       ...product,
       brand: product.brandId ? brandMap.get(product.brandId) || null : null,
       categories: productCategoriesMap.get(product.id) || [],
-    }));
+    } as unknown as ProductModel));
   }
-  async getProducts(): Promise<Product[]> {
+  async getProducts(): Promise<ProductModel[]> {
     return await this.addBrandNamesAndCategoriesToProducts(
       await db.select().from(products)
     );
   }
 
-  async getProduct(id: number): Promise<Product | undefined> {
+  async getProduct(id: number): Promise<ProductModel | undefined> {
     const [result] = await db
       .select()
       .from(products)
@@ -82,21 +55,21 @@ class DatabaseProductsStorage implements IProductsStorage {
     
     // Use helper method to get brand and categories
     const [enrichedProduct] = await this.addBrandNamesAndCategoriesToProducts([result]);
-    return enrichedProduct;
+    return enrichedProduct as unknown as ProductModel;
   }
 
-  async createProduct(productData: InsertProduct): Promise<Product> {
+  async createProduct(productData: InsertProduct): Promise<ProductModel> {
     const [product] = await db.insert(products).values(productData).returning();
-    return product;
+    return product as unknown as ProductModel;
   }
 
-  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<ProductModel | undefined> {
     const [product] = await db
       .update(products)
       .set(productData)
       .where(eq(products.id, id))
       .returning();
-    return product || undefined;
+    return (product || undefined) as unknown as ProductModel | undefined;
   }
 
   async deleteProduct(id: number): Promise<boolean> {
@@ -104,7 +77,7 @@ class DatabaseProductsStorage implements IProductsStorage {
     return result.rowCount > 0;
   }
 
-  async getProductsByCollection(collectionId: number): Promise<Product[]> {
+  async getProductsByCollection(collectionId: number): Promise<ProductModel[]> {
     // For now, return all products - collection filtering would require collection relationships
     const result = await db.select().from(products);
     return await this.addBrandNamesAndCategoriesToProducts(result);
@@ -221,32 +194,32 @@ class DatabaseProductsStorage implements IProductsStorage {
 }
 
 class MemoryProductsStorage implements IProductsStorage {
-  private products: Map<number, Product> = new Map();
+  private products: Map<number, ProductModel> = new Map();
   private currentProductId = 1;
 
-  async getProducts(): Promise<Product[]> {
+  async getProducts(): Promise<ProductModel[]> {
     return Array.from(this.products.values());
   }
 
-  async getProduct(id: number): Promise<Product | undefined> {
+  async getProduct(id: number): Promise<ProductModel | undefined> {
     return this.products.get(id);
   }
 
-  async createProduct(productData: InsertProduct): Promise<Product> {
-    const product: Product = {
+  async createProduct(productData: InsertProduct): Promise<ProductModel> {
+    const product: ProductModel = {
       ...productData,
       id: this.currentProductId++,
       createdAt: new Date(),
-    };
+    } as unknown as ProductModel;
     this.products.set(product.id, product);
     return product;
   }
 
-  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<Product | undefined> {
+  async updateProduct(id: number, productData: Partial<InsertProduct>): Promise<ProductModel | undefined> {
     const existing = this.products.get(id);
     if (!existing) return undefined;
 
-    const updated: Product = { ...existing, ...productData };
+    const updated: ProductModel = { ...existing, ...productData } as unknown as ProductModel;
     this.products.set(id, updated);
     return updated;
   }
@@ -255,7 +228,7 @@ class MemoryProductsStorage implements IProductsStorage {
     return this.products.delete(id);
   }
 
-  async getProductsByCollection(collectionId: number): Promise<Product[]> {
+  async getProductsByCollection(collectionId: number): Promise<ProductModel[]> {
     // For now, return all products - collection filtering would require collection relationships
     return Array.from(this.products.values());
   }
@@ -269,13 +242,7 @@ class MemoryProductsStorage implements IProductsStorage {
     collection: string;
     sortBy: string;
     sortOrder: "asc" | "desc";
-  }): Promise<{
-    products: Product[];
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  }> {
+  }): Promise<PaginatedProductsModel> {
     const { page, limit, search, category, brand, collection, sortBy, sortOrder } = params;
     let filteredProducts = Array.from(this.products.values());
 
@@ -288,14 +255,14 @@ class MemoryProductsStorage implements IProductsStorage {
       );
     }
     if (category && category !== "__all__") {
-      filteredProducts = filteredProducts.filter(product => product.category === category);
+      filteredProducts = filteredProducts.filter(product => product.categoryId === Number(category));
     }
     if (brand && brand !== "__all__") {
-      filteredProducts = filteredProducts.filter(product => product.vendor === brand);
+      filteredProducts = filteredProducts.filter(product => product.brandId === Number(brand));
     }
     if (collection && collection !== "__all__") {
       filteredProducts = filteredProducts.filter(product => 
-        product.collections && product.collections.includes(collection)
+        product.collection && product.collection.includes(collection)
       );
     }
 

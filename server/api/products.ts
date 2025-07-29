@@ -1,9 +1,39 @@
-import { Request, Response, Router } from 'express';
+import { Response, Express, Request } from 'express';
 import { ZodError } from 'zod';
 import { insertProductSchema } from '@shared/schema';
 import { adminAuth, requireResourcePermission, auditLog, AuthenticatedRequest } from '../middleware/auth';
 import { productsStorage } from '../storage/products';
 import { activitiesStorage } from '../storage/activities';
+import {
+  // Express parameter types
+  GetProductsParams,
+  GetProductsResponse,
+  GetProductsRequestBody,
+  GetProductsQuery,
+  GetProductParams,
+  GetProductResponse,
+  GetProductRequestBody,
+  GetProductQuery,
+  CreateProductParams,
+  CreateProductResponse,
+  CreateProductRequestBody,
+  CreateProductQuery,
+  UpdateProductParams,
+  UpdateProductResponse,
+  UpdateProductRequestBody,
+  UpdateProductQuery,
+  DeleteProductParams,
+  DeleteProductResponse,
+  DeleteProductRequestBody,
+  DeleteProductQuery,
+  GetShopProductsParams,
+  GetShopProductsResponse,
+  GetShopProductsRequestBody,
+  GetShopProductsQuery,
+  GetShopProductParams,
+  GetShopProductRequestBody,
+  GetShopProductQuery
+} from '../../types/products';
 // handleZodError function (inline)
 function handleZodError(error: ZodError, res: Response) {
   const errors = error.errors.map(err => ({
@@ -38,12 +68,10 @@ async function deleteFile(bucket: string, filePath: string): Promise<void> {
   // Storage deletion would be handled here - placeholder for now
   console.log(`Would delete file: ${bucket}/${filePath}`);
 }
-import { IStorage } from '../storage';
-
-export function registerProductsRoutes(app: any, storage: IStorage) {
+export function registerProductsRoutes(app: Express): void {
 
   // GET /api/products - Get all products with filtering and pagination
-  app.get("/api/products", async (req: Request, res: Response) => {
+  app.get<GetProductsParams, GetProductsResponse, GetProductsRequestBody, GetProductsQuery>("/api/products", async (req: Request<GetProductsParams, GetProductsResponse, GetProductsRequestBody, GetProductsQuery>, res: Response<GetProductsResponse>) => {
     try {
       const {
         page = "1",
@@ -65,7 +93,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       // Handle legacy collection filtering
       if (collectionId) {
         const products = await productsStorage.getProductsByCollection(parseInt(collectionId as string));
-        return res.json(products);
+        return res.json(products as unknown as GetProductsResponse);
       }
 
       // Get filtered and paginated products
@@ -80,24 +108,24 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         sortOrder: sortOrder as "asc" | "desc"
       });
 
-      res.json(result);
+      res.json(result as GetProductsResponse);
     } catch (error) {
       console.error("Error in /api/products:", error);
-      res.status(500).json({ message: "Failed to get products" });
+      res.status(500).json({ message: "Failed to get products" } as GetProductsResponse);
     }
   });
 
   // GET /api/products/:id - Get single product
-  app.get("/api/products/:id", async (req: Request, res: Response) => {
+  app.get<GetProductParams, GetProductResponse, GetProductRequestBody, GetProductQuery>("/api/products/:id", async (req: Request<GetProductParams, GetProductResponse, GetProductRequestBody, GetProductQuery>, res: Response<GetProductResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const product = await productsStorage.getProduct(id);
       if (!product) {
-        return res.status(404).json({ message: "Product not found" });
+        return res.status(404).json({ message: "Product not found" } as GetProductResponse);
       }
-      res.json(product);
+      res.json(product as GetProductResponse);
     } catch (error) {
-      res.status(500).json({ message: "Failed to get product" });
+      res.status(500).json({ message: "Failed to get product" } as GetProductResponse);
     }
   });
 
@@ -123,7 +151,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       await activitiesStorage.createActivity({
         type: "product_created",
         description: `New product added: ${validatedProductData.name} by ${req.user?.email}`,
-        entityId: product.id,
+        entityId: product.id.toString(),
         entityType: "product",
         metadata: { 
           productId: product.id,
@@ -132,13 +160,13 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         }
       });
       
-      res.status(201).json(product);
+      res.status(201).json(product as CreateProductResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error("Error creating product:", error);
-      res.status(500).json({ message: "Failed to create product" });
+      res.status(500).json({ message: "Failed to create product" } as CreateProductResponse);
     }
   });
 
@@ -158,7 +186,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       // Get current product to check for existing image
       const currentProduct = await productsStorage.getProduct(id);
       if (!currentProduct) {
-        return res.status(404).json({ message: "Product not found" });
+        return res.status(404).json({ success: false, error: "Product not found", message: "Product not found" } as UpdateProductResponse);
       }
       
       // If updating image URL and there's an old image, delete it from storage
@@ -190,7 +218,7 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       await activitiesStorage.createActivity({
         type: "product_updated",
         description: `Product updated: ${currentProduct.name} by ${req.user?.email}`,
-        entityId: id,
+        entityId: id.toString(),
         entityType: "product",
         metadata: { 
           productId: id,
@@ -200,25 +228,25 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         }
       });
       
-      res.json(product);
+      res.json(product as UpdateProductResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error("Error updating product:", error);
-      res.status(500).json({ message: "Failed to update product" });
+      res.status(500).json({ message: "Failed to update product" } as UpdateProductResponse);
     }
   });
 
   // DELETE /api/products/:id - Delete product
-  app.delete("/api/products/:id", adminAuth, async (req: Request, res: Response) => {
+  app.delete("/api/products/:id", adminAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const id = parseInt(req.params.id);
       
       // Get product to check for existing image before deletion
       const product = await productsStorage.getProduct(id);
       if (!product) {
-        return res.status(404).json({ message: "Product not found" });
+        return res.status(404).json({ success: false, error: "Product not found", message: "Product not found" });
       }
       
       // Delete associated image from storage if it exists
@@ -236,17 +264,17 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
       
       const deleted = await productsStorage.deleteProduct(id);
       if (!deleted) {
-        return res.status(404).json({ message: "Product not found" });
+        return res.status(404).json({ success: false, error: "Product not found", message: "Product not found" });
       }
       
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete product" });
+      res.status(500).json({ success: false, error: "Failed to delete product", message: "Failed to delete product" });
     }
   });
 
   // GET /api/shop/products - Public products endpoint with category filtering
-  app.get("/api/shop/products", async (req: Request, res: Response) => {
+  app.get<GetShopProductsParams, GetShopProductsResponse, GetShopProductsRequestBody, GetShopProductsQuery>("/api/shop/products", async (req: Request<GetShopProductsParams, GetShopProductsResponse, GetShopProductsRequestBody, GetShopProductsQuery>, res: Response<GetShopProductsResponse>) => {
     try {
       const {
         page = "1",
@@ -286,27 +314,27 @@ export function registerProductsRoutes(app: any, storage: IStorage) {
         page: result.page,
         limit: result.limit,
         totalPages: result.totalPages
-      });
+      } as GetShopProductsResponse);
     } catch (error) {
       console.error("Error fetching products:", error);
-      res.status(500).json({ message: "Failed to fetch products" });
+      res.status(500).json({ message: "Failed to fetch products" } as GetShopProductsResponse);
     }
   });
 
   // GET /api/shop/products/:id - Public single product endpoint
-  app.get("/api/shop/products/:id", async (req: Request, res: Response) => {
+  app.get<GetShopProductParams, GetProductResponse, GetShopProductRequestBody, GetShopProductQuery>("/api/shop/products/:id", async (req: Request<GetShopProductParams, GetProductResponse, GetShopProductRequestBody, GetShopProductQuery>, res: Response<GetProductResponse>) => {
     try {
       const productId = parseInt(req.params.id);
       const product = await productsStorage.getProduct(productId);
       
       if (!product) {
-        return res.status(404).json({ message: "Product not found" });
+        return res.status(404).json({ message: "Product not found" } as GetProductResponse);
       }
       
-      res.json(product);
+      res.json(product as GetProductResponse);
     } catch (error) {
       console.error("Error fetching product:", error);
-      res.status(500).json({ message: "Failed to fetch product" });
+      res.status(500).json({ message: "Failed to fetch product" } as GetProductResponse);
     }
   });
 }
