@@ -15,6 +15,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { supabase } from '@/lib/supabase';
 
 // Form validation schema
 const walletPassSchema = z.object({
@@ -102,8 +103,21 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
       const formData = new FormData();
       formData.append('file', file);
 
+      // Get auth token using Supabase session
+      const authHeaders: Record<string, string> = {};
+      
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          authHeaders['Authorization'] = `Bearer ${session.access_token}`;
+        }
+      } catch (error) {
+        console.warn('Auth session unavailable:', error);
+      }
+
       const response = await fetch(`/api/uploads/wallet-${type}s`, {
         method: 'POST',
+        headers: authHeaders,
         body: formData,
       });
 
