@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { Wallet, ArrowLeft, Smartphone, Upload, Palette, CreditCard, Loader2 } from 'lucide-react';
+import { Wallet, ArrowLeft, Smartphone, Upload, Palette, CreditCard, Loader2, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -66,6 +66,10 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   const form = useForm<WalletPassForm>({
     resolver: zodResolver(walletPassSchema),
@@ -83,6 +87,56 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
 
   // Watch form values for live preview
   const watchedValues = form.watch();
+
+  // File upload handler
+  const handleFileUpload = async (file: File, type: 'logo' | 'banner') => {
+    if (type === 'logo') {
+      setUploadingLogo(true);
+      setLogoFile(file);
+    } else {
+      setUploadingBanner(true);
+      setBannerFile(file);
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`/api/uploads/wallet-${type}s`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to upload ${type}`);
+      }
+
+      const result = await response.json();
+      
+      if (type === 'logo') {
+        form.setValue('logoUrl', result.url);
+      } else {
+        form.setValue('bannerUrl', result.url);
+      }
+
+      toast({
+        title: `${type === 'logo' ? 'Logo' : 'Banner'} uploaded successfully`,
+        description: `Your ${type} has been uploaded and is ready to use.`,
+      });
+    } catch (error) {
+      toast({
+        title: `Failed to upload ${type}`,
+        description: `There was an error uploading your ${type}. Please try again.`,
+        variant: 'destructive',
+      });
+    } finally {
+      if (type === 'logo') {
+        setUploadingLogo(false);
+      } else {
+        setUploadingBanner(false);
+      }
+    }
+  };
 
   // Fetch existing template data for edit mode
   const { data: templateResponse, isLoading: isLoadingTemplate } = useQuery<WalletPassResponse>({
@@ -308,26 +362,68 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                       <FormItem>
                         <FormLabel className="text-lg font-medium text-gray-900">Add a custom logo</FormLabel>
                         <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center relative">
-                          <div className="space-y-2">
-                            <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                            <div className="text-sm text-gray-600">
-                              HEIC,WEBP, SVG,PNG, or JPG.
+                          {field.value ? (
+                            <div className="space-y-4">
+                              <img 
+                                src={field.value} 
+                                alt="Logo preview" 
+                                className="mx-auto max-h-20 max-w-20 object-contain"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  field.onChange('');
+                                  setLogoFile(null);
+                                }}
+                                className="flex items-center gap-2"
+                              >
+                                <X className="h-4 w-4" />
+                                Remove
+                              </Button>
                             </div>
-                            <div className="text-sm text-gray-500">
-                              Recommended size: 90px × 90px
+                          ) : (
+                            <div className="space-y-2">
+                              <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                              <div className="text-sm text-gray-600">
+                                HEIC,WEBP, SVG,PNG, or JPG.
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                Recommended size: 90px × 90px
+                              </div>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, 'logo');
+                                  }
+                                }}
+                                className="hidden"
+                                id="logo-upload"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => document.getElementById('logo-upload')?.click()}
+                                disabled={uploadingLogo}
+                                className="mt-4 flex items-center gap-2"
+                              >
+                                {uploadingLogo ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Upload className="h-4 w-4" />
+                                )}
+                                {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                              </Button>
                             </div>
-                          </div>
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            size="sm" 
-                            className="absolute top-4 right-4 w-8 h-8 p-0 rounded-full border-2"
-                          >
-                            +
-                          </Button>
+                          )}
                           <FormControl>
                             <Input 
-                              placeholder="https://example.com/logo.png" 
+                              placeholder="Or enter URL: https://example.com/logo.png" 
                               {...field}
                               className="mt-4"
                             />
@@ -348,26 +444,68 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                       <FormItem>
                         <FormLabel className="text-lg font-medium text-gray-900">Add a custom banner</FormLabel>
                         <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center relative">
-                          <div className="space-y-2">
-                            <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                            <div className="text-sm text-gray-600">
-                              HEIC,WEBP, SVG,PNG, or JPG.
+                          {field.value ? (
+                            <div className="space-y-4">
+                              <img 
+                                src={field.value} 
+                                alt="Banner preview" 
+                                className="mx-auto max-h-24 max-w-full object-contain rounded"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  field.onChange('');
+                                  setBannerFile(null);
+                                }}
+                                className="flex items-center gap-2"
+                              >
+                                <X className="h-4 w-4" />
+                                Remove
+                              </Button>
                             </div>
-                            <div className="text-sm text-gray-500">
-                              Recommended size: 1125px × 432px
+                          ) : (
+                            <div className="space-y-2">
+                              <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                              <div className="text-sm text-gray-600">
+                                HEIC,WEBP, SVG,PNG, or JPG.
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                Recommended size: 1125px × 432px
+                              </div>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    handleFileUpload(file, 'banner');
+                                  }
+                                }}
+                                className="hidden"
+                                id="banner-upload"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => document.getElementById('banner-upload')?.click()}
+                                disabled={uploadingBanner}
+                                className="mt-4 flex items-center gap-2"
+                              >
+                                {uploadingBanner ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Upload className="h-4 w-4" />
+                                )}
+                                {uploadingBanner ? 'Uploading...' : 'Upload Banner'}
+                              </Button>
                             </div>
-                          </div>
-                          <Button 
-                            type="button" 
-                            variant="outline" 
-                            size="sm" 
-                            className="absolute top-4 right-4 w-8 h-8 p-0 rounded-full border-2"
-                          >
-                            +
-                          </Button>
+                          )}
                           <FormControl>
                             <Input 
-                              placeholder="https://example.com/banner.png" 
+                              placeholder="Or enter URL: https://example.com/banner.png" 
                               {...field}
                               className="mt-4"
                             />
