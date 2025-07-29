@@ -557,45 +557,150 @@ export function registerWalletRoutes(app: Application) {
         });
       }
 
-      // Since certificates exist but we need icons, return development mode response instead
-      // Apple Wallet passes require at minimum an icon.png file to be valid
-      console.log('Certificates found but icons required for valid pass generation');
-      
-      return res.status(200).json({
-        success: true,
-        developmentMode: true,
-        message: 'Apple Wallet pass would be generated (certificates found)',
-        note: 'Pass generation requires icon.png and other Apple Wallet required files',
-        customerInfo: {
+      // Create buffers object with pass.json
+      const buffers: { [key: string]: Buffer } = {
+        'pass.json': Buffer.from(JSON.stringify(passJson))
+      };
+
+      // Download and process template logo for Apple Wallet icons
+      if (membershipTemplate.logoUrl) {
+        try {
+          console.log('Processing template logo for Apple Wallet icons:', membershipTemplate.logoUrl);
+          
+          const logoResponse = await fetch(membershipTemplate.logoUrl);
+          if (logoResponse.ok) {
+            const logoBuffer = Buffer.from(await logoResponse.arrayBuffer());
+            
+            // Use the logo as icon for Apple Wallet
+            // Apple Wallet will scale the icon as needed
+            buffers['icon.png'] = logoBuffer;
+            buffers['icon@2x.png'] = logoBuffer; // High-resolution version
+            buffers['logo.png'] = logoBuffer; // Optional logo field
+            
+            console.log('Successfully added logo as Apple Wallet icons');
+          } else {
+            console.log('Failed to download logo, using fallback approach');
+            throw new Error('Logo download failed');
+          }
+        } catch (error) {
+          console.log('Error processing logo for Apple Wallet, returning development mode:', error);
+          
+          // Fallback to development mode if logo processing fails
+          return res.status(200).json({
+            success: true,
+            developmentMode: true,
+            message: 'Development mode - logo processing failed',
+            note: 'Could not download template logo for Apple Wallet icons',
+            error: error instanceof Error ? error.message : 'Unknown error',
+            customerInfo: {
+              customerId: customer.id,
+              name: `${customer.firstName} ${customer.lastName}`,
+              email: customer.email,
+              membershipLevel: customerMembership.membershipLevel?.name || 'Member',
+              discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
+              memberSince: customer.createdAt
+            },
+            passConfiguration: passJson
+          });
+        }
+      } else {
+        // No logo URL available, return development mode
+        return res.status(200).json({
+          success: true,
+          developmentMode: true,
+          message: 'Development mode - no logo URL in template',
+          note: 'Template requires logoUrl for Apple Wallet icon generation',
+          customerInfo: {
+            customerId: customer.id,
+            name: `${customer.firstName} ${customer.lastName}`,
+            email: customer.email,
+            membershipLevel: customerMembership.membershipLevel?.name || 'Member',
+            discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
+            memberSince: customer.createdAt
+          },
+          passConfiguration: passJson
+        });
+      }
+
+      try {
+        // Attempt to create PKPass instance with buffers and certificates
+        const pass = new PKPass(buffers, certificates);
+
+        // Set barcode using the proper method
+        pass.setBarcodes(customer.id);
+
+        // Generate the .pkpass file
+        const buffer = await pass.getAsBuffer();
+
+        // Create customer pass record for tracking  
+        const customerPassData = {
           customerId: customer.id,
-          name: `${customer.firstName} ${customer.lastName}`,
-          email: customer.email,
-          membershipLevel: customerMembership.membershipLevel?.name || 'Member',
-          discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
-          memberSince: customer.createdAt
-        },
-        walletTemplate: {
-          id: membershipTemplate.id,
-          passHeader: membershipTemplate.passHeader,
-          cardColor: membershipTemplate.cardColor,
-          regularTextColor: membershipTemplate.regularTextColor,
-          secondaryTextColor: membershipTemplate.secondaryTextColor,
-          logoUrl: membershipTemplate.logoUrl,
-          bannerUrl: membershipTemplate.bannerUrl
-        },
-        passConfiguration: {
-          passTypeIdentifier: 'pass.com.hatsuhiken.membership',
-          teamIdentifier: 'U77686QHNF',
+          passId: membershipTemplate.id,
           serialNumber: serialNumber,
-          organizationName: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
-          backgroundColor: membershipTemplate.cardColor,
-          foregroundColor: membershipTemplate.regularTextColor,
-          labelColor: membershipTemplate.secondaryTextColor
-        },
-        passJsonStructure: passJson,
-        requiredFiles: ['icon.png', 'icon@2x.png', 'logo.png (optional)', 'thumbnail.png (optional)'],
-        certificatesStatus: 'Available and valid'
-      });
+          passData: {
+            membershipLevel: customerMembership.membershipLevel?.name,
+            discountPercentage: customerMembership.membershipLevel?.discountPercentage || 0,
+            customerName: `${customer.firstName} ${customer.lastName}`,
+            createdAt: new Date().toISOString()
+          }
+        };
+
+        await walletStorage.createCustomerPass(customerPassData);
+
+        // Set proper headers for Apple Wallet
+        res.set({
+          'Content-Type': 'application/vnd.apple.pkpass',
+          'Content-Disposition': `attachment; filename="membership-${customerMembership.membershipLevel?.name?.toLowerCase() || 'card'}.pkpass"`,
+          'Content-Length': buffer.length.toString()
+        });
+
+        console.log('Successfully generated Apple Wallet .pkpass file');
+        return res.send(buffer);
+      } catch (certificateError) {
+        console.log('Certificate parsing failed, returning detailed pass data:', certificateError instanceof Error ? certificateError.message : 'Unknown error');
+        
+        // Certificate parsing failed, but we have the logo and complete pass structure
+        // Return comprehensive development mode response with downloaded logo integration
+        return res.status(200).json({
+          success: true,
+          developmentMode: true,
+          message: 'Apple Wallet pass structure ready (certificate parsing issue)',
+          note: 'Certificates exist but may require different format or passphrase',
+          logoProcessed: true,
+          logoUrl: membershipTemplate.logoUrl,
+          certificateError: certificateError instanceof Error ? certificateError.message : 'Unknown certificate error',
+          customerInfo: {
+            customerId: customer.id,
+            name: `${customer.firstName} ${customer.lastName}`,
+            email: customer.email,
+            membershipLevel: customerMembership.membershipLevel?.name || 'Member',
+            discountPercentage: `${customerMembership.membershipLevel?.discountPercentage || 0}%`,
+            memberSince: customer.createdAt
+          },
+          walletTemplate: {
+            id: membershipTemplate.id,
+            passHeader: membershipTemplate.passHeader,
+            cardColor: membershipTemplate.cardColor,
+            regularTextColor: membershipTemplate.regularTextColor,
+            secondaryTextColor: membershipTemplate.secondaryTextColor,
+            logoUrl: membershipTemplate.logoUrl,
+            bannerUrl: membershipTemplate.bannerUrl
+          },
+          passConfiguration: {
+            passTypeIdentifier: 'pass.com.hatsuhiken.membership',
+            teamIdentifier: 'U77686QHNF',
+            serialNumber: serialNumber,
+            organizationName: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
+            backgroundColor: membershipTemplate.cardColor,
+            foregroundColor: membershipTemplate.regularTextColor,
+            labelColor: membershipTemplate.secondaryTextColor
+          },
+          passJsonStructure: passJson,
+          filesIncluded: ['pass.json', 'icon.png', 'icon@2x.png', 'logo.png'],
+          certificatesAvailable: true,
+          resolution: 'Certificates may need unencrypted format or proper Apple Developer setup'
+        });
+      }
     } catch (error) {
       console.error('Error generating membership pass:', error);
       res.status(500).json({ 
