@@ -243,6 +243,15 @@ export default function WalletUI() {
                   <li>• <strong>Coupon</strong> - For promotional discounts and special offers</li>
                   <li>• <strong>Store Card</strong> - For membership cards and VIP access</li>
                 </ul>
+                <div className="mt-3 p-2 bg-green-50 border border-green-200 rounded">
+                  <p className="text-green-800 text-sm">
+                    💡 <strong>Pro tip:</strong> Assign templates to membership levels from the{' '}
+                    <a href="/admin/membership-levels" className="underline font-medium hover:text-green-900">
+                      Membership Levels page
+                    </a>
+                    {' '}for better organization.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
