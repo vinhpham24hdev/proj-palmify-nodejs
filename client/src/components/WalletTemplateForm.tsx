@@ -620,7 +620,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
               <CardContent className="px-0">
                 <div className="flex justify-center">
                   <div 
-                    className="w-80 h-96 rounded-xl shadow-lg relative overflow-hidden"
+                    className="w-80 h-[480px] rounded-xl shadow-lg relative overflow-hidden"
                     style={{ backgroundColor: watchedValues.cardColor }}
                   >
                     {/* Header Section with Logo and Store Name */}
@@ -666,13 +666,14 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                     </div>
 
                     {/* Background Image or Decorative Pattern */}
-                    <div className="absolute top-20 left-0 right-0 h-40 overflow-hidden">
+                    <div className="absolute top-20 left-0 right-0 h-60 overflow-hidden">
                       {watchedValues.bannerUrl ? (
                         /* Banner Image Background */
                         <img 
                           src={watchedValues.bannerUrl} 
                           alt="Banner Background"
-                          className="w-full h-full object-cover opacity-60"
+                          className="w-full h-full object-cover"
+                          style={{ opacity: 0.85 }}
                         />
                       ) : (
                         /* Default Decorative Pattern */
@@ -697,7 +698,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                     </div>
                 
                     {/* QR Code at Bottom Center */}
-                    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-center">
+                    <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 text-center">
                       <div className="bg-white p-4 rounded-lg shadow-md">
                         <svg 
                           width="80" 
