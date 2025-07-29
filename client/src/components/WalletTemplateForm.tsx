@@ -665,26 +665,35 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                       </div>
                     </div>
 
-                    {/* Decorative Pattern Background */}
-                    <div className="absolute top-20 left-0 right-0 h-40 opacity-30 overflow-hidden">
-                      <div className="w-full h-full relative">
-                        {/* Decorative pattern - icons and shapes */}
-                        <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-4 p-6">
-                          {/* Shopping and retail themed icons as decorative elements */}
-                          <div className="w-8 h-8 bg-white bg-opacity-40 rounded-full"></div>
-                          <div className="w-6 h-6 bg-white bg-opacity-30 rounded-sm rotate-45"></div>
-                          <div className="w-10 h-6 bg-white bg-opacity-25 rounded-full"></div>
-                          <div className="w-7 h-7 bg-white bg-opacity-35 rounded"></div>
-                          <div className="w-5 h-8 bg-white bg-opacity-30 rounded-full"></div>
-                          <div className="w-9 h-5 bg-white bg-opacity-40 rounded-lg"></div>
-                          <div className="w-6 h-6 bg-white bg-opacity-25 rounded-full"></div>
-                          <div className="w-8 h-4 bg-white bg-opacity-35 rounded-full"></div>
-                          <div className="w-4 h-7 bg-white bg-opacity-30 rounded-sm rotate-12"></div>
-                          <div className="w-7 h-7 bg-white bg-opacity-40 rounded-full"></div>
-                          <div className="w-5 h-5 bg-white bg-opacity-25 rounded rotate-45"></div>
-                          <div className="w-9 h-6 bg-white bg-opacity-30 rounded-lg"></div>
+                    {/* Background Image or Decorative Pattern */}
+                    <div className="absolute top-20 left-0 right-0 h-40 overflow-hidden">
+                      {watchedValues.bannerUrl ? (
+                        /* Banner Image Background */
+                        <img 
+                          src={watchedValues.bannerUrl} 
+                          alt="Banner Background"
+                          className="w-full h-full object-cover opacity-60"
+                        />
+                      ) : (
+                        /* Default Decorative Pattern */
+                        <div className="w-full h-full relative opacity-30">
+                          <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-4 p-6">
+                            {/* Shopping and retail themed icons as decorative elements */}
+                            <div className="w-8 h-8 bg-white bg-opacity-40 rounded-full"></div>
+                            <div className="w-6 h-6 bg-white bg-opacity-30 rounded-sm rotate-45"></div>
+                            <div className="w-10 h-6 bg-white bg-opacity-25 rounded-full"></div>
+                            <div className="w-7 h-7 bg-white bg-opacity-35 rounded"></div>
+                            <div className="w-5 h-8 bg-white bg-opacity-30 rounded-full"></div>
+                            <div className="w-9 h-5 bg-white bg-opacity-40 rounded-lg"></div>
+                            <div className="w-6 h-6 bg-white bg-opacity-25 rounded-full"></div>
+                            <div className="w-8 h-4 bg-white bg-opacity-35 rounded-full"></div>
+                            <div className="w-4 h-7 bg-white bg-opacity-30 rounded-sm rotate-12"></div>
+                            <div className="w-7 h-7 bg-white bg-opacity-40 rounded-full"></div>
+                            <div className="w-5 h-5 bg-white bg-opacity-25 rounded rotate-45"></div>
+                            <div className="w-9 h-6 bg-white bg-opacity-30 rounded-lg"></div>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                 
                     {/* QR Code at Bottom Center */}
@@ -757,15 +766,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                         </div>
                       </div>
                     </div>
-                    
-                    {/* Banner overlay if provided */}
-                    {watchedValues.bannerUrl && (
-                      <img 
-                        src={watchedValues.bannerUrl} 
-                        alt="Banner"
-                        className="absolute top-20 left-0 right-0 h-40 object-cover opacity-20"
-                      />
-                    )}
+
                   </div>
                 </div>
                 
