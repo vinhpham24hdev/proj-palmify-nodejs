@@ -1,6 +1,5 @@
-import { Request, Response, Express } from 'express';
-import { adminAuth, requireAuth } from '../middleware/auth';
-// Removed centralized storage import - using dedicated storage modules
+import { Response, Express } from 'express';
+import { adminAuth, requireAuth, AuthenticatedRequest } from '../middleware/auth';
 import { ZodError } from 'zod';
 import { customersStorage } from '../storage/customers';
 import { activitiesStorage } from '../storage/activities';
@@ -9,6 +8,54 @@ import {
   insertMembershipLevelSchema,
   insertCustomerMembershipSchema 
 } from '../../shared/schema';
+import {
+  // Membership Levels types
+  GetMembershipLevelsParams,
+  GetMembershipLevelsResponse,
+  GetMembershipLevelsRequestBody,
+  GetMembershipLevelsQuery,
+  GetMembershipLevelParams,
+  GetMembershipLevelResponse,
+  GetMembershipLevelRequestBody,
+  GetMembershipLevelQuery,
+  PostMembershipLevelParams,
+  PostMembershipLevelResponse,
+  PostMembershipLevelRequestBody,
+  PostMembershipLevelQuery,
+  PatchMembershipLevelParams,
+  PatchMembershipLevelResponse,
+  PatchMembershipLevelRequestBody,
+  PatchMembershipLevelQuery,
+  DeleteMembershipLevelParams,
+  DeleteMembershipLevelResponse,
+  DeleteMembershipLevelRequestBody,
+  DeleteMembershipLevelQuery,
+  PostMembershipLevelResetParams,
+  PostMembershipLevelResetResponse,
+  PostMembershipLevelResetRequestBody,
+  PostMembershipLevelResetQuery,
+  // Customer Memberships types
+  GetCustomerMembershipsParams,
+  GetCustomerMembershipsResponse,
+  GetCustomerMembershipsRequestBody,
+  GetCustomerMembershipsQuery,
+  GetCustomerMembershipParams,
+  GetCustomerMembershipResponse,
+  GetCustomerMembershipRequestBody,
+  GetCustomerMembershipQuery,
+  PostCustomerMembershipParams,
+  PostCustomerMembershipResponse,
+  PostCustomerMembershipRequestBody,
+  PostCustomerMembershipQuery,
+  PatchCustomerMembershipParams,
+  PatchCustomerMembershipResponse,
+  PatchCustomerMembershipRequestBody,
+  PatchCustomerMembershipQuery,
+  DeleteCustomerMembershipParams,
+  DeleteCustomerMembershipResponse,
+  DeleteCustomerMembershipRequestBody,
+  DeleteCustomerMembershipQuery
+} from '../../types/memberships';
 
 function handleZodError(error: ZodError, res: Response) {
   const errorMessages = error.errors.map(err => `${err.path.join('.')}: ${err.message}`);
@@ -21,17 +68,17 @@ function handleZodError(error: ZodError, res: Response) {
 export function registerMembershipsRoutes(app: Express): void {
 
   // Membership Levels Management (Admin)
-  app.get("/api/membership-levels", adminAuth, async (req: Request, res: Response) => {
+  app.get<GetMembershipLevelsParams, GetMembershipLevelsResponse, GetMembershipLevelsRequestBody, GetMembershipLevelsQuery>("/api/membership-levels", adminAuth, async (req: AuthenticatedRequest<GetMembershipLevelsParams, GetMembershipLevelsResponse, GetMembershipLevelsRequestBody, GetMembershipLevelsQuery>, res: Response<GetMembershipLevelsResponse>) => {
     try {
       const levels = await membershipsStorage.getMembershipLevels();
-      res.json(levels);
+      res.json(levels as GetMembershipLevelsResponse);
     } catch (error) {
       console.error('Error fetching membership levels:', error);
-      res.status(500).json({ error: 'Failed to fetch membership levels' });
+      res.status(500).json({ error: 'Failed to fetch membership levels' } as GetMembershipLevelsResponse);
     }
   });
 
-  app.get("/api/membership-levels/:id", adminAuth, async (req: Request, res: Response) => {
+  app.get<GetMembershipLevelParams, GetMembershipLevelResponse, GetMembershipLevelRequestBody, GetMembershipLevelQuery>("/api/membership-levels/:id", adminAuth, async (req: AuthenticatedRequest<GetMembershipLevelParams, GetMembershipLevelResponse, GetMembershipLevelRequestBody, GetMembershipLevelQuery>, res: Response<GetMembershipLevelResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const level = await membershipsStorage.getMembershipLevel(id);
@@ -40,14 +87,14 @@ export function registerMembershipsRoutes(app: Express): void {
         return res.status(404).json({ error: 'Membership level not found' });
       }
       
-      res.json(level);
+      res.json(level as GetMembershipLevelResponse);
     } catch (error) {
       console.error('Error fetching membership level:', error);
-      res.status(500).json({ error: 'Failed to fetch membership level' });
+      res.status(500).json({ error: 'Failed to fetch membership level' } as GetMembershipLevelResponse);
     }
   });
 
-  app.post("/api/membership-levels", adminAuth, async (req: Request, res: Response) => {
+  app.post<PostMembershipLevelParams, PostMembershipLevelResponse, PostMembershipLevelRequestBody, PostMembershipLevelQuery>("/api/membership-levels", adminAuth, async (req: AuthenticatedRequest<PostMembershipLevelParams, PostMembershipLevelResponse, PostMembershipLevelRequestBody, PostMembershipLevelQuery>, res: Response<PostMembershipLevelResponse>) => {
     try {
       const validatedData = insertMembershipLevelSchema.parse(req.body);
       const level = await membershipsStorage.createMembershipLevel(validatedData);
@@ -60,17 +107,17 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "membership_level"
       });
       
-      res.status(201).json(level);
+      res.status(201).json(level as PostMembershipLevelResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error creating membership level:', error);
-      res.status(500).json({ error: 'Failed to create membership level' });
+      res.status(500).json({ error: 'Failed to create membership level' } as PostMembershipLevelResponse);
     }
   });
 
-  app.patch("/api/membership-levels/:id", adminAuth, async (req: Request, res: Response) => {
+  app.patch<PatchMembershipLevelParams, PatchMembershipLevelResponse, PatchMembershipLevelRequestBody, PatchMembershipLevelQuery>("/api/membership-levels/:id", adminAuth, async (req: AuthenticatedRequest<PatchMembershipLevelParams, PatchMembershipLevelResponse, PatchMembershipLevelRequestBody, PatchMembershipLevelQuery>, res: Response<PatchMembershipLevelResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertMembershipLevelSchema.partial().parse(req.body);
@@ -88,17 +135,17 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "membership_level"
       });
       
-      res.json(level);
+      res.json(level as PatchMembershipLevelResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error updating membership level:', error);
-      res.status(500).json({ error: 'Failed to update membership level' });
+      res.status(500).json({ error: 'Failed to update membership level' } as PatchMembershipLevelResponse);
     }
   });
 
-  app.delete("/api/membership-levels/:id", adminAuth, async (req: Request, res: Response) => {
+  app.delete<DeleteMembershipLevelParams, DeleteMembershipLevelResponse, DeleteMembershipLevelRequestBody, DeleteMembershipLevelQuery>("/api/membership-levels/:id", adminAuth, async (req: AuthenticatedRequest<DeleteMembershipLevelParams, DeleteMembershipLevelResponse, DeleteMembershipLevelRequestBody, DeleteMembershipLevelQuery>, res: Response<DeleteMembershipLevelResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await membershipsStorage.deleteMembershipLevel(id);
@@ -115,36 +162,36 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "membership_level"
       });
       
-      res.json({ success: true });
+      res.json({ success: true } as DeleteMembershipLevelResponse);
     } catch (error) {
       console.error('Error deleting membership level:', error);
-      res.status(500).json({ error: 'Failed to delete membership level' });
+      res.status(500).json({ error: 'Failed to delete membership level' } as DeleteMembershipLevelResponse);
     }
   });
 
   // Customer Memberships Management
-  app.get("/api/customer-memberships", adminAuth, async (req: Request, res: Response) => {
+  app.get<GetCustomerMembershipsParams, GetCustomerMembershipsResponse, GetCustomerMembershipsRequestBody, GetCustomerMembershipsQuery>("/api/customer-memberships", adminAuth, async (req: AuthenticatedRequest<GetCustomerMembershipsParams, GetCustomerMembershipsResponse, GetCustomerMembershipsRequestBody, GetCustomerMembershipsQuery>, res: Response<GetCustomerMembershipsResponse>) => {
     try {
       const memberships = await customersStorage.getCustomerMemberships();
-      res.json(memberships);
+      res.json(memberships as GetCustomerMembershipsResponse);
     } catch (error) {
       console.error('Error fetching customer memberships:', error);
-      res.status(500).json({ error: 'Failed to fetch customer memberships' });
+      res.status(500).json({ error: 'Failed to fetch customer memberships' } as GetCustomerMembershipsResponse);
     }
   });
 
-  app.get("/api/customer-memberships/:customerId", requireAuth, async (req: Request, res: Response) => {
+  app.get<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>("/api/customer-memberships/:customerId", requireAuth, async (req: AuthenticatedRequest<GetCustomerMembershipParams, GetCustomerMembershipResponse, GetCustomerMembershipRequestBody, GetCustomerMembershipQuery>, res: Response<GetCustomerMembershipResponse>) => {
     try {
       const customerId = req.params.customerId;
       const membership = await customersStorage.getCustomerMembershipWithLevel(customerId);
-      res.json(membership);
+      res.json(membership as GetCustomerMembershipResponse);
     } catch (error) {
       console.error('Error fetching customer membership:', error);
-      res.status(500).json({ error: 'Failed to fetch customer membership' });
+      res.status(500).json({ error: 'Failed to fetch customer membership' } as GetCustomerMembershipResponse);
     }
   });
 
-  app.post("/api/customer-memberships", adminAuth, async (req: Request, res: Response) => {
+  app.post<PostCustomerMembershipParams, PostCustomerMembershipResponse, PostCustomerMembershipRequestBody, PostCustomerMembershipQuery>("/api/customer-memberships", adminAuth, async (req: AuthenticatedRequest<PostCustomerMembershipParams, PostCustomerMembershipResponse, PostCustomerMembershipRequestBody, PostCustomerMembershipQuery>, res: Response<PostCustomerMembershipResponse>) => {
     try {
       const validatedData = insertCustomerMembershipSchema.parse(req.body);
       const membership = await customersStorage.createCustomerMembership(validatedData);
@@ -157,17 +204,17 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "customer_membership"
       });
       
-      res.status(201).json(membership);
+      res.status(201).json(membership as PostCustomerMembershipResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error creating customer membership:', error);
-      res.status(500).json({ error: 'Failed to create customer membership' });
+      res.status(500).json({ error: 'Failed to create customer membership' } as PostCustomerMembershipResponse);
     }
   });
 
-  app.patch("/api/customer-memberships/:id", adminAuth, async (req: Request, res: Response) => {
+  app.patch<PatchCustomerMembershipParams, PatchCustomerMembershipResponse, PatchCustomerMembershipRequestBody, PatchCustomerMembershipQuery>("/api/customer-memberships/:id", adminAuth, async (req: AuthenticatedRequest<PatchCustomerMembershipParams, PatchCustomerMembershipResponse, PatchCustomerMembershipRequestBody, PatchCustomerMembershipQuery>, res: Response<PatchCustomerMembershipResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const validatedData = insertCustomerMembershipSchema.partial().parse(req.body);
@@ -185,17 +232,17 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "customer_membership"
       });
       
-      res.json(membership);
+      res.json(membership as PatchCustomerMembershipResponse);
     } catch (error) {
       if (error instanceof ZodError) {
         return handleZodError(error, res);
       }
       console.error('Error updating customer membership:', error);
-      res.status(500).json({ error: 'Failed to update customer membership' });
+      res.status(500).json({ error: 'Failed to update customer membership' } as PatchCustomerMembershipResponse);
     }
   });
 
-  app.delete("/api/customer-memberships/:id", adminAuth, async (req: Request, res: Response) => {
+  app.delete<DeleteCustomerMembershipParams, DeleteCustomerMembershipResponse, DeleteCustomerMembershipRequestBody, DeleteCustomerMembershipQuery>("/api/customer-memberships/:id", adminAuth, async (req: AuthenticatedRequest<DeleteCustomerMembershipParams, DeleteCustomerMembershipResponse, DeleteCustomerMembershipRequestBody, DeleteCustomerMembershipQuery>, res: Response<DeleteCustomerMembershipResponse>) => {
     try {
       const id = parseInt(req.params.id);
       const deleted = await customersStorage.deleteCustomerMembership(id);
@@ -212,15 +259,15 @@ export function registerMembershipsRoutes(app: Express): void {
         entityType: "customer_membership"
       });
       
-      res.json({ success: true });
+      res.json({ success: true } as DeleteCustomerMembershipResponse);
     } catch (error) {
       console.error('Error deleting customer membership:', error);
-      res.status(500).json({ error: 'Failed to delete customer membership' });
+      res.status(500).json({ error: 'Failed to delete customer membership' } as DeleteCustomerMembershipResponse);
     }
   });
 
   // Membership Level Reset (Admin utility)
-  app.post("/api/membership-levels/reset", adminAuth, async (req: Request, res: Response) => {
+  app.post<PostMembershipLevelResetParams, PostMembershipLevelResetResponse, PostMembershipLevelResetRequestBody, PostMembershipLevelResetQuery>("/api/membership-levels/reset", adminAuth, async (req: AuthenticatedRequest<PostMembershipLevelResetParams, PostMembershipLevelResetResponse, PostMembershipLevelResetRequestBody, PostMembershipLevelResetQuery>, res: Response<PostMembershipLevelResetResponse>) => {
     try {
       const resetResult = await membershipsStorage.resetMembershipLevels();
       
@@ -236,10 +283,10 @@ export function registerMembershipsRoutes(app: Express): void {
         success: true, 
         message: 'Membership levels reset successfully',
         levels: resetResult 
-      });
+      } as PostMembershipLevelResetResponse);
     } catch (error) {
       console.error('Error resetting membership levels:', error);
-      res.status(500).json({ error: 'Failed to reset membership levels' });
+      res.status(500).json({ error: 'Failed to reset membership levels' } as PostMembershipLevelResetResponse);
     }
   });
 

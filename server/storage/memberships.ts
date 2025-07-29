@@ -9,6 +9,10 @@ import {
   InsertCustomerMembership,
   CustomerMembership
 } from '../../shared/schema';
+import {
+  CustomerMembershipWithLevel,
+  CustomerMembershipWithLevelAndCustomer
+} from '../../types/memberships';
 
 export interface IMembershipsStorage {
   // Membership Levels
@@ -20,8 +24,8 @@ export interface IMembershipsStorage {
   resetMembershipLevels(): Promise<MembershipLevel[]>;
   
   // Customer Memberships
-  getCustomerMemberships(): Promise<any[]>;
-  getCustomerMembershipWithLevel(customerId: string): Promise<any>;
+  getCustomerMemberships(): Promise<CustomerMembershipWithLevelAndCustomer[]>;
+  getCustomerMembershipWithLevel(customerId: string): Promise<CustomerMembershipWithLevel | null>;
   createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership>;
   updateCustomerMembership(id: number, data: Partial<InsertCustomerMembership>): Promise<CustomerMembership | undefined>;
   deleteCustomerMembership(id: number): Promise<boolean>;
@@ -147,7 +151,7 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
   }
 
   // Customer Memberships Methods
-  async getCustomerMemberships(): Promise<any[]> {
+  async getCustomerMemberships(): Promise<CustomerMembershipWithLevelAndCustomer[]> {
     try {
       const result = await db
         .select({
@@ -181,7 +185,7 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
     }
   }
 
-  async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
+  async getCustomerMembershipWithLevel(customerId: string): Promise<CustomerMembershipWithLevel | null> {
     try {
       const result = await db
         .select({
