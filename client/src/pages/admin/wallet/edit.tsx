@@ -19,7 +19,6 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 // Form validation schema
 const updateWalletPassSchema = z.object({
   passType: z.enum(['gift_card', 'loyalty_card', 'coupon', 'store_card']),
-  membershipLevelId: z.number().optional(),
   passHeader: z.string().min(1, 'Pass header is required').max(50, 'Pass header must be 50 characters or less'),
   cardColor: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be a valid hex color (e.g., #FF0000)'),
   regularTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be a valid hex color (e.g., #FFFFFF)'),
@@ -29,13 +28,6 @@ const updateWalletPassSchema = z.object({
   isActive: z.boolean(),
   activateForGiftCards: z.boolean(),
 });
-
-interface MembershipLevel {
-  id: number;
-  name: string;
-  description: string;
-  minSpendAmount: number;
-}
 
 type UpdateWalletPassForm = z.infer<typeof updateWalletPassSchema>;
 
@@ -77,18 +69,10 @@ export default function EditWalletTemplate() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch membership levels for the dropdown
-  const { data: membershipLevelsResponse } = useQuery({
-    queryKey: ['/api/membership-levels'],
-  });
-
-  const membershipLevels = Array.isArray(membershipLevelsResponse) ? membershipLevelsResponse : [];
-
   const form = useForm<UpdateWalletPassForm>({
     resolver: zodResolver(updateWalletPassSchema),
     defaultValues: {
       passType: 'gift_card',
-      membershipLevelId: undefined,
       passHeader: '',
       cardColor: '#E53434',
       regularTextColor: '#FFFFFF',
@@ -115,7 +99,6 @@ export default function EditWalletTemplate() {
       const template = templateResponse.data;
       form.reset({
         passType: template.passType,
-        membershipLevelId: template.membershipLevelId,
         passHeader: template.passHeader,
         cardColor: template.cardColor,
         regularTextColor: template.regularTextColor,
@@ -391,46 +374,6 @@ export default function EditWalletTemplate() {
                           </Select>
                           <FormDescription>
                             Choose the type of wallet pass template to create
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {/* Membership Level (Optional) */}
-                    <FormField
-                      control={form.control}
-                      name="membershipLevelId"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Membership Level (Optional)</FormLabel>
-                          <Select 
-                            onValueChange={(value) => field.onChange(value === 'none' ? undefined : parseInt(value))} 
-                            value={field.value?.toString() || 'none'}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select membership level (optional)" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="none">
-                                <span className="text-gray-500">No specific membership level</span>
-                              </SelectItem>
-                              {membershipLevels.map((level: MembershipLevel) => (
-                                <SelectItem key={level.id} value={level.id.toString()}>
-                                  <div className="flex items-center justify-between w-full">
-                                    <span className="font-medium">{level.name}</span>
-                                    <span className="text-xs text-gray-500 ml-2">
-                                      ${level.minSpendAmount}+ spend
-                                    </span>
-                                  </div>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormDescription>
-                            Link this template to a specific membership tier for personalized wallet passes
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
