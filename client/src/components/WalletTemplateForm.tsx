@@ -620,57 +620,83 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
               <CardContent className="px-0">
                 <div className="flex justify-center">
                   <div 
-                    className="w-80 h-48 rounded-xl p-6 shadow-lg relative overflow-hidden"
-                    style={{ 
-                      backgroundColor: watchedValues.cardColor,
-                      color: watchedValues.regularTextColor 
-                    }}
+                    className="w-80 h-96 rounded-xl shadow-lg relative overflow-hidden"
+                    style={{ backgroundColor: watchedValues.cardColor }}
                   >
-                    {/* Logo */}
-                    {watchedValues.logoUrl && (
-                      <img 
-                        src={watchedValues.logoUrl} 
-                        alt="Logo"
-                        className="absolute top-4 right-4 w-8 h-8 object-contain"
-                      />
-                    )}
-                    
-                    {/* Header */}
-                    <div className="text-lg font-semibold mb-2">
-                      {watchedValues.passHeader || 'My Store'}
-                    </div>
-                    
-                    {/* Pass Type */}
-                    <div 
-                      className="text-sm mb-4"
-                      style={{ color: watchedValues.secondaryTextColor }}
-                    >
-                      Member Card
-                    </div>
-                    
-                    {/* Sample Content with QR Code */}
-                    <div className="absolute bottom-6 left-6 right-6 flex justify-between items-end">
-                      <div>
-                        <div className="text-2xl font-bold mb-1">
-                          VIP Member
-                        </div>
-                        <div 
-                          className="text-xs"
-                          style={{ color: watchedValues.secondaryTextColor }}
-                        >
-                          MEMBERSHIP LEVEL
+                    {/* Header Section with Logo and Store Name */}
+                    <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        {/* Logo - show uploaded logo or default icon */}
+                        {watchedValues.logoUrl ? (
+                          <img 
+                            src={watchedValues.logoUrl} 
+                            alt="Store Logo" 
+                            className="w-10 h-10 rounded-full object-cover bg-white border-2 border-white"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 bg-white bg-opacity-20 rounded-full flex items-center justify-center border-2 border-white border-opacity-30">
+                            <Wallet className="w-6 h-6 text-white" />
+                          </div>
+                        )}
+                        <div>
+                          <div 
+                            className="text-xl font-bold"
+                            style={{ color: watchedValues.regularTextColor }}
+                          >
+                            {watchedValues.passHeader || 'My Store'}
+                          </div>
                         </div>
                       </div>
                       
-                      {/* QR Code */}
-                      <div className="bg-white p-2 rounded">
+                      {/* Balance Section */}
+                      <div className="text-right">
+                        <div 
+                          className="text-xs font-medium"
+                          style={{ color: watchedValues.secondaryTextColor }}
+                        >
+                          BALANCE
+                        </div>
+                        <div 
+                          className="text-xl font-bold"
+                          style={{ color: watchedValues.regularTextColor }}
+                        >
+                          $13.56
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Decorative Pattern Background */}
+                    <div className="absolute top-20 left-0 right-0 h-40 opacity-30 overflow-hidden">
+                      <div className="w-full h-full relative">
+                        {/* Decorative pattern - icons and shapes */}
+                        <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-4 p-6">
+                          {/* Shopping and retail themed icons as decorative elements */}
+                          <div className="w-8 h-8 bg-white bg-opacity-40 rounded-full"></div>
+                          <div className="w-6 h-6 bg-white bg-opacity-30 rounded-sm rotate-45"></div>
+                          <div className="w-10 h-6 bg-white bg-opacity-25 rounded-full"></div>
+                          <div className="w-7 h-7 bg-white bg-opacity-35 rounded"></div>
+                          <div className="w-5 h-8 bg-white bg-opacity-30 rounded-full"></div>
+                          <div className="w-9 h-5 bg-white bg-opacity-40 rounded-lg"></div>
+                          <div className="w-6 h-6 bg-white bg-opacity-25 rounded-full"></div>
+                          <div className="w-8 h-4 bg-white bg-opacity-35 rounded-full"></div>
+                          <div className="w-4 h-7 bg-white bg-opacity-30 rounded-sm rotate-12"></div>
+                          <div className="w-7 h-7 bg-white bg-opacity-40 rounded-full"></div>
+                          <div className="w-5 h-5 bg-white bg-opacity-25 rounded rotate-45"></div>
+                          <div className="w-9 h-6 bg-white bg-opacity-30 rounded-lg"></div>
+                        </div>
+                      </div>
+                    </div>
+                
+                    {/* QR Code at Bottom Center */}
+                    <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 text-center">
+                      <div className="bg-white p-4 rounded-lg shadow-md">
                         <svg 
-                          width="60" 
-                          height="60" 
+                          width="80" 
+                          height="80" 
                           viewBox="0 0 100 100" 
                           className="block"
                         >
-                          {/* QR Code pattern - simplified representation */}
+                          {/* QR Code pattern - more detailed representation */}
                           <rect width="100" height="100" fill="white"/>
                           <rect x="0" y="0" width="30" height="30" fill="black"/>
                           <rect x="70" y="0" width="30" height="30" fill="black"/>
@@ -678,6 +704,8 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                           <rect x="10" y="10" width="10" height="10" fill="white"/>
                           <rect x="80" y="10" width="10" height="10" fill="white"/>
                           <rect x="10" y="80" width="10" height="10" fill="white"/>
+                          
+                          {/* Data pattern */}
                           <rect x="40" y="5" width="5" height="5" fill="black"/>
                           <rect x="50" y="5" width="5" height="5" fill="black"/>
                           <rect x="60" y="5" width="5" height="5" fill="black"/>
@@ -722,20 +750,20 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                           <rect x="80" y="95" width="5" height="5" fill="black"/>
                         </svg>
                         <div 
-                          className="text-xs text-center mt-1 text-black font-mono"
-                          style={{ fontSize: '8px' }}
+                          className="text-xs text-center mt-2 text-black font-mono tracking-wider"
+                          style={{ fontSize: '10px' }}
                         >
-                          A081 C2D3 E4F5 G6H7
+                          A0B1 C2D3 E4F5 G6H7
                         </div>
                       </div>
                     </div>
                     
-                    {/* Banner */}
+                    {/* Banner overlay if provided */}
                     {watchedValues.bannerUrl && (
                       <img 
                         src={watchedValues.bannerUrl} 
                         alt="Banner"
-                        className="absolute inset-0 w-full h-full object-cover opacity-20"
+                        className="absolute top-20 left-0 right-0 h-40 object-cover opacity-20"
                       />
                     )}
                   </div>
