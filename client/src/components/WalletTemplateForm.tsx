@@ -18,7 +18,6 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 
 // Form validation schema
 const walletPassSchema = z.object({
-  passType: z.enum(['gift_card', 'loyalty_card', 'coupon', 'store_card']),
   passHeader: z.string().min(1, 'Pass header is required').max(50, 'Pass header must be 50 characters or less'),
   cardColor: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be a valid hex color (e.g., #FF0000)'),
   regularTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, 'Must be a valid hex color (e.g., #FFFFFF)'),
@@ -31,7 +30,7 @@ const walletPassSchema = z.object({
 
 interface WalletPassTemplate {
   id: number;
-  passType: 'gift_card' | 'loyalty_card' | 'coupon' | 'store_card';
+  passType: 'store_card';
   membershipLevelId?: number;
   membershipLevelName?: string;
   passHeader: string;
@@ -60,12 +59,8 @@ interface WalletTemplateFormProps {
   templateId?: string;
 }
 
-const passTypeOptions = [
-  { value: 'gift_card', label: 'Gift Card', icon: CreditCard },
-  { value: 'loyalty_card', label: 'Loyalty Card', icon: Wallet },
-  { value: 'coupon', label: 'Coupon', icon: Palette },
-  { value: 'store_card', label: 'Store Card', icon: Smartphone },
-];
+// Only support membership/store cards
+const PASS_TYPE = 'store_card' as const;
 
 export default function WalletTemplateForm({ mode, templateId }: WalletTemplateFormProps) {
   const [, setLocation] = useLocation();
@@ -75,11 +70,10 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
   const form = useForm<WalletPassForm>({
     resolver: zodResolver(walletPassSchema),
     defaultValues: {
-      passType: 'gift_card',
       passHeader: mode === 'create' ? 'My Store' : '',
-      cardColor: '#E53434',
-      regularTextColor: '#FFFFFF',
-      secondaryTextColor: '#FFC4C4',
+      cardColor: '#e33434',
+      regularTextColor: '#ffffff',
+      secondaryTextColor: '#ffb4b4',
       logoUrl: '',
       bannerUrl: '',
       isActive: true,
@@ -101,7 +95,6 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
     if (mode === 'edit' && templateResponse?.success && templateResponse.data) {
       const template = templateResponse.data;
       form.reset({
-        passType: template.passType,
         passHeader: template.passHeader,
         cardColor: template.cardColor,
         regularTextColor: template.regularTextColor,
@@ -116,9 +109,10 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
 
   const mutation = useMutation({
     mutationFn: (data: WalletPassForm) => {
-      // Clean up empty URLs
+      // Clean up empty URLs and add fixed passType
       const cleanData = {
         ...data,
+        passType: PASS_TYPE,
         logoUrl: data.logoUrl || undefined,
         bannerUrl: data.bannerUrl || undefined,
       };
@@ -182,273 +176,257 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
         <div className="flex items-center gap-3">
           <Wallet className="h-8 w-8 text-blue-600" />
           <h1 className="text-3xl font-bold text-gray-900">
-            {mode === 'create' ? 'Create' : 'Edit'} Wallet Pass Template
+            {mode === 'create' ? 'Create' : 'Edit'} Membership Card Template
           </h1>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Form Section */}
-          <div className="space-y-6">
+          <div className="space-y-8">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                {/* Basic Information */}
-                <Card className="p-6">
-                  <CardHeader className="px-0 pt-0">
-                    <CardTitle>Basic Information</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-0 space-y-6">
-                    {/* Pass Type */}
-                    <FormField
-                      control={form.control}
-                      name="passType"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Pass Type *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select pass type" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {passTypeOptions.map((option) => {
-                                const Icon = option.icon;
-                                return (
-                                  <SelectItem key={option.value} value={option.value}>
-                                    <div className="flex items-center gap-2">
-                                      <Icon className="h-4 w-4" />
-                                      {option.label}
-                                    </div>
-                                  </SelectItem>
-                                );
-                              })}
-                            </SelectContent>
-                          </Select>
-                          <FormDescription>
-                            Choose the type of wallet pass you want to create
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                {/* Apple Pass Header */}
+                <div className="space-y-4">
+                  <h2 className="text-xl font-semibold text-gray-900">Apple Pass Header</h2>
+                  <FormField
+                    control={form.control}
+                    name="passHeader"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input 
+                            placeholder="My Store" 
+                            {...field} 
+                            className="text-lg p-4 border-2 border-blue-500 rounded-lg"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Pass Header */}
-                    <FormField
-                      control={form.control}
-                      name="passHeader"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Pass Header *</FormLabel>
+                {/* Color Settings */}
+                <div className="space-y-6">
+                  {/* Card Color */}
+                  <FormField
+                    control={form.control}
+                    name="cardColor"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-medium text-gray-900 flex items-center gap-3">
+                          <div 
+                            className="w-8 h-8 rounded-lg border border-gray-300"
+                            style={{ backgroundColor: field.value }}
+                          />
+                          Card Color
+                        </FormLabel>
+                        <div className="flex items-center gap-3">
                           <FormControl>
-                            <Input placeholder="My Store" {...field} />
+                            <Input 
+                              placeholder="#e33434" 
+                              {...field}
+                              className="font-mono text-lg"
+                            />
                           </FormControl>
-                          <FormDescription>
-                            The main heading that appears on the wallet pass (max 50 characters)
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </CardContent>
-                </Card>
+                          <Button type="button" variant="outline" size="sm">
+                            <Palette className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                {/* Design Settings */}
-                <Card className="p-6">
-                  <CardHeader className="px-0 pt-0">
-                    <CardTitle>Design Settings</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-0 space-y-6">
-                    {/* Card Color */}
-                    <FormField
-                      control={form.control}
-                      name="cardColor"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Card Background Color *</FormLabel>
-                          <div className="flex gap-3">
-                            <FormControl>
-                              <Input 
-                                placeholder="#E53434" 
-                                {...field}
-                                className="font-mono"
-                              />
-                            </FormControl>
-                            <div 
-                              className="w-12 h-10 rounded border border-gray-300 flex-shrink-0"
-                              style={{ backgroundColor: field.value }}
+                  {/* Regular Text Color */}
+                  <FormField
+                    control={form.control}
+                    name="regularTextColor"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-medium text-gray-900 flex items-center gap-3">
+                          <div 
+                            className="w-8 h-8 rounded-lg border border-gray-300"
+                            style={{ backgroundColor: field.value }}
+                          />
+                          Regular text color
+                        </FormLabel>
+                        <div className="flex items-center gap-3">
+                          <FormControl>
+                            <Input 
+                              placeholder="#ffffff" 
+                              {...field}
+                              className="font-mono text-lg"
                             />
-                          </div>
-                          <FormDescription>
-                            Hex color code for the wallet pass background
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                          </FormControl>
+                          <Button type="button" variant="outline" size="sm">
+                            <Palette className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                    {/* Regular Text Color */}
-                    <FormField
-                      control={form.control}
-                      name="regularTextColor"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Primary Text Color *</FormLabel>
-                          <div className="flex gap-3">
-                            <FormControl>
-                              <Input 
-                                placeholder="#FFFFFF" 
-                                {...field}
-                                className="font-mono"
-                              />
-                            </FormControl>
-                            <div 
-                              className="w-12 h-10 rounded border border-gray-300 flex-shrink-0"
-                              style={{ backgroundColor: field.value }}
+                  {/* Secondary Text Color */}
+                  <FormField
+                    control={form.control}
+                    name="secondaryTextColor"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-medium text-gray-900 flex items-center gap-3">
+                          <div 
+                            className="w-8 h-8 rounded-lg border border-gray-300"
+                            style={{ backgroundColor: field.value }}
+                          />
+                          Secondary text color
+                        </FormLabel>
+                        <div className="flex items-center gap-3">
+                          <FormControl>
+                            <Input 
+                              placeholder="#ffb4b4" 
+                              {...field}
+                              className="font-mono text-lg"
                             />
-                          </div>
-                          <FormDescription>
-                            Hex color code for primary text elements
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                          </FormControl>
+                          <Button type="button" variant="outline" size="sm">
+                            <Palette className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Secondary Text Color */}
-                    <FormField
-                      control={form.control}
-                      name="secondaryTextColor"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Secondary Text Color *</FormLabel>
-                          <div className="flex gap-3">
-                            <FormControl>
-                              <Input 
-                                placeholder="#FFC4C4" 
-                                {...field}
-                                className="font-mono"
-                              />
-                            </FormControl>
-                            <div 
-                              className="w-12 h-10 rounded border border-gray-300 flex-shrink-0"
-                              style={{ backgroundColor: field.value }}
-                            />
+                {/* Custom Logo */}
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="logoUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-medium text-gray-900">Add a custom logo</FormLabel>
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center relative">
+                          <div className="space-y-2">
+                            <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                            <div className="text-sm text-gray-600">
+                              HEIC,WEBP, SVG,PNG, or JPG.
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              Recommended size: 90px × 90px
+                            </div>
                           </div>
-                          <FormDescription>
-                            Hex color code for secondary text elements
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </CardContent>
-                </Card>
-
-                {/* Images */}
-                <Card className="p-6">
-                  <CardHeader className="px-0 pt-0">
-                    <CardTitle>Images</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-0 space-y-6">
-                    {/* Logo URL */}
-                    <FormField
-                      control={form.control}
-                      name="logoUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Logo URL</FormLabel>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="absolute top-4 right-4 w-8 h-8 p-0 rounded-full border-2"
+                          >
+                            +
+                          </Button>
                           <FormControl>
                             <Input 
                               placeholder="https://example.com/logo.png" 
                               {...field}
+                              className="mt-4"
                             />
                           </FormControl>
-                          <FormDescription>
-                            URL to your company logo (optional)
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Banner URL */}
-                    <FormField
-                      control={form.control}
-                      name="bannerUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Banner URL</FormLabel>
+                {/* Custom Banner */}
+                <div className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="bannerUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-lg font-medium text-gray-900">Add a custom banner</FormLabel>
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center relative">
+                          <div className="space-y-2">
+                            <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                            <div className="text-sm text-gray-600">
+                              HEIC,WEBP, SVG,PNG, or JPG.
+                            </div>
+                            <div className="text-sm text-gray-500">
+                              Recommended size: 1125px × 432px
+                            </div>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            size="sm" 
+                            className="absolute top-4 right-4 w-8 h-8 p-0 rounded-full border-2"
+                          >
+                            +
+                          </Button>
                           <FormControl>
                             <Input 
                               placeholder="https://example.com/banner.png" 
                               {...field}
+                              className="mt-4"
                             />
                           </FormControl>
-                          <FormDescription>
-                            URL to a banner image for the pass (optional)
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </CardContent>
-                </Card>
+                        </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                 {/* Settings */}
-                <Card className="p-6">
-                  <CardHeader className="px-0 pt-0">
-                    <CardTitle>Settings</CardTitle>
-                  </CardHeader>
-                  <CardContent className="px-0 space-y-6">
-                    {/* Is Active */}
-                    <FormField
-                      control={form.control}
-                      name="isActive"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">
-                              Active Template
-                            </FormLabel>
-                            <FormDescription>
-                              Enable this template for wallet pass generation
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="isActive"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">
+                            Active Template
+                          </FormLabel>
+                          <FormDescription>
+                            Enable this template for wallet pass generation
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
 
-                    {/* Activate for Gift Cards */}
-                    <FormField
-                      control={form.control}
-                      name="activateForGiftCards"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-base">
-                              Gift Card Integration
-                            </FormLabel>
-                            <FormDescription>
-                              Automatically generate wallet passes for gift card purchases
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </CardContent>
-                </Card>
+                  <FormField
+                    control={form.control}
+                    name="activateForGiftCards"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">
+                            Auto-generate for Members
+                          </FormLabel>
+                          <FormDescription>
+                            Automatically generate wallet passes for membership activations
+                          </FormDescription>
+                        </div>
+                        <FormControl>
+                          <Switch
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                 {/* Actions */}
                 <div className="flex gap-3">
@@ -515,25 +493,19 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                       className="text-sm mb-4"
                       style={{ color: watchedValues.secondaryTextColor }}
                     >
-                      {passTypeOptions.find(opt => opt.value === watchedValues.passType)?.label || 'Gift Card'}
+                      Member Card
                     </div>
                     
                     {/* Sample Content */}
                     <div className="absolute bottom-6 left-6 right-6">
                       <div className="text-2xl font-bold mb-1">
-                        {watchedValues.passType === 'gift_card' ? '$50.00' : 
-                         watchedValues.passType === 'loyalty_card' ? '250 Points' :
-                         watchedValues.passType === 'coupon' ? '20% OFF' : 
-                         'VIP Member'}
+                        $13.56
                       </div>
                       <div 
                         className="text-xs"
                         style={{ color: watchedValues.secondaryTextColor }}
                       >
-                        {watchedValues.passType === 'gift_card' ? 'Gift Card Balance' : 
-                         watchedValues.passType === 'loyalty_card' ? 'Loyalty Points' :
-                         watchedValues.passType === 'coupon' ? 'Discount Coupon' : 
-                         'Membership Level'}
+                        BALANCE
                       </div>
                     </div>
                     
