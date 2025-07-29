@@ -40,6 +40,9 @@ import EditBannerSlide from "@/pages/banner-slides/edit";
 import PromoBannersPage from "@/pages/promo-banners";
 import AddPromoBanner from "@/pages/promo-banners/add";
 import EditPromoBanner from "@/pages/promo-banners/edit";
+import WalletUI from "@/pages/admin/wallet/index";
+import AddWalletTemplate from "@/pages/admin/wallet/add";
+import EditWalletTemplate from "@/pages/admin/wallet/edit";
 import BlogIndex from "@/pages/admin/blog/index";
 import AddBlogPost from "@/pages/admin/blog/add";
 import EditBlogPost from "@/pages/admin/blog/edit";
@@ -161,6 +164,9 @@ function AdminRoutes() {
         <Route path="/admin/promo-banners/add" component={AddPromoBanner} />
         <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
         <Route path="/admin/promo-banners" component={PromoBannersPage} />
+        <Route path="/admin/wallet/add" component={AddWalletTemplate} />
+        <Route path="/admin/wallet/:id/edit" component={EditWalletTemplate} />
+        <Route path="/admin/wallet" component={WalletUI} />
         
         {/* Blog management */}
         <Route path="/admin/blog/add" component={AddBlogPost} />
@@ -340,6 +346,9 @@ function Router() {
       <Route path="/admin/promo-banners/add" component={AdminRoutes} />
       <Route path="/admin/promo-banners/:id/edit" component={AdminRoutes} />
       <Route path="/admin/promo-banners" component={AdminRoutes} />
+      <Route path="/admin/wallet/add" component={AdminRoutes} />
+      <Route path="/admin/wallet/:id/edit" component={AdminRoutes} />
+      <Route path="/admin/wallet" component={AdminRoutes} />
       <Route path="/admin/blog/add" component={AdminRoutes} />
       <Route path="/admin/blog/:id/edit" component={AdminRoutes} />
       <Route path="/admin/blog" component={AdminRoutes} />

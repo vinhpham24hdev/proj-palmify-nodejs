@@ -1004,38 +1004,7 @@ export type InsertStripeSettings = z.infer<typeof insertStripeSettingsSchema>;
 
 
 
-// Apple Wallet Pass Tracking Schema
-export const walletPasses = pgTable("wallet_passes", {
-  id: serial("id").primaryKey(),
-  customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
-  passTypeIdentifier: text("pass_type_identifier").notNull(), // e.g., "pass.com.yourcompany.membership"
-  serialNumber: text("serial_number").notNull().unique(), // Unique identifier for the pass
-  passType: text("pass_type").notNull().default("membership"), // "membership", "loyalty", "coupon", etc.
-  isActive: boolean("is_active").default(true),
-  lastUpdated: timestamp("last_updated").defaultNow(),
-  downloadedAt: timestamp("downloaded_at"),
-  installedAt: timestamp("installed_at"), // When user added to wallet
-  lastViewedAt: timestamp("last_viewed_at"), // When user last opened the pass
-  deviceIdentifier: text("device_identifier"), // Device that installed the pass
-  pushToken: text("push_token"), // For push notifications to update pass
-  metadata: json("metadata").$type<{
-    membershipLevel?: string;
-    discountPercentage?: number;
-    rewardPoints?: number;
-    expirationDate?: string;
-    backgroundColor?: string;
-  }>(), // Additional pass-specific data
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
-export const insertWalletPassSchema = createInsertSchema(walletPasses).omit({
-  id: true,
-  createdAt: true,
-  lastUpdated: true,
-});
-
-export type WalletPass = typeof walletPasses.$inferSelect;
-export type InsertWalletPass = z.infer<typeof insertWalletPassSchema>;
 
 // Blog Categories Schema
 export const blogCategories = pgTable("blog_categories", {
@@ -1058,6 +1027,60 @@ export const insertBlogCategorySchema = createInsertSchema(blogCategories).omit(
 
 export type BlogCategory = typeof blogCategories.$inferSelect;
 export type InsertBlogCategory = z.infer<typeof insertBlogCategorySchema>;
+
+// Wallet Pass Design Templates Schema (for admin-designed wallet templates)
+export const walletPassTemplates = pgTable("wallet_pass_templates", {
+  id: serial("id").primaryKey(),
+  passType: text("pass_type").notNull(), // 'gift_card', 'loyalty_card', 'coupon', 'store_card'
+  passHeader: text("pass_header").notNull(),
+  cardColor: text("card_color").notNull(), // Hex color
+  regularTextColor: text("regular_text_color").notNull(), // Hex color
+  secondaryTextColor: text("secondary_text_color").notNull(), // Hex color
+  logoUrl: text("logo_url"),
+  bannerUrl: text("banner_url"),
+  isActive: boolean("is_active").notNull().default(true),
+  activateForGiftCards: boolean("activate_for_gift_cards").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertWalletPassTemplateSchema = createInsertSchema(walletPassTemplates).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  passType: z.enum(["gift_card", "loyalty_card", "coupon", "store_card"]),
+  cardColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),
+  regularTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),
+  secondaryTextColor: z.string().regex(/^#[0-9A-F]{6}$/i, "Must be valid hex color"),
+});
+
+export type WalletPassTemplate = typeof walletPassTemplates.$inferSelect;
+export type InsertWalletPassTemplate = z.infer<typeof insertWalletPassTemplateSchema>;
+
+// Customer Wallet Pass Instances Schema (actual passes issued to customers)
+export const walletPassInstances = pgTable("wallet_pass_instances", {
+  id: serial("id").primaryKey(),
+  customerId: text("customer_id").notNull().references(() => customers.id),
+  templateId: integer("template_id").notNull().references(() => walletPassTemplates.id),
+  serialNumber: text("serial_number").notNull().unique(),
+  authenticationToken: text("authentication_token").notNull().unique(),
+  passData: json("pass_data").notNull().default({}),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertWalletPassInstanceSchema = createInsertSchema(walletPassInstances).omit({
+  id: true,
+  serialNumber: true,
+  authenticationToken: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type WalletPassInstance = typeof walletPassInstances.$inferSelect;
+export type InsertWalletPassInstance = z.infer<typeof insertWalletPassInstanceSchema>;
 
 // Blog Posts Schema - Content stores HTML with image URLs, not base64
 export const blogPosts = pgTable("blog_posts", {
