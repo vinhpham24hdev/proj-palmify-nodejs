@@ -666,7 +666,7 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                     </div>
 
                     {/* Background Image or Decorative Pattern */}
-                    <div className="absolute top-20 left-0 right-0 h-60 overflow-hidden">
+                    <div className="absolute top-20 left-0 right-0 h-52 overflow-hidden">
                       {watchedValues.bannerUrl ? (
                         /* Banner Image Background */
                         <img 
@@ -696,9 +696,18 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                         </div>
                       )}
                     </div>
+
+                    {/* QR Code Section - Below Banner */}
+                    <div className="absolute bottom-16 left-0 right-0 flex justify-center">
+                      <div 
+                        className="w-full h-20 flex items-center justify-center"
+                        style={{ backgroundColor: watchedValues.cardColor }}
+                      >
+                    </div>
+                    </div>
                 
                     {/* QR Code at Bottom Center */}
-                    <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 text-center">
+                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-center">
                       <div className="bg-white p-4 rounded-lg shadow-md">
                         <svg 
                           width="80" 
