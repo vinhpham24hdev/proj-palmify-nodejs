@@ -648,19 +648,19 @@ export default function WalletTemplateForm({ mode, templateId }: WalletTemplateF
                         </div>
                       </div>
                       
-                      {/* Balance Section */}
+                      {/* Reward Points Section */}
                       <div className="text-right">
                         <div 
                           className="text-xs font-medium"
                           style={{ color: watchedValues.secondaryTextColor }}
                         >
-                          BALANCE
+                          REWARD POINTS
                         </div>
                         <div 
                           className="text-xl font-bold"
                           style={{ color: watchedValues.regularTextColor }}
                         >
-                          $13.56
+                          1,350
                         </div>
                       </div>
                     </div>
