@@ -591,6 +591,17 @@ export function registerWalletRoutes(app: Application) {
           if (logoResponse.ok) {
             const logoBuffer = Buffer.from(await logoResponse.arrayBuffer());
             
+            // Validate the logo is a proper image file
+            if (logoBuffer.length < 100) {
+              throw new Error('Logo file too small, likely corrupted');
+            }
+            
+            // Check for PNG signature
+            const isPNG = logoBuffer[0] === 0x89 && logoBuffer[1] === 0x50 && logoBuffer[2] === 0x4E && logoBuffer[3] === 0x47;
+            if (!isPNG) {
+              console.log('Warning: Logo is not PNG format, may cause iOS compatibility issues');
+            }
+            
             // Use the logo as icon for Apple Wallet - all resolutions required for iOS compatibility
             buffers['icon.png'] = logoBuffer;       // 29x29pt
             buffers['icon@2x.png'] = logoBuffer;    // 58x58pt  
@@ -598,7 +609,7 @@ export function registerWalletRoutes(app: Application) {
             buffers['logo.png'] = logoBuffer;       // Optional logo field
             buffers['logo@2x.png'] = logoBuffer;    // High-resolution logo
             
-            console.log('Successfully added logo as Apple Wallet icons');
+            console.log(`Successfully added logo as Apple Wallet icons (${logoBuffer.length} bytes, PNG: ${isPNG})`);
           } else {
             console.log('Failed to download logo, using fallback approach');
             throw new Error('Logo download failed');
@@ -707,13 +718,26 @@ export function registerWalletRoutes(app: Application) {
         passInstance.setBarcodes({
           message: String(customer.id),
           format: 'PKBarcodeFormatQR', // Most compatible format for iOS
-          messageEncoding: 'iso-8859-1'
+          messageEncoding: 'iso-8859-1', // Latin-1 encoding for best scanner compatibility
+          altText: String(customer.id) // Fallback text for manual entry
         });
         
         console.log('Barcode set, generating .pkpass buffer...');
         
-        // Generate the .pkpass file using correct API method
-        const buffer = passInstance.getAsBuffer();
+        try {
+          // Generate the .pkpass file using correct API method
+          const buffer = passInstance.getAsBuffer();
+          
+          if (!buffer || buffer.length === 0) {
+            throw new Error('Generated pass buffer is empty');
+          }
+          
+          console.log(`Successfully generated pass buffer: ${buffer.length} bytes`);
+          
+          // Validate buffer starts with ZIP signature (PK)
+          if (buffer[0] !== 0x50 || buffer[1] !== 0x4B) {
+            throw new Error('Generated buffer is not a valid ZIP file');
+          }
 
         // Create customer pass record for tracking  
         const customerPassData = {
@@ -737,8 +761,12 @@ export function registerWalletRoutes(app: Application) {
           'Content-Length': buffer.length.toString()
         });
 
-        console.log('Successfully generated Apple Wallet .pkpass file with dynamic template');
-        return res.send(buffer);
+          console.log('Successfully generated Apple Wallet .pkpass file with dynamic template');
+          return res.send(buffer);
+        } catch (bufferError) {
+          console.error('Buffer generation failed:', bufferError);
+          throw new Error(`Pass generation failed: ${bufferError instanceof Error ? bufferError.message : 'Unknown buffer error'}`);
+        }
       } catch (certificateError) {
         console.log('Certificate parsing failed, returning detailed pass data:', certificateError instanceof Error ? certificateError.message : 'Unknown error');
         
