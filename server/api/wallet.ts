@@ -554,17 +554,28 @@ export function registerWalletRoutes(app: Application) {
         };
       }
 
+      // Helper function to convert hex colors to Apple Wallet RGB format
+      const hexToRgb = (hex: string): string => {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        if (!result) return 'rgb(255, 255, 255)'; // fallback to white
+        const r = parseInt(result[1], 16);
+        const g = parseInt(result[2], 16);
+        const b = parseInt(result[3], 16);
+        return `rgb(${r}, ${g}, ${b})`;
+      };
+
       // Prepare minimal pass properties for PKPass constructor (fields added via methods)
       const passProps = {
-        formatVersion: 1,
+        formatVersion: 1 as const, // Apple Wallet requires literal 1, not number
         passTypeIdentifier: 'pass.com.hatsuhiken.membership',
         teamIdentifier: 'U77686QHNF',
         organizationName: membershipTemplate.passHeader || 'Hatsuhiken Beauty',
         description: `${customerMembership.membershipLevel?.name || 'Member'} Membership Card`,
         serialNumber: serialNumber,
-        backgroundColor: membershipTemplate.cardColor || '#1f2937',
-        foregroundColor: membershipTemplate.regularTextColor || '#ffffff',
-        labelColor: membershipTemplate.secondaryTextColor || '#9ca3af',
+        // Convert colors to Apple Wallet CSS-style RGB format
+        backgroundColor: hexToRgb(membershipTemplate.cardColor || '#1f2937'),
+        foregroundColor: hexToRgb(membershipTemplate.regularTextColor || '#ffffff'),
+        labelColor: hexToRgb(membershipTemplate.secondaryTextColor || '#9ca3af'),
         logoText: membershipTemplate.passHeader || 'Hatsuhiken Beauty'
       };
 
@@ -580,11 +591,12 @@ export function registerWalletRoutes(app: Application) {
           if (logoResponse.ok) {
             const logoBuffer = Buffer.from(await logoResponse.arrayBuffer());
             
-            // Use the logo as icon for Apple Wallet
-            // Apple Wallet will scale the icon as needed
-            buffers['icon.png'] = logoBuffer;
-            buffers['icon@2x.png'] = logoBuffer; // High-resolution version
-            buffers['logo.png'] = logoBuffer; // Optional logo field
+            // Use the logo as icon for Apple Wallet - all resolutions required for iOS compatibility
+            buffers['icon.png'] = logoBuffer;       // 29x29pt
+            buffers['icon@2x.png'] = logoBuffer;    // 58x58pt  
+            buffers['icon@3x.png'] = logoBuffer;    // 87x87pt (required for newer iPhones)
+            buffers['logo.png'] = logoBuffer;       // Optional logo field
+            buffers['logo@2x.png'] = logoBuffer;    // High-resolution logo
             
             console.log('Successfully added logo as Apple Wallet icons');
           } else {
@@ -651,21 +663,21 @@ export function registerWalletRoutes(app: Application) {
           value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
         });
         
-        // Add primary fields (main content on front)
+        // Add primary fields (main content on front) - ensure values are strings
         passInstance.primaryFields.push({
           key: 'member-name',
           label: 'MEMBER',
-          value: customer.name || customer.email
+          value: String(customer.name || customer.email || 'Member')
         });
         
-        // Add secondary fields
+        // Add secondary fields - ensure values are strings
         passInstance.secondaryFields.push({
           key: 'member-since',
           label: 'MEMBER SINCE',
           value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
         });
         
-        // Add discount field if applicable
+        // Add discount field if applicable - ensure values are strings
         if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
           passInstance.secondaryFields.push({
             key: 'discount',
@@ -674,17 +686,29 @@ export function registerWalletRoutes(app: Application) {
           });
         }
         
-        // Add back fields (displayed on back of pass)
+        // Add back fields (displayed on back of pass) - ensure values are strings
         passInstance.backFields.push({
           key: 'customer-id',
           label: 'Customer ID',
-          value: customer.id
+          value: String(customer.id)
+        });
+        
+        // Add membership details to back fields
+        passInstance.backFields.push({
+          key: 'level-details',
+          label: 'Membership Level',
+          value: String(customerMembership.membershipLevel?.name || 'Member')
         });
         
         console.log('All fields added, setting barcode...');
         
-        // Set barcode using the proper method according to API documentation
-        passInstance.setBarcodes(customer.id);
+        // Set barcode using the proper method with iOS compatible format
+        // Use QR code format for maximum iOS compatibility  
+        passInstance.setBarcodes({
+          message: String(customer.id),
+          format: 'PKBarcodeFormatQR', // Most compatible format for iOS
+          messageEncoding: 'iso-8859-1'
+        });
         
         console.log('Barcode set, generating .pkpass buffer...');
         
