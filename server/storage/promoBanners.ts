@@ -1,37 +1,43 @@
 import { eq } from "drizzle-orm";
 import { db } from "../db";
-import { promoBanners, type PromoBanner, type InsertPromoBanner } from "@shared/schema";
+import { promoBanners, type PromoBanner, type InsertPromoBanner } from "../../shared/schema";
+import { 
+  PromoBannerModel,
+  CreatePromoBannerRequestBody,
+  UpdatePromoBannerRequestBody,
+  PromoBannersStorageInterface
+} from '../../types/promoBanners';
 
-export interface IPromoBannersStorage {
-  getPromoBanners(): Promise<PromoBanner[]>;
-  getPromoBanner(id: number): Promise<PromoBanner | undefined>;
-  createPromoBanner(bannerData: InsertPromoBanner): Promise<PromoBanner>;
-  updatePromoBanner(id: number, bannerData: Partial<InsertPromoBanner>): Promise<PromoBanner | undefined>;
-  deletePromoBanner(id: number): Promise<boolean>;
-}
+export interface IPromoBannersStorage extends PromoBannersStorageInterface {}
 
 export class DatabasePromoBannersStorage implements IPromoBannersStorage {
-  async getPromoBanners(): Promise<PromoBanner[]> {
-    return await db.select().from(promoBanners).orderBy(promoBanners.sortOrder, promoBanners.createdAt);
+  async getPromoBanners(): Promise<PromoBannerModel[]> {
+    const results = await db.select().from(promoBanners).orderBy(promoBanners.sortOrder, promoBanners.createdAt);
+    return results as unknown as PromoBannerModel[];
   }
 
-  async getPromoBanner(id: number): Promise<PromoBanner | undefined> {
+  async getPromoBanner(id: number): Promise<PromoBannerModel | undefined> {
     const [banner] = await db.select().from(promoBanners).where(eq(promoBanners.id, id));
-    return banner || undefined;
+    return (banner || undefined) as unknown as PromoBannerModel | undefined;
   }
 
-  async createPromoBanner(bannerData: InsertPromoBanner): Promise<PromoBanner> {
-    const [banner] = await db.insert(promoBanners).values(bannerData).returning();
-    return banner;
+  async createPromoBanner(bannerData: CreatePromoBannerRequestBody): Promise<PromoBannerModel> {
+    const insertData = {
+      ...bannerData,
+      isActive: bannerData.isActive ?? true,
+      sortOrder: bannerData.sortOrder ?? 0
+    } as InsertPromoBanner;
+    const [banner] = await db.insert(promoBanners).values(insertData).returning();
+    return banner as unknown as PromoBannerModel;
   }
 
-  async updatePromoBanner(id: number, bannerData: Partial<InsertPromoBanner>): Promise<PromoBanner | undefined> {
+  async updatePromoBanner(id: number, bannerData: UpdatePromoBannerRequestBody): Promise<PromoBannerModel | undefined> {
     const [banner] = await db
       .update(promoBanners)
-      .set({ ...bannerData, updatedAt: new Date() })
+      .set({ ...bannerData, updatedAt: new Date() } as Partial<InsertPromoBanner>)
       .where(eq(promoBanners.id, id))
       .returning();
-    return banner || undefined;
+    return (banner || undefined) as unknown as PromoBannerModel | undefined;
   }
 
   async deletePromoBanner(id: number): Promise<boolean> {
