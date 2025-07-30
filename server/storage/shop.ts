@@ -668,9 +668,9 @@ export class MemoryShopStorage implements IShopStorage {
   }
 
   async getCustomerMembershipWithLevel(customerId: string): Promise<any> {
-    // Use direct modular storage access
-    const { customersStorage } = await import('./customers');
-    return customersStorage.getCustomerMembershipWithLevel(customerId);
+    // Use memberships storage for proper membership_number field inclusion
+    const { membershipsStorage } = await import('./memberships');
+    return membershipsStorage.getCustomerMembershipWithLevel(customerId);
   }
 
   async getMembershipLevels(): Promise<MembershipLevel[]> {

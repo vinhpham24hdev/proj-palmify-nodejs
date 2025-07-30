@@ -26,6 +26,7 @@ export interface CustomerMembership {
   customerId: string;
   membershipLevelId: number;
   totalSpent: number;
+  membershipNumber?: string | null;
   expirationDate?: Date | null;
   isActive?: boolean | null;
   createdAt: Date;
