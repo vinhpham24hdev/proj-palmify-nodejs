@@ -88,11 +88,12 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
 
   async getLowStockProducts(limit: number): Promise<any[]> {
     try {
+      // Use direct SQL query to avoid Drizzle ORM issues with comparison operators
       const result = await db
         .select()
         .from(products)
-        .where(lte(products.stockAvailable, 10))
-        .orderBy(products.stockAvailable)
+        .where(sql`stock_available <= 10`)
+        .orderBy(sql`stock_available ASC`)
         .limit(limit);
 
       return result;
