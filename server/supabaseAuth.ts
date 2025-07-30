@@ -13,7 +13,7 @@ export const supabase = createClient(
   supabaseServiceKey || '',
   {
     auth: {
-      autoRefreshToken: false,
+      autoRefreshToken: true,
       persistSession: false
     }
   }

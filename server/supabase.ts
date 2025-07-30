@@ -22,7 +22,7 @@ try {
   if (supabaseUrl && supabaseServiceKey) {
     supabaseAdminClient = createClient(supabaseUrl, supabaseServiceKey, {
       auth: {
-        autoRefreshToken: false,
+        autoRefreshToken: true,
         persistSession: false
       }
     });
