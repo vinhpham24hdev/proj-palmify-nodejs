@@ -12,12 +12,14 @@ export function registerDashboardRoutes(app: Express): void {
       const ordersCount = await dashboardStorage.getTotalOrdersCount();
       const customersCount = await dashboardStorage.getTotalCustomersCount();
       const productsCount = await dashboardStorage.getTotalProductsCount();
+      const lowStockProducts = await dashboardStorage.getLowStockProducts(100); // Get all low stock items for count
 
       res.json({
         totalSales: totalSales.toString(),
         ordersCount: ordersCount.toString(),
         customersCount: customersCount.toString(),
-        productsCount: productsCount.toString()
+        productsCount: productsCount.toString(),
+        lowStockCount: lowStockProducts.length
       });
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);

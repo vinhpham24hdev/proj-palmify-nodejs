@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Product } from "@/types";
+import type { Product } from "@shared/schema";
 
 export function InventoryAlerts() {
   const { data: products, isLoading } = useQuery<Product[]>({
@@ -59,8 +59,8 @@ export function InventoryAlerts() {
             products.map((product) => (
               <li key={product.id} className="py-3 flex items-center justify-between">
                 <div className="flex items-center">
-                  <div className={`h-10 w-10 rounded-md ${product.stockQuantity <= 5 ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400' : 'bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-400'} flex items-center justify-center mr-3`}>
-                    <i className={`ri-${product.stockQuantity <= 5 ? 'error-warning-line' : 'alert-line'} text-xl`}></i>
+                  <div className={`h-10 w-10 rounded-md ${product.stockAvailable <= 5 ? 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-400' : 'bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-400'} flex items-center justify-center mr-3`}>
+                    <i className={`ri-${product.stockAvailable <= 5 ? 'error-warning-line' : 'alert-line'} text-xl`}></i>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-200">{product.name}</p>
@@ -68,8 +68,8 @@ export function InventoryAlerts() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className={`text-sm font-medium ${product.stockQuantity <= 5 ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>
-                    {product.stockQuantity} left
+                  <p className={`text-sm font-medium ${product.stockAvailable <= 5 ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>
+                    {product.stockAvailable} left
                   </p>
                   <Button variant="link" size="sm" className="text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 p-0 h-auto">
                     Restock
