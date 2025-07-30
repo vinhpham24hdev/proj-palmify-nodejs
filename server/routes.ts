@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
+import { ZodError } from "zod";
 import { initializeStorageBuckets, supabaseAdmin } from "./supabase";
 
 
@@ -28,7 +29,6 @@ import { registerPromoBannersRoutes } from './api/promoBanners';
 import { registerBlogPostsRoutes } from './api/blogPosts';
 import { registerBlogCategoriesRoutes } from './api/blogCategories';
 import productBlogsRoutes from './api/productBlogs';
-import { registerUploadsRoutes } from './api/uploads';
 import { registerCategoriesRoutes } from './api/categories';
 import { registerTagsRoutes } from './api/tags';
 import { registerReferralsRoutes } from './api/referrals';
@@ -228,7 +228,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
   // Storage images API endpoint for image selector
-  app.get('/api/storage/images', adminAuth, async (req, res) => {
+  app.get('/api/storage/images', adminAuth, async (req: Request, res: Response) => {
     try {
       if (!supabaseAdmin) {
         return res.status(503).json({ error: 'Storage service not available' });
@@ -249,7 +249,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Convert file list to expected format
       const storageFiles = files?.map(file => {
-        const { data: { publicUrl } } = supabaseAdmin.storage
+        const { data: { publicUrl } } = supabaseAdmin!.storage
           .from('product-images')
           .getPublicUrl(`products/${file.name}`);
           

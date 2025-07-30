@@ -207,13 +207,12 @@ function AdminRoutes() {
         <Route path="/admin/discounts" component={DiscountsPage} />
         
         {/* Content management - specific routes first */}
-        <Route path="/admin/content/menus/create" component={MenuForm} />
-        <Route path="/admin/content/menus/edit/:id" component={() => {
-          const params = new URLSearchParams(window.location.search);
-          const pathParts = window.location.pathname.split('/');
-          const id = pathParts[pathParts.length - 1];
-          return <MenuForm menuId={id} />;
-        }} />
+        <Route path="/admin/content/menus/create" component={() => <MenuForm />} />
+        <Route path="/admin/content/menus/edit/:id">
+          {(params) => {
+            return <MenuForm menuId={params.id} />;
+          }}
+        </Route>
         <Route path="/admin/content/menus" component={MenusPage} />
         
         {/* Settings - specific routes first */}
