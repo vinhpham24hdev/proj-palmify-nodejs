@@ -58,9 +58,7 @@ export default function BlogIndex() {
         params.append('categoryId', categoryFilter);
       }
 
-      return apiRequest(`/api/blog/posts?${params}`, {
-        method: 'GET'
-      });
+      return apiRequest(`/api/blog/posts?${params}`, 'GET');
     },
   });
 
@@ -72,9 +70,7 @@ export default function BlogIndex() {
   // Delete blog post mutation
   const deleteMutation = useMutation({
     mutationFn: async (postId: number) => {
-      return apiRequest(`/api/blog/posts/${postId}`, {
-        method: 'DELETE'
-      });
+      return apiRequest(`/api/blog/posts/${postId}`, 'DELETE');
     },
     onSuccess: () => {
       toast({
