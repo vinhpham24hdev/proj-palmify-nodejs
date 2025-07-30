@@ -61,6 +61,18 @@ export interface ProductInfo {
   comparePrice?: number | null;
 }
 
+// Payment method info for orders
+export interface PaymentMethodInfo {
+  id: number;
+  name: string;
+  description?: string | null;
+  type: string;
+  provider?: string | null;
+  iconType?: string | null;
+  iconName?: string | null;
+  isActive: boolean;
+}
+
 // Order with associated customer information
 export interface OrderWithCustomer extends Order {
   customer: CustomerInfo | null;
@@ -283,6 +295,7 @@ export interface OrderResponse {
     price: number;
     estimatedDays: number | null;
   } | null;
+  paymentMethod: PaymentMethodInfo | null;
   appliedDiscounts: any[];
 }
 

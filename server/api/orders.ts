@@ -384,6 +384,16 @@ export function registerOrdersRoutes(app: Express) {
           price: shippingMethod.price,
           estimatedDays: (shippingMethod as { estimatedDays?: number }).estimatedDays || null
         } : null,
+        paymentMethod: paymentMethod ? {
+          id: paymentMethod.id,
+          name: paymentMethod.name,
+          description: paymentMethod.description,
+          type: paymentMethod.type,
+          provider: paymentMethod.provider,
+          iconType: paymentMethod.iconType,
+          iconName: paymentMethod.iconName,
+          isActive: paymentMethod.isActive
+        } : null,
         appliedDiscounts: appliedDiscountsArray
       };
       
