@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -37,6 +38,8 @@ export default function BlogIndex() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   // Fetch blog posts
   const { data: postsData, isLoading, error } = useQuery<BlogPostsResponse>({
@@ -55,7 +58,9 @@ export default function BlogIndex() {
         params.append('categoryId', categoryFilter);
       }
 
-      return apiRequest(`/api/blog/posts?${params}`);
+      return apiRequest(`/api/blog/posts?${params}`, {
+        method: 'GET'
+      });
     },
   });
 
@@ -63,6 +68,36 @@ export default function BlogIndex() {
   const { data: categories = [] } = useQuery<BlogCategory[]>({
     queryKey: ['/api/blog/categories'],
   });
+
+  // Delete blog post mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (postId: number) => {
+      return apiRequest(`/api/blog/posts/${postId}`, {
+        method: 'DELETE'
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Blog post deleted successfully.",
+      });
+      // Invalidate and refetch posts
+      queryClient.invalidateQueries({ queryKey: ['/api/blog/posts'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete blog post.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDelete = async (postId: number, postTitle: string) => {
+    if (window.confirm(`Are you sure you want to delete "${postTitle}"? This action cannot be undone.`)) {
+      deleteMutation.mutate(postId);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -306,10 +341,8 @@ export default function BlogIndex() {
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => {
-                            // TODO: Implement delete functionality
-                            console.log('Delete post:', post.id);
-                          }}
+                          onClick={() => handleDelete(post.id, post.title)}
+                          disabled={deleteMutation.isPending}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
