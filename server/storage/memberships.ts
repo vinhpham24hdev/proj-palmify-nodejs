@@ -10,12 +10,35 @@ import {
   CustomerMembership
 } from '../../shared/schema';
 
-// Helper function to generate membership number
-function generateMembershipNumber(): string {
+// Helper function to generate unique membership number
+async function generateUniqueMembershipNumber(): Promise<string> {
   const currentYear = new Date().getFullYear();
-  // Generate random 6-digit sequence for new memberships
-  const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
-  return `${currentYear}${randomSequence}`;
+  let attempts = 0;
+  const maxAttempts = 10;
+  
+  while (attempts < maxAttempts) {
+    // Generate random 6-digit sequence for new memberships
+    const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+    const membershipNumber = `${currentYear}${randomSequence}`;
+    
+    // Check if this number already exists in database
+    const existing = await db
+      .select({ id: customerMemberships.id })
+      .from(customerMemberships)
+      .where(eq(customerMemberships.membershipNumber, membershipNumber))
+      .limit(1);
+    
+    // If no existing record found, this number is unique
+    if (existing.length === 0) {
+      return membershipNumber;
+    }
+    
+    attempts++;
+  }
+  
+  // Fallback to timestamp-based approach if random generation fails
+  const timestamp = Date.now().toString().slice(-6);
+  return `${currentYear}${timestamp}`;
 }
 
 // Define the complex type interfaces locally
@@ -281,8 +304,8 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
 
   async createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership> {
     try {
-      // Generate membership number if not provided
-      const membershipNumber = data.membershipNumber || generateMembershipNumber();
+      // Generate unique membership number if not provided
+      const membershipNumber = data.membershipNumber || await generateUniqueMembershipNumber();
       
       const result = await db
         .insert(customerMemberships)
