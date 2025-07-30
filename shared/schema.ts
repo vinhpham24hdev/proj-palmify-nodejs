@@ -579,6 +579,7 @@ export const customerMemberships = pgTable("customer_memberships", {
   id: serial("id").primaryKey(),
   customerId: text("customer_id").notNull().references(() => customers.id, { onDelete: "cascade" }),
   membershipLevelId: integer("membership_level_id").notNull().references(() => membershipLevels.id, { onDelete: "cascade" }),
+  membershipNumber: text("membership_number").unique(), // Readable membership number like "VIP2024-001" or "GOLD-ABC123"
   totalSpent: doublePrecision("total_spent").notNull().default(0),
   expirationDate: timestamp("expiration_date"),
   isActive: boolean("is_active").default(true),
@@ -710,12 +711,12 @@ export type Menu = typeof menus.$inferSelect;
 export type InsertMenu = z.infer<typeof insertMenuSchema>;
 
 // Menu Items Schema
-export const menuItems = pgTable("menu_items", {
+export const menuItems: any = pgTable("menu_items", {
   id: serial("id").primaryKey(),
   menuId: integer("menu_id").notNull().references(() => menus.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   url: text("url").notNull(),
-  parentId: integer("parent_id").references(() => menuItems.id, { onDelete: "cascade" }),
+  parentId: integer("parent_id").references((): any => menuItems.id, { onDelete: "cascade" }),
   sortOrder: integer("sort_order").notNull().default(0),
   isActive: boolean("is_active").notNull().default(true),
   openInNewTab: boolean("open_in_new_tab").notNull().default(false),

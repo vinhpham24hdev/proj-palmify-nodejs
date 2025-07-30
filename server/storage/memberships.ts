@@ -9,6 +9,21 @@ import {
   InsertCustomerMembership,
   CustomerMembership
 } from '../../shared/schema';
+
+// Helper function to generate membership number
+function generateMembershipNumber(levelName: string, sequence?: number): string {
+  const currentYear = new Date().getFullYear();
+  const levelPrefix = levelName.toUpperCase().replace(/\s+/g, '');
+  
+  if (sequence) {
+    const sequenceStr = sequence.toString().padStart(3, '0');
+    return `${levelPrefix}-${currentYear}-${sequenceStr}`;
+  }
+  
+  // Generate random sequence for new memberships
+  const randomSequence = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+  return `${levelPrefix}-${currentYear}-${randomSequence}`;
+}
 import {
   CustomerMembershipWithLevel,
   CustomerMembershipWithLevelAndCustomer
@@ -65,7 +80,10 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
     try {
       const result = await db
         .insert(membershipLevels)
-        .values(data)
+        .values([{
+          ...data,
+          benefits: data.benefits as string[]
+        }])
         .returning();
       return result[0];
     } catch (error) {
@@ -78,7 +96,20 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
     try {
       const result = await db
         .update(membershipLevels)
-        .set(data)
+        .set({
+          name: data.name,
+          description: data.description,
+          minSpendAmount: data.minSpendAmount,
+          maxSpendAmount: data.maxSpendAmount,
+          discountPercentage: data.discountPercentage,
+          color: data.color,
+          icon: data.icon,
+          benefits: data.benefits as string[] | undefined,
+          cardImageUrl: data.cardImageUrl,
+          isActive: data.isActive,
+          sortOrder: data.sortOrder,
+          updatedAt: new Date()
+        })
         .where(eq(membershipLevels.id, id))
         .returning();
       return result[0];
@@ -140,7 +171,10 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
 
       const result = await db
         .insert(membershipLevels)
-        .values(defaultLevels)
+        .values(defaultLevels.map(level => ({
+          ...level,
+          benefits: level.benefits as string[]
+        })))
         .returning();
 
       return result;
@@ -217,9 +251,20 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
 
   async createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership> {
     try {
+      // Get membership level name for generating membership number
+      const [level] = await db.select({ name: membershipLevels.name })
+        .from(membershipLevels)
+        .where(eq(membershipLevels.id, data.membershipLevelId));
+      
+      // Generate membership number if not provided
+      const membershipNumber = data.membershipNumber || generateMembershipNumber(level.name);
+      
       const result = await db
         .insert(customerMemberships)
-        .values(data)
+        .values([{
+          ...data,
+          membershipNumber
+        }])
         .returning();
       return result[0];
     } catch (error) {
