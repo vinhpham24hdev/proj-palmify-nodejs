@@ -15,7 +15,7 @@ function generateMembershipNumber(): string {
   const currentYear = new Date().getFullYear();
   // Generate random 6-digit sequence for new memberships
   const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
-  return `${currentYear}-${randomSequence}`;
+  return `${currentYear}${randomSequence}`;
 }
   CustomerMembershipWithLevel,
   CustomerMembershipWithLevelAndCustomer
