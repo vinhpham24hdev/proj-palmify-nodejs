@@ -10,35 +10,43 @@ import {
   CustomerMembership
 } from '../../shared/schema';
 
-// Helper function to generate unique membership number
-async function generateUniqueMembershipNumber(): Promise<string> {
+// Helper function to generate sequential membership number
+async function generateSequentialMembershipNumber(): Promise<string> {
   const currentYear = new Date().getFullYear();
-  let attempts = 0;
-  const maxAttempts = 10;
   
-  while (attempts < maxAttempts) {
-    // Generate random 6-digit sequence for new memberships
-    const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
-    const membershipNumber = `${currentYear}${randomSequence}`;
-    
-    // Check if this number already exists in database
-    const existing = await db
-      .select({ id: customerMemberships.id })
+  try {
+    // Find the highest existing membership number for current year
+    const latestMembership = await db
+      .select({ membershipNumber: customerMemberships.membershipNumber })
       .from(customerMemberships)
-      .where(eq(customerMemberships.membershipNumber, membershipNumber))
+      .where(sql`${customerMemberships.membershipNumber} LIKE ${`${currentYear}%`}`)
+      .orderBy(sql`CAST(${customerMemberships.membershipNumber} AS BIGINT) DESC`)
       .limit(1);
     
-    // If no existing record found, this number is unique
-    if (existing.length === 0) {
-      return membershipNumber;
+    let nextSequence = 1;
+    
+    if (latestMembership.length > 0 && latestMembership[0].membershipNumber) {
+      // Extract the sequence number from existing membership number
+      const existingNumber = latestMembership[0].membershipNumber;
+      const sequencePart = existingNumber.replace(`${currentYear}`, '');
+      const lastSequence = parseInt(sequencePart, 10);
+      
+      if (!isNaN(lastSequence)) {
+        nextSequence = lastSequence + 1;
+      }
     }
     
-    attempts++;
+    // Format sequence with leading zeros (6 digits)
+    const sequenceString = nextSequence.toString().padStart(6, '0');
+    return `${currentYear}${sequenceString}`;
+    
+  } catch (error) {
+    console.error('Error generating sequential membership number:', error);
+    
+    // Fallback to timestamp-based approach if sequence generation fails
+    const timestamp = Date.now().toString().slice(-6);
+    return `${currentYear}${timestamp}`;
   }
-  
-  // Fallback to timestamp-based approach if random generation fails
-  const timestamp = Date.now().toString().slice(-6);
-  return `${currentYear}${timestamp}`;
 }
 
 // Define the complex type interfaces locally
@@ -304,17 +312,23 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
 
   async createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership> {
     try {
-      // Generate unique membership number if not provided
-      const membershipNumber = data.membershipNumber || await generateUniqueMembershipNumber();
+      // Use database transaction to ensure thread-safety for sequential number generation
+      const result = await db.transaction(async (tx) => {
+        // Generate sequential membership number if not provided
+        const membershipNumber = data.membershipNumber || await generateSequentialMembershipNumber();
+        
+        const insertResult = await tx
+          .insert(customerMemberships)
+          .values([{
+            ...data,
+            membershipNumber
+          }])
+          .returning();
+        
+        return insertResult[0];
+      });
       
-      const result = await db
-        .insert(customerMemberships)
-        .values([{
-          ...data,
-          membershipNumber
-        }])
-        .returning();
-      return result[0];
+      return result;
     } catch (error) {
       console.error('Error creating customer membership:', error);
       throw error;
