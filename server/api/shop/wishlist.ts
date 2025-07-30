@@ -22,13 +22,15 @@ export function registerWishlistRoutes(app: Express): void {
     try {
       const customerId = req.user!.id;
       const wishlistItems = await shopStorage.getWishlistItems(customerId);
-      res.json({
-        items: wishlistItems,
-        count: wishlistItems.length
-      });
+      // Convert Date objects to strings for mobile app compatibility
+      const formattedItems = wishlistItems.map(item => ({
+        ...item,
+        createdAt: item.createdAt?.toISOString() || null
+      }));
+      res.json(formattedItems);
     } catch (error) {
       console.error("Error fetching wishlist:", error);
-      res.status(500).json({ message: "Failed to fetch wishlist" });
+      res.status(500).json({ message: "Failed to fetch wishlist" } as GetWishlistErrorResponse);
     }
   });
 
@@ -50,9 +52,15 @@ export function registerWishlistRoutes(app: Express): void {
         productId
       });
       
+      // Convert Date to string for mobile app compatibility
+      const formattedItem = {
+        ...wishlistItem,
+        createdAt: wishlistItem.createdAt?.toISOString() || null
+      };
+      
       res.json({
         success: true,
-        item: wishlistItem,
+        item: formattedItem,
         message: "Product added to wishlist"
       });
     } catch (error) {
@@ -160,7 +168,13 @@ export function registerWishlistRoutes(app: Express): void {
         customerId,
         productId
       });
-      res.json(wishlistItem);
+      
+      // Convert Date to string for mobile app compatibility
+      const formattedItem = {
+        ...wishlistItem,
+        createdAt: wishlistItem.createdAt?.toISOString() || null
+      };
+      res.json(formattedItem);
     } catch (error) {
       console.error("Error adding to wishlist:", error);
       res.status(500).json({ message: "Failed to add to wishlist" });

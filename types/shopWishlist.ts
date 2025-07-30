@@ -5,12 +5,12 @@
 
 import { ParamsDictionary } from 'express-serve-static-core';
 
-// Core Wishlist Data Models
+// Core Wishlist Data Models - matching Flutter WishlistItem class
 export interface ShopWishlistItem {
-  id: number;
-  customerId: string;
-  productId: number;
-  createdAt: Date | string | null;
+  id?: number;
+  customerId?: string;
+  productId?: number;
+  createdAt?: string | null;
   product?: {
     id: number;
     name: string;
@@ -102,13 +102,8 @@ export interface RemoveWishlistCompatibilityRequestBody {}
 
 // API Response Types (Success/Error unions for mobile app compatibility)
 
-// Get Wishlist Items API Response
-export type GetWishlistResponse = GetWishlistSuccessResponse | GetWishlistErrorResponse;
-
-export interface GetWishlistSuccessResponse {
-  items: ShopWishlistItem[];
-  count: number;
-}
+// Get Wishlist Items API Response - Direct array for mobile app compatibility
+export type GetWishlistResponse = ShopWishlistItem[] | GetWishlistErrorResponse;
 
 export interface GetWishlistErrorResponse {
   message: string;
