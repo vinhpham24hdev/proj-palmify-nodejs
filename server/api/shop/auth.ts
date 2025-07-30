@@ -563,7 +563,7 @@ export function registerAuthRoutes(app: Express): void {
 
         if (signInError) {
           console.error("Auto sign-in failed:", signInError);
-          // Return success but indicate manual login needed
+          // Return success but indicate manual login needed - matching RegisterResponse format
           res.status(201).json({ 
             message: "Registration successful",
             customer: {
@@ -572,16 +572,40 @@ export function registerAuthRoutes(app: Express): void {
               lastName: customer.lastName,
               name: customer.name,
               email: customer.email,
+              phone: customer.phone,
+              address: customer.address,
+              city: customer.city,
+              state: customer.state,
+              country: customer.country,
+              zipCode: customer.zipCode,
+              birthMonth: customer.birthMonth,
+              birthDay: customer.birthDay,
+              birthYear: customer.birthYear,
               ageGroup: customer.ageGroup,
-              languagePreference: customer.languagePreference,
               gender: customer.gender,
+              languagePreference: customer.languagePreference,
+              referrer: customer.referrer,
               marketingConsent: customer.marketingConsent,
-              createdAt: customer.createdAt
+              termsAccepted: customer.termsAccepted,
+              privacyPolicyAccepted: customer.privacyPolicyAccepted,
+              dataCollectionConsent: customer.dataCollectionConsent,
+              emailNotifications: customer.emailNotifications,
+              mobileAppPush: customer.mobileAppPush,
+              totalSpent: customer.totalSpent,
+              isActive: customer.isActive,
+              createdAt: customer.createdAt?.toISOString() || new Date().toISOString()
             },
-            auth: authData.user.id
-          });
+            auth: {
+              userId: authData.user.id,
+              email: authData.user.email || customer.email,
+              emailVerified: authData.user.email_confirmed_at ? true : false,
+              role: authData.user.user_metadata?.role || "customer",
+              createdAt: authData.user.created_at
+            },
+            session: null
+          } as RegisterResponse);
         } else {
-          // Return session tokens for immediate authentication
+          // Return session tokens for immediate authentication - matching RegisterResponse format
           res.status(201).json({ 
             message: "Registration successful",
             customer: {
@@ -590,21 +614,49 @@ export function registerAuthRoutes(app: Express): void {
               lastName: customer.lastName,
               name: customer.name,
               email: customer.email,
+              phone: customer.phone,
+              address: customer.address,
+              city: customer.city,
+              state: customer.state,
+              country: customer.country,
+              zipCode: customer.zipCode,
+              birthMonth: customer.birthMonth,
+              birthDay: customer.birthDay,
+              birthYear: customer.birthYear,
               ageGroup: customer.ageGroup,
-              languagePreference: customer.languagePreference,
               gender: customer.gender,
+              languagePreference: customer.languagePreference,
+              referrer: customer.referrer,
               marketingConsent: customer.marketingConsent,
-              createdAt: customer.createdAt
+              termsAccepted: customer.termsAccepted,
+              privacyPolicyAccepted: customer.privacyPolicyAccepted,
+              dataCollectionConsent: customer.dataCollectionConsent,
+              emailNotifications: customer.emailNotifications,
+              mobileAppPush: customer.mobileAppPush,
+              totalSpent: customer.totalSpent,
+              isActive: customer.isActive,
+              createdAt: customer.createdAt?.toISOString() || new Date().toISOString()
+            },
+            auth: {
+              userId: authData.user.id,
+              email: authData.user.email || customer.email,
+              emailVerified: authData.user.email_confirmed_at ? true : false,
+              role: authData.user.user_metadata?.role || "customer",
+              createdAt: authData.user.created_at
             },
             session: {
               access_token: signInData.session.access_token,
               refresh_token: signInData.session.refresh_token,
               expires_at: signInData.session.expires_at,
               expires_in: signInData.session.expires_in,
-              token_type: signInData.session.token_type
-            },
-            auth: authData.user.id
-          });
+              token_type: signInData.session.token_type,
+              user: {
+                id: signInData.user.id,
+                email: signInData.user.email || customer.email,
+                role: signInData.user.user_metadata?.role || "customer"
+              }
+            }
+          } as RegisterResponse);
         }
       } catch (dbError) {
         // If database creation fails, clean up the Supabase Auth user

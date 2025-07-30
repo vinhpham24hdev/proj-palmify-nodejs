@@ -241,14 +241,65 @@ export interface RegisterQuery {
   [key: string]: string | string[] | undefined;
 }
 
-// Success Response
+// Authentication Data Types for Register Response
+export interface RegisterAuthenticationData {
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  role: string;
+  createdAt: string;
+}
+
+export interface AuthenticationData {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  expires_in: number;
+  token_type: string;
+  user: {
+    id: string;
+    email: string;
+    role: string;
+  };
+}
+
+// UserProfile type for register response (customer data)
+export interface UserProfile {
+  id: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  zipCode?: string;
+  birthMonth?: number;
+  birthDay?: number;
+  birthYear?: number;
+  ageGroup?: string;
+  gender?: string;
+  languagePreference?: string;
+  referrer?: string;
+  marketingConsent: boolean;
+  termsAccepted: boolean;
+  privacyPolicyAccepted: boolean;
+  dataCollectionConsent: boolean;
+  emailNotifications: boolean;
+  mobileAppPush: boolean;
+  totalSpent: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+// Success Response - matches your RegisterResponse class exactly
 export interface RegisterSuccessResponse {
-  message: string;
-  customer: ShopCustomer;
-  auth?: string;
-  session?: AuthTokens;
-  referralProcessed?: boolean;
-  membershipCreated?: boolean;
+  message?: string;
+  customer?: UserProfile;
+  auth?: RegisterAuthenticationData;
+  session?: AuthenticationData;
 }
 
 // Error Response
