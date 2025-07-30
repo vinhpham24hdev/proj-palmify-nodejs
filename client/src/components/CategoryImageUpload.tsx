@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Trash2, Upload, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabase";
 
 interface CategoryImageUploadProps {
   currentImageUrl?: string;
@@ -48,8 +49,24 @@ export function CategoryImageUpload({
       const formData = new FormData();
       formData.append('image', file);
 
+      // Add authentication headers
+      const headers: Record<string, string> = {};
+      
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+          console.log('Auth token added to category upload request');
+        } else {
+          console.log('No Supabase session found for category upload');
+        }
+      } catch (error) {
+        console.error('Failed to get Supabase session for category upload:', error);
+      }
+
       const response = await fetch('/api/upload/category-image', {
         method: 'POST',
+        headers,
         body: formData,
       });
 
@@ -57,8 +74,11 @@ export function CategoryImageUpload({
         throw new Error('Upload failed');
       }
 
-      const { imageUrl } = await response.json();
-      onImageChange(imageUrl);
+      const result = await response.json();
+      const imageUrl = result.url || result.imageUrl;
+      if (imageUrl) {
+        onImageChange(imageUrl);
+      }
       
       toast({
         title: "Success",

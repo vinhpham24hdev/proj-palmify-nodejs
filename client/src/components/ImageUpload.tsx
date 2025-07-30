@@ -3,6 +3,7 @@ import { Upload, X, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
+import { supabase } from '@/lib/supabase';
 
 interface ImageUploadProps {
   onImageUploaded: (imageUrl: string) => void;
@@ -65,8 +66,24 @@ export function ImageUpload({
       const formData = new FormData();
       formData.append('image', file);
 
+      // Add authentication headers like ProductImageUpload
+      const headers: Record<string, string> = {};
+      
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+          console.log('Auth token added to upload request');
+        } else {
+          console.log('No Supabase session found for upload');
+        }
+      } catch (error) {
+        console.error('Failed to get Supabase session for upload:', error);
+      }
+
       const response = await fetch(uploadEndpoint, {
         method: 'POST',
+        headers,
         body: formData
       });
 
@@ -75,7 +92,10 @@ export function ImageUpload({
       }
 
       const result = await response.json();
-      onImageUploaded(result.imageUrl);
+      const imageUrl = result.url || result.imageUrl;
+      if (imageUrl) {
+        onImageUploaded(imageUrl);
+      }
       
       toast({
         title: "Success",
