@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Search, Plus, Edit, Trash2, Eye, MoreHorizontal, Calendar, Tag, Package } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { format, isValid, parseISO } from 'date-fns';
@@ -22,11 +23,19 @@ export default function ProductBlogsIndex() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBlogs, setSelectedBlogs] = useState<number[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [productFilter, setProductFilter] = useState<string>('all');
   const { toast } = useToast();
 
   const { data: productBlogs = [], isLoading, refetch } = useQuery({
     queryKey: ['/api/product-blogs'],
   });
+
+  const { data: productsData } = useQuery({
+    queryKey: ['/api/products'],
+  });
+
+  // Handle products data format - could be { products: [] } or just []
+  const products = productsData?.products || productsData || [];
 
   const handleDelete = async (id: number) => {
     if (!confirm('Are you sure you want to delete this product blog?')) {
@@ -95,7 +104,8 @@ export default function ProductBlogsIndex() {
     const matchesSearch = blog.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       blog.product?.name?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || blog.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesProduct = productFilter === 'all' || blog.productId === parseInt(productFilter);
+    return matchesSearch && matchesStatus && matchesProduct;
   });
 
   const formatDate = (dateString: string | null) => {
@@ -164,6 +174,21 @@ export default function ProductBlogsIndex() {
                 />
               </div>
               
+              <Select value={productFilter} onValueChange={setProductFilter}>
+                <SelectTrigger className="w-60">
+                  <Package className="h-4 w-4 mr-2" />
+                  <SelectValue placeholder="Filter by product" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Products</SelectItem>
+                  {Array.isArray(products) && products.map((product: any) => (
+                    <SelectItem key={product.id} value={product.id.toString()}>
+                      {product.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm">
@@ -229,12 +254,12 @@ export default function ProductBlogsIndex() {
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-10">
                       <div className="text-muted-foreground">
-                        {searchTerm || statusFilter !== 'all' 
+                        {searchTerm || statusFilter !== 'all' || productFilter !== 'all'
                           ? 'No product blogs found matching your criteria.' 
                           : 'No product blogs created yet.'
                         }
                       </div>
-                      {!searchTerm && statusFilter === 'all' && (
+                      {!searchTerm && statusFilter === 'all' && productFilter === 'all' && (
                         <Link href="/admin/products/blogs/add">
                           <Button className="mt-4">
                             <Plus className="h-4 w-4 mr-2" />
