@@ -241,13 +241,11 @@ export interface RegisterQuery {
   [key: string]: string | string[] | undefined;
 }
 
-// Authentication Data Types for Register Response
+// Authentication Data Types for Register Response - matching Flutter class
 export interface RegisterAuthenticationData {
   userId: string;
-  email: string;
-  emailVerified: boolean;
-  role: string;
-  createdAt: string;
+  emailConfirmed?: boolean;
+  needsLogin?: boolean;
 }
 
 export interface AuthenticationData {

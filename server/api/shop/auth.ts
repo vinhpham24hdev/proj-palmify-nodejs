@@ -597,10 +597,8 @@ export function registerAuthRoutes(app: Express): void {
             },
             auth: {
               userId: authData.user.id,
-              email: authData.user.email || customer.email,
-              emailVerified: authData.user.email_confirmed_at ? true : false,
-              role: authData.user.user_metadata?.role || "customer",
-              createdAt: authData.user.created_at
+              emailConfirmed: authData.user.email_confirmed_at ? true : false,
+              needsLogin: true
             },
             session: null
           } as RegisterResponse);
@@ -639,10 +637,8 @@ export function registerAuthRoutes(app: Express): void {
             },
             auth: {
               userId: authData.user.id,
-              email: authData.user.email || customer.email,
-              emailVerified: authData.user.email_confirmed_at ? true : false,
-              role: authData.user.user_metadata?.role || "customer",
-              createdAt: authData.user.created_at
+              emailConfirmed: authData.user.email_confirmed_at ? true : false,
+              needsLogin: false
             },
             session: {
               access_token: signInData.session.access_token,
