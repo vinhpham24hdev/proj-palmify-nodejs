@@ -1,4 +1,4 @@
-import { eq, sql, desc } from 'drizzle-orm';
+import { eq, sql, desc, lte } from 'drizzle-orm';
 import { db } from '../db';
 import { orders, customers, products, orderItems } from '../../shared/schema';
 
@@ -91,8 +91,8 @@ export class DatabaseDashboardStorage implements IDashboardStorage {
       const result = await db
         .select()
         .from(products)
-        .where(sql`${products.stockQuantity} <= 10`)
-        .orderBy(products.stockQuantity)
+        .where(lte(products.stockAvailable, 10))
+        .orderBy(products.stockAvailable)
         .limit(limit);
 
       return result;
