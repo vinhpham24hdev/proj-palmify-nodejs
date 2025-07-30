@@ -11,20 +11,12 @@ import {
 } from '../../shared/schema';
 
 // Helper function to generate membership number
-function generateMembershipNumber(levelName: string, sequence?: number): string {
+function generateMembershipNumber(): string {
   const currentYear = new Date().getFullYear();
-  const levelPrefix = levelName.toUpperCase().replace(/\s+/g, '');
-  
-  if (sequence) {
-    const sequenceStr = sequence.toString().padStart(3, '0');
-    return `${levelPrefix}-${currentYear}-${sequenceStr}`;
-  }
-  
-  // Generate random sequence for new memberships
-  const randomSequence = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
-  return `${levelPrefix}-${currentYear}-${randomSequence}`;
+  // Generate random 6-digit sequence for new memberships
+  const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+  return `${currentYear}-${randomSequence}`;
 }
-import {
   CustomerMembershipWithLevel,
   CustomerMembershipWithLevelAndCustomer
 } from '../../types/memberships';
@@ -251,13 +243,8 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
 
   async createCustomerMembership(data: InsertCustomerMembership): Promise<CustomerMembership> {
     try {
-      // Get membership level name for generating membership number
-      const [level] = await db.select({ name: membershipLevels.name })
-        .from(membershipLevels)
-        .where(eq(membershipLevels.id, data.membershipLevelId));
-      
       // Generate membership number if not provided
-      const membershipNumber = data.membershipNumber || generateMembershipNumber(level.name);
+      const membershipNumber = data.membershipNumber || generateMembershipNumber();
       
       const result = await db
         .insert(customerMemberships)
