@@ -100,6 +100,14 @@ export function ImageSelector({ open, onOpenChange, onSelect, selectedImages = [
           throw new Error(`Failed to upload ${file.name}`);
         }
 
+        const result = await response.json();
+        const imageUrl = result.url || result.imageUrl;
+        
+        // Add the new image to selected images for immediate preview
+        if (imageUrl) {
+          setSelectedImagesLocal(prev => [...prev, imageUrl]);
+        }
+
         // Refresh the images list
         queryClient.invalidateQueries({ queryKey: ["/api/storage/images"] });
       }

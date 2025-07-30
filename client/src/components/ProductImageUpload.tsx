@@ -92,8 +92,11 @@ export function ProductImageUpload({
           throw new Error(`Failed to upload ${file.name}`);
         }
 
-        const { imageUrl } = await response.json();
-        newImages.push(imageUrl);
+        const result = await response.json();
+        const imageUrl = result.url || result.imageUrl;
+        if (imageUrl) {
+          newImages.push(imageUrl);
+        }
       }
 
       if (newImages.length > 0) {
