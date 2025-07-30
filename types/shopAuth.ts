@@ -53,24 +53,6 @@ export interface AuthInfo {
   needsLogin: boolean;
 }
 
-// Mobile App Compatible Types
-export interface RegisterAuthenticationData {
-  userId: string;
-  emailConfirmed: boolean;
-  needsLogin: boolean;
-}
-
-export interface AuthenticationData {
-  access_token: string;
-  refresh_token: string;
-  expires_at?: number;
-  expires_in: number;
-  token_type: string;
-}
-
-// User Profile for mobile app (alias to ShopCustomer)
-export interface UserProfile extends ShopCustomer {}
-
 // =============================================================================
 // LOGIN ENDPOINT TYPES
 // =============================================================================
@@ -259,12 +241,12 @@ export interface RegisterQuery {
   [key: string]: string | string[] | undefined;
 }
 
-// Success Response (Mobile App Compatible Format)
+// Success Response
 export interface RegisterSuccessResponse {
   message: string;
-  customer: UserProfile;
-  auth?: RegisterAuthenticationData;
-  session?: AuthenticationData | null;
+  customer: ShopCustomer;
+  auth?: string;
+  session?: AuthTokens;
   referralProcessed?: boolean;
   membershipCreated?: boolean;
 }

@@ -1,600 +1,536 @@
-import { Application, Request, Response } from 'express';
-import { walletStorage } from '../storage/wallet';
+import type { Express, Request, Response } from "express";
+import { PKPass } from "passkit-generator";
+// Removed centralized storage import - using customers/database directly
+import { customersStorage } from '../storage/customers';
 import { 
-  WalletPassIdParams,
-  CustomerPassIdParams,
-  CustomerIdParams,
-  CreateWalletPassRequestBody,
-  UpdateWalletPassRequestBody,
-  CreateCustomerPassRequestBody,
-  UpdateCustomerPassRequestBody,
-  WalletPassResponse,
-  WalletPassListResponse,
-  CustomerPassResponse,
-  CustomerPassListResponse,
-  DeleteWalletPassResponse,
-  DeleteCustomerPassResponse,
-  MobileWalletApiResponse,
-  createWalletPassSchema,
-  updateWalletPassSchema,
-  createCustomerPassSchema,
-  updateCustomerPassSchema
-} from '../../types/wallet';
-import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
-import { PKPass } from 'passkit-generator';
+  customerAuth,
+  AuthenticatedRequest 
+} from '../middleware/auth';
+import { db } from '../db';
+import { walletPasses } from '../../shared/schema';
+import { eq, and } from 'drizzle-orm';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
+// ES module compatibility
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-import { membershipsStorage } from '../storage/memberships';
-import { customersStorage } from '../storage/customers';
 
-export function registerWalletRoutes(app: Application) {
-  
-  // Wallet Pass Template Management (Admin Only)
-  
-  // Get all wallet pass templates
-  app.get<{}, WalletPassListResponse, {}, {}>('/api/wallet/templates', async (req: AuthenticatedRequest, res: Response<WalletPassListResponse>) => {
-    try {
-      const templates = await walletStorage.getWalletPasses();
-      res.json({ success: true, data: templates } as WalletPassListResponse);
-    } catch (error) {
-      console.error('Error fetching wallet pass templates:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch wallet pass templates',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as WalletPassListResponse);
+// Real Apple Wallet Pass Generation Configuration
+interface PassConfig {
+  passTypeIdentifier: string;
+  teamIdentifier: string;
+  organizationName: string;
+  webServiceURL: string;
+  authenticationToken: string;
+}
+
+// Certificate paths and configuration
+const PASS_CONFIG: PassConfig = {
+  passTypeIdentifier: process.env.APPLE_PASS_TYPE_ID || "pass.com.yourstore.membership",
+  teamIdentifier: process.env.APPLE_TEAM_ID || "YOUR_TEAM_ID",
+  organizationName: process.env.BUSINESS_NAME || "Your Store",
+  webServiceURL: process.env.WEB_SERVICE_URL || `${process.env.REPLIT_DOMAINS || 'http://localhost:5000'}`,
+  authenticationToken: process.env.PASS_AUTH_TOKEN || crypto.randomBytes(32).toString('hex')
+};
+
+const CERTIFICATE_PATHS = {
+  wwdr: path.join(__dirname, '../certificates/apple_ca_certificate.pem'),
+  signerCert: path.join(__dirname, '../certificates/pass_certificate.pem'),
+  signerKey: path.join(__dirname, '../certificates/pass_private_key.pem'),
+  signerKeyPassphrase: process.env.PASS_CERT_PASSPHRASE || undefined
+};
+
+// Helper function to check if certificates exist
+function checkCertificates(): boolean {
+  try {
+    return fs.existsSync(CERTIFICATE_PATHS.wwdr) && 
+           fs.existsSync(CERTIFICATE_PATHS.signerCert) && 
+           fs.existsSync(CERTIFICATE_PATHS.signerKey);
+  } catch (error) {
+    return false;
+  }
+}
+
+// Validate certificates exist on startup
+if (!checkCertificates()) {
+  console.warn('⚠️  Apple Wallet certificates not found. Please ensure certificate files are present in server/certificates/');
+}
+
+// Real pass generation function using correct passkit-generator API
+async function generateRealPass(customer: any, customerMembership: any, totalPoints: number, serialNumber: string): Promise<Buffer | null> {
+  try {
+    if (!checkCertificates()) {
+      console.log("Apple certificates not found, cannot generate real pass");
+      return null;
     }
-  });
 
-  // Get single wallet pass template
-  app.get<WalletPassIdParams, WalletPassResponse, {}, {}>('/api/wallet/templates/:id', async (req: Request<WalletPassIdParams, WalletPassResponse, {}, {}>, res: Response<WalletPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid template ID' 
-        } as WalletPassResponse);
+
+    
+    // Load certificate content with proper trimming to resolve PEM formatting issues
+    const wwdrContent = fs.readFileSync(CERTIFICATE_PATHS.wwdr, 'utf8').trim();
+    const signerCertContent = fs.readFileSync(CERTIFICATE_PATHS.signerCert, 'utf8').trim();
+    const signerKeyContent = fs.readFileSync(CERTIFICATE_PATHS.signerKey, 'utf8').trim();
+
+    // Load icon files as buffers (correct approach per documentation)
+    const iconBuffers: { [key: string]: Buffer } = {};
+    
+    const iconFiles = [
+      'icon.png',
+      'icon@2x.png', 
+      'icon@3x.png'
+    ];
+
+    for (const iconFile of iconFiles) {
+      const iconPath = path.join(__dirname, '../wallet_icons', iconFile);
+      if (fs.existsSync(iconPath)) {
+        iconBuffers[iconFile] = fs.readFileSync(iconPath);
       }
-
-      const template = await walletStorage.getWalletPass(id);
-      if (!template) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Wallet pass template not found' 
-        } as WalletPassResponse);
-      }
-
-      res.json({ success: true, data: template } as WalletPassResponse);
-    } catch (error) {
-      console.error('Error fetching wallet pass template:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch wallet pass template',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as WalletPassResponse);
     }
-  });
 
-  // Create wallet pass template
-  app.post<{}, WalletPassResponse, CreateWalletPassRequestBody, {}>('/api/wallet/templates', async (req: AuthenticatedRequest<{}, WalletPassResponse, CreateWalletPassRequestBody, {}>, res: Response<WalletPassResponse>) => {
-    try {
-      const validation = createWalletPassSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid wallet pass data',
-          details: validation.error.issues.map(i => i.message).join(', ')
-        } as WalletPassResponse);
-      }
-
-      const template = await walletStorage.createWalletPass(validation.data);
-      res.status(201).json({ success: true, data: template } as WalletPassResponse);
-    } catch (error) {
-      console.error('Error creating wallet pass template:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to create wallet pass template',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as WalletPassResponse);
-    }
-  });
-
-  // Update wallet pass template
-  app.patch<WalletPassIdParams, WalletPassResponse, UpdateWalletPassRequestBody, {}>('/api/wallet/templates/:id', async (req: AuthenticatedRequest<WalletPassIdParams, WalletPassResponse, UpdateWalletPassRequestBody, {}>, res: Response<WalletPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid template ID' 
-        } as WalletPassResponse);
-      }
-
-      const validation = updateWalletPassSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid wallet pass data',
-          details: validation.error.issues.map(i => i.message).join(', ')
-        } as WalletPassResponse);
-      }
-
-      const template = await walletStorage.updateWalletPass(id, validation.data);
-      if (!template) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Wallet pass template not found' 
-        } as WalletPassResponse);
-      }
-
-      res.json({ success: true, data: template } as WalletPassResponse);
-    } catch (error) {
-      console.error('Error updating wallet pass template:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to update wallet pass template',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as WalletPassResponse);
-    }
-  });
-
-  // Delete wallet pass template
-  app.delete<WalletPassIdParams, DeleteWalletPassResponse, {}, {}>('/api/wallet/templates/:id', async (req: AuthenticatedRequest<WalletPassIdParams, DeleteWalletPassResponse, {}, {}>, res: Response<DeleteWalletPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid template ID' 
-        } as DeleteWalletPassResponse);
-      }
-
-      const deleted = await walletStorage.deleteWalletPass(id);
-      if (!deleted) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Wallet pass template not found' 
-        } as DeleteWalletPassResponse);
-      }
-
-      res.json({ 
-        success: true, 
-        message: 'Wallet pass template deleted successfully' 
-      } as DeleteWalletPassResponse);
-    } catch (error) {
-      console.error('Error deleting wallet pass template:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to delete wallet pass template',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as DeleteWalletPassResponse);
-    }
-  });
-
-  // Customer Pass Management
-  
-  // Get all customer passes (with optional customer filter)
-  app.get<{}, CustomerPassListResponse, {}, { customerId?: string }>('/api/wallet/customer-passes', async (req: AuthenticatedRequest<{}, CustomerPassListResponse, {}, { customerId?: string }>, res: Response<CustomerPassListResponse>) => {
-    try {
-      const customerId = req.query.customerId;
-      const passes = await walletStorage.getCustomerPasses(customerId);
-      res.json({ success: true, data: passes } as CustomerPassListResponse);
-    } catch (error) {
-      console.error('Error fetching customer passes:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch customer passes',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as CustomerPassListResponse);
-    }
-  });
-
-  // Get single customer pass
-  app.get<CustomerPassIdParams, CustomerPassResponse, {}, {}>('/api/wallet/customer-passes/:id', async (req: AuthenticatedRequest<CustomerPassIdParams, CustomerPassResponse, {}, {}>, res: Response<CustomerPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid customer pass ID' 
-        } as CustomerPassResponse);
-      }
-
-      const pass = await walletStorage.getCustomerPass(id);
-      if (!pass) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer pass not found' 
-        } as CustomerPassResponse);
-      }
-
-      res.json({ success: true, data: pass } as CustomerPassResponse);
-    } catch (error) {
-      console.error('Error fetching customer pass:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch customer pass',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as CustomerPassResponse);
-    }
-  });
-
-  // Create customer pass
-  app.post<{}, CustomerPassResponse, CreateCustomerPassRequestBody, {}>('/api/wallet/customer-passes', async (req: AuthenticatedRequest<{}, CustomerPassResponse, CreateCustomerPassRequestBody, {}>, res: Response<CustomerPassResponse>) => {
-    try {
-      const validation = createCustomerPassSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid customer pass data',
-          details: validation.error.issues.map(i => i.message).join(', ')
-        } as CustomerPassResponse);
-      }
-
-      const pass = await walletStorage.createCustomerPass(validation.data);
-      res.status(201).json({ success: true, data: pass } as CustomerPassResponse);
-    } catch (error) {
-      console.error('Error creating customer pass:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to create customer pass',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as CustomerPassResponse);
-    }
-  });
-
-  // Update customer pass
-  app.patch<CustomerPassIdParams, CustomerPassResponse, UpdateCustomerPassRequestBody, {}>('/api/wallet/customer-passes/:id', async (req: AuthenticatedRequest<CustomerPassIdParams, CustomerPassResponse, UpdateCustomerPassRequestBody, {}>, res: Response<CustomerPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid customer pass ID' 
-        } as CustomerPassResponse);
-      }
-
-      const validation = updateCustomerPassSchema.safeParse(req.body);
-      if (!validation.success) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid customer pass data',
-          details: validation.error.issues.map(i => i.message).join(', ')
-        } as CustomerPassResponse);
-      }
-
-      const pass = await walletStorage.updateCustomerPass(id, validation.data);
-      if (!pass) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer pass not found' 
-        } as CustomerPassResponse);
-      }
-
-      res.json({ success: true, data: pass } as CustomerPassResponse);
-    } catch (error) {
-      console.error('Error updating customer pass:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to update customer pass',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as CustomerPassResponse);
-    }
-  });
-
-  // Delete customer pass
-  app.delete<CustomerPassIdParams, DeleteCustomerPassResponse, {}, {}>('/api/wallet/customer-passes/:id', async (req: AuthenticatedRequest<CustomerPassIdParams, DeleteCustomerPassResponse, {}, {}>, res: Response<DeleteCustomerPassResponse>) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Invalid customer pass ID' 
-        } as DeleteCustomerPassResponse);
-      }
-
-      const deleted = await walletStorage.deleteCustomerPass(id);
-      if (!deleted) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer pass not found' 
-        } as DeleteCustomerPassResponse);
-      }
-
-      res.json({ 
-        success: true, 
-        message: 'Customer pass deleted successfully' 
-      } as DeleteCustomerPassResponse);
-    } catch (error) {
-      console.error('Error deleting customer pass:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to delete customer pass',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as DeleteCustomerPassResponse);
-    }
-  });
-
-  // Mobile App API Endpoints
-
-  // Get active wallet pass templates for mobile
-  app.get<{}, WalletPassListResponse, {}, {}>('/api/mobile/wallet/templates', async (req: Request<{}, WalletPassListResponse, {}, {}>, res: Response<WalletPassListResponse>) => {
-    try {
-      const templates = await walletStorage.getActiveWalletPasses();
-      res.json({ success: true, data: templates } as WalletPassListResponse);
-    } catch (error) {
-      console.error('Error fetching active wallet templates for mobile:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch wallet templates',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as WalletPassListResponse);
-    }
-  });
-
-  // Get customer's wallet passes for mobile
-  app.get<CustomerIdParams, MobileWalletApiResponse, {}, {}>('/api/mobile/wallet/customer/:customerId', async (req: Request<CustomerIdParams, MobileWalletApiResponse, {}, {}>, res: Response<MobileWalletApiResponse>) => {
-    try {
-      const customerId = req.params.customerId;
-      if (!customerId) {
-        return res.status(400).json({ 
-          success: false, 
-          error: 'Customer ID is required' 
-        } as MobileWalletApiResponse);
-      }
-
-      const customerPasses = await walletStorage.getCustomerPasses(customerId);
+    // Create pass.json content with proper structure
+    const passJsonContent = {
+      formatVersion: 1,
+      passTypeIdentifier: PASS_CONFIG.passTypeIdentifier,
+      teamIdentifier: PASS_CONFIG.teamIdentifier,
+      organizationName: PASS_CONFIG.organizationName,
+      serialNumber: serialNumber,
+      description: `${customerMembership.membershipLevel.name} Membership Card`,
       
-      // Get template details for each customer pass
-      const passesWithTemplates = await Promise.all(
-        customerPasses.map(async (customerPass) => {
-          const template = await walletStorage.getWalletPass(customerPass.passId);
-          return {
-            id: customerPass.id,
-            passType: template?.passType || 'unknown',
-            passHeader: template?.passHeader || 'Pass',
-            cardColor: template?.cardColor || '#000000',
-            regularTextColor: template?.regularTextColor || '#FFFFFF',
-            secondaryTextColor: template?.secondaryTextColor || '#CCCCCC',
-            logoUrl: template?.logoUrl,
-            bannerUrl: template?.bannerUrl,
-            serialNumber: customerPass.serialNumber,
-            passData: customerPass.passData,
-          };
-        })
-      );
-
-      res.json({ 
-        success: true, 
-        passes: passesWithTemplates 
-      } as MobileWalletApiResponse);
-    } catch (error) {
-      console.error('Error fetching customer wallet passes for mobile:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to fetch customer wallet passes',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      } as MobileWalletApiResponse);
-    }
-  });
-
-  // Apple Wallet Pass Generation for Mobile Apps
-
-  // Generate membership pass using custom template design
-  app.get('/api/wallet/membership-pass', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      if (!req.user?.id) {
-        return res.status(401).json({ 
-          success: false, 
-          error: 'Authentication required' 
-        });
-      }
-
-      // Return simplified response for testing/debugging
-      return res.json({
-        success: true,
-        message: 'Wallet pass generation in development',
-        customerData: {
-          userId: req.user.id,
-          email: req.user.email
-        }
-      });
-
-      // Get customer data to find their membership level
-      const customer = await customersStorage.getCustomer(req.user.id);
-      if (!customer) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer not found' 
-        });
-      }
-
-      // Get customer's membership information
-      const customerMemberships = await membershipsStorage.getCustomerMemberships();
-      const customerMembership = customerMemberships.find(cm => cm.customerId === customer.id);
-      if (!customerMembership) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer membership not found' 
-        });
-      }
-
-      // Find wallet template assigned to this membership level
-      const templates = await walletStorage.getWalletPasses();
-      const membershipTemplate = templates.find(template => 
-        template.membershipLevelId === customerMembership.membershipLevelId
-      );
-
-      if (!membershipTemplate) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'No wallet template assigned to your membership level' 
-        });
-      }
-
-      // Load Apple Developer certificates
-      const certificatesDir = path.join(__dirname, '../certificates');
-      const certificates = {
-        signerCert: fs.readFileSync(path.join(certificatesDir, 'pass_certificate.pem')),
-        signerKey: fs.readFileSync(path.join(certificatesDir, 'pass_private_key.pem')),
-        wwdr: fs.readFileSync(path.join(certificatesDir, 'apple_ca_certificate.pem')),
-        signerKeyPassphrase: 'your-passphrase'
-      };
-
-      // Create PKPass instance with proper model and certificates
-      const passModel = {
-        passTypeIdentifier: 'pass.com.hatsuhiken.membership',
-        teamIdentifier: 'U77686QHNF',
-        organizationName: membershipTemplate.passHeader,
-        description: `${customerMembership.membershipLevel?.name || 'Member'} Membership Card`,
-        serialNumber: `membership-${customer.id}-${Date.now()}`,
-        backgroundColor: membershipTemplate.cardColor,
-        foregroundColor: membershipTemplate.regularTextColor,
-        labelColor: membershipTemplate.secondaryTextColor,
-        formatVersion: 1,
-        storeCard: {
-          headerFields: [
-            {
-              key: 'membership-level',
-              label: 'MEMBERSHIP LEVEL',
-              value: customerMembership.membershipLevel?.name?.toUpperCase() || 'MEMBER'
-            }
-          ],
-          primaryFields: [
-            {
-              key: 'member-name',
-              label: 'MEMBER',
-              value: customer.name || customer.email
-            }
-          ],
-          secondaryFields: [
-            {
-              key: 'member-since',
-              label: 'MEMBER SINCE',
-              value: customerMembership.createdAt ? new Date(customerMembership.createdAt).getFullYear().toString() : new Date().getFullYear().toString()
-            }
-          ],
-          backFields: []
-        },
-        barcodes: [
+      // Pass type specific object (storeCard in this case)
+      storeCard: {
+        headerFields: [
           {
-            message: customer.id,
-            format: 'PKBarcodeFormatQR',
-            messageEncoding: 'iso-8859-1'
+            key: "membership-level",
+            label: "MEMBERSHIP LEVEL", 
+            value: customerMembership.membershipLevel.name.toUpperCase()
+          }
+        ],
+        primaryFields: [
+          {
+            key: "member-name",
+            label: "MEMBER",
+            value: customer.name
+          }
+        ],
+        secondaryFields: [
+          {
+            key: "member-since",
+            label: "MEMBER SINCE",
+            value: new Date(customerMembership.createdAt).getFullYear().toString()
+          },
+          {
+            key: "discount", 
+            label: "DISCOUNT",
+            value: `${customerMembership.membershipLevel.discountPercentage}%`
+          }
+        ],
+        auxiliaryFields: [
+          {
+            key: "reward-points",
+            label: "REWARD POINTS",
+            value: totalPoints.toString()
+          },
+          {
+            key: "total-spent",
+            label: "TOTAL SPENT",
+            value: `$${customerMembership.totalSpent.toFixed(2)}`
+          }
+        ],
+        backFields: [
+          {
+            key: "benefits",
+            label: "MEMBERSHIP BENEFITS",
+            value: customerMembership.membershipLevel.benefits?.join('\n• ') || "Exclusive member benefits"
+          },
+          {
+            key: "customer-id",
+            label: "CUSTOMER ID",
+            value: customer.id
+          },
+          {
+            key: "terms",
+            label: "TERMS & CONDITIONS",
+            value: "This membership card is non-transferable and subject to store terms and conditions. Present this card at checkout to receive member benefits."
           }
         ]
-      };
-
-      // Add discount field if applicable
-      if (customerMembership.membershipLevel?.discountPercentage && customerMembership.membershipLevel.discountPercentage > 0) {
-        passModel.storeCard.secondaryFields.push({
-          key: 'discount',
-          label: 'DISCOUNT',
-          value: `${customerMembership.membershipLevel.discountPercentage}%`
-        });
-      }
-
-      const pass = new PKPass(certificates, passModel);
-
-      // Add logo if available (Note: Real logo processing requires downloading and resizing the image)
-      if (membershipTemplate.logoUrl) {
-        console.log('Logo URL available for pass:', membershipTemplate.logoUrl);
-        // In production, download and add the logo as a buffer to the pass
-      }
-
-      // Generate the .pkpass file
-      const buffer = await pass.getAsBuffer();
-
-      // Create customer pass record for tracking  
-      const serialNumber = `membership-${customer.id}-${Date.now()}`;
-      const customerPassData = {
-        customerId: customer.id,
-        passId: membershipTemplate.id,
-        serialNumber: serialNumber,
-        passData: {
-          membershipLevel: customerMembership.membershipLevel?.name,
-          discountPercentage: customerMembership.membershipLevel?.discountPercentage || 0,
-          customerName: customer.name || customer.email,
-          createdAt: new Date().toISOString()
+      },
+      
+      // Add QR Code barcode
+      barcodes: [
+        {
+          message: customer.id,
+          format: "PKBarcodeFormatQR",
+          messageEncoding: "iso-8859-1",
+          altText: `Member ID: ${customer.id}`
         }
-      };
+      ],
+      
+      // Visual styling
+      backgroundColor: customerMembership.membershipLevel.color || "rgb(79, 70, 229)", // #4F46E5
+      foregroundColor: "rgb(255, 255, 255)", // #FFFFFF
+      labelColor: "rgb(229, 231, 235)", // #E5E7EB
+      
+      // Web service for updates
+      webServiceURL: PASS_CONFIG.webServiceURL,
+      authenticationToken: PASS_CONFIG.authenticationToken,
+      
+      // Location relevance for iOS
+      locations: [
+        {
+          latitude: 22.3193,
+          longitude: 114.1694,
+          relevantText: "Show your membership card to get discounts!"
+        }
+      ],
+      
+      // Pass metadata
+      relevantDate: new Date().toISOString()
+    };
 
-      await walletStorage.createCustomerPass(customerPassData);
-
-      // Set proper headers for Apple Wallet
-      res.set({
-        'Content-Type': 'application/vnd.apple.pkpass',
-        'Content-Disposition': `attachment; filename="membership-${customerMembership.membershipLevel?.name?.toLowerCase() || 'card'}.pkpass"`,
-        'Content-Length': buffer.length.toString()
-      });
-
-      res.send(buffer);
-    } catch (error) {
-      console.error('Error generating membership pass:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to generate membership pass',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
+    // Add expiration date if available
+    if (customerMembership.expirationDate) {
+      passJsonContent.expirationDate = new Date(customerMembership.expirationDate).toISOString();
     }
-  });
 
-  // Get membership status for mobile apps
-  app.get('/api/wallet/membership-status', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    // Add pass.json to buffers
+    iconBuffers['pass.json'] = Buffer.from(JSON.stringify(passJsonContent, null, 2));
+
+    // Create pass using correct PKPass constructor with buffers and certificates
+    const pass = new PKPass(
+      iconBuffers,
+      {
+        wwdr: wwdrContent,
+        signerCert: signerCertContent,
+        signerKey: signerKeyContent,
+        signerKeyPassphrase: CERTIFICATE_PATHS.signerKeyPassphrase
+      }
+    );
+
+
+
+    // Generate and return the pass buffer
+    const passBuffer = pass.getAsBuffer();
+    
+    return passBuffer;
+
+  } catch (error) {
+    console.error("Error generating real Apple Wallet pass:", error);
+    return null;
+  }
+}
+
+
+
+// Apple Wallet API Registration Function
+export function registerWalletRoutes(app: Express): void {
+
+
+  // Special endpoint for Flutter share_plus compatibility - returns pass as file for sharing
+  app.get("/api/wallet/share-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      if (!req.user?.id) {
-        return res.status(401).json({ 
-          success: false, 
-          error: 'Authentication required' 
-        });
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
       }
 
-      const customer = await customersStorage.getCustomer(req.user.id);
+
+
+      // Get customer data
+      const customer = await customersStorage.getCustomer(customerId);
       if (!customer) {
-        return res.status(404).json({ 
-          success: false, 
-          error: 'Customer not found' 
-        });
+        return res.status(404).json({ message: "Customer not found" });
       }
 
-      const customerMemberships = await membershipsStorage.getCustomerMemberships();
-      const customerMembership = customerMemberships.find(cm => cm.customerId === customer.id);
+      // Get customer membership
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
       if (!customerMembership) {
-        return res.json({ 
-          success: true,
-          walletEligible: false,
-          membership: null
+        return res.status(404).json({ message: "No membership found for customer" });
+      }
+
+      // Get customer reward points
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
+
+      // Generate unique serial number
+      const serialNumber = `share-${customerId}-${Date.now()}`;
+
+      // Generate real .pkpass file
+      const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
+      
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass" 
         });
       }
 
-      // Check if there's a wallet template for this membership level
-      const templates = await walletStorage.getWalletPasses();
-      const hasWalletTemplate = templates.some(template => 
-        template.membershipLevelId === customerMembership.membershipLevelId
-      );
+      // Optimized headers for Flutter share_plus
+      const filename = `${customer.name.replace(/[^a-zA-Z0-9]/g, '-')}-Membership.pkpass`;
+      
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      
+      console.log(`📱 Sharing pass for Flutter: ${filename} (${passBuffer.length} bytes)`);
+      res.send(passBuffer);
 
-      res.json({ 
-        success: true,
-        walletEligible: hasWalletTemplate,
-        membership: {
-          level: customerMembership.membershipLevel?.name,
-          discountPercentage: customerMembership.membershipLevel?.discountPercentage || 0,
-          memberSince: customerMembership.createdAt
-        }
-      });
     } catch (error) {
-      console.error('Error checking membership status:', error);
-      res.status(500).json({ 
-        success: false, 
-        error: 'Failed to check membership status',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      });
+      console.error("Error generating pass for sharing:", error);
+      res.status(500).json({ message: "Failed to generate pass for sharing" });
+    }
+  });
+  
+  // GET /api/wallet/membership-pass - Generate Apple Wallet membership pass
+  app.get("/api/wallet/membership-pass", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      // Get customer data
+      const customer = await customersStorage.getCustomer(customerId);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      // Get customer membership
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
+      if (!customerMembership) {
+        return res.status(404).json({ message: "No membership found for customer" });
+      }
+
+      // Get customer reward points
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
+
+      // Generate unique serial number
+      const serialNumber = `membership-${customerId}-${Date.now()}`;
+      const passTypeIdentifier = PASS_CONFIG.passTypeIdentifier;
+
+      // Generate real .pkpass file
+      const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
+      
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass - certificate configuration issue" 
+        });
+      }
+
+      // Return the .pkpass file
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      
+      // Track the generated pass in database
+      try {
+        await db.insert(walletPasses).values({
+          customerId: customerId,
+          passTypeIdentifier: passTypeIdentifier,
+          serialNumber: serialNumber,
+          passType: "membership",
+          isActive: true,
+          downloadedAt: new Date(),
+          metadata: {
+            membershipLevel: customerMembership.membershipLevel.name,
+            discountPercentage: customerMembership.membershipLevel.discountPercentage,
+            rewardPoints: totalPoints,
+            expirationDate: customerMembership.expirationDate?.toISOString(),
+            backgroundColor: customerMembership.membershipLevel.color || "#6B7280"
+          }
+        });
+      } catch (error) {
+        console.error("Error tracking wallet pass:", error);
+      }
+      
+      return res.send(passBuffer);
+
+    } catch (error) {
+      console.error("Error generating Apple Wallet pass:", error);
+      res.status(500).json({ message: "Failed to generate membership pass" });
     }
   });
 
+  // GET /api/wallet/membership-pass/download/:serialNumber - Download real .pkpass file
+  app.get("/api/wallet/membership-pass/download/:serialNumber", async (req: Request, res: Response) => {
+    try {
+      const serialNumber = req.params.serialNumber;
+      
+      // Get pass from database
+      const [walletPass] = await db.select().from(walletPasses).where(eq(walletPasses.serialNumber, serialNumber));
+      
+      if (!walletPass) {
+        return res.status(404).json({ message: "Pass not found" });
+      }
+
+      if (!walletPass.isActive) {
+        return res.status(410).json({ message: "Pass is no longer active" });
+      }
+
+      // Get customer and membership data for regeneration
+      const customer = await customersStorage.getCustomer(walletPass.customerId);
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(walletPass.customerId);
+      if (!customerMembership) {
+        return res.status(404).json({ message: "Customer membership not found" });
+      }
+
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(walletPass.customerId);
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
+
+      // Update last viewed timestamp
+      await db.update(walletPasses)
+        .set({ lastViewedAt: new Date() })
+        .where(eq(walletPasses.id, walletPass.id));
+
+      // Generate real .pkpass file
+      const passBuffer = await generateRealPass(customer, customerMembership, totalPoints, serialNumber);
+      
+      if (!passBuffer) {
+        return res.status(500).json({ 
+          message: "Failed to generate Apple Wallet pass - certificate configuration issue"
+        });
+      }
+
+      // Return the .pkpass file
+      res.setHeader('Content-Type', 'application/vnd.apple.pkpass');
+      res.setHeader('Content-Disposition', `attachment; filename="membership-${customer.name.replace(/\s+/g, '-')}.pkpass"`);
+      res.setHeader('Content-Length', passBuffer.length.toString());
+      return res.send(passBuffer);
+
+    } catch (error) {
+      console.error("Error downloading Apple Wallet pass:", error);
+      res.status(500).json({ message: "Failed to download membership pass" });
+    }
+  });
+
+  // GET /api/wallet/passes - List customer's wallet passes
+  app.get("/api/wallet/passes", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const customerPasses = await db.select().from(walletPasses)
+        .where(and(eq(walletPasses.customerId, customerId), eq(walletPasses.isActive, true)));
+
+      res.json({
+        success: true,
+        passes: customerPasses.map(pass => ({
+          id: pass.id,
+          serialNumber: pass.serialNumber,
+          passType: pass.passType,
+          passTypeIdentifier: pass.passTypeIdentifier,
+          metadata: pass.metadata,
+          downloadedAt: pass.downloadedAt,
+          installedAt: pass.installedAt,
+          lastViewedAt: pass.lastViewedAt,
+          createdAt: pass.createdAt,
+          downloadUrl: `/api/wallet/membership-pass/download/${pass.serialNumber}`
+        }))
+      });
+
+    } catch (error) {
+      console.error("Error fetching wallet passes:", error);
+      res.status(500).json({ message: "Failed to fetch wallet passes" });
+    }
+  });
+
+  // POST /api/wallet/pass-update - Handle pass update notifications from Apple
+  app.post("/api/wallet/pass-update", async (req: Request, res: Response) => {
+    try {
+      // Apple Wallet will POST to this endpoint when passes need updates
+      const { passTypeIdentifier, serialNumber } = req.body;
+      
+      console.log("Pass update requested:", { passTypeIdentifier, serialNumber });
+      
+      // Extract customer ID from serial number
+      const customerIdMatch = serialNumber?.match(/membership-(.+?)-\d+/);
+      if (!customerIdMatch) {
+        return res.status(400).json({ message: "Invalid serial number format" });
+      }
+      
+      const customerId = customerIdMatch[1];
+      
+      // Get updated customer data
+      const customer = await customersStorage.getCustomer(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
+      
+      if (!customer || !customerMembership) {
+        return res.status(404).json({ message: "Customer or membership not found" });
+      }
+
+      // Return updated pass data
+      // In production, this would return the updated .pkpass file
+      res.json({
+        success: true,
+        message: "Pass updated successfully",
+        lastUpdated: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error("Error updating Apple Wallet pass:", error);
+      res.status(500).json({ message: "Failed to update pass" });
+    }
+  });
+
+  // GET /api/wallet/membership-status - Get membership info for wallet integration
+  app.get("/api/wallet/membership-status", customerAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const customerId = req.user?.id;
+      
+      if (!customerId) {
+        return res.status(401).json({ message: "Authentication required" });
+      }
+
+      const customer = await customersStorage.getCustomer(customerId);
+      const customerMembership = await customersStorage.getCustomerMembershipWithLevel(customerId);
+      const rewardPoints = await customersStorage.getCustomerRewardPoints(customerId);
+      
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+
+      const totalPoints = rewardPoints ? rewardPoints.reduce((sum, point) => point.isActive ? sum + point.points : sum, 0) : 0;
+
+      res.json({
+        customer: {
+          id: customer.id,
+          name: customer.name,
+          email: customer.email,
+          totalSpent: customer.totalSpent
+        },
+        membership: customerMembership ? {
+          level: customerMembership.membershipLevel.name,
+          discountPercentage: customerMembership.membershipLevel.discountPercentage,
+          color: customerMembership.membershipLevel.color,
+          benefits: customerMembership.membershipLevel.benefits,
+          totalSpent: customerMembership.totalSpent,
+          expirationDate: customerMembership.expirationDate,
+          memberSince: customerMembership.createdAt
+        } : null,
+        rewardPoints: {
+          total: totalPoints,
+          breakdown: rewardPoints ? rewardPoints.filter(point => point.isActive) : []
+        },
+        walletEligible: !!customerMembership,
+        lastUpdated: new Date().toISOString()
+      });
+
+    } catch (error) {
+      console.error("Error fetching membership status:", error);
+      res.status(500).json({ message: "Failed to fetch membership status" });
+    }
+  });
 }

@@ -67,11 +67,6 @@ export const navigationConfig: NavSection[] = [
         icon: "truck-line"
       },
       {
-        title: "Wallet UI",
-        href: "/admin/wallet",
-        icon: "wallet-3-line"
-      },
-      {
         title: "Payment Methods",
         href: "/admin/payment",
         icon: "bank-card-line"

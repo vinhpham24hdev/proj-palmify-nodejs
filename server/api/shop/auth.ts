@@ -563,7 +563,7 @@ export function registerAuthRoutes(app: Express): void {
 
         if (signInError) {
           console.error("Auto sign-in failed:", signInError);
-          // Return success but indicate manual login needed (mobile app compatible format)
+          // Return success but indicate manual login needed
           res.status(201).json({ 
             message: "Registration successful",
             customer: {
@@ -572,41 +572,16 @@ export function registerAuthRoutes(app: Express): void {
               lastName: customer.lastName,
               name: customer.name,
               email: customer.email,
-              phone: customer.phone,
-              address: customer.address,
-              city: customer.city,
-              state: customer.state,
-              country: customer.country,
-              zipCode: customer.zipCode,
-              birthMonth: customer.birthMonth,
-              birthDay: customer.birthDay,
-              birthYear: customer.birthYear,
               ageGroup: customer.ageGroup,
-              gender: customer.gender,
               languagePreference: customer.languagePreference,
-              referrer: customer.referrer,
+              gender: customer.gender,
               marketingConsent: customer.marketingConsent,
-              termsAccepted: customer.termsAccepted,
-              privacyPolicyAccepted: customer.privacyPolicyAccepted,
-              dataCollectionConsent: customer.dataCollectionConsent,
-              emailNotifications: customer.emailNotifications,
-              mobileAppPush: customer.mobileAppPush,
-              totalSpent: customer.totalSpent,
-              isActive: customer.isActive,
-              createdAt: customer.createdAt,
-              updatedAt: null
+              createdAt: customer.createdAt
             },
-            auth: {
-              userId: authData.user.id,
-              emailConfirmed: true,
-              needsLogin: true
-            },
-            session: null,
-            referralProcessed: referralProcessed,
-            membershipCreated: true
+            auth: authData.user.id
           });
         } else {
-          // Return session tokens for immediate authentication (mobile app compatible format)
+          // Return session tokens for immediate authentication
           res.status(201).json({ 
             message: "Registration successful",
             customer: {
@@ -615,34 +590,11 @@ export function registerAuthRoutes(app: Express): void {
               lastName: customer.lastName,
               name: customer.name,
               email: customer.email,
-              phone: customer.phone,
-              address: customer.address,
-              city: customer.city,
-              state: customer.state,
-              country: customer.country,
-              zipCode: customer.zipCode,
-              birthMonth: customer.birthMonth,
-              birthDay: customer.birthDay,
-              birthYear: customer.birthYear,
               ageGroup: customer.ageGroup,
-              gender: customer.gender,
               languagePreference: customer.languagePreference,
-              referrer: customer.referrer,
+              gender: customer.gender,
               marketingConsent: customer.marketingConsent,
-              termsAccepted: customer.termsAccepted,
-              privacyPolicyAccepted: customer.privacyPolicyAccepted,
-              dataCollectionConsent: customer.dataCollectionConsent,
-              emailNotifications: customer.emailNotifications,
-              mobileAppPush: customer.mobileAppPush,
-              totalSpent: customer.totalSpent,
-              isActive: customer.isActive,
-              createdAt: customer.createdAt,
-              updatedAt: null
-            },
-            auth: {
-              userId: authData.user.id,
-              emailConfirmed: true,
-              needsLogin: false
+              createdAt: customer.createdAt
             },
             session: {
               access_token: signInData.session.access_token,
@@ -651,8 +603,7 @@ export function registerAuthRoutes(app: Express): void {
               expires_in: signInData.session.expires_in,
               token_type: signInData.session.token_type
             },
-            referralProcessed: referralProcessed,
-            membershipCreated: true
+            auth: authData.user.id
           });
         }
       } catch (dbError) {
