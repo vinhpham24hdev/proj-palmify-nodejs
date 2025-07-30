@@ -179,11 +179,59 @@ export function registerOrderRoutes(app: Express): void {
       const cartItems = await shopStorage.getCartItems(customerId);
       
       if (cartItems.length === 0) {
-        return res.status(400).json({ 
-          message: "Cart is empty",
+        const currencySymbol = country === 'HK' ? 'HK$' : '$';
+        return res.json({
           isEmpty: true,
-          currency: country === 'HK' ? 'HK$' : '$',
-          itemCount: 0
+          currency: currencySymbol,
+          itemCount: 0,
+          items: [],
+          breakdown: {
+            totalItemsValue: 0,
+            productDiscount: 0,
+            salesDiscount: 0,
+            promoDiscount: 0,
+            buyXGetYDiscount: 0,
+            totalDiscount: 0,
+            subtotal: 0,
+            shippingCost: 0,
+            taxAmount: 0,
+            finalTotal: 0,
+            salesDiscountDetails: {
+              itemsOnSale: 0,
+              totalSavings: 0,
+              averageDiscountPercentage: 0
+            }
+          },
+          display: {
+            totalItemsValue: `${currencySymbol}0.00`,
+            productDiscount: null,
+            promoDiscount: null,
+            totalDiscount: null,
+            subtotal: `${currencySymbol}0.00`,
+            shippingCost: 'Free',
+            taxAmount: null,
+            finalTotal: `${currencySymbol}0.00`
+          },
+          shipping: {
+            selectedMethod: null,
+            availableMethods: [],
+            freeShippingThreshold: 0,
+            freeShippingProgress: 0,
+            amountForFreeShipping: null,
+            qualifiesForFreeShipping: false,
+            freeShippingSupported: false
+          },
+          checkout: {
+            canProceed: false,
+            requiresShipping: true,
+            requiresPayment: true,
+            orderTotal: 0,
+            itemCount: 0
+          },
+          validatedDiscounts: {
+            appliedDiscounts: [],
+            ignoredDiscounts: []
+          }
         });
       }
       
