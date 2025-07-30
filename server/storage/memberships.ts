@@ -17,9 +17,45 @@ function generateMembershipNumber(): string {
   const randomSequence = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
   return `${currentYear}${randomSequence}`;
 }
-  CustomerMembershipWithLevel,
-  CustomerMembershipWithLevelAndCustomer
-} from '../../types/memberships';
+
+// Define the complex type interfaces locally
+interface CustomerMembershipWithLevel {
+  id: number;
+  customerId: string;
+  membershipLevelId: number;
+  totalSpent: number;
+  createdAt: Date | null;
+  membershipNumber?: string | null;
+  membershipLevel: {
+    id: number;
+    name: string;
+    minSpendAmount: number;
+    discountPercentage: number;
+    benefits: string[] | null;
+    color: string | null;
+  } | null;
+}
+
+interface CustomerMembershipWithLevelAndCustomer {
+  id: number;
+  customerId: string;
+  membershipLevelId: number;
+  totalSpent: number;
+  createdAt: Date | null;
+  membershipNumber?: string | null;
+  customer: {
+    id: string;
+    name: string | null;
+    email: string;
+  } | null;
+  membershipLevel: {
+    id: number;
+    name: string;
+    minSpendAmount: number;
+    discountPercentage: number;
+    color: string | null;
+  } | null;
+}
 
 export interface IMembershipsStorage {
   // Membership Levels
@@ -186,6 +222,7 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
           membershipLevelId: customerMemberships.membershipLevelId,
           totalSpent: customerMemberships.totalSpent,
           createdAt: customerMemberships.createdAt,
+          membershipNumber: customerMemberships.membershipNumber,
           customer: {
             id: customers.id,
             name: customers.name,
@@ -220,6 +257,7 @@ export class DatabaseMembershipsStorage implements IMembershipsStorage {
           membershipLevelId: customerMemberships.membershipLevelId,
           totalSpent: customerMemberships.totalSpent,
           createdAt: customerMemberships.createdAt,
+          membershipNumber: customerMemberships.membershipNumber,
           membershipLevel: {
             id: membershipLevels.id,
             name: membershipLevels.name,
