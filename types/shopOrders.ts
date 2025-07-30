@@ -36,7 +36,7 @@ export interface ShopProduct {
   imageUrl?: string | null;
   description?: string | null;
   imageGallery?: string[] | null;
-  sku?: string;
+  sku?: string | null;
 }
 
 export interface ShopOrderItem {
@@ -72,6 +72,17 @@ export interface ShopValidatedDiscounts {
   ignoredDiscounts: any[];
 }
 
+export interface ShopPaymentMethod {
+  id: number;
+  name: string;
+  description?: string | null;
+  type: string;
+  provider?: string | null;
+  iconType?: string | null;
+  iconName?: string | null;
+  isActive: boolean;
+}
+
 export interface ShopOrderModel {
   id: number;
   orderNumber: string;
@@ -79,6 +90,7 @@ export interface ShopOrderModel {
   finalTotal: number;
   customerId: string;
   paymentMethod?: string;
+  paymentMethodId?: number;
   createdAt: Date | string;
 }
 
@@ -215,6 +227,7 @@ export interface CreateOrderSuccessResponse {
   currency: string;
   shippingAddress: ShopAddress;
   billingAddress: ShopAddress;
+  paymentMethod?: ShopPaymentMethod;
 }
 
 export interface CreateOrderErrorResponse {
@@ -231,6 +244,7 @@ export interface GetOrdersSuccessResponse extends Array<{
   currency: string;
   shippingAddress: ShopAddress;
   billingAddress: ShopAddress;
+  paymentMethod?: ShopPaymentMethod;
 }> {}
 
 export interface GetOrdersErrorResponse {

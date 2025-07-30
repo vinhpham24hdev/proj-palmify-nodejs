@@ -252,7 +252,7 @@ export function registerOrderRoutes(app: Express): void {
               comparePrice: product.comparePrice || product.price,
               imageUrl: product.imageUrl,
               description: product.description,
-              imageGallery: product.imageGallery || []
+              sku: product.sku
             },
             unitPrice: product.price,
             totalPrice: product.price * cartItem.quantity,
@@ -684,6 +684,21 @@ export function registerOrderRoutes(app: Express): void {
                       shippingAddress.country === 'AU' ? 'A$' : 
                       shippingAddress.country === 'MO' ? 'HK$' : '$';
 
+      // Get payment method information
+      let paymentMethod = null;
+      if (selectedPaymentMethod) {
+        paymentMethod = {
+          id: selectedPaymentMethod.id,
+          name: selectedPaymentMethod.name,
+          description: selectedPaymentMethod.description,
+          type: selectedPaymentMethod.type,
+          provider: selectedPaymentMethod.provider,
+          iconType: selectedPaymentMethod.iconType,
+          iconName: selectedPaymentMethod.iconName,
+          isActive: selectedPaymentMethod.isActive
+        };
+      }
+
       // Return comprehensive order response matching backup format
       const response = {
         success: true,
@@ -720,7 +735,8 @@ export function registerOrderRoutes(app: Express): void {
         })),
         currency,
         shippingAddress,
-        billingAddress: billingAddress || shippingAddress
+        billingAddress: billingAddress || shippingAddress,
+        paymentMethod
       };
       
         return response;
@@ -972,6 +988,21 @@ export function registerOrderRoutes(app: Express): void {
                       shippingAddress.country === 'AU' ? 'A$' : 
                       shippingAddress.country === 'MO' ? 'HK$' : '$';
 
+      // Get payment method information
+      let paymentMethod = null;
+      if (selectedPaymentMethod) {
+        paymentMethod = {
+          id: selectedPaymentMethod.id,
+          name: selectedPaymentMethod.name,
+          description: selectedPaymentMethod.description,
+          type: selectedPaymentMethod.type,
+          provider: selectedPaymentMethod.provider,
+          iconType: selectedPaymentMethod.iconType,
+          iconName: selectedPaymentMethod.iconName,
+          isActive: selectedPaymentMethod.isActive
+        };
+      }
+
       // Return comprehensive order response matching backup format
       const response = {
         success: true,
@@ -1008,7 +1039,8 @@ export function registerOrderRoutes(app: Express): void {
         })),
         currency,
         shippingAddress,
-        billingAddress: billingAddress || shippingAddress
+        billingAddress: billingAddress || shippingAddress,
+        paymentMethod
       };
       
         return response;
@@ -1087,6 +1119,28 @@ export function registerOrderRoutes(app: Express): void {
                         shippingAddress?.country === 'AU' ? 'A$' : 
                         shippingAddress?.country === 'MO' ? 'HK$' : '$';
         
+        // Get payment method information if available
+        let paymentMethod = null;
+        if (order.paymentMethodId) {
+          try {
+            const pm = await paymentMethodsStorage.getPaymentMethod(order.paymentMethodId);
+            if (pm) {
+              paymentMethod = {
+                id: pm.id,
+                name: pm.name,
+                description: pm.description,
+                type: pm.type,
+                provider: pm.provider,
+                iconType: pm.iconType,
+                iconName: pm.iconName,
+                isActive: pm.isActive
+              };
+            }
+          } catch (error) {
+            console.warn("Could not fetch payment method for order:", order.id, error);
+          }
+        }
+
         // Build comprehensive order response
         const transformedOrder = {
           success: true,
@@ -1096,6 +1150,7 @@ export function registerOrderRoutes(app: Express): void {
             status: order.status,
             finalTotal: order.finalTotal,
             customerId: order.customerId,
+            paymentMethodId: order.paymentMethodId,
             createdAt: order.createdAt
           },
           calculation: {
@@ -1116,7 +1171,8 @@ export function registerOrderRoutes(app: Express): void {
           items: enrichedItems,
           currency,
           shippingAddress,
-          billingAddress
+          billingAddress,
+          paymentMethod
         };
         
         transformedOrders.push(transformedOrder);
