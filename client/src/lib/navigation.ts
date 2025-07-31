@@ -72,8 +72,8 @@ export const navigationConfig: NavSection[] = [
         icon: "file-list-3-line"
       },
       {
-        title: "Blog",
-        href: "/admin/blog",
+        title: "Pages",
+        href: "/admin/pages",
         icon: "article-line"
       },
 

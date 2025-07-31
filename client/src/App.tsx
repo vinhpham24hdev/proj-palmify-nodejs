@@ -160,10 +160,10 @@ function AdminRoutes() {
         <Route path="/admin/promo-banners/:id/edit" component={EditPromoBanner} />
         <Route path="/admin/promo-banners" component={PromoBannersPage} />
         
-        {/* Blog management */}
-        <Route path="/admin/blog/add" component={AddBlogPost} />
-        <Route path="/admin/blog/:id/edit" component={EditBlogPost} />
-        <Route path="/admin/blog" component={BlogIndex} />
+        {/* Pages management */}
+        <Route path="/admin/pages/add" component={AddBlogPost} />
+        <Route path="/admin/pages/:id/edit" component={EditBlogPost} />
+        <Route path="/admin/pages" component={BlogIndex} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
@@ -334,9 +334,9 @@ function Router() {
       <Route path="/admin/promo-banners/add" component={AdminRoutes} />
       <Route path="/admin/promo-banners/:id/edit" component={AdminRoutes} />
       <Route path="/admin/promo-banners" component={AdminRoutes} />
-      <Route path="/admin/blog/add" component={AdminRoutes} />
-      <Route path="/admin/blog/:id/edit" component={AdminRoutes} />
-      <Route path="/admin/blog" component={AdminRoutes} />
+      <Route path="/admin/pages/add" component={AdminRoutes} />
+      <Route path="/admin/pages/:id/edit" component={AdminRoutes} />
+      <Route path="/admin/pages" component={AdminRoutes} />
 
 
       <Route path="/admin/content/menus/create" component={AdminRoutes} />
