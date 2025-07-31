@@ -59,7 +59,7 @@ const productFormSchema = z.object({
   imageUrl: z.string().nullable().optional(),
   imageGallery: z.array(z.string()).optional(),
   isPhysicalProduct: z.boolean().default(true),
-  weight: z.number().min(0, "Weight must be a positive number").optional(),
+  weight: z.number().min(0, "Weight must be zero or greater").optional(),
   weightUnit: z.string().default("lb"),
   status: z.string().default("active"),
   hasVariants: z.boolean().default(false),
@@ -193,6 +193,9 @@ export default function Products() {
       hasVariants: false,
       variantOptions: [],
       variants: [],
+      isPhysicalProduct: true,
+      weight: 0,
+      weightUnit: "lb",
     }
   });
 
@@ -227,6 +230,9 @@ export default function Products() {
         hasVariants: product.hasVariants ?? false,
         variantOptions: product.variantOptions || [],
         variants: product.variants || [],
+        isPhysicalProduct: product.isPhysicalProduct ?? true,
+        weight: product.weight ?? 0,
+        weightUnit: product.weightUnit || "lb",
       });
       
       // Set uploaded images if they exist
