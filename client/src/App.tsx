@@ -43,9 +43,7 @@ import EditPromoBanner from "@/pages/promo-banners/edit";
 import BlogIndex from "@/pages/admin/blog/index";
 import AddBlogPost from "@/pages/admin/blog/add";
 import EditBlogPost from "@/pages/admin/blog/edit";
-import ProductBlogsIndex from "@/pages/admin/products/blogs/index";
-import AddProductBlog from "@/pages/admin/products/blogs/add";
-import EditProductBlog from "@/pages/admin/products/blogs/edit";
+
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
 import ReferralSettingsPage from "@/pages/admin/referral-settings";
@@ -181,9 +179,6 @@ function AdminRoutes() {
         <Route path="/admin/users" component={Users} />
         
         {/* Product management - specific routes first */}
-        <Route path="/admin/products/blogs/add" component={AddProductBlog} />
-        <Route path="/admin/products/blogs/:id/edit" component={EditProductBlog} />
-        <Route path="/admin/products/blogs" component={ProductBlogsIndex} />
         <Route path="/admin/products/create" component={ProductEdit} />
         <Route path="/admin/products/:id/edit" component={ProductEdit} />
         <Route path="/admin/products/collections/create" component={CollectionForm} />
@@ -342,9 +337,7 @@ function Router() {
       <Route path="/admin/blog/add" component={AdminRoutes} />
       <Route path="/admin/blog/:id/edit" component={AdminRoutes} />
       <Route path="/admin/blog" component={AdminRoutes} />
-      <Route path="/admin/products/blogs/add" component={AdminRoutes} />
-      <Route path="/admin/products/blogs/:id/edit" component={AdminRoutes} />
-      <Route path="/admin/products/blogs" component={AdminRoutes} />
+
 
       <Route path="/admin/content/menus/create" component={AdminRoutes} />
       <Route path="/admin/content/menus/edit/:id" component={AdminRoutes} />
