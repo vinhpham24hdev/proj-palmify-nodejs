@@ -98,8 +98,8 @@ export const navigationConfig: NavSection[] = [
             icon: "menu-line"
           },
           {
-            title: "Blog posts",
-            href: "/admin/content/blog-posts",
+            title: "Pages",
+            href: "/admin/content/pages",
             icon: "article-line"
           }
         ]
