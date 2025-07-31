@@ -126,7 +126,7 @@ export default function BlogIndex() {
     return (
       <div className="p-6">
         <div className="text-center py-10">
-          <p>Loading blog posts...</p>
+          <p>Loading pages...</p>
         </div>
       </div>
     );
@@ -136,7 +136,7 @@ export default function BlogIndex() {
     return (
       <div className="p-6">
         <div className="text-center py-10">
-          <p>Error loading blog posts: {error.message}</p>
+          <p>Error loading pages: {error.message}</p>
         </div>
       </div>
     );
@@ -147,12 +147,12 @@ export default function BlogIndex() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Blog Posts</h1>
-          <p className="text-muted-foreground">Manage your blog content and articles</p>
+          <h1 className="text-2xl font-bold">Pages</h1>
+          <p className="text-muted-foreground">Manage your website pages and content</p>
         </div>
-        <Button onClick={() => navigate('/admin/blog/add')}>
+        <Button onClick={() => navigate('/admin/pages/add')}>
           <Plus className="h-4 w-4 mr-2" />
-          Add New Post
+          Add New Page
         </Button>
       </div>
 
@@ -160,7 +160,7 @@ export default function BlogIndex() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Posts</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Pages</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -247,9 +247,9 @@ export default function BlogIndex() {
       {/* Posts Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Blog Posts</CardTitle>
+          <CardTitle>Pages</CardTitle>
           <CardDescription>
-            {postsData?.total || 0} total posts • Page {currentPage} of {postsData?.totalPages || 1}
+            {postsData?.total || 0} total pages • Page {currentPage} of {postsData?.totalPages || 1}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -270,16 +270,16 @@ export default function BlogIndex() {
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-10">
                     <div className="text-muted-foreground">
-                      {searchTerm ? 'No posts match your search criteria' : 'No blog posts found'}
+                      {searchTerm ? 'No pages match your search criteria' : 'No pages found'}
                     </div>
                     {!searchTerm && (
                       <Button 
                         variant="outline" 
                         className="mt-2"
-                        onClick={() => navigate('/admin/blog/add')}
+                        onClick={() => navigate('/admin/pages/add')}
                       >
                         <Plus className="h-4 w-4 mr-2" />
-                        Create your first blog post
+                        Create your first page
                       </Button>
                     )}
                   </TableCell>
@@ -330,7 +330,7 @@ export default function BlogIndex() {
                         <Button 
                           variant="ghost" 
                           size="sm"
-                          onClick={() => navigate(`/admin/blog/${post.id}/edit`)}
+                          onClick={() => navigate(`/admin/pages/${post.id}/edit`)}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -354,7 +354,7 @@ export default function BlogIndex() {
           {postsData && postsData.totalPages > 1 && (
             <div className="flex items-center justify-between mt-4">
               <div className="text-sm text-muted-foreground">
-                Showing {((currentPage - 1) * 10) + 1} to {Math.min(currentPage * 10, postsData.total)} of {postsData.total} posts
+                Showing {((currentPage - 1) * 10) + 1} to {Math.min(currentPage * 10, postsData.total)} of {postsData.total} pages
               </div>
               <div className="flex gap-2">
                 <Button
