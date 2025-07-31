@@ -53,11 +53,6 @@ export const navigationConfig: NavSection[] = [
             title: "Inventory",
             href: "/admin/products/inventory",
             icon: "database-line"
-          },
-          {
-            title: "Product Blogs",
-            href: "/admin/products/blogs",
-            icon: "article-line"
           }
         ]
       },
