@@ -169,7 +169,7 @@ export default function CreateProductPage() {
                         <SelectItem value="loading" disabled>Loading categories...</SelectItem>
                       ) : categories.length > 0 ? (
                         categories.map((category: Category) => (
-                          <SelectItem key={category.id} value={category.id.toString()}>
+                          <SelectItem key={category.id} value={category.external_id}>
                             {category.name} ({category.product_count} products)
                           </SelectItem>
                         ))

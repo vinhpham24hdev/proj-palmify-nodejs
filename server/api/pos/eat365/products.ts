@@ -72,7 +72,7 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
         type: 1, // Required field: 1 = regular product
         external_id: external_id || sku || `product_${Date.now()}`,
         category: {
-          external_id: category_id.toString() // Use category_id as external_id
+          external_id: category_id // Use the actual category external_id from Eat365
         },
         name: typeof name === 'string' ? { en_US: name } : name,
         description: description ? (typeof description === 'string' ? { en_US: description } : description) : { en_US: name },
