@@ -56,35 +56,37 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
     // Get OAuth Bearer token
     const bearerToken = await tokenManager.getValidToken();
 
-    // Prepare product data for Eat365 API
-    const productData = {
+    // Prepare product data for Eat365 API - data must be wrapped in 'product' field
+    const requestBody = {
       restaurant_code: config.restaurantCode, // Required field
-      name: typeof name === 'string' ? { en_US: name } : name,
-      description: description ? (typeof description === 'string' ? { en_US: description } : description) : undefined,
-      price: {
-        takeout: Math.round(price * 100), // Convert to cents
-        dine_in: Math.round(price * 100)
-      },
-      category_id: parseInt(category_id),
-      status: parseInt(status),
-      external_id: external_id || sku || `product_${Date.now()}`,
-      ...(sku && { sku }),
-      ...(barcode && { barcode }),
-      ...(image_url && { image_url }),
-      ...(cost_price && { cost_price: Math.round(cost_price * 100) }),
-      ...(weight && { weight: parseFloat(weight) }),
-      ...(calories && { calories: parseInt(calories) }),
-      ...(allergens && { allergens }),
-      ...(ingredients && { ingredients }),
-      ...(spice_level && { spice_level: parseInt(spice_level) }),
-      ...(preparation_time && { preparation_time: parseInt(preparation_time) })
+      product: {
+        name: typeof name === 'string' ? { en_US: name } : name,
+        description: description ? (typeof description === 'string' ? { en_US: description } : description) : undefined,
+        price: {
+          takeout: Math.round(price * 100), // Convert to cents
+          dine_in: Math.round(price * 100)
+        },
+        category_id: parseInt(category_id),
+        status: parseInt(status),
+        external_id: external_id || sku || `product_${Date.now()}`,
+        ...(sku && { sku }),
+        ...(barcode && { barcode }),
+        ...(image_url && { image_url }),
+        ...(cost_price && { cost_price: Math.round(cost_price * 100) }),
+        ...(weight && { weight: parseFloat(weight) }),
+        ...(calories && { calories: parseInt(calories) }),
+        ...(allergens && { allergens }),
+        ...(ingredients && { ingredients }),
+        ...(spice_level && { spice_level: parseInt(spice_level) }),
+        ...(preparation_time && { preparation_time: parseInt(preparation_time) })
+      }
     };
 
     // Create product in Eat365
     const createUrl = `${config.apiUrl}/v2/product/add`;
     
     console.log('Making product creation request to:', createUrl);
-    console.log('Product data:', JSON.stringify(productData, null, 2));
+    console.log('Request body:', JSON.stringify(requestBody, null, 2));
 
     const response = await fetch(createUrl, {
       method: 'POST',
@@ -92,7 +94,7 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
         'Authorization': `Bearer ${bearerToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(productData),
+      body: JSON.stringify(requestBody),
     });
 
     console.log('Product creation response status:', response.status);
@@ -195,20 +197,23 @@ router.post<{}, any, { productId: number; categoryId: number }, any>('/products/
     // Get OAuth Bearer token
     const bearerToken = await tokenManager.getValidToken();
 
-    // Prepare product data
-    const productData = {
-      name: { en_US: localProduct.name },
-      description: localProduct.description ? { en_US: localProduct.description } : undefined,
-      price: {
-        takeout: Math.round(localProduct.price * 100),
-        dine_in: Math.round(localProduct.price * 100)
-      },
-      category_id: categoryId,
-      status: localProduct.isActive ? 1 : 0,
-      external_id: localProduct.sku || `local_${localProduct.id}`,
-      sku: localProduct.sku || undefined,
-      weight: localProduct.weight || undefined,
-      cost_price: localProduct.costPrice ? Math.round(localProduct.costPrice * 100) : undefined
+    // Prepare product data - data must be wrapped in 'product' field
+    const requestBody = {
+      restaurant_code: config.restaurantCode, // Required field
+      product: {
+        name: { en_US: localProduct.name },
+        description: localProduct.description ? { en_US: localProduct.description } : undefined,
+        price: {
+          takeout: Math.round(localProduct.price * 100),
+          dine_in: Math.round(localProduct.price * 100)
+        },
+        category_id: categoryId,
+        status: localProduct.isActive ? 1 : 0,
+        external_id: localProduct.sku || `local_${localProduct.id}`,
+        sku: localProduct.sku || undefined,
+        weight: localProduct.weight || undefined,
+        cost_price: localProduct.costPerItem ? Math.round(localProduct.costPerItem * 100) : undefined
+      }
     };
 
     // Create product in Eat365
@@ -220,7 +225,7 @@ router.post<{}, any, { productId: number; categoryId: number }, any>('/products/
         'Authorization': `Bearer ${bearerToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(productData),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
