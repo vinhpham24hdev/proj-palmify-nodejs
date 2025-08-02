@@ -26,7 +26,16 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
       ingredients,
       spice_level,
       preparation_time,
-      external_id
+      external_id,
+      is_takeout = true,
+      is_dine_in = true,
+      is_printing_to_kitchen = false,
+      is_discount_excluded = false,
+      is_recommended = false,
+      is_track_quantity = true,
+      remaining_quantity = 100,
+      takeout_price,
+      dine_in_price
     } = req.body;
 
     console.log('Creating product in Eat365:', { name, price, category_id });
@@ -56,30 +65,50 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
     // Get OAuth Bearer token
     const bearerToken = await tokenManager.getValidToken();
 
-    // Prepare product data for Eat365 API - data must be wrapped in 'product' field
+    // Prepare product data for Eat365 API based on successful Postman example
     const requestBody = {
       restaurant_code: config.restaurantCode, // Required field
       product: {
-        name: typeof name === 'string' ? { en_US: name } : name,
-        description: description ? (typeof description === 'string' ? { en_US: description } : description) : undefined,
-        price: {
-          takeout: Math.round(price * 100), // Convert to cents
-          dine_in: Math.round(price * 100)
-        },
-        category_id: parseInt(category_id),
-        status: parseInt(status),
-        type: 1, // Required field: 1 = regular product, 2 = combo, 3 = modifier
+        type: 1, // Required field: 1 = regular product
         external_id: external_id || sku || `product_${Date.now()}`,
-        ...(sku && { sku }),
-        ...(barcode && { barcode }),
+        category: {
+          external_id: category_id.toString() // Use category_id as external_id
+        },
+        name: typeof name === 'string' ? { en_US: name } : name,
+        description: description ? (typeof description === 'string' ? { en_US: description } : description) : { en_US: name },
+        price: {
+          dine_in: dine_in_price ? Math.round(parseFloat(dine_in_price) * 100) : Math.round(price * 100),
+          takeout: takeout_price ? Math.round(parseFloat(takeout_price) * 100) : Math.round(price * 100)
+        },
+        cost: cost_price ? Math.round(parseFloat(cost_price) * 100) : Math.round(price * 50), // Default to 50% of price if not provided
+        is_takeout: Boolean(is_takeout),
+        is_dine_in: Boolean(is_dine_in),
+        is_printing_to_kitchen: Boolean(is_printing_to_kitchen),
+        is_discount_excluded: Boolean(is_discount_excluded),
+        ...(sku && { item_code: sku }),
+        ...(barcode && { item_barcode: barcode }),
         ...(image_url && { image_url }),
-        ...(cost_price && { cost_price: Math.round(cost_price * 100) }),
-        ...(weight && { weight: parseFloat(weight) }),
-        ...(calories && { calories: parseInt(calories) }),
-        ...(allergens && { allergens }),
-        ...(ingredients && { ingredients }),
-        ...(spice_level && { spice_level: parseInt(spice_level) }),
-        ...(preparation_time && { preparation_time: parseInt(preparation_time) })
+        product_type: {
+          id: 1 // Default product type
+        },
+        employee_role_enablements: [],
+        application_permission: {},
+        tax_group_id: 0,
+        ordering_platform_permission: {
+          is_foodpanda_supported: true,
+          is_ubereat_supported: true,
+          is_deliveroo_supported: true,
+          is_deliverect_supported: true,
+          is_grabfood_supported: true
+        },
+        is_waive_service_charge: true,
+        start_time: Date.now(),
+        has_end_time: false,
+        is_recommended: Boolean(is_recommended),
+        is_track_quantity: Boolean(is_track_quantity),
+        remaining_quantity: is_track_quantity ? parseInt(remaining_quantity.toString()) || 100 : 100,
+        modifier_list: [],
+        bundled_item_list: []
       }
     };
 

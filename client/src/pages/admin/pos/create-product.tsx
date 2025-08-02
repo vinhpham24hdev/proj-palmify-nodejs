@@ -41,7 +41,16 @@ export default function CreateProductPage() {
     ingredients: '',
     spice_level: '',
     preparation_time: '',
-    external_id: ''
+    external_id: '',
+    is_takeout: true,
+    is_dine_in: true,
+    is_printing_to_kitchen: false,
+    is_discount_excluded: false,
+    is_recommended: false,
+    is_track_quantity: true,
+    remaining_quantity: '100',
+    takeout_price: '',
+    dine_in_price: ''
   });
 
   // Fetch categories
@@ -311,6 +320,111 @@ export default function CreateProductPage() {
                   onCheckedChange={(checked) => handleInputChange('status', checked)}
                 />
                 <Label htmlFor="status">Active Product</Label>
+              </div>
+
+              {/* Pricing Options */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Pricing Options</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="takeout_price">Takeout Price</Label>
+                    <Input
+                      id="takeout_price"
+                      type="number"
+                      step="0.01"
+                      placeholder="Takeout price (leave empty to use main price)"
+                      value={formData.takeout_price}
+                      onChange={(e) => handleInputChange('takeout_price', e.target.value)}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="dine_in_price">Dine-in Price</Label>
+                    <Input
+                      id="dine_in_price"
+                      type="number"
+                      step="0.01"
+                      placeholder="Dine-in price (leave empty to use main price)"
+                      value={formData.dine_in_price}
+                      onChange={(e) => handleInputChange('dine_in_price', e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Service Options */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Service Options</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_takeout"
+                      checked={formData.is_takeout}
+                      onCheckedChange={(checked) => handleInputChange('is_takeout', checked)}
+                    />
+                    <Label htmlFor="is_takeout">Available for Takeout</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_dine_in"
+                      checked={formData.is_dine_in}
+                      onCheckedChange={(checked) => handleInputChange('is_dine_in', checked)}
+                    />
+                    <Label htmlFor="is_dine_in">Available for Dine-in</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_printing_to_kitchen"
+                      checked={formData.is_printing_to_kitchen}
+                      onCheckedChange={(checked) => handleInputChange('is_printing_to_kitchen', checked)}
+                    />
+                    <Label htmlFor="is_printing_to_kitchen">Print to Kitchen</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_discount_excluded"
+                      checked={formData.is_discount_excluded}
+                      onCheckedChange={(checked) => handleInputChange('is_discount_excluded', checked)}
+                    />
+                    <Label htmlFor="is_discount_excluded">Exclude from Discounts</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_recommended"
+                      checked={formData.is_recommended}
+                      onCheckedChange={(checked) => handleInputChange('is_recommended', checked)}
+                    />
+                    <Label htmlFor="is_recommended">Recommended Item</Label>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_track_quantity"
+                      checked={formData.is_track_quantity}
+                      onCheckedChange={(checked) => handleInputChange('is_track_quantity', checked)}
+                    />
+                    <Label htmlFor="is_track_quantity">Track Quantity</Label>
+                  </div>
+                </div>
+                
+                {formData.is_track_quantity && (
+                  <div className="space-y-2">
+                    <Label htmlFor="remaining_quantity">Initial Quantity</Label>
+                    <Input
+                      id="remaining_quantity"
+                      type="number"
+                      placeholder="100"
+                      value={formData.remaining_quantity}
+                      onChange={(e) => handleInputChange('remaining_quantity', e.target.value)}
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Submit */}
