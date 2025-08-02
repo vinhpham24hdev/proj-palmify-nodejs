@@ -76,55 +76,68 @@ router.post<{}, any, any, any>('/test-connection', requireAuth, async (req, res)
   }
 });
 
-// Helper function to test Eat 365 API connection
+// Helper function to test Eat 365 API connection using OAuth2
 async function testEat365Connection(config: any): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
+    // Use the OAuth2 token endpoint for testing connection
     const apiUrl = config.apiUrl.endsWith('/') ? config.apiUrl.slice(0, -1) : config.apiUrl;
-    const testEndpoint = `${apiUrl}/stores/${config.storeId}/status`;
+    const tokenUrl = `${apiUrl}/o/oauth2/token`;
     
-    console.log('Testing connection to:', testEndpoint);
+    console.log('Testing connection to:', tokenUrl);
     
-    const response = await fetch(testEndpoint, {
-      method: 'GET',
+    // Prepare form data for OAuth2 token request
+    const formData = new URLSearchParams();
+    formData.append('client_id', config.storeId); // Store ID is used as client_id
+    formData.append('grant_type', 'client_credentials');
+    formData.append('client_secret', config.apiKey); // API Key is used as client_secret
+
+    const response = await fetch(tokenUrl, {
+      method: 'POST',
       headers: {
-        'Authorization': `Bearer ${config.apiKey}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
         'User-Agent': 'Palmify-POS-Integration/1.0'
       },
-      // Set a reasonable timeout
-      signal: AbortSignal.timeout(10000) // 10 seconds
+      body: formData,
+      signal: AbortSignal.timeout(10000), // 10 second timeout
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.log('Eat 365 API error response:', response.status, errorText);
+      console.log('Eat 365 OAuth2 error response:', response.status, errorText);
       
       switch (response.status) {
+        case 400:
+          return { success: false, error: 'Invalid client credentials or grant type' };
         case 401:
-          return { success: false, error: 'Invalid API key or unauthorized access' };
+          return { success: false, error: 'Invalid client ID or client secret' };
         case 403:
-          return { success: false, error: 'Access forbidden. Check your store permissions' };
-        case 404:
-          return { success: false, error: 'Store not found. Verify your Store ID' };
+          return { success: false, error: 'Access forbidden. Check your API credentials' };
         case 429:
           return { success: false, error: 'Rate limit exceeded. Please try again later' };
         default:
-          return { success: false, error: `API error: ${response.status} - ${errorText}` };
+          return { success: false, error: `OAuth2 error: ${response.status} - ${errorText}` };
       }
     }
 
     const data = await response.json();
-    console.log('Eat 365 connection test successful:', data);
     
-    return {
-      success: true,
-      data: {
-        storeStatus: data.status || 'active',
-        storeName: data.name || config.storeId,
-        apiVersion: data.apiVersion || 'v1',
-        testedAt: new Date().toISOString()
-      }
-    };
+    // Check if we got a valid access token
+    if (data.access_token) {
+      console.log('Eat 365 OAuth2 connection test successful');
+      
+      return {
+        success: true,
+        data: {
+          tokenType: data.token_type || 'Bearer',
+          expiresIn: data.expires_in || 3600,
+          scope: data.scope || 'default',
+          testedAt: new Date().toISOString()
+        }
+      };
+    } else {
+      return { success: false, error: 'No access token received from OAuth2 endpoint' };
+    }
     
   } catch (error: any) {
     console.error('Eat 365 connection test error:', error);
