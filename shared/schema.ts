@@ -1098,9 +1098,10 @@ export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
 export const eat365Configs = pgTable("eat365_configs", {
   id: serial("id").primaryKey(),
   enabled: boolean("enabled").notNull().default(false),
-  apiUrl: text("api_url").notNull().default("https://api.eat365.com/v1"),
+  apiUrl: text("api_url").notNull().default("https://dev.eats365pos.net/v2"),
   apiKey: text("api_key").notNull().default(""),
   storeId: text("store_id").notNull().default(""),
+  restaurantCode: text("restaurant_code").notNull().default(""),
   webhookSecret: text("webhook_secret").default(""),
   syncProducts: boolean("sync_products").notNull().default(false),
   syncOrders: boolean("sync_orders").notNull().default(false),

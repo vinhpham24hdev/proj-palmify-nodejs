@@ -94,6 +94,7 @@ export default function POSIndex() {
       apiUrl: formData.get('apiUrl') as string,
       apiKey: formData.get('apiKey') as string,
       storeId: formData.get('storeId') as string,
+      restaurantCode: formData.get('restaurantCode') as string,
       webhookSecret: formData.get('webhookSecret') as string,
       syncProducts: formData.get('syncProducts') === 'on',
       syncOrders: formData.get('syncOrders') === 'on',
@@ -253,18 +254,28 @@ export default function POSIndex() {
                   id="apiUrl"
                   name="apiUrl"
                   type="url"
-                  placeholder="https://api.eat365.com/v1"
+                  placeholder="https://dev.eats365pos.net/v2"
                   defaultValue={config?.apiUrl || ""}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="storeId">Client ID</Label>
+                <Label htmlFor="storeId">Store ID</Label>
                 <Input
                   id="storeId"
                   name="storeId"
-                  placeholder="Your Eat 365 client ID"
+                  placeholder="Your Eat 365 store ID"
                   defaultValue={config?.storeId || ""}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="restaurantCode">Restaurant Code</Label>
+                <Input
+                  id="restaurantCode"
+                  name="restaurantCode"
+                  placeholder="e.g. HK078641"
+                  defaultValue={config?.restaurantCode || ""}
                   required
                 />
               </div>

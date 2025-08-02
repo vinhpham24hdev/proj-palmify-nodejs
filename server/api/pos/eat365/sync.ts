@@ -31,33 +31,55 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
       .from(products)
       .where(eq(products.isActive, true));
 
-    // TODO: Get Eat365 products via API call
-    // For testing, we'll include some sample products
-    const eat365Products: Array<{
+    // Get Eat365 products via API call
+    let eat365Products: Array<{
       id: string;
       name: string;
       sku: string;
       price: number;
-    }> = [
-      {
-        id: "eat365_001",
-        name: "Korean Ginseng Face Cream",
-        sku: "KGC-001",
-        price: 45.99
-      },
-      {
-        id: "eat365_002", 
-        name: "Vitamin C Serum",
-        sku: "VCS-002",
-        price: 28.50
-      },
-      {
-        id: "eat365_003",
-        name: "Snail Mucin Essence",
-        sku: "SME-003", 
-        price: 32.00
+    }> = [];
+
+    try {
+      // Get configuration to retrieve API credentials
+      const [config] = await db
+        .select()
+        .from(eat365Configs)
+        .limit(1);
+
+      if (config?.apiKey && config?.restaurantCode) {
+        const apiUrl = `${config.apiUrl}/menu/get?restaurant_code=${config.restaurantCode}`;
+        
+        const response = await fetch(apiUrl, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${config.apiKey}`,
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (response.ok) {
+          const menuData = await response.json();
+          
+          // Extract products from the category list
+          if (menuData.category_list && Array.isArray(menuData.category_list)) {
+            eat365Products = menuData.category_list.flatMap((category: any) => 
+              (category.product_list || []).map((product: any) => ({
+                id: product.external_id || product.id.toString(),
+                name: product.name?.en_US || product.name?.zh_TW || 'Unknown Product',
+                sku: product.external_id || product.id.toString(),
+                price: product.price?.takeout || product.price?.dine_in || 0,
+              }))
+            );
+          }
+        } else {
+          console.warn('Failed to fetch Eat365 products:', response.status, response.statusText);
+        }
+      } else {
+        console.warn('Eat365 API credentials not configured');
       }
-    ];
+    } catch (error) {
+      console.error('Error fetching Eat365 products:', error);
+    }
 
     res.json({
       success: true,

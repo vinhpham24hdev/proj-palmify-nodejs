@@ -1,0 +1,86 @@
+{
+    "category_list": [
+        {
+            "id": 771639,
+            "external_id": "ABC",
+            "name": {
+                "[en_US]": "Food",
+                "zh_TW": "Food"
+            },
+            "status": 1,
+            "operation_time_list": [
+                {
+                    "day_of_week": 1,
+                    "time_pair_list": [
+                        {
+                            "start": "09:00",
+                            "end": "13:00"
+                        },
+                        {
+                            "start": "14:00",
+                            "end": "18:00"
+                        }
+                    ]
+                },
+                {
+                    "day_of_week": 2,
+                    "time_pair_list": [
+                        {
+                            "start": "10:00",
+                            "end": "15:00"
+                        }
+                    ]
+                }
+            ],
+            "custom_dates_operation_time_list": [],
+            "start_time": 1754048400000,
+            "has_end_time": false,
+            "ordering_platform_permission": {},
+            "product_list": [
+                {
+                    "id": 4604950,
+                    "name": {
+                        "en_US": "Beauty of Joseon Relief Sun Aqua Fresh",
+                        "zh_TW": "Beauty of Joseon Relief Sun Aqua Fresh"
+                    },
+                    "description": {
+                        "en_US": "Beauty of Joseon Relief Sun Aqua Fresh",
+                        "zh_TW": "Beauty of Joseon Relief Sun Aqua Fresh"
+                    },
+                    "has_image": false,
+                    "start_time": 1754048400000,
+                    "has_end_time": false,
+                    "is_takeout": true,
+                    "is_dine_in": true,
+                    "is_recommended": false,
+                    "is_track_quantity": true,
+                    "remaining_quantity": 100,
+                    "pricing_tier_list": [],
+                    "external_id": "aqua-fresh",
+                    "product_type": {
+                        "id": 1
+                    },
+                    "is_non_sale_item": false,
+                    "ordering_platform_permission": {},
+                    "is_discount_excluded": false,
+                    "is_waive_service_charge": true,
+                    "is_exempt_order_surcharge": false,
+                    "type": 1,
+                    "price": {
+                        "takeout": 6000,
+                        "dine_in": 5000
+                    },
+                    "bundled_item_list": []
+                }
+            ],
+            "has_cover_image": false
+        }
+    ],
+    "custom_menu_list": [],
+    "master_modifier_value_list": [],
+    "price_rule_list": [],
+    "pricing_tier_list": [],
+    "restaurant_tag_list": [],
+    "version": 1754053557999,
+    "msg_code": 0
+}

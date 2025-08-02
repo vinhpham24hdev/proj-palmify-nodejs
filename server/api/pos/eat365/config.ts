@@ -18,6 +18,7 @@ const eat365ConfigSchema = createInsertSchema(eat365Configs).omit({
   apiUrl: z.string().url('Invalid API URL format'),
   apiKey: z.string().min(1, 'API Key is required'),
   storeId: z.string().min(1, 'Store ID is required'),
+  restaurantCode: z.string().min(1, 'Restaurant Code is required'),
   webhookSecret: z.string().optional(),
   syncProducts: z.boolean(),
   syncOrders: z.boolean(),
@@ -38,15 +39,16 @@ router.get<{}, any, any, any>('/config', requireAuth, async (req, res) => {
       // Return default configuration if none exists
       const defaultConfig = {
         enabled: false,
-        apiUrl: 'https://api.eat365.com/v1',
+        apiUrl: 'https://dev.eats365pos.net/v2',
         apiKey: '',
         storeId: '',
+        restaurantCode: '',
         webhookSecret: '',
         syncProducts: false,
         syncOrders: false,
         autoUpdateInventory: false,
         status: 'disconnected' as const,
-        lastSync: null,
+        lastSync: null,  
       };
       
       return res.json(defaultConfig);
