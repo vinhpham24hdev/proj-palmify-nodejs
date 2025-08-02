@@ -112,7 +112,7 @@ export const navigationConfig: NavSection[] = [
       {
         title: "Promo Banners",
         href: "/admin/promo-banners",
-        icon: "megaphone-line"
+        icon: "price-tag-3-line"
       },
       {
         title: "Membership Levels",
