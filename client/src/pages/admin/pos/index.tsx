@@ -193,7 +193,7 @@ export default function POSIndex() {
               Test Connection
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <a href="https://eat365.com/developer" target="_blank" rel="noopener noreferrer">
+              <a href="https://docs.eats365pos.net/api" target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4 mr-2" />
                 Eat 365 Documentation
               </a>
@@ -253,11 +253,11 @@ export default function POSIndex() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="storeId">Store ID</Label>
+                <Label htmlFor="storeId">Client ID</Label>
                 <Input
                   id="storeId"
                   name="storeId"
-                  placeholder="Your Eat 365 store ID"
+                  placeholder="Your Eat 365 client ID"
                   defaultValue={config?.storeId || ""}
                   required
                 />
@@ -265,12 +265,12 @@ export default function POSIndex() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="apiKey">API Key</Label>
+              <Label htmlFor="apiKey">Secret Key</Label>
               <Input
                 id="apiKey"
                 name="apiKey"
                 type="password"
-                placeholder="Your Eat 365 API key"
+                placeholder="Your Eat 365 secret key"
                 defaultValue={config?.apiKey || ""}
                 required
               />
