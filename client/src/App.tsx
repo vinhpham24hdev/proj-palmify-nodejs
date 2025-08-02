@@ -168,7 +168,7 @@ function AdminRoutes() {
         <Route path="/admin/pages/:id/edit" component={EditBlogPost} />
         <Route path="/admin/pages" component={BlogIndex} />
         
-        {/* POS management */}
+        {/* POS management - specific routes first */}
         <Route path="/admin/pos/create-product" component={POSCreateProduct} />
         <Route path="/admin/pos/mapping" component={POSMapping} />
         <Route path="/admin/pos" component={POSIndex} />

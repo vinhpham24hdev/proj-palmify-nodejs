@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { ArrowLeft, Plus, Upload } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -47,15 +47,12 @@ export default function CreateProductPage() {
   // Fetch categories
   const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
     queryKey: ['/api/pos/eat365/products/categories'],
-    queryFn: () => apiRequest('/api/pos/eat365/products/categories'),
+    queryFn: () => apiRequest('/api/pos/eat365/products/categories', 'GET'),
   });
 
   // Create product mutation
   const createProductMutation = useMutation({
-    mutationFn: (data: any) => apiRequest('/api/pos/eat365/products/create', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
+    mutationFn: (data: any) => apiRequest('/api/pos/eat365/products/create', 'POST', data),
     onSuccess: () => {
       toast({
         title: 'Success',
