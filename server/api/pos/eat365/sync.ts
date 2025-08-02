@@ -46,19 +46,48 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
         .from(eat365Configs)
         .limit(1);
 
-      if (config?.apiKey && config?.restaurantCode) {
-        const apiUrl = `${config.apiUrl}/menu/get?restaurant_code=${config.restaurantCode}`;
+      if (config?.apiKey && config?.storeId && config?.restaurantCode) {
+        // Step 1: Get OAuth Bearer token
+        const tokenUrl = `${config.apiUrl}/oauth/token`;
         
-        const response = await fetch(apiUrl, {
+        const tokenResponse = await fetch(tokenUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            grant_type: 'client_credentials',
+            client_id: config.storeId,
+            client_secret: config.apiKey,
+          }),
+        });
+
+        if (!tokenResponse.ok) {
+          console.warn('Failed to get OAuth token:', tokenResponse.status, tokenResponse.statusText);
+          throw new Error('OAuth authentication failed');
+        }
+
+        const tokenData = await tokenResponse.json();
+        const bearerToken = tokenData.access_token;
+
+        if (!bearerToken) {
+          console.warn('No access token received from OAuth');
+          throw new Error('No access token received');
+        }
+
+        // Step 2: Fetch menu using Bearer token
+        const menuUrl = `${config.apiUrl}/menu/get?restaurant_code=${config.restaurantCode}`;
+        
+        const menuResponse = await fetch(menuUrl, {
           method: 'GET',
           headers: {
-            'Authorization': `Bearer ${config.apiKey}`,
+            'Authorization': `Bearer ${bearerToken}`,
             'Content-Type': 'application/json',
           },
         });
 
-        if (response.ok) {
-          const menuData = await response.json();
+        if (menuResponse.ok) {
+          const menuData = await menuResponse.json();
           
           // Extract products from the category list
           if (menuData.category_list && Array.isArray(menuData.category_list)) {
@@ -67,15 +96,17 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
                 id: product.external_id || product.id.toString(),
                 name: product.name?.en_US || product.name?.zh_TW || 'Unknown Product',
                 sku: product.external_id || product.id.toString(),
-                price: product.price?.takeout || product.price?.dine_in || 0,
+                price: (product.price?.takeout || product.price?.dine_in || 0) / 100, // Convert cents to dollars
               }))
             );
+            
+            console.log(`Fetched ${eat365Products.length} products from Eat365`);
           }
         } else {
-          console.warn('Failed to fetch Eat365 products:', response.status, response.statusText);
+          console.warn('Failed to fetch Eat365 menu:', menuResponse.status, menuResponse.statusText);
         }
       } else {
-        console.warn('Eat365 API credentials not configured');
+        console.warn('Eat365 API credentials not fully configured - need apiKey, storeId, and restaurantCode');
       }
     } catch (error) {
       console.error('Error fetching Eat365 products:', error);
