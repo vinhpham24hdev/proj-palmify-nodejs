@@ -47,27 +47,89 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
         .limit(1);
 
       if (config?.apiKey && config?.storeId && config?.restaurantCode) {
-        // Step 1: Get OAuth Bearer token
-        const tokenUrl = `${config.apiUrl}/oauth/token`;
+        // Step 1: Get OAuth Bearer token - try multiple endpoint formats
+        const possibleTokenUrls = [
+          `${config.apiUrl}/oauth/token`,
+          `${config.apiUrl}/o/oauth2/token`,
+          `${config.apiUrl}/token`,
+          `${config.apiUrl}/auth/token`
+        ];
         
-        const tokenResponse = await fetch(tokenUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            grant_type: 'client_credentials',
-            client_id: config.storeId,
-            client_secret: config.apiKey,
-          }),
-        });
-
-        if (!tokenResponse.ok) {
-          console.warn('Failed to get OAuth token:', tokenResponse.status, tokenResponse.statusText);
-          throw new Error('OAuth authentication failed');
+        let tokenResponse;
+        let tokenUrl;
+        
+        for (const url of possibleTokenUrls) {
+          tokenUrl = url;
+          console.log('Trying OAuth endpoint:', tokenUrl);
+          console.log('Using Store ID (client_id):', config.storeId);
+          
+          try {
+            // Try JSON format first
+            tokenResponse = await fetch(tokenUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                grant_type: 'client_credentials',
+                client_id: config.storeId,
+                client_secret: config.apiKey,
+              }),
+            });
+            
+            console.log(`OAuth response from ${tokenUrl}:`, tokenResponse.status);
+            
+            if (tokenResponse.ok) {
+              console.log('Found working OAuth endpoint:', tokenUrl);
+              break;
+            }
+            
+            // If JSON didn't work, try form-encoded
+            tokenResponse = await fetch(tokenUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: new URLSearchParams({
+                grant_type: 'client_credentials',
+                client_id: config.storeId,
+                client_secret: config.apiKey,
+              }),
+            });
+            
+            console.log(`OAuth form response from ${tokenUrl}:`, tokenResponse.status);
+            
+            if (tokenResponse.ok) {
+              console.log('Found working OAuth endpoint with form encoding:', tokenUrl);
+              break;
+            }
+            
+          } catch (error) {
+            console.log(`Failed to reach ${tokenUrl}:`, error.message);
+            continue;
+          }
         }
 
-        const tokenData = await tokenResponse.json();
+        console.log('OAuth response status:', tokenResponse.status);
+        console.log('OAuth response headers:', Object.fromEntries(tokenResponse.headers.entries()));
+
+        if (!tokenResponse.ok) {
+          const responseText = await tokenResponse.text();
+          console.warn('OAuth failed with status:', tokenResponse.status);
+          console.warn('OAuth response body:', responseText);
+          throw new Error(`OAuth authentication failed: ${tokenResponse.status} - ${responseText.substring(0, 200)}`);
+        }
+
+        const responseText = await tokenResponse.text();
+        console.log('OAuth response body:', responseText.substring(0, 500));
+        
+        let tokenData;
+        try {
+          tokenData = JSON.parse(responseText);
+        } catch (e) {
+          console.error('Failed to parse OAuth response as JSON:', responseText.substring(0, 200));
+          throw new Error('OAuth endpoint returned invalid JSON response');
+        }
         const bearerToken = tokenData.access_token;
 
         if (!bearerToken) {
@@ -78,6 +140,9 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
         // Step 2: Fetch menu using Bearer token
         const menuUrl = `${config.apiUrl}/menu/get?restaurant_code=${config.restaurantCode}`;
         
+        console.log('Making menu request to:', menuUrl);
+        console.log('Using Bearer token:', bearerToken ? 'Present' : 'Missing');
+        
         const menuResponse = await fetch(menuUrl, {
           method: 'GET',
           headers: {
@@ -86,8 +151,20 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
           },
         });
 
+        console.log('Menu response status:', menuResponse.status);
+        console.log('Menu response headers:', Object.fromEntries(menuResponse.headers.entries()));
+
         if (menuResponse.ok) {
-          const menuData = await menuResponse.json();
+          const menuResponseText = await menuResponse.text();
+          console.log('Menu response body (first 500 chars):', menuResponseText.substring(0, 500));
+          
+          let menuData;
+          try {
+            menuData = JSON.parse(menuResponseText);
+          } catch (e) {
+            console.error('Failed to parse menu response as JSON:', menuResponseText.substring(0, 200));
+            throw new Error('Menu API returned invalid JSON response');
+          }
           
           // Extract products from the category list
           if (menuData.category_list && Array.isArray(menuData.category_list)) {
@@ -103,7 +180,9 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
             console.log(`Fetched ${eat365Products.length} products from Eat365`);
           }
         } else {
+          const errorText = await menuResponse.text();
           console.warn('Failed to fetch Eat365 menu:', menuResponse.status, menuResponse.statusText);
+          console.warn('Menu error response:', errorText.substring(0, 200));
         }
       } else {
         console.warn('Eat365 API credentials not fully configured - need apiKey, storeId, and restaurantCode');
