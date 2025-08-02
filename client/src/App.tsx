@@ -43,6 +43,7 @@ import EditPromoBanner from "@/pages/promo-banners/edit";
 import BlogIndex from "@/pages/admin/blog/index";
 import AddBlogPost from "@/pages/admin/blog/add";
 import EditBlogPost from "@/pages/admin/blog/edit";
+import POSIndex from "@/pages/admin/pos/index";
 
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
@@ -164,6 +165,9 @@ function AdminRoutes() {
         <Route path="/admin/pages/add" component={AddBlogPost} />
         <Route path="/admin/pages/:id/edit" component={EditBlogPost} />
         <Route path="/admin/pages" component={BlogIndex} />
+        
+        {/* POS management */}
+        <Route path="/admin/pos" component={POSIndex} />
         
         {/* Referral management */}
         <Route path="/admin/referral" component={ReferralListPage} />
@@ -337,6 +341,7 @@ function Router() {
       <Route path="/admin/pages/add" component={AdminRoutes} />
       <Route path="/admin/pages/:id/edit" component={AdminRoutes} />
       <Route path="/admin/pages" component={AdminRoutes} />
+      <Route path="/admin/pos" component={AdminRoutes} />
 
 
       <Route path="/admin/content/menus/create" component={AdminRoutes} />

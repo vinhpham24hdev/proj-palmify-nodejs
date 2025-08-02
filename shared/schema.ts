@@ -1092,6 +1092,34 @@ export const insertBlogPostSchema = createInsertSchema(blogPosts).omit({
 export type BlogPost = typeof blogPosts.$inferSelect;
 export type InsertBlogPost = z.infer<typeof insertBlogPostSchema>;
 
+// Eat 365 Integration Configuration Schema
+export const eat365Configs = pgTable("eat365_configs", {
+  id: serial("id").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  apiUrl: text("api_url").notNull().default("https://api.eat365.com/v1"),
+  apiKey: text("api_key").notNull().default(""),
+  storeId: text("store_id").notNull().default(""),
+  webhookSecret: text("webhook_secret").default(""),
+  syncProducts: boolean("sync_products").notNull().default(false),
+  syncOrders: boolean("sync_orders").notNull().default(false),
+  autoUpdateInventory: boolean("auto_update_inventory").notNull().default(false),
+  status: text("status").notNull().default("disconnected"), // connected, disconnected, error
+  lastSync: timestamp("last_sync"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertEat365ConfigSchema = createInsertSchema(eat365Configs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  status: z.enum(["connected", "disconnected", "error"]).default("disconnected"),
+});
+
+export type Eat365Config = typeof eat365Configs.$inferSelect;
+export type InsertEat365Config = z.infer<typeof insertEat365ConfigSchema>;
+
 
 
 

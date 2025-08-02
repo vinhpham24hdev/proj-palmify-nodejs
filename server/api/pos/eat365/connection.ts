@@ -1,0 +1,144 @@
+import express from 'express';
+import { db } from '../../../db';
+import { eat365Configs } from '../../../../shared/schema';
+import { eq } from 'drizzle-orm';
+import { requireAuth } from '../../../middleware/auth';
+
+const router = express.Router();
+
+// POST /api/pos/eat365/test-connection - Test connection to Eat 365 API
+router.post<{}, any, any, any>('/test-connection', requireAuth, async (req, res) => {
+  try {
+    console.log('Testing Eat 365 API connection');
+    
+    // Get current configuration
+    const [config] = await db
+      .select()
+      .from(eat365Configs)
+      .limit(1);
+
+    if (!config) {
+      return res.status(400).json({
+        success: false,
+        message: 'No Eat 365 configuration found. Please configure the integration first.',
+      });
+    }
+
+    if (!config.enabled) {
+      return res.status(400).json({
+        success: false,
+        message: 'Eat 365 integration is disabled. Please enable it first.',
+      });
+    }
+
+    if (!config.apiKey || !config.storeId || !config.apiUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required configuration: API Key, Store ID, or API URL.',
+      });
+    }
+
+    // Test connection to Eat 365 API
+    const testResult = await testEat365Connection(config);
+    
+    // Update configuration status based on test result
+    await db
+      .update(eat365Configs)
+      .set({
+        status: testResult.success ? 'connected' : 'error',
+        lastSync: testResult.success ? new Date() : config.lastSync,
+        updatedAt: new Date(),
+      })
+      .where(eq(eat365Configs.id, config.id));
+
+    if (testResult.success) {
+      console.log('Eat 365 connection test successful');
+      res.json({
+        success: true,
+        message: 'Successfully connected to Eat 365 API',
+        data: testResult.data
+      });
+    } else {
+      console.log('Eat 365 connection test failed:', testResult.error);
+      res.status(400).json({
+        success: false,
+        message: testResult.error || 'Failed to connect to Eat 365 API',
+      });
+    }
+    
+  } catch (error: any) {
+    console.error('Error testing Eat 365 connection:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error during connection test',
+      error: error.message
+    });
+  }
+});
+
+// Helper function to test Eat 365 API connection
+async function testEat365Connection(config: any): Promise<{ success: boolean; data?: any; error?: string }> {
+  try {
+    const apiUrl = config.apiUrl.endsWith('/') ? config.apiUrl.slice(0, -1) : config.apiUrl;
+    const testEndpoint = `${apiUrl}/stores/${config.storeId}/status`;
+    
+    console.log('Testing connection to:', testEndpoint);
+    
+    const response = await fetch(testEndpoint, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${config.apiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'Palmify-POS-Integration/1.0'
+      },
+      // Set a reasonable timeout
+      signal: AbortSignal.timeout(10000) // 10 seconds
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.log('Eat 365 API error response:', response.status, errorText);
+      
+      switch (response.status) {
+        case 401:
+          return { success: false, error: 'Invalid API key or unauthorized access' };
+        case 403:
+          return { success: false, error: 'Access forbidden. Check your store permissions' };
+        case 404:
+          return { success: false, error: 'Store not found. Verify your Store ID' };
+        case 429:
+          return { success: false, error: 'Rate limit exceeded. Please try again later' };
+        default:
+          return { success: false, error: `API error: ${response.status} - ${errorText}` };
+      }
+    }
+
+    const data = await response.json();
+    console.log('Eat 365 connection test successful:', data);
+    
+    return {
+      success: true,
+      data: {
+        storeStatus: data.status || 'active',
+        storeName: data.name || config.storeId,
+        apiVersion: data.apiVersion || 'v1',
+        testedAt: new Date().toISOString()
+      }
+    };
+    
+  } catch (error: any) {
+    console.error('Eat 365 connection test error:', error);
+    
+    if (error.name === 'AbortError' || error.name === 'TimeoutError') {
+      return { success: false, error: 'Connection timeout. Please check your API URL and network connection' };
+    }
+    
+    if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED') {
+      return { success: false, error: 'Cannot reach Eat 365 API. Please check your API URL' };
+    }
+    
+    return { success: false, error: `Connection failed: ${error.message}` };
+  }
+}
+
+export default router;

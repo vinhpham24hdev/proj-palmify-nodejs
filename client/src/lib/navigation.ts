@@ -115,6 +115,11 @@ export const navigationConfig: NavSection[] = [
         icon: "price-tag-3-line"
       },
       {
+        title: "Point of Sale",
+        href: "/admin/pos",
+        icon: "shopping-cart-2-line"
+      },
+      {
         title: "Membership Levels",
         href: "/admin/membership-levels",
         icon: "vip-crown-line"

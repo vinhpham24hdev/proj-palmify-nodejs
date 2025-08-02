@@ -1,0 +1,27 @@
+import express from 'express';
+import eat365ConfigRouter from './eat365/config';
+import eat365ConnectionRouter from './eat365/connection';
+import eat365SyncRouter from './eat365/sync';
+import eat365WebhooksRouter from './eat365/webhooks';
+
+const router = express.Router();
+
+// Mount Eat 365 integration routes
+router.use('/eat365', eat365ConfigRouter);
+router.use('/eat365', eat365ConnectionRouter);
+router.use('/eat365', eat365SyncRouter);
+router.use('/eat365', eat365WebhooksRouter);
+
+// Health check endpoint for POS module
+router.get('/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'POS API is healthy',
+    timestamp: new Date().toISOString(),
+    integrations: {
+      eat365: 'available'
+    }
+  });
+});
+
+export default router;
