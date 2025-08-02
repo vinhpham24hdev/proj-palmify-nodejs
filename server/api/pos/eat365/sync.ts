@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '../../../db';
-import { eat365Configs, products, orders } from '../../../../shared/schema';
-import { eq } from 'drizzle-orm';
+import { eat365Configs, products, orders, collections, productCollections } from '../../../../shared/schema';
+import { eq, and, or, gt } from 'drizzle-orm';
 import { requireAuth } from '../../../middleware/auth';
 
 const router = express.Router();
@@ -32,11 +32,36 @@ router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) =
       });
     }
 
-    // Get all active products
+    // Get products that are available for Point of Sale
+    // This includes products from collections marked for POS or products with inventory > 0
     const allProducts = await db
-      .select()
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        imageUrl: products.imageUrl,
+        sku: products.sku,
+        inventory: products.inventory,
+        isActive: products.isActive,
+        categoryId: products.categoryId,
+        weight: products.weight,
+        dimensions: products.dimensions,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt
+      })
       .from(products)
-      .where(eq(products.isActive, true));
+      .leftJoin(productCollections, eq(products.id, productCollections.productId))
+      .leftJoin(collections, eq(productCollections.collectionId, collections.id))
+      .where(
+        and(
+          eq(products.isActive, true),
+          or(
+            eq(collections.pointOfSale, true), // Products in POS-enabled collections
+            gt(products.inventory, 0) // Or products with available inventory
+          )
+        )
+      );
 
     console.log(`Found ${allProducts.length} products to sync`);
 
