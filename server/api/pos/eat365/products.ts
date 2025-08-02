@@ -68,6 +68,7 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
         },
         category_id: parseInt(category_id),
         status: parseInt(status),
+        type: 1, // Required field: 1 = regular product, 2 = combo, 3 = modifier
         external_id: external_id || sku || `product_${Date.now()}`,
         ...(sku && { sku }),
         ...(barcode && { barcode }),
@@ -209,6 +210,7 @@ router.post<{}, any, { productId: number; categoryId: number }, any>('/products/
         },
         category_id: categoryId,
         status: localProduct.isActive ? 1 : 0,
+        type: 1, // Required field: 1 = regular product, 2 = combo, 3 = modifier
         external_id: localProduct.sku || `local_${localProduct.id}`,
         sku: localProduct.sku || undefined,
         weight: localProduct.weight || undefined,
