@@ -28,6 +28,7 @@ interface Eat365Config {
   apiUrl: string;
   apiKey: string;
   storeId: string;
+  restaurantCode: string;
   webhookSecret: string;
   syncProducts: boolean;
   syncOrders: boolean;

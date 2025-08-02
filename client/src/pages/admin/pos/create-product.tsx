@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'wouter';
+import { useLocation } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,7 @@ interface Category {
 }
 
 export default function CreateProductPage() {
-  const navigate = useNavigate();
+  const [, setLocation] = useLocation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -61,7 +61,7 @@ export default function CreateProductPage() {
         title: 'Success',
         description: 'Product created successfully in Eat365',
       });
-      navigate('/admin/pos/mapping');
+      setLocation('/admin/pos/mapping');
     },
     onError: (error: any) => {
       toast({
@@ -115,7 +115,7 @@ export default function CreateProductPage() {
         <div className="flex items-center gap-4 mb-6">
           <Button
             variant="ghost"
-            onClick={() => navigate('/admin/pos')}
+            onClick={() => setLocation('/admin/pos')}
             className="flex items-center gap-2"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -321,7 +321,7 @@ export default function CreateProductPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigate('/admin/pos')}
+                  onClick={() => setLocation('/admin/pos')}
                   disabled={createProductMutation.isPending}
                 >
                   Cancel

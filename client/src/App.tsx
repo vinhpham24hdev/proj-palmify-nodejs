@@ -44,6 +44,7 @@ import BlogIndex from "@/pages/admin/blog/index";
 import AddBlogPost from "@/pages/admin/blog/add";
 import EditBlogPost from "@/pages/admin/blog/edit";
 import POSIndex from "@/pages/admin/pos/index";
+import POSCreateProduct from "@/pages/admin/pos/create-product";
 
 import MembershipLevelsPage from "@/pages/membership-levels";
 import RewardPointsSettings from "@/pages/reward-points";
@@ -168,7 +169,7 @@ function AdminRoutes() {
         <Route path="/admin/pages" component={BlogIndex} />
         
         {/* POS management */}
-        <Route path="/admin/pos/create-product" component={lazy(() => import('./pages/admin/pos/create-product'))} />
+        <Route path="/admin/pos/create-product" component={POSCreateProduct} />
         <Route path="/admin/pos/mapping" component={POSMapping} />
         <Route path="/admin/pos" component={POSIndex} />
         
