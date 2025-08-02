@@ -168,6 +168,7 @@ function AdminRoutes() {
         <Route path="/admin/pages" component={BlogIndex} />
         
         {/* POS management */}
+        <Route path="/admin/pos/create-product" component={lazy(() => import('./pages/admin/pos/create-product'))} />
         <Route path="/admin/pos/mapping" component={POSMapping} />
         <Route path="/admin/pos" component={POSIndex} />
         

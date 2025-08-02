@@ -16,9 +16,11 @@ import {
   XCircle,
   RefreshCw,
   ExternalLink,
-  Info
+  Info,
+  ArrowLeftRight,
+  Plus
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 interface Eat365Config {
   id?: number;
@@ -196,7 +198,14 @@ export default function POSIndex() {
             </Button>
             <Link href="/admin/pos/mapping">
               <Button variant="outline" size="sm">
+                <ArrowLeftRight className="h-4 w-4 mr-2" />
                 Map Products
+              </Button>
+            </Link>
+            <Link href="/admin/pos/create-product">
+              <Button variant="outline" size="sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Product
               </Button>
             </Link>
             <Button variant="outline" size="sm" asChild>
