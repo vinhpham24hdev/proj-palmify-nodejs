@@ -153,7 +153,7 @@ export class Eat365TokenManager {
   getTokenInfo(): { [key: string]: any } {
     const info: { [key: string]: any } = {};
     
-    for (const [key, token] of tokenCache.entries()) {
+    for (const [key, token] of Array.from(tokenCache.entries())) {
       info[key] = {
         token_type: token.token_type,
         expires_in: token.expires_in,

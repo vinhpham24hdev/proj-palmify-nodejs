@@ -52,7 +52,7 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
         const bearerToken = await tokenManager.getValidToken();
 
         // Fetch menu using Bearer token
-        const menuUrl = `${config.apiUrl}/menu/get?restaurant_code=${config.restaurantCode}`;
+        const menuUrl = `${config.apiUrl}/v2/menu/get?restaurant_code=${config.restaurantCode}`;
         
         console.log('Making menu request to:', menuUrl);
         console.log('Using Bearer token:', bearerToken ? 'Present' : 'Missing');
@@ -154,7 +154,7 @@ router.post<{}, any, { productId: number; eat365ProductId: string }, any>('/sync
       .update(products)
       .set({
         eat365ProductId: eat365ProductId,
-        updatedAt: new Date(),
+
       })
       .where(eq(products.id, productId))
       .returning();
