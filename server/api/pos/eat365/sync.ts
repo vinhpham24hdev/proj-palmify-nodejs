@@ -6,6 +6,113 @@ import { requireAuth } from '../../../middleware/auth';
 
 const router = express.Router();
 
+// GET /api/pos/eat365/sync/products-compare - Get products from both systems for manual mapping
+router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req, res) => {
+  try {
+    console.log('Fetching products for manual mapping comparison');
+    
+    // Get configuration
+    const [config] = await db
+      .select()
+      .from(eat365Configs)
+      .where(eq(eat365Configs.enabled, true))
+      .limit(1);
+
+    if (!config) {
+      return res.status(400).json({
+        success: false,
+        message: 'Eat 365 integration is not enabled or configured'
+      });
+    }
+
+    // Get our products (active ones suitable for POS)
+    const ourProducts = await db
+      .select()
+      .from(products)
+      .where(eq(products.isActive, true));
+
+    // TODO: Get Eat365 products via API call
+    // For now, we'll return mock data structure
+    const eat365Products = [
+      // This will be replaced with actual API call
+    ];
+
+    res.json({
+      success: true,
+      data: {
+        ourProducts: ourProducts.map(p => ({
+          id: p.id,
+          name: p.name,
+          sku: p.sku,
+          price: p.price,
+          stockAvailable: p.stockAvailable,
+          eat365ProductId: p.eat365ProductId,
+          imageUrl: p.imageUrl
+        })),
+        eat365Products,
+        mappings: ourProducts
+          .filter(p => p.eat365ProductId)
+          .map(p => ({
+            ourProductId: p.id,
+            eat365ProductId: p.eat365ProductId
+          }))
+      }
+    });
+    
+  } catch (error: any) {
+    console.error('Error fetching products for comparison:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch products for comparison',
+      error: error.message
+    });
+  }
+});
+
+// POST /api/pos/eat365/sync/save-mapping - Save manual product mappings
+router.post<{}, any, any, any>('/sync/save-mapping', requireAuth, async (req, res) => {
+  try {
+    console.log('Saving manual product mappings');
+    
+    const mappings = req.body.mappings as Array<{
+      ourProductId: number;
+      eat365ProductId: string;
+    }>;
+
+    if (!Array.isArray(mappings)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid mappings format'
+      });
+    }
+
+    // Save each mapping
+    for (const mapping of mappings) {
+      await db
+        .update(products)
+        .set({ 
+          eat365ProductId: mapping.eat365ProductId || null
+        })
+        .where(eq(products.id, mapping.ourProductId));
+    }
+
+    console.log(`Saved ${mappings.length} product mappings`);
+
+    res.json({
+      success: true,
+      message: `Successfully saved ${mappings.length} product mappings`
+    });
+    
+  } catch (error: any) {
+    console.error('Error saving product mappings:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to save product mappings',
+      error: error.message
+    });
+  }
+});
+
 // POST /api/pos/eat365/sync/products - Sync products to Eat 365
 router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) => {
   try {
@@ -33,23 +140,9 @@ router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) =
     }
 
     // Get products that are available for Point of Sale
-    // This includes products from collections marked for POS or products with inventory > 0
+    // This includes products from collections marked for POS or products with available stock
     const allProducts = await db
-      .select({
-        id: products.id,
-        name: products.name,
-        description: products.description,
-        price: products.price,
-        imageUrl: products.imageUrl,
-        sku: products.sku,
-        inventory: products.inventory,
-        isActive: products.isActive,
-        categoryId: products.categoryId,
-        weight: products.weight,
-        dimensions: products.dimensions,
-        createdAt: products.createdAt,
-        updatedAt: products.updatedAt
-      })
+      .select()
       .from(products)
       .leftJoin(productCollections, eq(products.id, productCollections.productId))
       .leftJoin(collections, eq(productCollections.collectionId, collections.id))
@@ -58,15 +151,18 @@ router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) =
           eq(products.isActive, true),
           or(
             eq(collections.pointOfSale, true), // Products in POS-enabled collections
-            gt(products.inventory, 0) // Or products with available inventory
+            gt(products.stockAvailable, 0) // Or products with available stock
           )
         )
       );
 
     console.log(`Found ${allProducts.length} products to sync`);
+    
+    // Extract products from the join result
+    const productsToSync = allProducts.map(result => result.products);
 
     const syncResults = {
-      total: allProducts.length,
+      total: productsToSync.length,
       synced: 0,
       failed: 0,
       errors: [] as string[]
@@ -74,8 +170,8 @@ router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) =
 
     // Sync products in batches to avoid overwhelming the API
     const batchSize = 10;
-    for (let i = 0; i < allProducts.length; i += batchSize) {
-      const batch = allProducts.slice(i, i + batchSize);
+    for (let i = 0; i < productsToSync.length; i += batchSize) {
+      const batch = productsToSync.slice(i, i + batchSize);
       
       for (const product of batch) {
         try {
@@ -90,7 +186,7 @@ router.post<{}, any, any, any>('/sync/products', requireAuth, async (req, res) =
       }
       
       // Small delay between batches
-      if (i + batchSize < allProducts.length) {
+      if (i + batchSize < productsToSync.length) {
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
     }

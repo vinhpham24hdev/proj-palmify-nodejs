@@ -18,6 +18,7 @@ import {
   ExternalLink,
   Info
 } from "lucide-react";
+import { Link } from "wouter";
 
 interface Eat365Config {
   id?: number;
@@ -192,6 +193,11 @@ export default function POSIndex() {
               )}
               Test Connection
             </Button>
+            <Link href="/admin/pos/mapping">
+              <Button variant="outline" size="sm">
+                Map Products
+              </Button>
+            </Link>
             <Button variant="outline" size="sm" asChild>
               <a href="https://docs.eats365pos.net/api" target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="h-4 w-4 mr-2" />

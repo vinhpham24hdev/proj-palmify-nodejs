@@ -68,6 +68,7 @@ import AdminLogin from "@/pages/AdminLogin";
 import MarketsPage from "@/pages/admin/markets";
 import MarketDetailPage from "@/pages/admin/market-detail";
 import ShippingMarketsPage from "@/pages/admin/shipping-markets";
+import POSMapping from "@/pages/admin/pos/mapping";
 
 // Shop pages
 import Shop from "@/pages/shop";
@@ -167,6 +168,7 @@ function AdminRoutes() {
         <Route path="/admin/pages" component={BlogIndex} />
         
         {/* POS management */}
+        <Route path="/admin/pos/mapping" component={POSMapping} />
         <Route path="/admin/pos" component={POSIndex} />
         
         {/* Referral management */}
@@ -341,6 +343,7 @@ function Router() {
       <Route path="/admin/pages/add" component={AdminRoutes} />
       <Route path="/admin/pages/:id/edit" component={AdminRoutes} />
       <Route path="/admin/pages" component={AdminRoutes} />
+      <Route path="/admin/pos/mapping" component={AdminRoutes} />
       <Route path="/admin/pos" component={AdminRoutes} />
 
 

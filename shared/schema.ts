@@ -167,6 +167,8 @@ export const products = pgTable("products", {
   weight: doublePrecision("weight"),
   weightUnit: text("weight_unit").default("lb"),
   isActive: boolean("is_active").notNull().default(true),
+  // POS Integration fields
+  eat365ProductId: text("eat365_product_id"), // For Eat365 POS integration mapping
   createdAt: timestamp("created_at").defaultNow(),
 });
 
