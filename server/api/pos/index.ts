@@ -4,6 +4,7 @@ import eat365ConnectionRouter from './eat365/connection';
 import eat365SyncRouter from './eat365/sync';
 import eat365WebhooksRouter from './eat365/webhooks';
 import eat365AuthRouter from './eat365/auth';
+import eat365TokenRouter from './eat365/token';
 
 const router = express.Router();
 
@@ -13,6 +14,7 @@ router.use('/eat365', eat365ConnectionRouter);
 router.use('/eat365', eat365SyncRouter);
 router.use('/eat365', eat365WebhooksRouter);
 router.use('/eat365', eat365AuthRouter);
+router.use('/eat365', eat365TokenRouter);
 
 // Health check endpoint for POS module
 router.get('/health', (req, res) => {
