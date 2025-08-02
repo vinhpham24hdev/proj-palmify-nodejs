@@ -109,7 +109,7 @@ export default function POSProductMapping() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="p-6 space-y-6">
         <div className="flex items-center gap-4">
           <RouterLink href="/admin/pos">
             <Button variant="ghost" size="sm">
@@ -125,7 +125,7 @@ export default function POSProductMapping() {
 
   if (!comparisonData?.data) {
     return (
-      <div className="space-y-6">
+      <div className="p-6 space-y-6">
         <div className="flex items-center gap-4">
           <RouterLink href="/admin/pos">
             <Button variant="ghost" size="sm">
@@ -152,7 +152,7 @@ export default function POSProductMapping() {
   const unmappedCount = mappings.length - mappedCount;
 
   return (
-    <div className="space-y-6">
+    <div className="p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
