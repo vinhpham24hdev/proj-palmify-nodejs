@@ -345,6 +345,7 @@ function Router() {
       <Route path="/admin/pages/add" component={AdminRoutes} />
       <Route path="/admin/pages/:id/edit" component={AdminRoutes} />
       <Route path="/admin/pages" component={AdminRoutes} />
+      <Route path="/admin/pos/create-product" component={AdminRoutes} />
       <Route path="/admin/pos/mapping" component={AdminRoutes} />
       <Route path="/admin/pos" component={AdminRoutes} />
 
