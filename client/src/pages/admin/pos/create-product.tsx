@@ -97,16 +97,25 @@ export default function CreateProductPage() {
       return;
     }
 
+    console.log('Creating product in Eat365:', {
+      name: formData.name,
+      price: parseFloat(formData.price),
+      category_id: formData.category_id
+    });
+
     const submitData = {
       ...formData,
       price: parseFloat(formData.price),
-      category_id: parseInt(formData.category_id),
+      category_id: formData.category_id, // Keep as string (external_id)
       status: formData.status ? 1 : 0,
       cost_price: formData.cost_price ? parseFloat(formData.cost_price) : undefined,
       weight: formData.weight ? parseFloat(formData.weight) : undefined,
       calories: formData.calories ? parseInt(formData.calories) : undefined,
       spice_level: formData.spice_level ? parseInt(formData.spice_level) : undefined,
       preparation_time: formData.preparation_time ? parseInt(formData.preparation_time) : undefined,
+      takeout_price: formData.takeout_price ? parseFloat(formData.takeout_price) : undefined,
+      dine_in_price: formData.dine_in_price ? parseFloat(formData.dine_in_price) : undefined,
+      remaining_quantity: formData.remaining_quantity ? parseInt(formData.remaining_quantity) : 100
     };
 
     createProductMutation.mutate(submitData);

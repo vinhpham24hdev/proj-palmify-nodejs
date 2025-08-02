@@ -42,6 +42,7 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
 
     // Validate required fields
     if (!name || !price || !category_id) {
+      console.log('Missing required fields:', { name: !!name, price: !!price, category_id: !!category_id });
       return res.status(400).json({
         success: false,
         message: 'Name, price, and category_id are required fields'
