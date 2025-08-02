@@ -58,6 +58,7 @@ router.post<{}, any, any, any>('/products/create', requireAuth, async (req, res)
 
     // Prepare product data for Eat365 API
     const productData = {
+      restaurant_code: config.restaurantCode, // Required field
       name: typeof name === 'string' ? { en_US: name } : name,
       description: description ? (typeof description === 'string' ? { en_US: description } : description) : undefined,
       price: {
