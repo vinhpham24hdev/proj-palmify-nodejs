@@ -265,14 +265,14 @@ export default function POSProductMapping() {
                     <div className="space-y-3">
                       <h3 className="font-medium">Map to Eat365 Product</h3>
                       <Select
-                        value={currentMapping?.eat365ProductId || ""}
-                        onValueChange={(value) => updateMapping(product.id, value || null)}
+                        value={currentMapping?.eat365ProductId || "__none__"}
+                        onValueChange={(value) => updateMapping(product.id, value === "__none__" ? null : value)}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Select Eat365 product or leave unmapped" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">No mapping (create new)</SelectItem>
+                          <SelectItem value="__none__">No mapping (create new)</SelectItem>
                           {eat365Products.map((eat365Product: Eat365Product) => (
                             <SelectItem key={eat365Product.id} value={eat365Product.id}>
                               <div className="flex flex-col">

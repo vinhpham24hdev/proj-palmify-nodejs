@@ -32,9 +32,31 @@ router.get<{}, any, any, any>('/sync/products-compare', requireAuth, async (req,
       .where(eq(products.isActive, true));
 
     // TODO: Get Eat365 products via API call
-    // For now, we'll return mock data structure
-    const eat365Products = [
-      // This will be replaced with actual API call
+    // For testing, we'll include some sample products
+    const eat365Products: Array<{
+      id: string;
+      name: string;
+      sku: string;
+      price: number;
+    }> = [
+      {
+        id: "eat365_001",
+        name: "Korean Ginseng Face Cream",
+        sku: "KGC-001",
+        price: 45.99
+      },
+      {
+        id: "eat365_002", 
+        name: "Vitamin C Serum",
+        sku: "VCS-002",
+        price: 28.50
+      },
+      {
+        id: "eat365_003",
+        name: "Snail Mucin Essence",
+        sku: "SME-003", 
+        price: 32.00
+      }
     ];
 
     res.json({
