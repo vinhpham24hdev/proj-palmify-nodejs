@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '../../db';
 import { customers, membershipLevels, discounts, customerMemberships } from '../../../shared/schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { 
   MemberQueryRequest, 
   MemberQueryResponse, 
@@ -47,11 +47,23 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     let customerMembership = null;
     
     if (identifier_type === 'phone_number') {
-      const customerResult = await db
+      // First try exact match
+      let customerResult = await db
         .select()
         .from(customers)
         .where(eq(customers.phone, identifier))
         .limit(1);
+      
+      // If no exact match, try normalized search (remove spaces, hyphens, etc.)
+      if (customerResult.length === 0) {
+        const normalizedIdentifier = identifier.replace(/[\s\-\(\)]/g, '');
+        customerResult = await db
+          .select()
+          .from(customers)  
+          .where(sql`REPLACE(REPLACE(REPLACE(REPLACE(${customers.phone}, ' ', ''), '-', ''), '(', ''), ')', '') = ${normalizedIdentifier}`)
+          .limit(1);
+      }
+      
       customer = customerResult[0];
       
       // Get customer membership if exists
