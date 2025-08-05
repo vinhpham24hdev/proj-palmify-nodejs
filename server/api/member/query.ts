@@ -1,50 +1,50 @@
 import express from 'express';
 import { db } from '../../db';
 import { customers, membershipLevels, discounts } from '../../../shared/schema';
-import { eq, and, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { requireAuth } from '../../middleware/auth';
+import { 
+  MemberQueryRequest, 
+  MemberQueryResponse, 
+  MemberQueryErrorResponse,
+  memberQueryRequestSchema,
+  Member,
+  Coupon,
+  LocalizedName,
+  MemberPlan
+} from '../../../types/member';
 
 const router = express.Router();
 
 // POST /api/member/query - Query member by phone number or member ID
-router.post<{}, any, any, any>('/query', requireAuth, async (req, res) => {
+router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryRequest>('/query', requireAuth, async (req, res) => {
   try {
-    const { identifier_type, identifier } = req.body;
-
     // Validate request body
-    if (!identifier_type || !identifier) {
+    const validationResult = memberQueryRequestSchema.safeParse(req.body);
+    if (!validationResult.success) {
       return res.status(400).json({
         message_code: 1,
         message: "Validation failed",
-        error_message: "identifier_type and identifier are required fields"
+        error_message: "Invalid request format. Required: identifier_type ('phone_number' or 'member_id') and identifier (string)"
       });
     }
 
-    if (!['phone_number', 'member_id'].includes(identifier_type)) {
-      return res.status(400).json({
-        message_code: 1,
-        message: "Validation failed", 
-        error_message: "identifier_type must be 'phone_number' or 'member_id'"
-      });
-    }
+    const { identifier_type, identifier } = validationResult.data;
+
+
 
     // Search for customer based on identifier type
-    let customer;
-    if (identifier_type === 'phone_number') {
-      const customerResult = await db
-        .select()
-        .from(customers)
-        .where(eq(customers.phone, identifier))
-        .limit(1);
-      customer = customerResult[0];
-    } else if (identifier_type === 'member_id') {
-      const customerResult = await db
-        .select()
-        .from(customers)
-        .where(eq(customers.id, identifier))
-        .limit(1);
-      customer = customerResult[0];
-    }
+    const customerResult = await db
+      .select()
+      .from(customers)
+      .where(
+        identifier_type === 'phone_number' 
+          ? eq(customers.phone, identifier)
+          : eq(customers.id, identifier)
+      )
+      .limit(1);
+    
+    const customer = customerResult[0];
 
     if (!customer) {
       return res.status(404).json({
@@ -55,18 +55,17 @@ router.post<{}, any, any, any>('/query', requireAuth, async (req, res) => {
     }
 
     // Get membership level details
-    let membershipLevel = null;
-    if (customer.membershipLevel) {
-      const levelResult = await db
-        .select()
-        .from(membershipLevels)
-        .where(eq(membershipLevels.name, customer.membershipLevel))
-        .limit(1);
-      membershipLevel = levelResult[0];
-    }
+    const membershipLevel = customer.membershipLevel 
+      ? await db
+          .select()
+          .from(membershipLevels)
+          .where(eq(membershipLevels.name, customer.membershipLevel))
+          .limit(1)
+          .then(results => results[0] || null)
+      : null;
 
-    // For now, use accumulated points from customer table - could be extended with transactions
-    const totalAccumulatedPoints = customer.accumulatedPoints || 0;
+    // Calculate accumulated points - using totalSpent as proxy for accumulated points
+    const totalAccumulatedPoints = Math.floor(customer.totalSpent * 10); // 10 points per dollar spent
 
     // Get active coupons/discounts for the customer
     const customerDiscounts = await db
@@ -74,69 +73,81 @@ router.post<{}, any, any, any>('/query', requireAuth, async (req, res) => {
       .from(discounts)
       .where(eq(discounts.isActive, true));
 
+    // Helper function to create localized name
+    const createLocalizedName = (name: string): LocalizedName => ({
+      default: name,
+      tc: name,
+      sc: name,
+      en: name
+    });
+
+    // Format coupons
+    const couponList: Coupon[] = customerDiscounts.map(discount => ({
+      coupon_id: discount.id.toString(),
+      name: createLocalizedName(discount.name),
+      offer_list: [
+        {
+          offer_type: discount.type === 'percentage' ? 1 : 2,
+          discount_percentage: discount.type === 'percentage' ? discount.value : null,
+          discount_amount: discount.type === 'fixed_amount' ? discount.value : null,
+          product_code_list: []
+        }
+      ],
+      condition_list: [
+        {
+          condition_type: 1,
+          quantity: 0,
+          total_price: discount.minimumOrderAmount,
+          product_code_list: [],
+          min_party_size: 0,
+          has_max_party_size: false,
+          max_party_size: 0
+        }
+      ],
+      is_dine_in_supported: true,
+      is_pick_up_supported: true,
+      is_delivery_supported: true,
+      is_verification_code_supported: false,
+      is_referring_store_defined_discount: false,
+      discount_code: discount.code || "",
+      has_end_time: !!discount.validUntil,
+      end_time: discount.validUntil ? new Date(discount.validUntil).getTime() : 0,
+      override_end_time: false
+    }));
+
+    // Format member plan
+    const memberPlan: MemberPlan | null = membershipLevel ? {
+      name: createLocalizedName(membershipLevel.name),
+      discount_off: membershipLevel.discountPercentage,
+      non_discountable_product_code_list: [],
+      code: membershipLevel.name.toLowerCase().replace(/\s+/g, '_')
+    } : null;
+
+    // Calculate birth date string from individual fields
+    const birthDate = customer.birthYear && customer.birthMonth && customer.birthDay
+      ? `${customer.birthYear}-${customer.birthMonth.toString().padStart(2, '0')}-${customer.birthDay.toString().padStart(2, '0')}`
+      : "";
+
+    // Format member data
+    const member: Member = {
+      phone_number: customer.phone || "",
+      member_id: customer.id,
+      accumulated_points: totalAccumulatedPoints,
+      point_balance: totalAccumulatedPoints, // Using same value as accumulated for now
+      credit: 0,
+      first_name: customer.firstName,
+      last_name: customer.lastName,
+      remarks: "",
+      date_of_birth: birthDate,
+      gender: customer.gender === 'male' ? 'M' : customer.gender === 'female' ? 'F' : 'U',
+      extra_information: [],
+      coupon_list: couponList,
+      member_plan: memberPlan
+    };
+
     // Format response according to the specified structure
-    const response = {
-      member: {
-        phone_number: customer.phone || "",
-        member_id: customer.id || "",
-        accumulated_points: totalAccumulatedPoints,
-        point_balance: customer.points || 0,
-        credit: 0, // Credit system not implemented in current schema
-        first_name: customer.firstName || "",
-        last_name: customer.lastName || "",
-        remarks: "", // Notes field not in current schema
-        date_of_birth: customer.birthDate || "",
-        gender: customer.gender === 'male' ? 'M' : customer.gender === 'female' ? 'F' : 'U',
-        extra_information: [], // Could be extended based on customer metadata
-        coupon_list: customerDiscounts.map(discount => ({
-          coupon_id: discount.id.toString(),
-          name: {
-            default: discount.name,
-            tc: discount.name,
-            sc: discount.name,
-            en: discount.name
-          },
-          offer_list: [
-            {
-              offer_type: discount.type === 'percentage' ? 1 : 2,
-              discount_percentage: discount.type === 'percentage' ? discount.value : null,
-              discount_amount: discount.type === 'fixed_amount' ? discount.value : null,
-              product_code_list: [] // Could be populated based on discount.applicableProductIds
-            }
-          ],
-          condition_list: [
-            {
-              condition_type: 1,
-              quantity: 0,
-              total_price: discount.minimumOrderAmount,
-              product_code_list: [],
-              min_party_size: 0,
-              has_max_party_size: false,
-              max_party_size: 0
-            }
-          ],
-          is_dine_in_supported: true,
-          is_pick_up_supported: true,
-          is_delivery_supported: true,
-          is_verification_code_supported: false,
-          is_referring_store_defined_discount: false,
-          discount_code: discount.code || "",
-          has_end_time: !!discount.validUntil,
-          end_time: discount.validUntil ? new Date(discount.validUntil).getTime() : 0,
-          override_end_time: false
-        })),
-        member_plan: membershipLevel ? {
-          name: {
-            default: membershipLevel.name,
-            tc: membershipLevel.name,
-            sc: membershipLevel.name,
-            en: membershipLevel.name
-          },
-          discount_off: membershipLevel.discountPercentage,
-          non_discountable_product_code_list: [],
-          code: membershipLevel.name.toLowerCase().replace(/\s+/g, '_')
-        } : null
-      },
+    const response: MemberQueryResponse = {
+      member,
       metadata: {
         name_of_point: "Points",
         name_of_accumulated_point: "Total Points Earned",
@@ -151,11 +162,12 @@ router.post<{}, any, any, any>('/query', requireAuth, async (req, res) => {
 
   } catch (error) {
     console.error('Member query error:', error);
-    res.status(500).json({
+    const errorResponse: MemberQueryErrorResponse = {
       message_code: 3,
       message: "Internal server error",
       error_message: "An error occurred while querying member information"
-    });
+    };
+    res.status(500).json(errorResponse);
   }
 });
 
