@@ -44,6 +44,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
 
     // Search for customer based on identifier type
     let customer;
+    let customerMembership = null;
+    
     if (identifier_type === 'phone_number') {
       const customerResult = await db
         .select()
@@ -51,6 +53,16 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         .where(eq(customers.phone, identifier))
         .limit(1);
       customer = customerResult[0];
+      
+      // Get customer membership if exists
+      if (customer) {
+        const membershipResult = await db
+          .select()
+          .from(customerMemberships)
+          .where(eq(customerMemberships.customerId, customer.id))
+          .limit(1);
+        customerMembership = membershipResult[0] || null;
+      }
     } else {
       // Search by membership number in customer_memberships table
       const membershipResult = await db
@@ -65,6 +77,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       
       if (membershipResult[0]) {
         customer = membershipResult[0].customer;
+        customerMembership = membershipResult[0].membership;
       }
     }
 
@@ -76,14 +89,16 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       });
     }
 
-    // Get membership level details - customer table doesn't have membershipLevel field
-    // Using a default Bronze level for now
-    const membershipLevel = await db
-      .select()
-      .from(membershipLevels)
-      .where(eq(membershipLevels.name, 'Bronze'))
-      .limit(1)
-      .then(results => results[0] || null);
+    // Get membership level details from customer_memberships table
+    let membershipLevel = null;
+    if (customerMembership) {
+      const levelResult = await db
+        .select()
+        .from(membershipLevels)
+        .where(eq(membershipLevels.id, customerMembership.membershipLevelId))
+        .limit(1);
+      membershipLevel = levelResult[0] || null;
+    }
 
     // Calculate accumulated points - using totalSpent as proxy for accumulated points
     const totalAccumulatedPoints = Math.floor(customer.totalSpent * 10); // 10 points per dollar spent
@@ -115,7 +130,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Format member data
     const member: Member = {
       phone_number: customer.phone || "",
-      member_id: customer.id,
+      member_id: customerMembership?.membershipNumber || customer.id,
       accumulated_points: totalAccumulatedPoints,
       point_balance: totalAccumulatedPoints, // Using same value as accumulated for now
       credit: 0,
