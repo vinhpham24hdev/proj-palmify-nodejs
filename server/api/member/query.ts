@@ -88,12 +88,6 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Calculate accumulated points - using totalSpent as proxy for accumulated points
     const totalAccumulatedPoints = Math.floor(customer.totalSpent * 10); // 10 points per dollar spent
 
-    // Get active coupons/discounts for the customer
-    const customerDiscounts = await db
-      .select()
-      .from(discounts)
-      .where(eq(discounts.isActive, true));
-
     // Helper function to create localized name
     const createLocalizedName = (name: string): LocalizedName => ({
       default: name,
@@ -102,39 +96,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Format coupons
-    const couponList: Coupon[] = customerDiscounts.map(discount => ({
-      coupon_id: discount.id.toString(),
-      name: createLocalizedName(discount.name),
-      offer_list: [
-        {
-          offer_type: discount.type === 'percentage' ? 1 : 2,
-          discount_percentage: discount.type === 'percentage' ? discount.value : null,
-          discount_amount: discount.type === 'fixed_amount' ? discount.value : null,
-          product_code_list: []
-        }
-      ],
-      condition_list: [
-        {
-          condition_type: 1,
-          quantity: 0,
-          total_price: discount.minimumOrderAmount,
-          product_code_list: [],
-          min_party_size: 0,
-          has_max_party_size: false,
-          max_party_size: 0
-        }
-      ],
-      is_dine_in_supported: true,
-      is_pick_up_supported: true,
-      is_delivery_supported: true,
-      is_verification_code_supported: false,
-      is_referring_store_defined_discount: false,
-      discount_code: discount.code || "",
-      has_end_time: !!discount.expiresAt,
-      end_time: discount.expiresAt ? new Date(discount.expiresAt).getTime() : 0,
-      override_end_time: false
-    }));
+    // Set coupon list as empty array for now
+    const couponList: Coupon[] = [];
 
     // Format member plan
     const memberPlan: MemberPlan | null = membershipLevel ? {
