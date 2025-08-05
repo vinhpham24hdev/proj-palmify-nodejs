@@ -1,6 +1,6 @@
 import express from 'express';
 import { db } from '../../db';
-import { customers, membershipLevels, discounts } from '../../../shared/schema';
+import { customers, membershipLevels, discounts, customerMemberships } from '../../../shared/schema';
 import { eq } from 'drizzle-orm';
 import { 
   MemberQueryRequest, 
@@ -43,17 +43,30 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
 
 
     // Search for customer based on identifier type
-    const customerResult = await db
-      .select()
-      .from(customers)
-      .where(
-        identifier_type === 'phone_number' 
-          ? eq(customers.phone, identifier)
-          : eq(customers.id, identifier)
-      )
-      .limit(1);
-    
-    const customer = customerResult[0];
+    let customer;
+    if (identifier_type === 'phone_number') {
+      const customerResult = await db
+        .select()
+        .from(customers)
+        .where(eq(customers.phone, identifier))
+        .limit(1);
+      customer = customerResult[0];
+    } else {
+      // Search by membership number in customer_memberships table
+      const membershipResult = await db
+        .select({
+          customer: customers,
+          membership: customerMemberships
+        })
+        .from(customerMemberships)
+        .innerJoin(customers, eq(customerMemberships.customerId, customers.id))
+        .where(eq(customerMemberships.membershipNumber, identifier))
+        .limit(1);
+      
+      if (membershipResult[0]) {
+        customer = membershipResult[0].customer;
+      }
+    }
 
     if (!customer) {
       return res.status(404).json({
@@ -118,8 +131,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       is_verification_code_supported: false,
       is_referring_store_defined_discount: false,
       discount_code: discount.code || "",
-      has_end_time: !!discount.validTo,
-      end_time: discount.validTo ? new Date(discount.validTo).getTime() : 0,
+      has_end_time: !!discount.expiresAt,
+      end_time: discount.expiresAt ? new Date(discount.expiresAt).getTime() : 0,
       override_end_time: false
     }));
 
