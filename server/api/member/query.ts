@@ -82,10 +82,10 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     }
 
     if (!customer) {
-      return res.status(404).json({
-        message_code: 2,
-        message: "Member not found",
-        error_message: "No member found with the provided identifier"
+      return res.status(200).json({
+        message_code: 1000,
+        message: "success",
+        error_message: "not found member"
       });
     }
 
