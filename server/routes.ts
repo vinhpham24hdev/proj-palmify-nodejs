@@ -109,7 +109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/pos', posRoutes);
   
   // Member query routes
-  app.use('/api/member', memberRoutes);
+  app.use('/member', memberRoutes);
 
   // Remove session middleware - using simplified auth instead
 
