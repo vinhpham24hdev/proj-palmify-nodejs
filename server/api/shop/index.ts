@@ -7,6 +7,7 @@ import { registerMembershipRoutes } from './membership';
 import { registerReferralRoutes } from './referrals';
 import { registerWishlistRoutes } from './wishlist';
 import saleProductsRoutes from './sale-products';
+import newProductsRoutes from './new-products';
 
 // Shop API Registration Function
 export function registerShopRoutes(app: Express): void {
@@ -22,6 +23,9 @@ export function registerShopRoutes(app: Express): void {
 
   // Sale products routes
   app.use('/api/shop/sale-products', saleProductsRoutes);
+
+  // New products routes
+  app.use('/api/shop/new-products', newProductsRoutes);
 
   // Test endpoint
   app.get("/api/shop/test", (req, res) => {
