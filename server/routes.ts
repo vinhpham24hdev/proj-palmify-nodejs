@@ -51,6 +51,7 @@ import { registerConfigRoutes } from './api/config';
 import { registerInventoryRoutes } from './api/inventory-routes';
 import posRoutes from './api/pos';
 import memberRoutes from './api/member/query';
+import brandSaleProductsRoutes from './api/brands/sale-products';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Note: No local uploads directory - system uses Supabase storage exclusively
@@ -110,6 +111,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Member query routes
   app.use('/member', memberRoutes);
+  
+  // Brand sale products routes
+  app.use('/api/brands', brandSaleProductsRoutes);
 
   // Remove session middleware - using simplified auth instead
 
