@@ -44,11 +44,35 @@ router.get('/', async (req, res) => {
         ...(brandId ? [eq(products.brandId, brandId)] : [])
       ));
 
-    // Apply ordering
-    const orderField = sortBy === 'price' ? products.price : 
-                      sortBy === 'name' ? products.name : 
-                      products.createdAt;
-    const orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+    // Apply ordering with enhanced sort options
+    let orderField;
+    let orderDirection;
+    
+    switch (sortBy) {
+      case 'price':
+      case 'price_low_to_high':
+        orderField = products.price;
+        orderDirection = asc(orderField);
+        break;
+      case 'price_high_to_low':
+        orderField = products.price;
+        orderDirection = desc(orderField);
+        break;
+      case 'name':
+        orderField = products.name;
+        orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+        break;
+      case 'new':
+      case 'newest':
+        orderField = products.createdAt;
+        orderDirection = desc(orderField);
+        break;
+      case 'createdAt':
+      default:
+        orderField = products.createdAt;
+        orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+        break;
+    }
 
     // Get sale products with pagination
     const saleProducts = await baseQuery
