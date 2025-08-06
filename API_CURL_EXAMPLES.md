@@ -88,6 +88,9 @@ curl -s "http://localhost:5000/api/shop/new-products?page=2&limit=10"
 # Newest products first (default)
 curl -s "http://localhost:5000/api/shop/new-products?sortBy=newest&limit=5"
 
+# Latest products using "new" alias
+curl -s "http://localhost:5000/api/shop/new-products?sortBy=new&limit=5"
+
 # Alphabetical by name (A-Z)
 curl -s "http://localhost:5000/api/shop/new-products?sortBy=name&sortOrder=asc&limit=5"
 
@@ -210,6 +213,7 @@ echo "Categories with sale products:" $(curl -s "http://localhost:5000/api/shop/
 
 ### Sort Options for New Products
 - `newest` - Latest products first (default)
+- `new` - Latest products first (alias for newest)
 - `createdAt` - By creation date
 - `name` - Alphabetical sorting
 - `price` - By price (use with sortOrder)

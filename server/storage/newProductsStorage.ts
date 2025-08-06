@@ -2,7 +2,7 @@ import { db } from '../db';
 import { products, Product, productCategories, categories } from '../../shared/schema';
 import { eq, and, gte, desc, asc, sql, inArray } from 'drizzle-orm';
 
-export type NewProductsSortBy = 'createdAt' | 'name' | 'price' | 'price_low_to_high' | 'price_high_to_low' | 'newest';
+export type NewProductsSortBy = 'createdAt' | 'name' | 'price' | 'price_low_to_high' | 'price_high_to_low' | 'newest' | 'new';
 export type NewProductsSortOrder = 'asc' | 'desc';
 
 export interface NewProductsFilters {
@@ -121,6 +121,7 @@ export class NewProductsStorage {
         orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
         break;
       case 'newest':
+      case 'new':
       case 'createdAt':
       default:
         orderField = products.createdAt;
