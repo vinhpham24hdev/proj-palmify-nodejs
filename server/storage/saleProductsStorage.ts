@@ -1,5 +1,5 @@
 import { db } from '../db';
-import { products, categories, brands, productCategories, Product } from '../../shared/schema';
+import { products, Product } from '../../shared/schema';
 import { eq, and, gt, isNotNull, desc, asc, sql } from 'drizzle-orm';
 
 export type SortBy = 'price' | 'price_low_to_high' | 'price_high_to_low' | 'name' | 'new' | 'newest' | 'createdAt';
