@@ -1,7 +1,7 @@
 import express from 'express';
 import { db } from '../../db';
 import { products, categories, brands, productCategories } from '../../../shared/schema';
-import { eq, and, gt, isNotNull, desc, asc, sql } from 'drizzle-orm';
+import { eq, and, gt, isNotNull, desc, asc, sql, inArray } from 'drizzle-orm';
 
 const router = express.Router();
 
@@ -24,116 +24,68 @@ router.get('/', async (req, res) => {
     const limit = parseInt(req.query.limit as string) || 20;
     const sortBy = req.query.sortBy as string || 'createdAt';
     const sortOrder = req.query.sortOrder as string || 'desc';
-    const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
     const brandId = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
 
     const offset = (page - 1) * limit;
 
-    // Build where conditions for sale products
-    const whereConditions = [
-      isNotNull(products.comparePrice),
-      gt(products.comparePrice, products.price),
-      gt(products.comparePrice, 0),
-      eq(products.isActive, true)
-    ];
-
-    // Add brand filter if provided
-    if (brandId) {
-      whereConditions.push(eq(products.brandId, brandId));
-    }
-
-    // Determine sort field (use products table fields only)
-    let sortField;
-    switch (sortBy) {
-      case 'price':
-        sortField = products.price;
-        break;
-      case 'name':
-        sortField = products.name;
-        break;
-      case 'createdAt':
-      default:
-        sortField = products.createdAt;
-        break;
-    }
-
-    const orderBy = sortOrder === 'asc' ? asc(sortField) : desc(sortField);
-
-    // Get sale products with brand information first
-    let saleProductsQuery = db
+    // Build base query for sale products (simplified)
+    let baseQuery = db
       .select({
         product: products,
         brandName: brands.name
       })
       .from(products)
       .leftJoin(brands, eq(products.brandId, brands.id))
-      .where(and(...whereConditions));
+      .where(and(
+        isNotNull(products.comparePrice),
+        gt(products.comparePrice, products.price),
+        gt(products.comparePrice, 0),
+        eq(products.isActive, true),
+        ...(brandId ? [eq(products.brandId, brandId)] : [])
+      ));
 
-    // Build the base query
-    let baseQuery = saleProductsQuery;
-    let countQuery = db
-      .select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(and(...whereConditions));
+    // Apply ordering
+    const orderField = sortBy === 'price' ? products.price : 
+                      sortBy === 'name' ? products.name : 
+                      products.createdAt;
+    const orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
 
-    // Add category filter if provided (requires subquery for many-to-many)
-    if (categoryId) {
-      const categoryFilter = sql`${products.id} IN (
-        SELECT product_id FROM product_categories WHERE category_id = ${categoryId}
-      )`;
-      baseQuery = baseQuery.where(categoryFilter);
-      countQuery = countQuery.where(categoryFilter);
-    }
-
+    // Get sale products with pagination
     const saleProducts = await baseQuery
-      .orderBy(orderBy)
+      .orderBy(orderDirection)
       .limit(limit)
       .offset(offset);
 
-    const totalResult = await countQuery;
-    const total = totalResult[0]?.count || 0;
+    // Get total count
+    const totalCountQuery = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .where(and(
+        isNotNull(products.comparePrice),
+        gt(products.comparePrice, products.price),
+        gt(products.comparePrice, 0),
+        eq(products.isActive, true),
+        ...(brandId ? [eq(products.brandId, brandId)] : [])
+      ));
+
+    const total = Number(totalCountQuery[0]?.count) || 0;
     const totalPages = Math.ceil(total / limit);
 
-    // Get categories for each product
-    const productIds = saleProducts.map(p => p.product.id);
-    const productCategoriesData = productIds.length > 0 ? await db
-      .select({
-        productId: productCategories.productId,
-        categoryId: categories.id,
-        categoryName: categories.name
-      })
-      .from(productCategories)
-      .innerJoin(categories, eq(productCategories.categoryId, categories.id))
-      .where(sql`${productCategories.productId} IN (${productIds.join(',')})`) : [];
-
-    // Group categories by product ID
-    const categoriesByProduct = productCategoriesData.reduce((acc, item) => {
-      if (!acc[item.productId]) {
-        acc[item.productId] = [];
-      }
-      acc[item.productId].push({ id: item.categoryId, name: item.categoryName });
-      return acc;
-    }, {} as Record<number, Array<{ id: number; name: string }>>);
-
     // Format response to match ShopProduct interface
-    const formattedSaleProducts: ShopProduct[] = saleProducts.map(({ product, brandName }) => {
-      const productCategories = categoriesByProduct[product.id] || [];
-      
-      return {
-        id: product.id,
-        name: product.name,
-        description: product.description,
-        price: product.price,
-        comparePrice: product.comparePrice,
-        images: product.imageUrl ? [product.imageUrl] : [],
-        category: productCategories.length > 0 ? productCategories[0].name : null,
-        brand: brandName,
-        collection: null, // We can enhance this later if needed
-        isActive: product.isActive,
-        stock: product.stockAvailable,
-        createdAt: product.createdAt
-      };
-    });
+    const formattedSaleProducts: ShopProduct[] = saleProducts.map(({ product, brandName }) => ({
+      id: product.id,
+      name: product.name,
+      description: product.description,
+      price: product.price,
+      comparePrice: product.comparePrice,
+      images: product.imageUrl ? [product.imageUrl] : [],
+      category: null, // Will be enhanced later
+      brand: brandName,
+      collection: null,
+      isActive: product.isActive,
+      stock: product.stockAvailable,
+      createdAt: product.createdAt
+    }));
 
     const response: SaleProductsResponse = {
       products: formattedSaleProducts,
@@ -219,6 +171,42 @@ router.get('/stats', async (req, res) => {
     console.error('Error fetching sale products stats:', error);
     res.status(500).json({
       error: 'Failed to fetch sale products statistics',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+// GET /api/shop/sale-products/categories - Get categories that have products on sale
+router.get('/categories', async (req, res) => {
+  try {
+    // Get categories that have products on sale using direct SQL query for better performance
+    const saleCategories = await db.execute(sql`
+      SELECT DISTINCT c.id, c.name, c.description, c.image_url, c.is_active, c.created_at
+      FROM categories c
+      JOIN product_categories pc ON c.id = pc.category_id
+      JOIN products p ON p.id = pc.product_id
+      WHERE p.compare_price IS NOT NULL 
+        AND p.compare_price > p.price 
+        AND p.compare_price > 0
+        AND p.is_active = true
+      ORDER BY c.name
+    `);
+    
+    // Transform database field names to camelCase for mobile app compatibility
+    const formattedCategories = saleCategories.rows.map((category: any) => ({
+      id: category.id,
+      name: category.name,
+      description: category.description,
+      imageUrl: category.image_url,
+      isActive: category.is_active,
+      createdAt: category.created_at
+    }));
+    
+    res.json(formattedCategories);
+  } catch (error) {
+    console.error("Error getting sale product categories:", error);
+    res.status(500).json({ 
+      error: "Failed to fetch sale product categories",
       message: error instanceof Error ? error.message : 'Unknown error'
     });
   }
