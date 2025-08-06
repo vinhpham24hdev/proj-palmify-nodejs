@@ -43,18 +43,10 @@ export function registerProductRoutes(app: Express): void {
       const brand = req.query.brand as string || '';
       const collection = req.query.collection as string || '';
       const sort = req.query.sort as string || 'name';
+      const sortBy = req.query.sortBy as string || sort || 'name';
+      const sortOrder = req.query.sortOrder as string || 'asc';
 
-      const queryOptions = {
-        page,
-        limit,
-        search,
-        category: category || categoryId, // Support both category and categoryId
-        brand,
-        collection,
-        sort
-      };
-
-      // Use shop products with pagination - transform parameters to match storage method
+      // Enhanced transformation for new sorting options
       const transformedOptions = {
         page,
         limit,
@@ -62,8 +54,8 @@ export function registerProductRoutes(app: Express): void {
         category: category || categoryId || '', // Support both category and categoryId
         brand: brand || '',
         collection: collection || '',
-        sortBy: sort === 'name' ? 'name' : sort === 'price' ? 'price' : 'createdAt',
-        sortOrder: 'desc' as 'asc' | 'desc'
+        sortBy: sortBy === 'new' ? 'new' : sortBy === 'price_low_to_high' ? 'price_low_to_high' : sortBy === 'price_high_to_low' ? 'price_high_to_low' : sortBy,
+        sortOrder: (sortOrder as 'asc' | 'desc') || 'asc'
       };
       
       // Use products storage directly for pagination functionality

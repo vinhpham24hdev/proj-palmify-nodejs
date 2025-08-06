@@ -150,12 +150,9 @@ class DatabaseProductsStorage implements IProductsStorage {
       countQuery = countQuery.where(whereClause);
     }
 
-    // Apply sorting
-    const orderBy = sortOrder === 'asc' ? asc : desc;
-    const sortColumn = sortBy === 'name' ? products.name : 
-                      sortBy === 'price' ? products.price : 
-                      products.createdAt;
-    query = query.orderBy(orderBy(sortColumn));
+    // Apply sorting with new options
+    const { orderDirection } = this.getSortConfiguration(sortBy, sortOrder);
+    query = query.orderBy(orderDirection);
 
     // Apply pagination
     query = query.limit(limit).offset(offset);
@@ -190,6 +187,35 @@ class DatabaseProductsStorage implements IProductsStorage {
 
   async clearProductCategories(productId: number): Promise<void> {
     await db.delete(productCategories).where(eq(productCategories.productId, productId));
+  }
+
+  /**
+   * Configure sorting options for shop products
+   */
+  private getSortConfiguration(sortBy: string, sortOrder: "asc" | "desc") {
+    let orderDirection;
+    
+    switch (sortBy) {
+      case 'price':
+        orderDirection = sortOrder === 'asc' ? asc(products.price) : desc(products.price);
+        break;
+      case 'price_low_to_high':
+        orderDirection = asc(products.price);
+        break;
+      case 'price_high_to_low':
+        orderDirection = desc(products.price);
+        break;
+      case 'new':
+      case 'createdAt':
+        orderDirection = sortOrder === 'asc' ? asc(products.createdAt) : desc(products.createdAt);
+        break;
+      case 'name':
+      default:
+        orderDirection = sortOrder === 'asc' ? asc(products.name) : desc(products.name);
+        break;
+    }
+
+    return { orderDirection };
   }
 }
 

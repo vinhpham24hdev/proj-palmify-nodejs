@@ -59,6 +59,8 @@ export interface ShopDiscount {
 }
 
 // Product Query and Pagination Types
+export type ShopProductsSortBy = 'name' | 'price' | 'createdAt' | 'new' | 'price_low_to_high' | 'price_high_to_low';
+
 export interface ProductsQueryOptions {
   page: number;
   limit: number;
@@ -68,6 +70,8 @@ export interface ProductsQueryOptions {
   brand?: string;
   collection?: string;
   sort?: string;
+  sortBy?: ShopProductsSortBy;
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface ProductsPaginatedResponse {
@@ -157,6 +161,8 @@ export interface ProductsQuery {
   brand?: string;
   collection?: string;
   sort?: string;
+  sortBy?: string;
+  sortOrder?: string;
   [key: string]: string | string[] | undefined;
 }
 export interface ProductsRequestBody {}

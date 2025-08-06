@@ -334,6 +334,47 @@ curl -s "http://localhost:5000/api/brands/12/products?categoryId=1&sortBy=price_
 
 ---
 
+## Shop Products API (`/api/shop/products`)
+Get all products with category filtering, pagination and sorting options
+
+### Basic Usage
+```bash
+# Get all products
+curl -s "http://localhost:5000/api/shop/products"
+
+# Get products with pagination
+curl -s "http://localhost:5000/api/shop/products?page=1&limit=10"
+
+# Get products by category ID with sorting
+curl -s "http://localhost:5000/api/shop/products?page=1&limit=5&category=1&sortBy=price_low_to_high"
+```
+
+### Sorting Options
+```bash
+# Latest products first (newest created)
+curl -s "http://localhost:5000/api/shop/products?category=1&sortBy=new&limit=5"
+
+# Cheapest products first in category 1
+curl -s "http://localhost:5000/api/shop/products?category=1&sortBy=price_low_to_high&limit=5"
+
+# Most expensive products first in category 1
+curl -s "http://localhost:5000/api/shop/products?category=1&sortBy=price_high_to_low&limit=5"
+
+# Search + Category + Sorting
+curl -s "http://localhost:5000/api/shop/products?search=serum&category=1&sortBy=price_low_to_high"
+```
+
+### Sort Options for Shop Products
+- `new` - Latest products first (by creation date)
+- `price_low_to_high` - Cheapest first
+- `price_high_to_low` - Most expensive first
+- `name` - Alphabetical sorting (default)
+- `price` - By price (use with sortOrder)
+- `createdAt` - By creation date (use with sortOrder)
+```
+
+---
+
 ## Complete API Endpoint Reference
 
 | Endpoint | Method | Description | Example |
