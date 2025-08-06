@@ -61,6 +61,9 @@ curl -s "http://localhost:5000/api/shop/sale-products?sortBy=price_high_to_low&l
 ```bash
 # Get all categories that have products on sale
 curl -s "http://localhost:5000/api/shop/sale-products/categories"
+
+# Get categories with sale products (formatted output)
+curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '[.[] | {id: .id, name: .name}]'
 ```
 
 ---
@@ -120,6 +123,56 @@ curl -s "http://localhost:5000/api/shop/new-products?brandId=12&categoryId=2&lim
 
 # Cheapest new products across all categories
 curl -s "http://localhost:5000/api/shop/new-products?sortBy=price&sortOrder=asc&limit=5"
+```
+
+---
+
+## Categories API (`/api/categories`)
+Get all available product categories
+
+### Basic Usage
+```bash
+# Get all categories
+curl -s "http://localhost:5000/api/categories"
+
+# Get categories with formatted output
+curl -s "http://localhost:5000/api/categories" | jq '[.[] | {id: .id, name: .name, description: .description}]'
+
+# Get specific category by ID
+curl -s "http://localhost:5000/api/categories/1"
+
+# Count total categories
+curl -s "http://localhost:5000/api/categories" | jq '. | length'
+```
+
+### Categories with Sale Products Only
+```bash
+# Get only categories that have products on sale
+curl -s "http://localhost:5000/api/shop/sale-products/categories"
+
+# Compare total categories vs categories with sale products
+echo "Total categories:" $(curl -s "http://localhost:5000/api/categories" | jq '. | length')
+echo "Categories with sales:" $(curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '. | length')
+```
+
+### Response Format for Categories
+```json
+[
+  {
+    "id": 1,
+    "name": "Skincare",
+    "description": "Complete skincare solutions for all skin types",
+    "isActive": true,
+    "createdAt": "2025-07-11T15:11:25.135Z"
+  },
+  {
+    "id": 2,
+    "name": "Makeup",
+    "description": "Professional makeup products and tools",
+    "isActive": true,
+    "createdAt": "2025-07-11T15:11:25.135Z"
+  }
+]
 ```
 
 ---
@@ -203,9 +256,25 @@ curl -s "http://localhost:5000/api/shop/sale-products?limit=2" | jq '.products[]
 # Test new products API  
 curl -s "http://localhost:5000/api/shop/new-products?limit=2" | jq '.products[] | {name: .name, createdAt: .createdAt}'
 
+# Test categories API
+curl -s "http://localhost:5000/api/categories" | jq '[.[] | {id: .id, name: .name}] | .[0:5]'
+
 # Get categories with sale products
 curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '. | length'
 
 # Check API status
 curl -s "http://localhost:5000/api/shop/test"
 ```
+
+---
+
+## Complete API Endpoint Reference
+
+| Endpoint | Method | Description | Example |
+|----------|--------|-------------|---------|
+| `/api/shop/sale-products` | GET | Products on sale (comparePrice > price) | `?categoryId=5&sortBy=price_low_to_high` |
+| `/api/shop/new-products` | GET | Products uploaded in last 30 days | `?brandId=12&sortBy=newest` |
+| `/api/shop/sale-products/categories` | GET | Categories that have sale products | - |
+| `/api/categories` | GET | All product categories | - |
+| `/api/categories/{id}` | GET | Specific category by ID | `/api/categories/1` |
+| `/api/shop/test` | GET | API health check | - |
