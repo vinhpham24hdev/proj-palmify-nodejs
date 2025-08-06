@@ -5,11 +5,11 @@ import { eq, and, gt, isNotNull, desc, asc, sql, inArray } from 'drizzle-orm';
 
 const router = express.Router();
 
-// Import standard shop product types
-import { ShopProduct } from '../../../types/shopProducts';
+// Import Product type from schema
+import { Product } from '../../../shared/schema';
 
 export interface SaleProductsResponse {
-  products: ShopProduct[];
+  products: Product[];
   total: number;
   page: number;
   limit: number;
@@ -95,21 +95,8 @@ router.get('/', async (req, res) => {
     const total = Number(totalCountQuery[0]?.count) || 0;
     const totalPages = Math.ceil(total / limit);
 
-    // Format response to match ShopProduct interface
-    const formattedSaleProducts: ShopProduct[] = saleProducts.map(({ product, brandName }) => ({
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      comparePrice: product.comparePrice,
-      images: product.imageUrl ? [product.imageUrl] : [],
-      category: null, // Will be enhanced later
-      brand: brandName,
-      collection: null,
-      isActive: product.isActive,
-      stock: product.stockAvailable,
-      createdAt: product.createdAt
-    }));
+    // Return full product objects (same as your example)
+    const formattedSaleProducts: Product[] = saleProducts.map(({ product }) => product);
 
     const response: SaleProductsResponse = {
       products: formattedSaleProducts,
