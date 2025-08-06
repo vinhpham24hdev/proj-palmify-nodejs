@@ -5,29 +5,11 @@ import { eq, and, gt, isNotNull, desc, asc, sql } from 'drizzle-orm';
 
 const router = express.Router();
 
-// Types for sale products response
-export interface SaleProduct {
-  id: number;
-  name: string;
-  description: string | null;
-  sku: string;
-  price: number;
-  comparePrice: number;
-  discountPercentage: number;
-  savingsAmount: number;
-  imageUrl: string | null;
-  categories: Array<{ id: number; name: string }> | null;
-  brandId: number | null;
-  brandName: string | null;
-  stockAvailable: number;
-  trackQuantity: boolean;
-  continueSelling: boolean;
-  isActive: boolean;
-  createdAt: Date | null;
-}
+// Import standard shop product types
+import { ShopProduct } from '../../../types/shopProducts';
 
 export interface SaleProductsResponse {
-  products: SaleProduct[];
+  products: ShopProduct[];
   total: number;
   page: number;
   limit: number;
@@ -87,35 +69,28 @@ router.get('/', async (req, res) => {
       .leftJoin(brands, eq(products.brandId, brands.id))
       .where(and(...whereConditions));
 
-    // Add category filter if provided (requires subquery for many-to-many)
-    if (categoryId) {
-      saleProductsQuery = saleProductsQuery.where(
-        sql`${products.id} IN (
-          SELECT product_id FROM product_categories WHERE category_id = ${categoryId}
-        )`
-      );
-    }
-
-    const saleProducts = await saleProductsQuery
-      .orderBy(orderBy)
-      .limit(limit)
-      .offset(offset);
-
-    // Get total count for pagination
-    let totalCountQuery = db
+    // Build the base query
+    let baseQuery = saleProductsQuery;
+    let countQuery = db
       .select({ count: sql<number>`count(*)` })
       .from(products)
       .where(and(...whereConditions));
 
+    // Add category filter if provided (requires subquery for many-to-many)
     if (categoryId) {
-      totalCountQuery = totalCountQuery.where(
-        sql`${products.id} IN (
-          SELECT product_id FROM product_categories WHERE category_id = ${categoryId}
-        )`
-      );
+      const categoryFilter = sql`${products.id} IN (
+        SELECT product_id FROM product_categories WHERE category_id = ${categoryId}
+      )`;
+      baseQuery = baseQuery.where(categoryFilter);
+      countQuery = countQuery.where(categoryFilter);
     }
 
-    const totalResult = await totalCountQuery;
+    const saleProducts = await baseQuery
+      .orderBy(orderBy)
+      .limit(limit)
+      .offset(offset);
+
+    const totalResult = await countQuery;
     const total = totalResult[0]?.count || 0;
     const totalPages = Math.ceil(total / limit);
 
@@ -140,28 +115,22 @@ router.get('/', async (req, res) => {
       return acc;
     }, {} as Record<number, Array<{ id: number; name: string }>>);
 
-    // Format response
-    const formattedSaleProducts: SaleProduct[] = saleProducts.map(({ product, brandName }) => {
-      const discountPercentage = Math.round(((product.comparePrice! - product.price) / product.comparePrice!) * 100);
-      const savingsAmount = product.comparePrice! - product.price;
-
+    // Format response to match ShopProduct interface
+    const formattedSaleProducts: ShopProduct[] = saleProducts.map(({ product, brandName }) => {
+      const productCategories = categoriesByProduct[product.id] || [];
+      
       return {
         id: product.id,
         name: product.name,
         description: product.description,
-        sku: product.sku,
         price: product.price,
-        comparePrice: product.comparePrice!,
-        discountPercentage,
-        savingsAmount,
-        imageUrl: product.imageUrl,
-        categories: categoriesByProduct[product.id] || [],
-        brandId: product.brandId,
-        brandName,
-        stockAvailable: product.stockAvailable,
-        trackQuantity: product.trackQuantity,
-        continueSelling: product.continueSelling,
+        comparePrice: product.comparePrice,
+        images: product.imageUrl ? [product.imageUrl] : [],
+        category: productCategories.length > 0 ? productCategories[0].name : null,
+        brand: brandName,
+        collection: null, // We can enhance this later if needed
         isActive: product.isActive,
+        stock: product.stockAvailable,
         createdAt: product.createdAt
       };
     });
