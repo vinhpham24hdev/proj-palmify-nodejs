@@ -283,6 +283,53 @@ curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '. | leng
 
 # Check API status
 curl -s "http://localhost:5000/api/shop/test"
+
+# Test brand products with sorting
+curl -s "http://localhost:5000/api/brands/12/products?sortBy=price_low_to_high&limit=3" | jq '[.products[] | {name: .name, price: .price}]'
+```
+
+---
+
+## Brand Products API (`/api/brands/{id}/products`)
+Get products for a specific brand with sorting and filtering options
+
+### Basic Usage
+```bash
+# Get all products for brand ID 12
+curl -s "http://localhost:5000/api/brands/12/products"
+
+# Get products with pagination
+curl -s "http://localhost:5000/api/brands/12/products?page=1&limit=10"
+
+# Get products with category filter
+curl -s "http://localhost:5000/api/brands/12/products?categoryId=1&limit=5"
+```
+
+### Sorting Options
+```bash
+# Latest products first (newest created)
+curl -s "http://localhost:5000/api/brands/12/products?sortBy=new&limit=5"
+
+# Cheapest products first
+curl -s "http://localhost:5000/api/brands/12/products?sortBy=price_low_to_high&limit=5"
+
+# Most expensive products first
+curl -s "http://localhost:5000/api/brands/12/products?sortBy=price_high_to_low&limit=5"
+
+# Alphabetical by name (A-Z)
+curl -s "http://localhost:5000/api/brands/12/products?sortBy=name&sortOrder=asc&limit=5"
+
+# Combined: Category + Sorting
+curl -s "http://localhost:5000/api/brands/12/products?categoryId=1&sortBy=price_low_to_high&limit=5"
+```
+
+### Sort Options for Brand Products
+- `new` - Latest products first (by creation date)
+- `price_low_to_high` - Cheapest first
+- `price_high_to_low` - Most expensive first
+- `name` - Alphabetical sorting (default)
+- `price` - By price (use with sortOrder)
+- `createdAt` - By creation date (use with sortOrder)
 ```
 
 ---
@@ -297,4 +344,5 @@ curl -s "http://localhost:5000/api/shop/test"
 | `/api/shop/new-products/categories` | GET | Categories that have new products | - |
 | `/api/categories` | GET | All product categories | - |
 | `/api/categories/{id}` | GET | Specific category by ID | `/api/categories/1` |
+| `/api/brands/{id}/products` | GET | Products by brand with sorting | `?sortBy=price_low_to_high&categoryId=5` |
 | `/api/shop/test` | GET | API health check | - |

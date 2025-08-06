@@ -1,12 +1,17 @@
 import type { Brand, InsertBrand, Product } from "../../shared/schema";
 import { db } from "../db";
 import { brands, products, productCategories } from "../../shared/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, desc, asc } from "drizzle-orm";
+
+export type BrandProductsSortBy = 'name' | 'price' | 'createdAt' | 'new' | 'price_low_to_high' | 'price_high_to_low';
+export type BrandProductsSortOrder = 'asc' | 'desc';
 
 export interface BrandProductsQueryOptions {
   page?: number;
   limit?: number;
   categoryId?: number;
+  sortBy?: BrandProductsSortBy;
+  sortOrder?: BrandProductsSortOrder;
 }
 
 export interface PaginatedBrandProductsResponse {
@@ -55,7 +60,7 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
 
   async deleteBrand(id: number): Promise<boolean> {
     const result = await db.delete(brands).where(eq(brands.id, id));
-    return result.rowCount > 0;
+    return (result.rowCount || 0) > 0;
   }
 
   async getBrandProducts(brandId: number, options?: BrandProductsQueryOptions): Promise<PaginatedBrandProductsResponse> {
@@ -63,6 +68,8 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
     const limit = options?.limit || 20;
     const offset = (page - 1) * limit;
     const categoryId = options?.categoryId;
+    const sortBy = options?.sortBy || 'name';
+    const sortOrder = options?.sortOrder || 'asc';
 
     // Build base query conditions
     let whereConditions: any[] = [eq(products.brandId, brandId)];
@@ -84,6 +91,9 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
       ? whereConditions[0] 
       : and(...whereConditions);
 
+    // Configure sorting options
+    const { orderField, orderDirection } = this.getSortConfiguration(sortBy, sortOrder);
+
     // Get total count
     const countQuery = db
       .select({ count: sql<string>`count(*)` })
@@ -93,14 +103,14 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
     const [{ count: totalString }] = await countQuery;
     const total = parseInt(totalString, 10);
 
-    // Get paginated products
+    // Get paginated products with sorting
     const paginatedProducts = await db
       .select()
       .from(products)
       .where(whereClause)
       .limit(limit)
       .offset(offset)
-      .orderBy(products.name);
+      .orderBy(orderDirection);
 
     return {
       products: paginatedProducts,
@@ -111,6 +121,41 @@ export class DatabaseBrandsStorage implements IBrandsStorage {
       brandId,
       categoryId
     };
+  }
+
+  /**
+   * Configure sorting options for brand products
+   */
+  private getSortConfiguration(sortBy: BrandProductsSortBy, sortOrder: BrandProductsSortOrder) {
+    let orderField;
+    let orderDirection;
+    
+    switch (sortBy) {
+      case 'price':
+        orderField = products.price;
+        orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+        break;
+      case 'price_low_to_high':
+        orderField = products.price;
+        orderDirection = asc(orderField);
+        break;
+      case 'price_high_to_low':
+        orderField = products.price;
+        orderDirection = desc(orderField);
+        break;
+      case 'new':
+      case 'createdAt':
+        orderField = products.createdAt;
+        orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+        break;
+      case 'name':
+      default:
+        orderField = products.name;
+        orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
+        break;
+    }
+
+    return { orderField, orderDirection };
   }
 }
 

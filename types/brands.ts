@@ -121,6 +121,8 @@ export interface GetBrandProductsQuery {
   page?: string;
   limit?: string;
   categoryId?: string;
+  sortBy?: string;
+  sortOrder?: string;
 }
 export type GetBrandProductsResponse = PaginatedBrandProductsResponse | BrandErrorResponse;
 

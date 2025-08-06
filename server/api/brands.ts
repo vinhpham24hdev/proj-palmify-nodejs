@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { insertBrandSchema } from "../../shared/schema";
 import { ZodError } from "zod";
 import { deleteFile, extractFilePathFromUrl, STORAGE_BUCKETS } from "../supabase";
-import { brandsStorage } from '../storage/brands';
+import { brandsStorage, BrandProductsSortBy, BrandProductsSortOrder } from '../storage/brands';
 import {
   // Get all brands
   GetBrandsParams, GetBrandsResponse, GetBrandsRequestBody, GetBrandsQuery,
@@ -166,6 +166,8 @@ router.get<GetBrandProductsParams, GetBrandProductsResponse, GetBrandProductsReq
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 20;
     const categoryId = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
+    const sortBy = req.query.sortBy as string || 'name';
+    const sortOrder = req.query.sortOrder as string || 'asc';
 
     // Validate pagination parameters
     if (page < 1) {
@@ -175,11 +177,13 @@ router.get<GetBrandProductsParams, GetBrandProductsResponse, GetBrandProductsReq
       return res.status(400).json({ message: "Limit must be between 1 and 100" });
     }
 
-    // Get brand products with optional category filter and pagination
+    // Get brand products with optional category filter, pagination, and sorting
     const result = await brandsStorage.getBrandProducts(brandId, {
       page,
       limit,
-      categoryId
+      categoryId,
+      sortBy: sortBy as BrandProductsSortBy,
+      sortOrder: sortOrder as BrandProductsSortOrder
     });
 
     res.json(result as GetBrandProductsResponse);
