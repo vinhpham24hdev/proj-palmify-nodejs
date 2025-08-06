@@ -14,6 +14,7 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
     const sortBy: SortBy = (req.query.sortBy as SortBy) || 'createdAt';
     const sortOrder: SortOrder = (req.query.sortOrder as SortOrder) || 'desc';
     const brandId: number | undefined = req.query.brandId ? parseInt(req.query.brandId as string) : undefined;
+    const categoryId: number | undefined = req.query.categoryId ? parseInt(req.query.categoryId as string) : undefined;
 
     // Validate page and limit
     if (page < 1) {
@@ -37,7 +38,8 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
       limit,
       sortBy,
       sortOrder,
-      brandId
+      brandId,
+      categoryId
     };
 
     const result = await saleProductsStorage.getSaleProducts(filters);

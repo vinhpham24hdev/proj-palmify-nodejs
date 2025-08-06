@@ -1,6 +1,6 @@
 import { db } from '../db';
-import { products, Product } from '../../shared/schema';
-import { eq, and, gt, isNotNull, desc, asc, sql } from 'drizzle-orm';
+import { products, Product, productCategories } from '../../shared/schema';
+import { eq, and, gt, isNotNull, desc, asc, sql, inArray } from 'drizzle-orm';
 
 export type SortBy = 'price' | 'price_low_to_high' | 'price_high_to_low' | 'name' | 'new' | 'newest' | 'createdAt';
 export type SortOrder = 'asc' | 'desc';
@@ -11,6 +11,7 @@ export interface SaleProductsFilters {
   sortBy: SortBy;
   sortOrder: SortOrder;
   brandId?: number;
+  categoryId?: number;
 }
 
 export interface SaleProductsResult {
@@ -35,7 +36,7 @@ export class SaleProductsStorage {
    * Get products that are on sale (comparePrice > price)
    */
   async getSaleProducts(filters: SaleProductsFilters): Promise<SaleProductsResult> {
-    const { page, limit, sortBy, sortOrder, brandId } = filters;
+    const { page, limit, sortBy, sortOrder, brandId, categoryId } = filters;
     const offset = (page - 1) * limit;
 
     // Build where conditions for sale products
@@ -48,6 +49,28 @@ export class SaleProductsStorage {
 
     if (brandId !== undefined) {
       whereConditions.push(eq(products.brandId, brandId));
+    }
+
+    // Add category filter if provided (requires subquery for many-to-many)
+    if (categoryId !== undefined) {
+      const productsInCategory = await db
+        .select({ productId: productCategories.productId })
+        .from(productCategories)
+        .where(eq(productCategories.categoryId, categoryId));
+      
+      const productIds = productsInCategory.map(p => p.productId);
+      if (productIds.length > 0) {
+        whereConditions.push(inArray(products.id, productIds));
+      } else {
+        // No products in this category, return empty result
+        return {
+          products: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0
+        };
+      }
     }
 
     // Determine sort field and direction

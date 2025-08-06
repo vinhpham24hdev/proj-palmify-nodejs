@@ -1,6 +1,6 @@
 import { db } from '../db';
-import { products, Product } from '../../shared/schema';
-import { eq, and, gte, desc, asc, sql } from 'drizzle-orm';
+import { products, Product, productCategories } from '../../shared/schema';
+import { eq, and, gte, desc, asc, sql, inArray } from 'drizzle-orm';
 
 export type NewProductsSortBy = 'createdAt' | 'name' | 'price' | 'newest';
 export type NewProductsSortOrder = 'asc' | 'desc';
@@ -11,6 +11,7 @@ export interface NewProductsFilters {
   sortBy: NewProductsSortBy;
   sortOrder: NewProductsSortOrder;
   brandId?: number;
+  categoryId?: number;
 }
 
 export interface NewProductsResult {
@@ -26,7 +27,7 @@ export class NewProductsStorage {
    * Get products uploaded within the last month
    */
   async getNewProducts(filters: NewProductsFilters): Promise<NewProductsResult> {
-    const { page, limit, sortBy, sortOrder, brandId } = filters;
+    const { page, limit, sortBy, sortOrder, brandId, categoryId } = filters;
     const offset = (page - 1) * limit;
 
     // Calculate date 1 month ago
@@ -41,6 +42,28 @@ export class NewProductsStorage {
 
     if (brandId !== undefined) {
       whereConditions.push(eq(products.brandId, brandId));
+    }
+
+    // Add category filter if provided (requires subquery for many-to-many)
+    if (categoryId !== undefined) {
+      const productsInCategory = await db
+        .select({ productId: productCategories.productId })
+        .from(productCategories)
+        .where(eq(productCategories.categoryId, categoryId));
+      
+      const productIds = productsInCategory.map(p => p.productId);
+      if (productIds.length > 0) {
+        whereConditions.push(inArray(products.id, productIds));
+      } else {
+        // No products in this category, return empty result
+        return {
+          products: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0
+        };
+      }
     }
 
     // Determine sort field and direction
