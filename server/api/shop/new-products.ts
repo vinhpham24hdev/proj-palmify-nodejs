@@ -4,6 +4,22 @@ import { newProductsStorage, NewProductsFilters, NewProductsSortBy, NewProductsS
 const router = express.Router();
 
 /**
+ * GET /api/shop/new-products/categories - Get categories with new products
+ */
+router.get('/categories', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const categories = await newProductsStorage.getNewProductsCategories();
+    res.json(categories);
+  } catch (error) {
+    console.error('Error fetching new products categories:', error);
+    res.status(500).json({
+      error: 'Failed to fetch new products categories',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
+/**
  * GET /api/shop/new-products - Get products uploaded within the last month
  */
 router.get('/', async (req: Request, res: Response): Promise<void> => {

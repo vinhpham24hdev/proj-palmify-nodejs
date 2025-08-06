@@ -1,8 +1,8 @@
 import { db } from '../db';
-import { products, Product, productCategories } from '../../shared/schema';
+import { products, Product, productCategories, categories } from '../../shared/schema';
 import { eq, and, gte, desc, asc, sql, inArray } from 'drizzle-orm';
 
-export type NewProductsSortBy = 'createdAt' | 'name' | 'price' | 'newest';
+export type NewProductsSortBy = 'createdAt' | 'name' | 'price' | 'price_low_to_high' | 'price_high_to_low' | 'newest';
 export type NewProductsSortOrder = 'asc' | 'desc';
 
 export interface NewProductsFilters {
@@ -108,6 +108,14 @@ export class NewProductsStorage {
         orderField = products.price;
         orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
         break;
+      case 'price_low_to_high':
+        orderField = products.price;
+        orderDirection = asc(orderField);
+        break;
+      case 'price_high_to_low':
+        orderField = products.price;
+        orderDirection = desc(orderField);
+        break;
       case 'name':
         orderField = products.name;
         orderDirection = sortOrder === 'asc' ? asc(orderField) : desc(orderField);
@@ -121,6 +129,33 @@ export class NewProductsStorage {
     }
 
     return { orderField, orderDirection };
+  }
+
+  /**
+   * Get categories that have new products (uploaded within last month)
+   */
+  async getNewProductsCategories(): Promise<any[]> {
+    // Calculate date 1 month ago
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+
+    // Get categories that have products uploaded in the last month
+    const categoriesWithNewProducts = await db
+      .select({ 
+        category: categories
+      })
+      .from(categories)
+      .innerJoin(productCategories, eq(categories.id, productCategories.categoryId))
+      .innerJoin(products, eq(productCategories.productId, products.id))
+      .where(and(
+        gte(products.createdAt, oneMonthAgo),
+        eq(products.isActive, true),
+        eq(categories.isActive, true)
+      ))
+      .groupBy(categories.id, categories.name, categories.description, categories.imageUrl, categories.isActive, categories.createdAt)
+      .orderBy(asc(categories.name));
+
+    return categoriesWithNewProducts.map(({ category }) => category);
   }
 }
 

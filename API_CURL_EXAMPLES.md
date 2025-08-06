@@ -122,7 +122,10 @@ curl -s "http://localhost:5000/api/shop/new-products?categoryId=1&sortBy=newest&
 curl -s "http://localhost:5000/api/shop/new-products?brandId=12&categoryId=2&limit=10"
 
 # Cheapest new products across all categories
-curl -s "http://localhost:5000/api/shop/new-products?sortBy=price&sortOrder=asc&limit=5"
+curl -s "http://localhost:5000/api/shop/new-products?sortBy=price_low_to_high&limit=5"
+
+# Most expensive new products
+curl -s "http://localhost:5000/api/shop/new-products?sortBy=price_high_to_low&limit=5"
 ```
 
 ---
@@ -153,6 +156,16 @@ curl -s "http://localhost:5000/api/shop/sale-products/categories"
 # Compare total categories vs categories with sale products
 echo "Total categories:" $(curl -s "http://localhost:5000/api/categories" | jq '. | length')
 echo "Categories with sales:" $(curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '. | length')
+```
+
+### Categories with New Products Only
+```bash
+# Get only categories that have new products (last 30 days)
+curl -s "http://localhost:5000/api/shop/new-products/categories"
+
+# Compare categories with new products vs sale products
+echo "Categories with new products:" $(curl -s "http://localhost:5000/api/shop/new-products/categories" | jq '. | length')
+echo "Categories with sale products:" $(curl -s "http://localhost:5000/api/shop/sale-products/categories" | jq '. | length')
 ```
 
 ### Response Format for Categories
@@ -200,6 +213,8 @@ echo "Categories with sales:" $(curl -s "http://localhost:5000/api/shop/sale-pro
 - `createdAt` - By creation date
 - `name` - Alphabetical sorting
 - `price` - By price (use with sortOrder)
+- `price_low_to_high` - Cheapest first
+- `price_high_to_low` - Most expensive first
 
 ---
 
@@ -273,8 +288,9 @@ curl -s "http://localhost:5000/api/shop/test"
 | Endpoint | Method | Description | Example |
 |----------|--------|-------------|---------|
 | `/api/shop/sale-products` | GET | Products on sale (comparePrice > price) | `?categoryId=5&sortBy=price_low_to_high` |
-| `/api/shop/new-products` | GET | Products uploaded in last 30 days | `?brandId=12&sortBy=newest` |
+| `/api/shop/new-products` | GET | Products uploaded in last 30 days | `?brandId=12&sortBy=price_low_to_high` |
 | `/api/shop/sale-products/categories` | GET | Categories that have sale products | - |
+| `/api/shop/new-products/categories` | GET | Categories that have new products | - |
 | `/api/categories` | GET | All product categories | - |
 | `/api/categories/{id}` | GET | Specific category by ID | `/api/categories/1` |
 | `/api/shop/test` | GET | API health check | - |
