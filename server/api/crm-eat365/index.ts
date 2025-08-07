@@ -3,7 +3,7 @@ import memberQueryRouter from './member-query';
 
 const router = express.Router();
 
-// Mount member query routes
-router.use('/member', memberQueryRouter);
+// Mount member query routes directly
+router.use('/', memberQueryRouter);
 
 export default router;
