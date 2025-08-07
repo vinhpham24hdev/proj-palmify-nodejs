@@ -127,7 +127,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         offer_list: [
           {
             offer_type: 1,
-            discount_percentage: 0.1, // 10% as decimal (0.1)
+            discount_percentage: 10, // 10% as whole number per reference image
             discount_amount: null,
             product_code_list: null
           }
