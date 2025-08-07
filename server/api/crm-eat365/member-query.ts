@@ -124,9 +124,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Create coupon_list - all coupons commented out for testing
+    // Create coupon_list with coupon I restored
     const couponList: Coupon[] = [
-      /* 
       {
         coupon_id: "I",
         name: {
@@ -154,8 +153,6 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         end_time: 0,
         override_end_time: false
       }
-      */
-      // All coupons temporarily commented out for testing
     ];
 
 

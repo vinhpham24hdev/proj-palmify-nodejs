@@ -2,8 +2,7 @@ import express from 'express';
 
 const router = express.Router();
 
-// POST /coupon/redeem - Redeem coupon (COMMENTED OUT FOR TESTING)
-/* 
+// POST /coupon/redeem - Redeem coupon
 router.post('/redeem', async (req, res) => {
   try {
     // Log request body for debugging
@@ -11,14 +10,14 @@ router.post('/redeem', async (req, res) => {
     
     const { member_id, coupon_id, request_token } = req.body;
     
-    // Temporarily disable coupon redemption for testing
-    console.log('Coupon redemption disabled for testing');
+    // Use coupon_id as the reference_id
+    const referenceId = coupon_id || "";
     
-    // Return disabled response
+    // Return success response
     const response = {
-      reference_id: "",
-      message_code: 1001,
-      error_message: "Coupon redemption is temporarily disabled for testing"
+      reference_id: referenceId,
+      message_code: 0,
+      error_message: ""
     };
 
     res.json(response);
@@ -36,6 +35,5 @@ router.post('/redeem', async (req, res) => {
     res.status(500).json(errorResponse);
   }
 });
-*/
 
 export default router;
