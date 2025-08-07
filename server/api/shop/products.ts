@@ -38,29 +38,25 @@ export function registerProductRoutes(app: Express): void {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 12;
       const search = req.query.search as string || '';
-      const category = req.query.category as string || '';
-      const categoryId = req.query.categoryId as string || '';
+      const category = req.query.category as string || req.query.categoryId as string || '';
       const brand = req.query.brand as string || '';
       const collection = req.query.collection as string || '';
-      const sort = req.query.sort as string || 'name';
+      const sort = req.query.sort as string;
       const sortBy = req.query.sortBy as string || sort || 'name';
-      const sortOrder = req.query.sortOrder as string || 'asc';
-
-      // Enhanced transformation for new sorting options
-      const transformedOptions = {
-        page,
-        limit,
-        search,
-        category: category || categoryId || '', // Support both category and categoryId
-        brand: brand || '',
-        collection: collection || '',
-        sortBy: sortBy === 'new' ? 'new' : sortBy === 'price_low_to_high' ? 'price_low_to_high' : sortBy === 'price_high_to_low' ? 'price_high_to_low' : sortBy,
-        sortOrder: (sortOrder as 'asc' | 'desc') || 'asc'
-      };
+      const sortOrder = (req.query.sortOrder as 'asc' | 'desc') || 'asc';
       
       // Use products storage directly for pagination functionality
       const { productsStorage } = await import('../../storage/products');
-      const products = await productsStorage.getProductsWithPagination(transformedOptions);
+      const products = await productsStorage.getProductsWithPagination({
+        page,
+        limit,
+        search,
+        category,
+        brand,
+        collection,
+        sortBy,
+        sortOrder
+      });
       res.json(products);
     } catch (error) {
       console.error("Error fetching products:", error);
