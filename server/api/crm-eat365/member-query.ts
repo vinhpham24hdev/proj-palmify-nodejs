@@ -10,7 +10,8 @@ import {
   Member,
   Coupon,
   LocalizedName,
-  MemberPlan
+  MemberPlan,
+  MemberOffer
 } from '../../../types/member';
 
 const router = express.Router();
@@ -126,6 +127,40 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Set coupon list as empty array for now
     const couponList: Coupon[] = [];
 
+    // Create offer_list with dummy data based on API specification
+    const offerList: MemberOffer[] = [
+      {
+        offer_type: 1, // Percentage Discount on Whole Bill
+        discount_percentage: 15.0,
+        discount_amount: null,
+        product_code_list: null
+      },
+      {
+        offer_type: 2, // Amount Discount on Whole Bill
+        discount_percentage: null,
+        discount_amount: 50.0,
+        product_code_list: null
+      },
+      {
+        offer_type: 3, // Percentage Discount on Item
+        discount_percentage: 20.0,
+        discount_amount: null,
+        product_code_list: ["SKINCARE001", "SKINCARE002", "MAKEUP001"]
+      },
+      {
+        offer_type: 4, // Amount Discount on Item
+        discount_percentage: null,
+        discount_amount: 25.0,
+        product_code_list: ["BEAUTY001", "WELLNESS001"]
+      },
+      {
+        offer_type: 5, // Free Items
+        discount_percentage: null,
+        discount_amount: null,
+        product_code_list: ["SAMPLE001", "GIFT001"]
+      }
+    ];
+
     // Format member plan
     const memberPlan: MemberPlan | null = membershipLevel ? {
       name: createLocalizedName(membershipLevel.name),
@@ -153,7 +188,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       gender: customer.gender === 'male' ? 'M' : customer.gender === 'female' ? 'F' : 'U',
       extra_information: [],
       coupon_list: couponList,
-      member_plan: memberPlan
+      member_plan: memberPlan,
+      offer_list: offerList
     };
 
     // Format response according to the specified structure
