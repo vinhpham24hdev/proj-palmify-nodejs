@@ -3,6 +3,7 @@ import memberQueryRouter from './member-query';
 import transactionCloseRouter from './transaction-close';
 import transactionVoidRouter from './transaction-void';
 import transactionRefundRouter from './transaction-refund';
+import couponRedeemRouter from './coupon-redeem';
 
 const router = express.Router();
 
@@ -13,5 +14,8 @@ router.use('/', memberQueryRouter);
 router.use('/', transactionCloseRouter);
 router.use('/', transactionVoidRouter);
 router.use('/', transactionRefundRouter);
+
+// Mount coupon routes directly (for /coupon/redeem)
+router.use('/', couponRedeemRouter);
 
 export default router;
