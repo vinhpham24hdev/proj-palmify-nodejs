@@ -1,0 +1,72 @@
+import { Request, Response } from 'express';
+import { z } from 'zod';
+
+// Request body validation schema
+const pointConversionPolicyRequestSchema = z.object({
+  member_id: z.string(),
+  sub_total: z.number(),
+  service_charge: z.number(),
+  order_surcharge: z.number(),
+  discount: z.number()
+});
+
+// Response type definitions
+interface PointConversionPolicy {
+  maximum_point_redeemable: number;
+  minimum_point_required: number;
+  multiplier: number;
+}
+
+interface PointConversionPolicyResponse {
+  policy: PointConversionPolicy;
+  message_code: number;
+}
+
+export async function handlePointConversionPolicyGet(req: Request, res: Response): Promise<void> {
+  try {
+    // Validate request body
+    const validationResult = pointConversionPolicyRequestSchema.safeParse(req.body);
+    
+    if (!validationResult.success) {
+      res.status(400).json({
+        policy: {
+          maximum_point_redeemable: 0,
+          minimum_point_required: 0,
+          multiplier: 0
+        },
+        message_code: 1
+      });
+      return;
+    }
+
+    const { member_id, sub_total, service_charge, order_surcharge, discount } = validationResult.data;
+
+    // Calculate total order amount
+    const totalAmount = sub_total + service_charge + order_surcharge - discount;
+
+    // Define point conversion policy rules
+    const policy: PointConversionPolicy = {
+      maximum_point_redeemable: Math.floor(totalAmount * 0.5), // Can redeem up to 50% of order value in points
+      minimum_point_required: 100, // Minimum 100 points required to redeem
+      multiplier: 1 // 1 point = 1 unit of currency
+    };
+
+    const response: PointConversionPolicyResponse = {
+      policy,
+      message_code: 0
+    };
+
+    res.json(response);
+
+  } catch (error) {
+    console.error('Point conversion policy error:', error);
+    res.status(500).json({
+      policy: {
+        maximum_point_redeemable: 0,
+        minimum_point_required: 0,
+        multiplier: 0
+      },
+      message_code: 1
+    });
+  }
+}

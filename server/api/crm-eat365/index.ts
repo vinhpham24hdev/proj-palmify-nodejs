@@ -5,6 +5,7 @@ import transactionVoidRouter from './transaction-void';
 import transactionRefundRouter from './transaction-refund';
 import couponRedeemRouter from './coupon-redeem';
 import couponRollbackRouter from './coupon-rollback';
+import pointConversionPolicyRouter from './point-conversion-policy-router';
 
 const router = express.Router();
 
@@ -19,5 +20,8 @@ router.use('/', transactionRefundRouter);
 // Mount coupon routes directly (for /coupon/redeem, /coupon/rollback)
 router.use('/', couponRedeemRouter);
 router.use('/', couponRollbackRouter);
+
+// Mount point conversion policy route directly (for /point-conversion/policy/get)
+router.use('/', pointConversionPolicyRouter);
 
 export default router;
