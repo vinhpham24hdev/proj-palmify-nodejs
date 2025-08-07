@@ -141,7 +141,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
 
     // Format member data
     const member: Member = {
-      phone_number: customer.phone || "",
+      phone_number: (customer.phone || "").replace(/[\s\-\(\)]/g, ''), // Remove spaces and formatting
       member_id: customerMembership?.membershipNumber || customer.id,
       accumulated_points: totalAccumulatedPoints,
       point_balance: totalAccumulatedPoints, // Using same value as accumulated for now
