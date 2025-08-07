@@ -10,14 +10,14 @@ router.post('/redeem', async (req, res) => {
     
     const { member_id, coupon_id, request_token } = req.body;
     
-    // Use coupon_id as the reference_id
-    const referenceId = coupon_id || "";
+    // Temporarily disable coupon redemption for testing
+    console.log('Coupon redemption disabled for testing');
     
-    // Return success response
+    // Return disabled response
     const response = {
-      reference_id: referenceId,
-      message_code: 0,
-      error_message: ""
+      reference_id: "",
+      message_code: 1001,
+      error_message: "Coupon redemption is temporarily disabled for testing"
     };
 
     res.json(response);
