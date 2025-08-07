@@ -5,7 +5,11 @@ const router = express.Router();
 // POST /coupon/rollback - Rollback coupon redemption
 router.post('/rollback', async (req, res) => {
   try {
-
+    // Log URL and request body
+    console.log(`=== COUPON ROLLBACK REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`================================`);
     
     const { member_id, reference_id } = req.body;
     
@@ -25,7 +29,7 @@ router.post('/rollback', async (req, res) => {
     // 3. Rollback the coupon redemption in the system
     // 4. Restore the coupon to the member's available coupons
     
-    console.log(`Processing rollback for member: ${member_id}, reference: ${reference_id}`);
+
     
     // Return success response
     const response = {

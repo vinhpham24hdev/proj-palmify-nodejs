@@ -5,7 +5,11 @@ const router = express.Router();
 // POST /coupon/redeem - Redeem coupon
 router.post('/redeem', async (req, res) => {
   try {
-
+    // Log URL and request body
+    console.log(`=== COUPON REDEEM REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`=============================`);
     
     const { member_id, coupon_id, request_token } = req.body;
     
