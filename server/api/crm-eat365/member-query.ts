@@ -196,6 +196,9 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       error_message: ""
     };
 
+    // Log response
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
     res.json(response);
 
   } catch (error) {
@@ -204,6 +207,10 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       message: "Internal server error",
       error_message: "An error occurred while querying member information"
     };
+    
+    // Log error response
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    
     res.status(500).json(errorResponse);
   }
 });

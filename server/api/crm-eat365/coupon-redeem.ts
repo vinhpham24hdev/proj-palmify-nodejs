@@ -23,6 +23,9 @@ router.post('/redeem', async (req, res) => {
       error_message: ""
     };
 
+    // Log response
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
     res.json(response);
 
   } catch (error) {
@@ -34,6 +37,9 @@ router.post('/redeem', async (req, res) => {
       message_code: 1,
       error_message: "An error occurred while redeeming coupon"
     };
+    
+    // Log error response
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
     
     res.status(500).json(errorResponse);
   }

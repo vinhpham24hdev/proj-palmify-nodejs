@@ -36,6 +36,9 @@ router.post('/rollback', async (req, res) => {
       message_code: 0
     };
 
+    // Log response
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
     res.json(response);
 
   } catch (error) {
@@ -45,6 +48,9 @@ router.post('/rollback', async (req, res) => {
     const errorResponse = {
       message_code: 500
     };
+    
+    // Log error response
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
     
     res.status(500).json(errorResponse);
   }

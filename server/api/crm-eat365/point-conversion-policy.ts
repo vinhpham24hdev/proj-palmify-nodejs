@@ -62,17 +62,26 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
       message_code: 0
     };
 
-    res.json(response);
+    // Log response
+  console.log(`Response:`, JSON.stringify(response, null, 2));
+  
+  res.json(response);
 
   } catch (error) {
     console.error('Point conversion policy error:', error);
-    res.status(500).json({
+    
+    const errorResponse = {
       policy: {
         maximum_point_redeemable: 0,
         minimum_point_required: 0,
         multiplier: 0
       },
       message_code: 1
-    });
+    };
+    
+    // Log error response
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    
+    res.status(500).json(errorResponse);
   }
 }
