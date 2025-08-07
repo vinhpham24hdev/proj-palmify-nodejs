@@ -50,7 +50,7 @@ import { registerRewardPointsRoutes } from './api/reward-points';
 import { registerConfigRoutes } from './api/config';
 import { registerInventoryRoutes } from './api/inventory-routes';
 import posRoutes from './api/pos';
-import memberRoutes from './api/member/query';
+import crmEat365Routes from './api/crm-eat365';
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Note: No local uploads directory - system uses Supabase storage exclusively
@@ -108,8 +108,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POS API routes
   app.use('/api/pos', posRoutes);
   
-  // Member query routes
-  app.use('/member', memberRoutes);
+  // CRM-Eat365 API routes
+  app.use('/api/crm-eat365', crmEat365Routes);
 
   // Remove session middleware - using simplified auth instead
 

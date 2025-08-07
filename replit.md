@@ -39,6 +39,7 @@ Preferred communication style: Simple, everyday language.
 - **Modular Architecture**: Services and APIs are organized into distinct modules (e.g., Orders, Products, Customers, Payments), promoting maintainability and separation of concerns.
 - **TypeScript Strict Typing**: Extensive use of TypeScript across frontend and backend for type safety, IntelliSense support, and compile-time error detection.
 - **Comprehensive API Sorting**: All product endpoints (`/api/shop/products`, `/api/shop/sale-products`, `/api/shop/new-products`, `/api/brands/{id}/products`) support consistent sorting options including `new`, `price_low_to_high`, `price_high_to_low` for mobile app compatibility.
+- **CRM-Eat365 Integration**: Dedicated API module at `/api/crm-eat365/` for Eat365 Point of Sale system integration, including member management and query functionality.
 
 ## External Dependencies
 - **Database**: PostgreSQL (any compatible provider).

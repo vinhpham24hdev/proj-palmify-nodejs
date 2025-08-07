@@ -15,7 +15,7 @@ import {
 
 const router = express.Router();
 
-// POST /api/member/query - Query member by phone number or member ID
+// POST /api/crm-eat365/member/query - Query member by phone number or member ID
 router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryRequest>('/query', async (req, res) => {
   try {
     // Log headers for debugging
