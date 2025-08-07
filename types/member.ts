@@ -61,12 +61,7 @@ export interface MemberPlan {
   code: string;
 }
 
-export interface MemberOffer {
-  offer_type: number;
-  discount_percentage: number | null;
-  discount_amount: number | null;
-  product_code_list: string[] | null;
-}
+
 
 export interface Member {
   phone_number: string;
@@ -82,7 +77,6 @@ export interface Member {
   extra_information: ExtraInformation[];
   coupon_list: Coupon[];
   member_plan: MemberPlan | null;
-  offer_list: MemberOffer[];
 }
 
 export interface MemberQueryMetadata {

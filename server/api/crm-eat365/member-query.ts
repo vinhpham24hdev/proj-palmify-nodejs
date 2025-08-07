@@ -11,8 +11,7 @@ import {
   Coupon,
   CouponOffer,
   LocalizedName,
-  MemberPlan,
-  MemberOffer
+  MemberPlan
 } from '../../../types/member';
 
 const router = express.Router();
@@ -345,57 +344,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       }
     ];
 
-    // Create offer_list with data matching the coupon setup image
-    const offerList: MemberOffer[] = [
-      {
-        offer_type: 1, // Coupon I - Percentage Discount on Whole Bill
-        discount_percentage: 10.0,
-        discount_amount: null,
-        product_code_list: null
-      },
-      {
-        offer_type: 1, // Coupon II - Percentage Discount on Whole Bill
-        discount_percentage: 15.0,
-        discount_amount: null,
-        product_code_list: null
-      },
-      {
-        offer_type: 2, // Coupon III - Amount Discount on Whole Bill
-        discount_percentage: null,
-        discount_amount: 20.0,
-        product_code_list: null
-      },
-      {
-        offer_type: 2, // Coupon IV - Amount Discount on Whole Bill
-        discount_percentage: null,
-        discount_amount: 25.0,
-        product_code_list: null
-      },
-      {
-        offer_type: 3, // Coupon V - Percentage Discount on Item
-        discount_percentage: 20.0,
-        discount_amount: null,
-        product_code_list: ["000001"]
-      },
-      {
-        offer_type: 3, // Coupon VI - Percentage Discount on Item
-        discount_percentage: 25.0,
-        discount_amount: null,
-        product_code_list: ["000001"]
-      },
-      {
-        offer_type: 4, // Coupon VII - Amount Discount on Item
-        discount_percentage: null,
-        discount_amount: 10.0,
-        product_code_list: ["000001", "000002"]
-      },
-      {
-        offer_type: 5, // Coupon VIII - Free Items
-        discount_percentage: null,
-        discount_amount: null,
-        product_code_list: ["000001"]
-      }
-    ];
+
 
     // Format member plan
     const memberPlan: MemberPlan | null = membershipLevel ? {
@@ -424,8 +373,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       gender: customer.gender === 'male' ? 'M' : customer.gender === 'female' ? 'F' : 'U',
       extra_information: [],
       coupon_list: couponList,
-      member_plan: memberPlan,
-      offer_list: offerList
+      member_plan: memberPlan
     };
 
     // Format response according to the specified structure
