@@ -5,8 +5,13 @@ const router = express.Router();
 // POST /coupon/redeem - Redeem coupon
 router.post('/redeem', async (req, res) => {
   try {
-    // Log request body for debugging
-    console.log('Coupon redeem request body:', JSON.stringify(req.body, null, 2));
+    // Log request details for debugging (including headers and source)
+    console.log('=== COUPON REDEEM REQUEST ===');
+    console.log('Headers:', JSON.stringify(req.headers, null, 2));
+    console.log('Body:', JSON.stringify(req.body, null, 2));
+    console.log('Source IP:', req.ip || req.connection.remoteAddress);
+    console.log('User-Agent:', req.get('User-Agent'));
+    console.log('=============================');
     
     const { member_id, coupon_id, request_token } = req.body;
     
