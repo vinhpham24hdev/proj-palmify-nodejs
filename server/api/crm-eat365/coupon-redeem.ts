@@ -2,7 +2,8 @@ import express from 'express';
 
 const router = express.Router();
 
-// POST /coupon/redeem - Redeem coupon
+// POST /coupon/redeem - Redeem coupon (COMMENTED OUT FOR TESTING)
+/* 
 router.post('/redeem', async (req, res) => {
   try {
     // Log request body for debugging
@@ -35,5 +36,6 @@ router.post('/redeem', async (req, res) => {
     res.status(500).json(errorResponse);
   }
 });
+*/
 
 export default router;
