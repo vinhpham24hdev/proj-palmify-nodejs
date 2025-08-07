@@ -198,6 +198,9 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       error_message: ""
     };
 
+    // Log the response for debugging
+    console.log('Member query response:', JSON.stringify(response, null, 2));
+    
     res.json(response);
 
   } catch (error) {
