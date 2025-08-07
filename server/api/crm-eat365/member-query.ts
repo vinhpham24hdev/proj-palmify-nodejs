@@ -19,18 +19,9 @@ const router = express.Router();
 // POST /member/query - Query member by phone number or member ID
 router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryRequest>('/query', async (req, res) => {
   try {
-    // Log headers for debugging
-    const authorization = req.headers.authorization;
-    const sid = req.headers.sid;
-    console.log('Member query request headers:', {
-      authorization: authorization ? `Bearer ${authorization.substring(0, 20)}...` : 'None',
-      sid: sid || 'None'
-    });
-
     // Validate request body
     const validationResult = memberQueryRequestSchema.safeParse(req.body);
     if (!validationResult.success) {
-      console.log('Validation failed:', validationResult.error.errors);
       return res.status(400).json({
         message_code: 1,
         message: "Validation failed",
@@ -39,7 +30,6 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     }
 
     const { identifier_type, identifier } = validationResult.data;
-    console.log('Member query request:', { identifier_type, identifier });
 
 
 
@@ -200,13 +190,9 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       error_message: ""
     };
 
-    // Log the response for debugging
-    console.log('Member query response:', JSON.stringify(response, null, 2));
-    
     res.json(response);
 
   } catch (error) {
-    console.error('Member query error:', error);
     const errorResponse: MemberQueryErrorResponse = {
       message_code: 3,
       message: "Internal server error",
