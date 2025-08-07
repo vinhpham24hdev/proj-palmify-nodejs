@@ -124,10 +124,10 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Create coupon_list with random coupon_id
+    // Create coupon_list with coupon I
     const couponList: Coupon[] = [
       {
-        coupon_id: "ABC123XYZ",
+        coupon_id: "I",
         name: {
           default: "10% Whole Bill Discount",
           tc: "全單10%折扣",
