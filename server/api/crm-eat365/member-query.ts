@@ -169,7 +169,17 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
             product_code_list: null
           }
         ],
-        condition_list: [],
+        condition_list: [
+          {
+            condition_type: 1, // Item with Quantity
+            quantity: 2,
+            total_price: null,
+            product_code_list: ["000001"],
+            min_party_size: null,
+            has_max_party_size: false,
+            max_party_size: null
+          }
+        ],
         is_dine_in_supported: true,
         is_pick_up_supported: true,
         is_delivery_supported: true,
@@ -223,7 +233,17 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
             product_code_list: null
           }
         ],
-        condition_list: [],
+        condition_list: [
+          {
+            condition_type: 2, // Total Price of the Order
+            quantity: null,
+            total_price: 100.0,
+            product_code_list: null,
+            min_party_size: null,
+            has_max_party_size: false,
+            max_party_size: null
+          }
+        ],
         is_dine_in_supported: true,
         is_pick_up_supported: true,
         is_delivery_supported: true,
@@ -277,7 +297,17 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
             product_code_list: ["000001"]
           }
         ],
-        condition_list: [],
+        condition_list: [
+          {
+            condition_type: 3, // Total Quantity of the OrderSKU
+            quantity: 5,
+            total_price: null,
+            product_code_list: null,
+            min_party_size: null,
+            has_max_party_size: false,
+            max_party_size: null
+          }
+        ],
         is_dine_in_supported: true,
         is_pick_up_supported: true,
         is_delivery_supported: true,

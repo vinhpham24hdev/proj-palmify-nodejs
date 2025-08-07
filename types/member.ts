@@ -30,12 +30,12 @@ export interface CouponOffer {
 
 export interface CouponCondition {
   condition_type: number;
-  quantity: number;
+  quantity: number | null;
   total_price: number | null;
-  product_code_list: string[];
-  min_party_size: number;
+  product_code_list: string[] | null;
+  min_party_size: number | null;
   has_max_party_size: boolean;
-  max_party_size: number;
+  max_party_size: number | null;
 }
 
 export interface Coupon {
