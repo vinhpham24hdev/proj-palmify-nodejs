@@ -8,8 +8,13 @@ router.post('/redeem', async (req, res) => {
     // Log request body for debugging
     console.log('Coupon redeem request body:', JSON.stringify(req.body, null, 2));
     
-    // Generate a reference ID for the redemption
-    const referenceId = `COUP-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const { member_id, coupon_id, request_token } = req.body;
+    
+    // Generate a reference ID specifically for coupon redemption
+    // Format: REDEEM-{MEMBER_ID}-{COUPON_ID}-{TIMESTAMP}-{RANDOM}
+    const timestamp = Date.now();
+    const randomSuffix = Math.random().toString(36).substr(2, 6).toUpperCase();
+    const referenceId = `REDEEM-${member_id || 'UNKNOWN'}-${coupon_id || 'UNKNOWN'}-${timestamp}-${randomSuffix}`;
     
     // Return success response
     const response = {
