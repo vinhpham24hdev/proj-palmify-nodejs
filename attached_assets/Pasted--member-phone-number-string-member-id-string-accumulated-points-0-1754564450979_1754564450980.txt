@@ -1,0 +1,89 @@
+{
+  "member": {
+    "phone_number": "string",
+    "member_id": "string",
+    "accumulated_points": 0,
+    "point_balance": 0,
+    "credit": 0,
+    "first_name": "string",
+    "last_name": "string",
+    "remarks": "string",
+    "date_of_birth": "string",
+    "gender": "M",
+    "extra_information": [
+      {
+        "title": {
+          "default": "string",
+          "tc": "string",
+          "sc": "string",
+          "en": "string"
+        },
+        "value": "string"
+      }
+    ],
+    "coupon_list": [
+      {
+        "coupon_id": "string",
+        "name": {
+          "default": "string",
+          "tc": "string",
+          "sc": "string",
+          "en": "string"
+        },
+        "offer_list": [
+          {
+            "offer_type": 1,
+            "discount_percentage": null,
+            "discount_amount": null,
+            "product_code_list": [
+              "string"
+            ]
+          }
+        ],
+        "condition_list": [
+          {
+            "condition_type": 1,
+            "quantity": 0,
+            "total_price": null,
+            "product_code_list": [
+              "string"
+            ],
+            "min_party_size": 0,
+            "has_max_party_size": true,
+            "max_party_size": 0
+          }
+        ],
+        "is_dine_in_supported": true,
+        "is_pick_up_supported": true,
+        "is_delivery_supported": true,
+        "is_verification_code_supported": true,
+        "is_referring_store_defined_discount": true,
+        "discount_code": "string",
+        "has_end_time": true,
+        "end_time": 0,
+        "override_end_time": true
+      }
+    ],
+    "member_plan": {
+      "name": {
+        "default": "string",
+        "tc": "string",
+        "sc": "string",
+        "en": "string"
+      },
+      "discount_off": null,
+      "non_discountable_product_code_list": [
+        "string"
+      ],
+      "code": "string"
+    }
+  },
+  "metadata": {
+    "name_of_point": "string",
+    "name_of_accumulated_point": "string",
+    "name_of_credit": "string"
+  },
+  "message_code": 0,
+  "message": "string",
+  "error_message": "string"
+}

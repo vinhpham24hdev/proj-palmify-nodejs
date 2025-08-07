@@ -147,6 +147,8 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         is_pick_up_supported: true,
         is_delivery_supported: true,
         is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "WHOLE10",
         has_end_time: false,
         end_time: 0,
         override_end_time: false

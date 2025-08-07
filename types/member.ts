@@ -47,6 +47,8 @@ export interface Coupon {
   is_pick_up_supported: boolean;
   is_delivery_supported: boolean;
   is_verification_code_supported: boolean;
+  is_referring_store_defined_discount: boolean;
+  discount_code: string;
   has_end_time: boolean;
   end_time: number;
   override_end_time: boolean;
