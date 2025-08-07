@@ -9,6 +9,7 @@ import {
   memberQueryRequestSchema,
   Member,
   Coupon,
+  CouponOffer,
   LocalizedName,
   MemberPlan,
   MemberOffer
@@ -124,8 +125,225 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Set coupon list as empty array for now
-    const couponList: Coupon[] = [];
+    // Create coupon_list with 8 coupons matching the coupon setup table
+    const couponList: Coupon[] = [
+      {
+        coupon_id: "COUPON_I",
+        name: {
+          default: "10% Whole Bill Discount",
+          tc: "全單10%折扣",
+          sc: "全单10%折扣",
+          en: "10% Whole Bill Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 1,
+            discount_percentage: 10.0,
+            discount_amount: null,
+            product_code_list: null
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "WHOLE10",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_II",
+        name: {
+          default: "15% Whole Bill Discount",
+          tc: "全單15%折扣",
+          sc: "全单15%折扣",
+          en: "15% Whole Bill Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 1,
+            discount_percentage: 15.0,
+            discount_amount: null,
+            product_code_list: null
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "WHOLE15",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_III",
+        name: {
+          default: "$20 Whole Bill Discount",
+          tc: "全單$20折扣",
+          sc: "全单$20折扣",
+          en: "$20 Whole Bill Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 2,
+            discount_percentage: null,
+            discount_amount: 20.0,
+            product_code_list: null
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "AMOUNT20",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_IV",
+        name: {
+          default: "$25 Whole Bill Discount",
+          tc: "全單$25折扣",
+          sc: "全单$25折扣",
+          en: "$25 Whole Bill Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 2,
+            discount_percentage: null,
+            discount_amount: 25.0,
+            product_code_list: null
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "AMOUNT25",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_V",
+        name: {
+          default: "20% Item Discount",
+          tc: "商品20%折扣",
+          sc: "商品20%折扣",
+          en: "20% Item Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 3,
+            discount_percentage: 20.0,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "ITEM20",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_VI",
+        name: {
+          default: "25% Item Discount",
+          tc: "商品25%折扣",
+          sc: "商品25%折扣",
+          en: "25% Item Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 3,
+            discount_percentage: 25.0,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "ITEM25",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_VII",
+        name: {
+          default: "$10 Item Discount",
+          tc: "商品$10折扣",
+          sc: "商品$10折扣",
+          en: "$10 Item Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 4,
+            discount_percentage: null,
+            discount_amount: 10.0,
+            product_code_list: ["000001", "000002"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "ITEMAMT10",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "COUPON_VIII",
+        name: {
+          default: "Free Item",
+          tc: "免費商品",
+          sc: "免费商品",
+          en: "Free Item"
+        },
+        offer_list: [
+          {
+            offer_type: 5,
+            discount_percentage: null,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "FREEITEM",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      }
+    ];
 
     // Create offer_list with data matching the coupon setup image
     const offerList: MemberOffer[] = [
