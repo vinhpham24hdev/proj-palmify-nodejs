@@ -127,37 +127,55 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Set coupon list as empty array for now
     const couponList: Coupon[] = [];
 
-    // Create offer_list with dummy data based on API specification
+    // Create offer_list with data matching the coupon setup image
     const offerList: MemberOffer[] = [
       {
-        offer_type: 1, // Percentage Discount on Whole Bill
+        offer_type: 1, // Coupon I - Percentage Discount on Whole Bill
+        discount_percentage: 10.0,
+        discount_amount: null,
+        product_code_list: null
+      },
+      {
+        offer_type: 1, // Coupon II - Percentage Discount on Whole Bill
         discount_percentage: 15.0,
         discount_amount: null,
         product_code_list: null
       },
       {
-        offer_type: 2, // Amount Discount on Whole Bill
+        offer_type: 2, // Coupon III - Amount Discount on Whole Bill
         discount_percentage: null,
-        discount_amount: 50.0,
+        discount_amount: 20.0,
         product_code_list: null
       },
       {
-        offer_type: 3, // Percentage Discount on Item
-        discount_percentage: 20.0,
-        discount_amount: null,
-        product_code_list: ["SKINCARE001", "SKINCARE002", "MAKEUP001"]
-      },
-      {
-        offer_type: 4, // Amount Discount on Item
+        offer_type: 2, // Coupon IV - Amount Discount on Whole Bill
         discount_percentage: null,
         discount_amount: 25.0,
-        product_code_list: ["BEAUTY001", "WELLNESS001"]
+        product_code_list: null
       },
       {
-        offer_type: 5, // Free Items
+        offer_type: 3, // Coupon V - Percentage Discount on Item
+        discount_percentage: 20.0,
+        discount_amount: null,
+        product_code_list: ["000001"]
+      },
+      {
+        offer_type: 3, // Coupon VI - Percentage Discount on Item
+        discount_percentage: 25.0,
+        discount_amount: null,
+        product_code_list: ["000001"]
+      },
+      {
+        offer_type: 4, // Coupon VII - Amount Discount on Item
+        discount_percentage: null,
+        discount_amount: 10.0,
+        product_code_list: ["000001", "000002"]
+      },
+      {
+        offer_type: 5, // Coupon VIII - Free Items
         discount_percentage: null,
         discount_amount: null,
-        product_code_list: ["SAMPLE001", "GIFT001"]
+        product_code_list: ["000001"]
       }
     ];
 
