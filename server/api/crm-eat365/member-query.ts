@@ -127,7 +127,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Create coupon_list with 8 coupons matching the coupon setup table
     const couponList: Coupon[] = [
       {
-        coupon_id: "COUPON_I",
+        coupon_id: "I",
         name: {
           default: "10% Whole Bill Discount",
           tc: "全單10%折扣",
@@ -154,7 +154,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_II",
+        coupon_id: "II",
         name: {
           default: "15% Whole Bill Discount",
           tc: "全單15%折扣",
@@ -181,7 +181,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_III",
+        coupon_id: "III",
         name: {
           default: "$20 Whole Bill Discount",
           tc: "全單$20折扣",
@@ -208,7 +208,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_IV",
+        coupon_id: "IV",
         name: {
           default: "$25 Whole Bill Discount",
           tc: "全單$25折扣",
@@ -235,7 +235,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_V",
+        coupon_id: "V",
         name: {
           default: "20% Item Discount",
           tc: "商品20%折扣",
@@ -262,7 +262,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_VI",
+        coupon_id: "VI",
         name: {
           default: "25% Item Discount",
           tc: "商品25%折扣",
@@ -289,7 +289,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_VII",
+        coupon_id: "VII",
         name: {
           default: "$10 Item Discount",
           tc: "商品$10折扣",
@@ -316,7 +316,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       },
       {
-        coupon_id: "COUPON_VIII",
+        coupon_id: "VIII",
         name: {
           default: "Free Item",
           tc: "免費商品",
