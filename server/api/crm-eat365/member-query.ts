@@ -124,7 +124,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Create coupon_list with coupon I restored
+    // Create coupon_list matching Eat365 specifications from documentation
     const couponList: Coupon[] = [
       {
         coupon_id: "I",
@@ -149,6 +149,216 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         is_verification_code_supported: false,
         is_referring_store_defined_discount: false,
         discount_code: "WHOLE10",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "II",
+        name: {
+          default: "15% Whole Bill Discount",
+          tc: "全單15%折扣",
+          sc: "全单15%折扣",
+          en: "15% Whole Bill Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 1,
+            discount_percentage: 15.0,
+            discount_amount: null,
+            product_code_list: null
+          }
+        ],
+        condition_list: [
+          {
+            condition_type: 1,
+            quantity: 2,
+            total_price: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "ITEM15",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "III",
+        name: {
+          default: "$20 Off",
+          tc: "減$20",
+          sc: "减$20",
+          en: "$20 Off"
+        },
+        offer_list: [
+          {
+            offer_type: 2,
+            discount_percentage: null,
+            discount_amount: 20.0,
+            product_code_list: null
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "AMOUNT20",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "IV",
+        name: {
+          default: "$25 Off",
+          tc: "減$25",
+          sc: "减$25",
+          en: "$25 Off"
+        },
+        offer_list: [
+          {
+            offer_type: 2,
+            discount_percentage: null,
+            discount_amount: 25.0,
+            product_code_list: null
+          }
+        ],
+        condition_list: [
+          {
+            condition_type: 2,
+            quantity: null,
+            total_price: 100.0,
+            product_code_list: null
+          }
+        ],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "AMOUNT25",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "V",
+        name: {
+          default: "20% Product Discount",
+          tc: "產品20%折扣",
+          sc: "产品20%折扣",
+          en: "20% Product Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 3,
+            discount_percentage: 20.0,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "PRODUCT20",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "VI",
+        name: {
+          default: "25% Product Discount",
+          tc: "產品25%折扣",
+          sc: "产品25%折扣",
+          en: "25% Product Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 3,
+            discount_percentage: 25.0,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [
+          {
+            condition_type: 3,
+            quantity: 5,
+            total_price: null,
+            product_code_list: null
+          }
+        ],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "PRODUCT25",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "VII",
+        name: {
+          default: "$10 Off Products",
+          tc: "產品減$10",
+          sc: "产品减$10",
+          en: "$10 Off Products"
+        },
+        offer_list: [
+          {
+            offer_type: 4,
+            discount_percentage: null,
+            discount_amount: 10.0,
+            product_code_list: ["000001", "000002"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "PRODUCTS10",
+        has_end_time: false,
+        end_time: 0,
+        override_end_time: false
+      },
+      {
+        coupon_id: "VIII",
+        name: {
+          default: "Product Discount",
+          tc: "產品折扣",
+          sc: "产品折扣",
+          en: "Product Discount"
+        },
+        offer_list: [
+          {
+            offer_type: 5,
+            discount_percentage: null,
+            discount_amount: null,
+            product_code_list: ["000001"]
+          }
+        ],
+        condition_list: [],
+        is_dine_in_supported: true,
+        is_pick_up_supported: true,
+        is_delivery_supported: true,
+        is_verification_code_supported: false,
+        is_referring_store_defined_discount: false,
+        discount_code: "PRODUCT",
         has_end_time: false,
         end_time: 0,
         override_end_time: false
