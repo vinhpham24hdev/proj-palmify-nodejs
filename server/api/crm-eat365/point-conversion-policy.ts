@@ -24,6 +24,12 @@ interface PointConversionPolicyResponse {
 
 export async function handlePointConversionPolicyGet(req: Request, res: Response): Promise<void> {
   try {
+    // Log URL and request body
+    console.log(`=== POINT CONVERSION POLICY REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`=======================================`);
+
     // Validate request body
     const validationResult = pointConversionPolicyRequestSchema.safeParse(req.body);
     

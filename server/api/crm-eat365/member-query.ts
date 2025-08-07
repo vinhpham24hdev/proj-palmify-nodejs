@@ -19,6 +19,12 @@ const router = express.Router();
 // POST /member/query - Query member by phone number or member ID
 router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryRequest>('/query', async (req, res) => {
   try {
+    // Log URL and request body
+    console.log(`=== MEMBER QUERY REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`=============================`);
+
     // Validate request body
     const validationResult = memberQueryRequestSchema.safeParse(req.body);
     if (!validationResult.success) {

@@ -5,13 +5,7 @@ const router = express.Router();
 // POST /coupon/rollback - Rollback coupon redemption
 router.post('/rollback', async (req, res) => {
   try {
-    // Log request details for debugging (including headers and source)
-    console.log('=== COUPON ROLLBACK REQUEST ===');
-    console.log('Headers:', JSON.stringify(req.headers, null, 2));
-    console.log('Body:', JSON.stringify(req.body, null, 2));
-    console.log('Source IP:', req.ip || req.connection.remoteAddress);
-    console.log('User-Agent:', req.get('User-Agent'));
-    console.log('================================');
+
     
     const { member_id, reference_id } = req.body;
     
