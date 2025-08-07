@@ -108,8 +108,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // POS API routes
   app.use('/api/pos', posRoutes);
   
-  // CRM-Eat365 API routes (maintaining original /member/query endpoint)
+  // CRM-Eat365 API routes (maintaining original /member/query endpoint and adding /transaction routes)
   app.use('/member', crmEat365Routes);
+  app.use('/transaction', crmEat365Routes);
 
   // Remove session middleware - using simplified auth instead
 
