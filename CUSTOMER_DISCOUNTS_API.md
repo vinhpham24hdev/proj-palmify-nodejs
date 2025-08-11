@@ -150,10 +150,50 @@ curl -X GET "https://your-domain.com/api/discounts/customer/4e3e69f2-9e8b-4aaf-b
 }
 ```
 
+## TypeScript Support
+
+The API includes comprehensive TypeScript types for type-safe integration:
+
+### Types Available
+- `GetCustomerDiscountsResponse` - Success response type
+- `CustomerDiscountItem` - Individual discount item type
+- `CustomerDiscountsApiResponse` - Union of all possible responses
+- `CustomerDiscountsApiClient` - Type-safe client class
+- `CustomerDiscountUtils` - Utility functions for discount manipulation
+
+### Example TypeScript Usage
+```typescript
+import { CustomerDiscountsApiClient, CustomerDiscountUtils } from './types/customer-discounts-client';
+
+const client = new CustomerDiscountsApiClient('https://your-api-domain.com');
+
+async function loadCustomerDiscounts(customerId: string) {
+  const response = await client.getCustomerDiscounts(customerId);
+  
+  if (CustomerDiscountsApiClient.isSuccessResponse(response)) {
+    // TypeScript knows this is GetCustomerDiscountsResponse
+    const birthdaySpecials = CustomerDiscountUtils.getBirthdaySpecials(response.discounts);
+    const bestDiscount = CustomerDiscountUtils.getBestDiscount(response.discounts, 50);
+    
+    return {
+      allDiscounts: response.discounts,
+      birthdaySpecials,
+      bestDiscount
+    };
+  } else {
+    // TypeScript knows this is an error response
+    console.error('API error:', response.message);
+  }
+}
+```
+
 ## Implementation Notes
 
 - This is a public endpoint that doesn't require authentication
+- Full TypeScript support with strict typing and validation
+- UUID validation for customer ID parameters
 - The endpoint efficiently filters discounts at the database level for performance
 - Birthday coupon logic considers the current year's birthday date
 - First-time customer discounts consider the customer's registration date and validity period
 - All date comparisons use the server's current time zone
+- Includes type-safe client and utility functions for easy integration

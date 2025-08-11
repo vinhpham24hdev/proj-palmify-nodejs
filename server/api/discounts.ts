@@ -23,6 +23,14 @@ import {
   PutDiscountUsageResponse,
   DeleteDiscountUsageResponse
 } from '../../types/discounts';
+import {
+  getCustomerDiscountsParamsSchema,
+  type GetCustomerDiscountsResponse,
+  type CustomerDiscountsApiResponse,
+  type CustomerDiscountItem,
+  EligibilityReason,
+  type CustomerEligibilityType
+} from '../../types/customer-discounts';
 
 // Helper function for Zod validation errors
 const handleZodError = (err: z.ZodError, res: Response) => {
@@ -348,13 +356,18 @@ export function registerDiscountsRoutes(app: Express): void {
   });
 
   // Get discounts for a specific customer (Public endpoint for mobile app)
-  app.get("/api/discounts/customer/:customerId", async (req: Request, res: Response) => {
+  app.get("/api/discounts/customer/:customerId", async (req: Request, res: Response<CustomerDiscountsApiResponse>) => {
     try {
-      const customerId = req.params.customerId;
+      // Validate customer ID parameter
+      const validationResult = getCustomerDiscountsParamsSchema.safeParse(req.params);
       
-      if (!customerId) {
-        return res.status(400).json({ message: "Customer ID is required" });
+      if (!validationResult.success) {
+        return res.status(400).json({ 
+          message: "Customer ID is required" 
+        });
       }
+      
+      const { customerId } = validationResult.data;
 
       // Get customer information to check birth date for birthday coupons
       const customer = await customersStorage.getCustomer(customerId);
@@ -362,7 +375,7 @@ export function registerDiscountsRoutes(app: Express): void {
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
-      const customerBirthDate = customer.birthDate ? new Date(customer.birthDate) : null;
+      const customerBirthDate = customer.birthDay ? new Date(customer.birthDay) : null;
       const now = new Date();
 
       // Get all active discounts
@@ -380,15 +393,16 @@ export function registerDiscountsRoutes(app: Express): void {
           return false;
         }
 
-        // Check customer eligibility
-        switch (discount.customerEligibility) {
+        // Check customer eligibility with strict typing
+        const eligibility = discount.customerEligibility as CustomerEligibilityType;
+        switch (eligibility) {
           case 'all':
             // Everyone is eligible
             break;
           
           case 'specific_customers':
             // Check if customer is in the eligible list
-            if (!discount.eligibleCustomerIds || !discount.eligibleCustomerIds.includes(customerId)) {
+            if (!discount.eligibleCustomerIds || !Array.isArray(discount.eligibleCustomerIds) || !discount.eligibleCustomerIds.includes(customerId)) {
               return false;
             }
             break;
@@ -433,50 +447,70 @@ export function registerDiscountsRoutes(app: Express): void {
         return true;
       });
 
-      // Transform discounts for mobile app response
-      const responseDiscounts = customerDiscounts.map(discount => ({
-        id: discount.id,
-        code: discount.code,
-        name: discount.name,
-        description: discount.description,
-        category: discount.category,
-        type: discount.type,
-        value: discount.value,
-        minimumOrderAmount: discount.minimumOrderAmount,
-        maximumDiscountAmount: discount.maximumDiscountAmount,
-        usageLimit: discount.usageLimit,
-        usedCount: discount.usedCount,
-        isActive: discount.isActive,
-        startsAt: discount.startsAt,
-        expiresAt: discount.expiresAt,
-        appliesTo: discount.appliesTo,
-        eligibleProductIds: discount.eligibleProductIds,
-        eligibleCollectionIds: discount.eligibleCollectionIds,
-        isBirthdayCoupon: discount.isBirthdayCoupon,
-        validDaysBeforeBirthday: discount.validDaysBeforeBirthday,
-        validDaysAfterBirthday: discount.validDaysAfterBirthday,
-        combinable: discount.combinable,
-        // Additional mobile-friendly fields
-        isExpired: discount.expiresAt ? new Date(discount.expiresAt) < now : false,
-        daysUntilExpiry: discount.expiresAt ? Math.ceil((new Date(discount.expiresAt).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null,
-        canUse: true, // All returned discounts are usable by this customer
-        eligibilityReason: discount.customerEligibility === 'all' ? 'Available to all customers' :
-                          discount.customerEligibility === 'specific_customers' ? 'Available to selected customers' :
-                          discount.customerEligibility === 'first_time_registration' ? 'First-time customer discount' :
-                          'Available discount',
-        isBirthdaySpecial: discount.isBirthdayCoupon && customerBirthDate ? true : false
-      }));
+      // Transform discounts for mobile app response with strict typing
+      const responseDiscounts: CustomerDiscountItem[] = customerDiscounts.map(discount => {
+        const eligibility = discount.customerEligibility as CustomerEligibilityType;
+        let eligibilityReason: string;
+        
+        switch (eligibility) {
+          case 'all':
+            eligibilityReason = EligibilityReason.ALL_CUSTOMERS;
+            break;
+          case 'specific_customers':
+            eligibilityReason = EligibilityReason.SPECIFIC_CUSTOMERS;
+            break;
+          case 'first_time_registration':
+            eligibilityReason = EligibilityReason.FIRST_TIME_REGISTRATION;
+            break;
+          default:
+            eligibilityReason = EligibilityReason.AVAILABLE_DISCOUNT;
+        }
 
-      res.json({
+        return {
+          id: discount.id,
+          code: discount.code,
+          name: discount.name,
+          description: discount.description,
+          category: discount.category as CustomerDiscountItem['category'],
+          type: discount.type as CustomerDiscountItem['type'],
+          value: discount.value,
+          minimumOrderAmount: discount.minimumOrderAmount,
+          maximumDiscountAmount: discount.maximumDiscountAmount,
+          usageLimit: discount.usageLimit,
+          usedCount: Number(discount.usedCount) || 0,
+          isActive: Boolean(discount.isActive),
+          startsAt: discount.startsAt ? discount.startsAt.toISOString() : null,
+          expiresAt: discount.expiresAt ? discount.expiresAt.toISOString() : null,
+          appliesTo: discount.appliesTo as CustomerDiscountItem['appliesTo'],
+          eligibleProductIds: discount.eligibleProductIds as number[] | null,
+          eligibleCollectionIds: discount.eligibleCollectionIds as number[] | null,
+          isBirthdayCoupon: Boolean(discount.isBirthdayCoupon),
+          validDaysBeforeBirthday: discount.validDaysBeforeBirthday,
+          validDaysAfterBirthday: discount.validDaysAfterBirthday,
+          combinable: Boolean(discount.combinable),
+          // Additional mobile-friendly fields
+          isExpired: discount.expiresAt ? new Date(discount.expiresAt) < now : false,
+          daysUntilExpiry: discount.expiresAt ? Math.ceil((new Date(discount.expiresAt).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null,
+          canUse: true, // All returned discounts are usable by this customer
+          eligibilityReason,
+          isBirthdaySpecial: discount.isBirthdayCoupon && customerBirthDate ? true : false
+        };
+      });
+
+      const response: GetCustomerDiscountsResponse = {
         customerId,
         discounts: responseDiscounts,
         totalCount: responseDiscounts.length,
         message: `Found ${responseDiscounts.length} available discount(s) for customer`
-      });
+      };
+
+      res.json(response);
 
     } catch (error) {
       console.error('Error fetching customer discounts:', error);
-      res.status(500).json({ message: "Failed to fetch customer discounts" });
+      res.status(500).json({ 
+        message: "Failed to fetch customer discounts" 
+      });
     }
   });
 }
