@@ -50,6 +50,7 @@ const amountOffOrderSchema = z.object({
   eligibility: z.enum(["all_customers", "specific_customer_segments", "specific_customers", "first_time_registration"]).default("all_customers"),
   selectedCustomers: z.array(z.number()).default([]),
   selectedSegments: z.array(z.string()).default([]),
+  validDays: z.number().min(1, "Valid days must be at least 1").max(365, "Valid days cannot exceed 365").optional(),
   
   // Usage limits
   totalUsageLimit: z.number().optional(),
@@ -103,6 +104,7 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
       eligibility: "all_customers",
       selectedCustomers: [],
       selectedSegments: [],
+      validDays: undefined,
       limitTotalUses: false,
       limitOnePerCustomer: false,
       combineWithOtherDiscounts: false,
@@ -679,6 +681,34 @@ export default function AmountOffOrderForm({ mode, discountId, onCancel }: Amoun
                         </div>
                       )}
                     </div>
+                  )}
+
+                  {watchedValues.eligibility === "first_time_registration" && (
+                    <FormField
+                      control={form.control}
+                      name="validDays"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valid Days</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              max="365"
+                              placeholder="Enter valid days (1-365)"
+                              className="w-[200px]"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(Number(e.target.value) || undefined)}
+                            />
+                          </FormControl>
+                          <p className="text-sm text-gray-500">
+                            Number of days after customer registration when this discount is valid.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   )}
                 </CardContent>
               </Card>

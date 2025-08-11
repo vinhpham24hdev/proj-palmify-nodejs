@@ -456,6 +456,7 @@ export const discounts = pgTable("discounts", {
   customerEligibility: text("customer_eligibility").default("all"), // "all", "specific_customers", "customer_groups", "first_time_registration"
   eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
   isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
+  validDays: integer("valid_days"), // Number of days the discount is valid for first_time_registration eligibility
   combinable: boolean("combinable").default(false), // can be combined with other discounts
   combineWithProductDiscounts: boolean("combine_with_product_discounts").default(false),
   combineWithOrderDiscounts: boolean("combine_with_order_discounts").default(false),
@@ -483,6 +484,7 @@ export const insertDiscountSchema = createInsertSchema(discounts).omit({
   type: z.enum(["percentage", "fixed_amount", "free_shipping"]),
   appliesTo: z.enum(["all_products", "specific_products", "specific_collections"]).default("specific_products"),
   customerEligibility: z.enum(["all", "specific_customers", "customer_groups", "first_time_registration"]).default("all"),
+  validDays: z.number().min(1, "Valid days must be at least 1").max(365, "Valid days cannot exceed 365").optional(),
   startsAt: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   expiresAt: z.string().or(z.date()).transform((val) => new Date(val)).nullable().optional(),
 });

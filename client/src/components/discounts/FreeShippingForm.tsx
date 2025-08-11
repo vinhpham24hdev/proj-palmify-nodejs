@@ -31,6 +31,7 @@ const freeShippingSchema = z.object({
   description: z.string().optional(),
   eligibility: z.enum(["all_customers", "specific_customers", "first_time_registration"]),
   selectedCustomers: z.array(z.string()).optional(),
+  validDays: z.number().min(1, "Valid days must be at least 1").max(365, "Valid days cannot exceed 365").optional(),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
@@ -77,6 +78,7 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
       method: "discount_code",
       eligibility: "all_customers",
       selectedCustomers: [] as string[],
+      validDays: undefined,
       minimumRequirement: "no_minimum",
       excludeShippingRatesEnabled: false,
       limitTotalUses: false,
@@ -442,6 +444,34 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                         )}
                       </div>
                     </div>
+                  )}
+
+                  {watchedValues.eligibility === "first_time_registration" && (
+                    <FormField
+                      control={form.control}
+                      name="validDays"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valid Days</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min="1"
+                              max="365"
+                              placeholder="Enter valid days (1-365)"
+                              className="w-[200px]"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => field.onChange(Number(e.target.value) || undefined)}
+                            />
+                          </FormControl>
+                          <p className="text-sm text-gray-500">
+                            Number of days after customer registration when this discount is valid.
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   )}
                 </CardContent>
               </Card>

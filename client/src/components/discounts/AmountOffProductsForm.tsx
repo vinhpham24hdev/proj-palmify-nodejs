@@ -44,6 +44,7 @@ const amountOffProductsSchema = z.object({
   eligibility: z.enum(["all_customers", "specific_customers", "specific_customer_segments", "first_time_registration"]),
   selectedCustomers: z.array(z.string()).default([]),
   selectedSegments: z.array(z.string()).default([]),
+  validDays: z.number().min(1, "Valid days must be at least 1").max(365, "Valid days cannot exceed 365").optional(),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
@@ -64,9 +65,13 @@ const amountOffProductsSchema = z.object({
   if (data.method === "automatic_discount" && !data.title?.trim()) {
     return false;
   }
+  // Validate validDays for first_time_registration
+  if (data.eligibility === "first_time_registration" && (!data.validDays || data.validDays < 1 || data.validDays > 365)) {
+    return false;
+  }
   return true;
 }, {
-  message: "Code is required for discount codes, title is required for automatic discounts",
+  message: "Code is required for discount codes, title is required for automatic discounts, valid days (1-365) required for first time registration",
   path: ["code"] // This will be overridden in the form
 });
 
@@ -125,6 +130,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
       eligibility: "all_customers",
       selectedCustomers: [],
       selectedSegments: [],
+      validDays: undefined,
       minimumRequirement: "no_minimum",
       minimumAmount: 0,
       minimumQuantity: 0,
@@ -172,9 +178,11 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         appliesTo: (discount.appliesTo as "all_products" | "specific_products" | "specific_collections") || "all_products",
         selectedProducts: (discount.eligibleProductIds as number[]) || [] as number[],
         selectedCollections: (discount.eligibleCollectionIds as number[]) || [] as number[],
-        eligibility: discount.customerEligibility === "all" ? "all_customers" : "specific_customers",
+        eligibility: discount.customerEligibility === "all" ? "all_customers" : 
+                    discount.customerEligibility === "first_time_registration" ? "first_time_registration" : "specific_customers",
         selectedCustomers: (discount.eligibleCustomerIds as string[]) || [] as string[],
         selectedSegments: [],
+        validDays: (discount as any).validDays || undefined,
         minimumRequirement: discount.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
         minimumAmount: discount.minimumOrderAmount || undefined,
         minimumQuantity: (discount as any).minimumQuantity || undefined,
@@ -235,8 +243,10 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
         usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
 
         isActive: true,
-        customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
+        customerEligibility: data.eligibility === "all_customers" ? "all" : 
+                           data.eligibility === "first_time_registration" ? "first_time_registration" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
+        validDays: data.eligibility === "first_time_registration" ? data.validDays : undefined,
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         combineWithProductDiscounts: data.combineWithProductDiscounts,
         combineWithOrderDiscounts: data.combineWithOrderDiscounts,
@@ -759,6 +769,39 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
                           </span>
                         )}
                       </div>
+                    </div>
+                  )}
+
+                  {watchedValues.eligibility === "first_time_registration" && (
+                    <div className="space-y-2">
+                      <FormField
+                        control={form.control}
+                        name="validDays"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-sm font-medium">Valid days</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="Enter valid days (1-365)"
+                                min="1"
+                                max="365"
+                                {...field}
+                                value={field.value || ""}
+                                onChange={(e) => {
+                                  const value = e.target.value;
+                                  field.onChange(value === "" ? undefined : parseInt(value));
+                                }}
+                                className="w-full"
+                              />
+                            </FormControl>
+                            <p className="text-xs text-gray-500">
+                              The number in field means: Valid for how many days
+                            </p>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
                   )}
                 </CardContent>
