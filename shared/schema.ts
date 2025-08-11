@@ -457,6 +457,11 @@ export const discounts = pgTable("discounts", {
   eligibleCustomerIds: json("eligible_customer_ids"), // array of customer IDs
   isFirstTimeCustomerOnly: boolean("is_first_time_customer_only").default(false),
   validDays: integer("valid_days"), // Number of days the discount is valid for first_time_registration eligibility
+  
+  // Birthday coupon specific fields
+  isBirthdayCoupon: boolean("is_birthday_coupon").default(false),
+  validDaysBeforeBirthday: integer("valid_days_before_birthday"), // Days before birthday when coupon becomes available
+  validDaysAfterBirthday: integer("valid_days_after_birthday"), // Days after birthday when coupon expires
   combinable: boolean("combinable").default(false), // can be combined with other discounts
   combineWithProductDiscounts: boolean("combine_with_product_discounts").default(false),
   combineWithOrderDiscounts: boolean("combine_with_order_discounts").default(false),

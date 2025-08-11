@@ -34,12 +34,13 @@ Preferred communication style: Simple, everyday language.
 - **File Upload**: Supabase Storage for secure image uploads with local storage fallback.
 - **Apple Wallet Integration**: Generation of `.pkpass` files for membership passes, leveraging `passkit-generator` and production certificates.
 - **Payment Processing**: Stripe integration with secure webhooks, automatic payment timeout handling, and transactional database operations for data consistency.
-- **Discount System**: Comprehensive discount management (amount-off products/orders, buy-X-get-Y, free shipping) with advanced validation, combination rules, and usage tracking.
+- **Discount System**: Comprehensive discount management (amount-off products/orders, buy-X-get-Y, free shipping) with advanced validation, combination rules, usage tracking, and birthday coupon functionality with configurable validity periods.
 - **Reward Points**: Automatic point awarding based on spending, redemption, and expiry management.
 - **Modular Architecture**: Services and APIs are organized into distinct modules (e.g., Orders, Products, Customers, Payments), promoting maintainability and separation of concerns.
 - **TypeScript Strict Typing**: Extensive use of TypeScript across frontend and backend for type safety, IntelliSense support, and compile-time error detection.
 - **Comprehensive API Sorting**: All product endpoints (`/api/shop/products`, `/api/shop/sale-products`, `/api/shop/new-products`, `/api/brands/{id}/products`) support consistent sorting options including `new`, `price_low_to_high`, `price_high_to_low` for mobile app compatibility.
 - **CRM-Eat365 Integration**: Dedicated API module at `/api/crm-eat365/` for Eat365 Point of Sale system integration, including member management and query functionality.
+- **Birthday Coupon System**: Advanced birthday-based discount management with configurable validity periods (days before and after birthday) across all discount types, providing personalized customer engagement through targeted promotional campaigns.
 
 ## External Dependencies
 - **Database**: PostgreSQL (any compatible provider).

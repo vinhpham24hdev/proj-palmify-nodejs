@@ -32,6 +32,11 @@ const freeShippingSchema = z.object({
   eligibility: z.enum(["all_customers", "specific_customers", "first_time_registration"]),
   selectedCustomers: z.array(z.string()).optional(),
   validDays: z.number().min(1, "Valid days must be at least 1").max(365, "Valid days cannot exceed 365").optional(),
+  
+  // Birthday coupon fields
+  isBirthdayCoupon: z.boolean().default(false),
+  validDaysBeforeBirthday: z.number().min(0, "Valid days before birthday must be at least 0").max(365, "Valid days before birthday cannot exceed 365").optional(),
+  validDaysAfterBirthday: z.number().min(0, "Valid days after birthday must be at least 0").max(365, "Valid days after birthday cannot exceed 365").optional(),
   minimumRequirement: z.enum(["no_minimum", "minimum_purchase_amount", "minimum_quantity"]),
   minimumAmount: z.number().optional(),
   minimumQuantity: z.number().optional(),
@@ -79,6 +84,9 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
       eligibility: "all_customers",
       selectedCustomers: [] as string[],
       validDays: undefined,
+      isBirthdayCoupon: false,
+      validDaysBeforeBirthday: undefined,
+      validDaysAfterBirthday: undefined,
       minimumRequirement: "no_minimum",
       excludeShippingRatesEnabled: false,
       limitTotalUses: false,
@@ -110,6 +118,9 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                    discount.customerEligibility === "first_time_registration" ? "first_time_registration" : "specific_customers",
         selectedCustomers: (discount.eligibleCustomerIds as string[]) || [] as string[],
         validDays: discount.validDays || undefined,
+        isBirthdayCoupon: (discount as any).isBirthdayCoupon || false,
+        validDaysBeforeBirthday: (discount as any).validDaysBeforeBirthday || undefined,
+        validDaysAfterBirthday: (discount as any).validDaysAfterBirthday || undefined,
         minimumRequirement: discount.minimumOrderAmount ? "minimum_purchase_amount" : "no_minimum",
         minimumAmount: discount.minimumOrderAmount || undefined,
         minimumQuantity: (discount as any).minimumQuantity || undefined,
@@ -167,6 +178,9 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
         isFirstTimeCustomerOnly: data.eligibility === "first_time_registration",
         validDays: data.eligibility === "first_time_registration" ? data.validDays : undefined,
+        isBirthdayCoupon: data.isBirthdayCoupon,
+        validDaysBeforeBirthday: data.isBirthdayCoupon ? data.validDaysBeforeBirthday : undefined,
+        validDaysAfterBirthday: data.isBirthdayCoupon ? data.validDaysAfterBirthday : undefined,
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         combineWithProductDiscounts: data.combineWithProductDiscounts,
         combineWithOrderDiscounts: data.combineWithOrderDiscounts,
@@ -478,6 +492,82 @@ export default function FreeShippingForm({ mode, discountId, onCancel }: FreeShi
                       )}
                     />
                   )}
+
+                  {/* Birthday Coupon Section */}
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="isBirthdayCoupon"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                          <FormControl>
+                            <input
+                              type="checkbox"
+                              checked={field.value}
+                              onChange={field.onChange}
+                              className="w-4 h-4 mt-1"
+                            />
+                          </FormControl>
+                          <div className="space-y-1 leading-none">
+                            <label className="text-sm font-medium">Birthday Coupon</label>
+                            <p className="text-xs text-muted-foreground">
+                              This discount will be available to customers around their birthday
+                            </p>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+
+                    {watchedValues.isBirthdayCoupon && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-7">
+                        <FormField
+                          control={form.control}
+                          name="validDaysBeforeBirthday"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Valid days before birthday</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="e.g., 7"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                              <p className="text-xs text-muted-foreground">
+                                How many days before the customer's birthday the coupon should be shown
+                              </p>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="validDaysAfterBirthday"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Valid days after birthday</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  placeholder="e.g., 30"
+                                  {...field}
+                                  value={field.value || ""}
+                                  onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                              <p className="text-xs text-muted-foreground">
+                                How many days after the customer's birthday the coupon should still be valid
+                              </p>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
