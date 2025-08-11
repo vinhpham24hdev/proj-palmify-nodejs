@@ -163,7 +163,7 @@ export default function AmountOffProductsForm({ mode, discountId, onCancel }: Am
     queryKey: ["/api/customers"],
   });
   
-  const customers = customersResponse?.customers || [];
+  const customers = (customersResponse as any)?.customers || [];
 
   // Populate form with existing data in edit mode
   useEffect(() => {

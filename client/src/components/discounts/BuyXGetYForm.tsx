@@ -145,7 +145,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
     queryKey: ["/api/customers"],
   });
   
-  const customers = customersResponse?.customers || [];
+  const customers = (customersResponse as any)?.customers || [];
 
   // Populate form with existing data in edit mode
   useEffect(() => {
@@ -939,7 +939,7 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                             </FormItem>
                           )}
                         />
-                        {!watchedValues.customerUsageLimit && (
+                        {!watchedValues.maxUsesPerOrder && (
                           <p className="text-sm text-red-600 mt-1 flex items-center gap-1">
                             <span className="inline-block w-4 h-4 text-center leading-4 bg-red-100 rounded-full text-xs">!</span>
                             Maximum number of uses per order can't be blank
