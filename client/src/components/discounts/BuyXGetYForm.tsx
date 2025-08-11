@@ -180,8 +180,10 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
                      discountData.customerGets === "amount_off" ? "amount_off" : "free",
         getValueAmount: discountData.customerGetsValue || 0,
         
-        eligibility: discount.customerEligibility === "all" ? "all_customers" : "specific_customers",
+        eligibility: discount.customerEligibility === "all" ? "all_customers" : 
+                   discount.customerEligibility === "first_time_registration" ? "first_time_registration" : "specific_customers",
         selectedCustomers: (discount.eligibleCustomerIds as string[]) || [],
+        validDays: discount.validDays || undefined,
 
         limitTotalUses: !!discount.usageLimit,
         totalUsageLimit: discount.usageLimit || undefined,
@@ -231,8 +233,11 @@ export default function BuyXGetYForm({ mode, discountId, onCancel }: BuyXGetYFor
         usageLimit: data.limitTotalUses ? data.totalUsageLimit : undefined,
         usageLimitPerCustomer: data.limitOnePerCustomer ? 1 : undefined,
         isActive: true,
-        customerEligibility: data.eligibility === "all_customers" ? "all" : "specific_customers",
+        customerEligibility: data.eligibility === "all_customers" ? "all" : 
+                         data.eligibility === "first_time_registration" ? "first_time_registration" : "specific_customers",
         eligibleCustomerIds: data.eligibility === "specific_customers" ? data.selectedCustomers : undefined,
+        isFirstTimeCustomerOnly: data.eligibility === "first_time_registration",
+        validDays: data.eligibility === "first_time_registration" ? data.validDays : undefined,
         combinable: data.combineWithProductDiscounts || data.combineWithOrderDiscounts || data.combineWithShippingDiscounts,
         combineWithProductDiscounts: data.combineWithProductDiscounts,
         combineWithOrderDiscounts: data.combineWithOrderDiscounts,
