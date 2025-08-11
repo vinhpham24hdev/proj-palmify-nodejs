@@ -4,6 +4,7 @@ import { customersStorage } from '../storage/customers';
 import { 
   adminAuth,
   auditLog,
+  requireAuth,
   AuthenticatedRequest 
 } from '../middleware/auth';
 import { insertDiscountSchema } from '../../shared/schema';
@@ -24,7 +25,6 @@ import {
   DeleteDiscountUsageResponse
 } from '../../types/discounts';
 import {
-  getCustomerDiscountsParamsSchema,
   type GetCustomerDiscountsResponse,
   type CustomerDiscountsApiResponse,
   type CustomerDiscountItem,
@@ -355,19 +355,17 @@ export function registerDiscountsRoutes(app: Express): void {
     }
   });
 
-  // Get discounts for a specific customer (Public endpoint for mobile app)
-  app.get("/api/discounts/customer/:customerId", async (req: Request, res: Response<CustomerDiscountsApiResponse>) => {
+  // Get discounts for authenticated customer (Authenticated endpoint for mobile app)
+  app.get("/api/discounts/customer", requireAuth, async (req: AuthenticatedRequest, res: Response<CustomerDiscountsApiResponse>) => {
     try {
-      // Validate customer ID parameter
-      const validationResult = getCustomerDiscountsParamsSchema.safeParse(req.params);
+      // Get customer ID from authenticated user
+      const customerId = req.user?.id;
       
-      if (!validationResult.success) {
-        return res.status(400).json({ 
-          message: "Customer ID is required" 
+      if (!customerId) {
+        return res.status(401).json({ 
+          message: "Authentication required" 
         });
       }
-      
-      const { customerId } = validationResult.data;
 
       // Get customer information to check birth date for birthday coupons
       const customer = await customersStorage.getCustomer(customerId);

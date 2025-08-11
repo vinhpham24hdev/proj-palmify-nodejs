@@ -5,12 +5,13 @@ This API endpoint allows mobile applications to retrieve all available discounts
 
 ## Endpoint
 
-### GET /api/discounts/customer/{customerId}
+### GET /api/discounts/customer
 
-Returns all discounts that a specific customer is eligible to use.
+Returns all discounts that the authenticated customer is eligible to use.
 
-**URL Parameters:**
-- `customerId` (string, required): The unique identifier of the customer
+**Authentication Required:**
+- Bearer token in Authorization header
+- Customer identification from authenticated session (no URL parameters)
 
 **Response Format:**
 ```json
@@ -107,8 +108,9 @@ The response includes additional fields specifically for mobile app usage:
 
 ### Request
 ```bash
-curl -X GET "https://your-domain.com/api/discounts/customer/4e3e69f2-9e8b-4aaf-b4ca-1794c55c62a7" \
-  -H "Content-Type: application/json"
+curl -X GET "https://your-domain.com/api/discounts/customer" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <jwt_token>"
 ```
 
 ### Response
@@ -167,8 +169,8 @@ import { CustomerDiscountsApiClient, CustomerDiscountUtils } from './types/custo
 
 const client = new CustomerDiscountsApiClient('https://your-api-domain.com');
 
-async function loadCustomerDiscounts(customerId: string) {
-  const response = await client.getCustomerDiscounts(customerId);
+async function loadCustomerDiscounts(authToken: string) {
+  const response = await client.getCustomerDiscounts(authToken);
   
   if (CustomerDiscountsApiClient.isSuccessResponse(response)) {
     // TypeScript knows this is GetCustomerDiscountsResponse
@@ -189,11 +191,12 @@ async function loadCustomerDiscounts(customerId: string) {
 
 ## Implementation Notes
 
-- This is a public endpoint that doesn't require authentication
+- **Secured authenticated endpoint** - requires valid Bearer token authentication
 - Full TypeScript support with strict typing and validation
-- UUID validation for customer ID parameters
+- Customer identification through JWT token validation instead of URL parameters
 - The endpoint efficiently filters discounts at the database level for performance
 - Birthday coupon logic considers the current year's birthday date
 - First-time customer discounts consider the customer's registration date and validity period
 - All date comparisons use the server's current time zone
 - Includes type-safe client and utility functions for easy integration
+- Enhanced security by removing customer ID from URL path

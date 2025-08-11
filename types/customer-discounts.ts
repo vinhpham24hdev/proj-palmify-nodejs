@@ -31,12 +31,7 @@ export interface CustomerDiscountItem {
   isBirthdaySpecial: boolean;
 }
 
-// Request parameters schema
-export const getCustomerDiscountsParamsSchema = z.object({
-  customerId: z.string().uuid('Customer ID must be a valid UUID')
-});
-
-export type GetCustomerDiscountsParams = z.infer<typeof getCustomerDiscountsParamsSchema>;
+// No request parameters needed - authentication provides customer ID
 
 // Success response schema
 export const customerDiscountsResponseSchema = z.object({
@@ -80,8 +75,8 @@ export const customerNotFoundErrorSchema = z.object({
   message: z.literal('Customer not found')
 });
 
-export const invalidCustomerIdErrorSchema = z.object({
-  message: z.literal('Customer ID is required')
+export const authenticationRequiredErrorSchema = z.object({
+  message: z.literal('Authentication required')
 });
 
 export const internalServerErrorSchema = z.object({
@@ -89,20 +84,17 @@ export const internalServerErrorSchema = z.object({
 });
 
 export type CustomerNotFoundError = z.infer<typeof customerNotFoundErrorSchema>;
-export type InvalidCustomerIdError = z.infer<typeof invalidCustomerIdErrorSchema>;
+export type AuthenticationRequiredError = z.infer<typeof authenticationRequiredErrorSchema>;
 export type InternalServerError = z.infer<typeof internalServerErrorSchema>;
 
 // Union type for all possible responses
 export type CustomerDiscountsApiResponse = 
   | GetCustomerDiscountsResponse
   | CustomerNotFoundError
-  | InvalidCustomerIdError
+  | AuthenticationRequiredError
   | InternalServerError;
 
-// Type for API route handler
-export interface CustomerDiscountsRequest extends Request {
-  params: GetCustomerDiscountsParams;
-}
+// Type for API route handler - uses authentication, no params needed
 
 // Eligibility reasons enum for better type safety
 export enum EligibilityReason {

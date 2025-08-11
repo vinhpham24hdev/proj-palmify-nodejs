@@ -2,7 +2,7 @@ import type {
   GetCustomerDiscountsResponse, 
   CustomerDiscountsApiResponse,
   CustomerNotFoundError,
-  InvalidCustomerIdError,
+  AuthenticationRequiredError,
   InternalServerError
 } from './customer-discounts';
 
@@ -17,23 +17,24 @@ export class CustomerDiscountsApiClient {
   }
 
   /**
-   * Fetches all discounts for a specific customer
-   * @param customerId - UUID of the customer
+   * Fetches all discounts for the authenticated customer
+   * @param authToken - Bearer token for authentication
    * @returns Promise with customer discounts or error
    */
-  async getCustomerDiscounts(customerId: string): Promise<CustomerDiscountsApiResponse> {
+  async getCustomerDiscounts(authToken: string): Promise<CustomerDiscountsApiResponse> {
     try {
-      const response = await fetch(`${this.baseUrl}/api/discounts/customer/${customerId}`, {
+      const response = await fetch(`${this.baseUrl}/api/discounts/customer`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authToken}`,
         },
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        return data as CustomerNotFoundError | InvalidCustomerIdError | InternalServerError;
+        return data as CustomerNotFoundError | AuthenticationRequiredError | InternalServerError;
       }
 
       return data as GetCustomerDiscountsResponse;
@@ -59,10 +60,10 @@ export class CustomerDiscountsApiClient {
   }
 
   /**
-   * Type guard to check if response is an invalid customer ID error
+   * Type guard to check if response is an authentication required error
    */
-  static isInvalidCustomerIdError(response: CustomerDiscountsApiResponse): response is InvalidCustomerIdError {
-    return 'message' in response && response.message === 'Customer ID is required';
+  static isAuthenticationRequiredError(response: CustomerDiscountsApiResponse): response is AuthenticationRequiredError {
+    return 'message' in response && response.message === 'Authentication required';
   }
 
   /**
@@ -148,8 +149,8 @@ export class CustomerDiscountUtils {
 /*
 const client = new CustomerDiscountsApiClient('https://your-api-domain.com');
 
-async function loadCustomerDiscounts(customerId: string) {
-  const response = await client.getCustomerDiscounts(customerId);
+async function loadCustomerDiscounts(authToken: string) {
+  const response = await client.getCustomerDiscounts(authToken);
   
   if (CustomerDiscountsApiClient.isSuccessResponse(response)) {
     console.log(`Found ${response.totalCount} discounts for customer`);
@@ -171,6 +172,8 @@ async function loadCustomerDiscounts(customerId: string) {
     };
   } else if (CustomerDiscountsApiClient.isCustomerNotFoundError(response)) {
     console.error('Customer not found');
+  } else if (CustomerDiscountsApiClient.isAuthenticationRequiredError(response)) {
+    console.error('Authentication required');
   } else {
     console.error('API error:', response.message);
   }
