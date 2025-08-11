@@ -41,6 +41,7 @@ Preferred communication style: Simple, everyday language.
 - **Comprehensive API Sorting**: All product endpoints (`/api/shop/products`, `/api/shop/sale-products`, `/api/shop/new-products`, `/api/brands/{id}/products`) support consistent sorting options including `new`, `price_low_to_high`, `price_high_to_low` for mobile app compatibility.
 - **CRM-Eat365 Integration**: Dedicated API module at `/api/crm-eat365/` for Eat365 Point of Sale system integration, including member management and query functionality.
 - **Birthday Coupon System**: Advanced birthday-based discount management with configurable validity periods (days before and after birthday) across all discount types, providing personalized customer engagement through targeted promotional campaigns.
+- **Customer Discounts API**: Mobile-optimized endpoint (`/api/discounts/customer/{customerId}`) that intelligently filters and returns customer-eligible discounts based on registration status, birthday coupons, date validity, and customer-specific eligibility rules.
 
 ## External Dependencies
 - **Database**: PostgreSQL (any compatible provider).

@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { discountsStorage } from '../storage/discounts';
+import { customersStorage } from '../storage/customers';
 import { 
   adminAuth,
   auditLog,
@@ -343,6 +344,139 @@ export function registerDiscountsRoutes(app: Express): void {
     } catch (error) {
       console.error('Error deleting discount usage:', error);
       res.status(500).json({ message: "Failed to delete discount usage" } as DeleteDiscountUsageResponse);
+    }
+  });
+
+  // Get discounts for a specific customer (Public endpoint for mobile app)
+  app.get("/api/discounts/customer/:customerId", async (req: Request, res: Response) => {
+    try {
+      const customerId = req.params.customerId;
+      
+      if (!customerId) {
+        return res.status(400).json({ message: "Customer ID is required" });
+      }
+
+      // Get customer information to check birth date for birthday coupons
+      const customer = await customersStorage.getCustomer(customerId);
+      
+      if (!customer) {
+        return res.status(404).json({ message: "Customer not found" });
+      }
+      const customerBirthDate = customer.birthDate ? new Date(customer.birthDate) : null;
+      const now = new Date();
+
+      // Get all active discounts
+      const allDiscounts = await discountsStorage.getActiveDiscounts();
+      
+      // Filter discounts based on customer eligibility
+      const customerDiscounts = allDiscounts.filter(discount => {
+        // Check if discount is currently active (not expired)
+        if (discount.expiresAt && new Date(discount.expiresAt) < now) {
+          return false;
+        }
+
+        // Check if discount has started
+        if (discount.startsAt && new Date(discount.startsAt) > now) {
+          return false;
+        }
+
+        // Check customer eligibility
+        switch (discount.customerEligibility) {
+          case 'all':
+            // Everyone is eligible
+            break;
+          
+          case 'specific_customers':
+            // Check if customer is in the eligible list
+            if (!discount.eligibleCustomerIds || !discount.eligibleCustomerIds.includes(customerId)) {
+              return false;
+            }
+            break;
+          
+          case 'first_time_registration':
+            // Check if customer is within valid days after registration
+            if (discount.validDays && customer.createdAt) {
+              const registrationDate = new Date(customer.createdAt);
+              const validUntil = new Date(registrationDate);
+              validUntil.setDate(registrationDate.getDate() + discount.validDays);
+              
+              if (now > validUntil) {
+                return false;
+              }
+            }
+            break;
+        }
+
+        // Check birthday coupon eligibility
+        if (discount.isBirthdayCoupon && customerBirthDate) {
+          const currentYear = now.getFullYear();
+          
+          // Create this year's birthday
+          const thisYearBirthday = new Date(currentYear, customerBirthDate.getMonth(), customerBirthDate.getDate());
+          
+          // Check if current date is within the birthday coupon validity period
+          const validFromDays = discount.validDaysBeforeBirthday || 0;
+          const validToDays = discount.validDaysAfterBirthday || 0;
+          
+          const validFrom = new Date(thisYearBirthday);
+          validFrom.setDate(thisYearBirthday.getDate() - validFromDays);
+          
+          const validTo = new Date(thisYearBirthday);
+          validTo.setDate(thisYearBirthday.getDate() + validToDays);
+          
+          // If current date is not within birthday coupon period, exclude this discount
+          if (now < validFrom || now > validTo) {
+            return false;
+          }
+        }
+
+        return true;
+      });
+
+      // Transform discounts for mobile app response
+      const responseDiscounts = customerDiscounts.map(discount => ({
+        id: discount.id,
+        code: discount.code,
+        name: discount.name,
+        description: discount.description,
+        category: discount.category,
+        type: discount.type,
+        value: discount.value,
+        minimumOrderAmount: discount.minimumOrderAmount,
+        maximumDiscountAmount: discount.maximumDiscountAmount,
+        usageLimit: discount.usageLimit,
+        usedCount: discount.usedCount,
+        isActive: discount.isActive,
+        startsAt: discount.startsAt,
+        expiresAt: discount.expiresAt,
+        appliesTo: discount.appliesTo,
+        eligibleProductIds: discount.eligibleProductIds,
+        eligibleCollectionIds: discount.eligibleCollectionIds,
+        isBirthdayCoupon: discount.isBirthdayCoupon,
+        validDaysBeforeBirthday: discount.validDaysBeforeBirthday,
+        validDaysAfterBirthday: discount.validDaysAfterBirthday,
+        combinable: discount.combinable,
+        // Additional mobile-friendly fields
+        isExpired: discount.expiresAt ? new Date(discount.expiresAt) < now : false,
+        daysUntilExpiry: discount.expiresAt ? Math.ceil((new Date(discount.expiresAt).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)) : null,
+        canUse: true, // All returned discounts are usable by this customer
+        eligibilityReason: discount.customerEligibility === 'all' ? 'Available to all customers' :
+                          discount.customerEligibility === 'specific_customers' ? 'Available to selected customers' :
+                          discount.customerEligibility === 'first_time_registration' ? 'First-time customer discount' :
+                          'Available discount',
+        isBirthdaySpecial: discount.isBirthdayCoupon && customerBirthDate ? true : false
+      }));
+
+      res.json({
+        customerId,
+        discounts: responseDiscounts,
+        totalCount: responseDiscounts.length,
+        message: `Found ${responseDiscounts.length} available discount(s) for customer`
+      });
+
+    } catch (error) {
+      console.error('Error fetching customer discounts:', error);
+      res.status(500).json({ message: "Failed to fetch customer discounts" });
     }
   });
 }

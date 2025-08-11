@@ -35,6 +35,7 @@ export interface IDiscountsStorage {
   getDiscounts(): Promise<Discount[]>;
   getDiscountsPaginated(options: DiscountsQueryOptions): Promise<PaginatedDiscountsResponse>;
   getActiveAutomaticDiscounts(): Promise<Discount[]>;
+  getActiveDiscounts(): Promise<Discount[]>;
   getDiscount(id: number): Promise<Discount | undefined>;
   getDiscountByCode(code: string): Promise<Discount | undefined>;
   createDiscount(discount: InsertDiscount): Promise<Discount>;
@@ -154,6 +155,25 @@ export class DatabaseDiscountsStorage implements IDiscountsStorage {
       .where(
         and(
           isNull(discounts.code), // Automatic discounts have no code
+          eq(discounts.isActive, true),
+          or(
+            isNull(discounts.startsAt),
+            lte(discounts.startsAt, now)
+          ),
+          or(
+            isNull(discounts.expiresAt),
+            gte(discounts.expiresAt, now)
+          )
+        )
+      );
+  }
+
+  async getActiveDiscounts(): Promise<Discount[]> {
+    const now = new Date();
+    return await db.select()
+      .from(discounts)
+      .where(
+        and(
           eq(discounts.isActive, true),
           or(
             isNull(discounts.startsAt),
@@ -355,6 +375,18 @@ export class MemoryDiscountsStorage implements IDiscountsStorage {
     const now = new Date();
     return Array.from(this.discounts.values()).filter(discount => {
       if (discount.code !== null || !discount.isActive) return false;
+      
+      if (discount.startsAt && new Date(discount.startsAt) > now) return false;
+      if (discount.expiresAt && new Date(discount.expiresAt) < now) return false;
+      
+      return true;
+    });
+  }
+
+  async getActiveDiscounts(): Promise<Discount[]> {
+    const now = new Date();
+    return Array.from(this.discounts.values()).filter(discount => {
+      if (!discount.isActive) return false;
       
       if (discount.startsAt && new Date(discount.startsAt) > now) return false;
       if (discount.expiresAt && new Date(discount.expiresAt) < now) return false;
