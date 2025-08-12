@@ -5,7 +5,7 @@ This API endpoint allows mobile applications to retrieve all available discounts
 
 ## Endpoint
 
-### GET /api/discounts/customer
+### GET /api/customer-discounts
 
 Returns all discounts that the authenticated customer is eligible to use.
 

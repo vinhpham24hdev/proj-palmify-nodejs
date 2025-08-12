@@ -356,8 +356,10 @@ export function registerDiscountsRoutes(app: Express): void {
   });
 
   // Get discounts for authenticated customer (Authenticated endpoint for mobile app)
-  app.get("/api/discounts/customer", requireAuth, async (req: AuthenticatedRequest, res: Response<CustomerDiscountsApiResponse>) => {
+  app.get("/api/customer-discounts", requireAuth, async (req: AuthenticatedRequest, res: Response<CustomerDiscountsApiResponse>) => {
     try {
+      console.log('Customer discounts API: Starting request processing...');
+      
       // Get customer ID from authenticated user
       const customerId = req.user?.id;
       
@@ -367,17 +369,22 @@ export function registerDiscountsRoutes(app: Express): void {
         });
       }
 
+      console.log('Customer discounts API: Processing for customer:', customerId);
+
       // Get customer information to check birth date for birthday coupons
       const customer = await customersStorage.getCustomer(customerId);
       
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
+      
       const customerBirthDate = customer.birthDay ? new Date(customer.birthDay) : null;
       const now = new Date();
 
       // Get all active discounts
       const allDiscounts = await discountsStorage.getActiveDiscounts();
+      
+      console.log('Customer discounts API: Found', allDiscounts.length, 'total active discounts');
       
       // Filter discounts based on customer eligibility
       const customerDiscounts = allDiscounts.filter(discount => {
@@ -445,6 +452,8 @@ export function registerDiscountsRoutes(app: Express): void {
         return true;
       });
 
+      console.log('Customer discounts API: Found', customerDiscounts.length, 'eligible discounts for customer');
+
       // Transform discounts for mobile app response with strict typing
       const responseDiscounts: CustomerDiscountItem[] = customerDiscounts.map(discount => {
         const eligibility = discount.customerEligibility as CustomerEligibilityType;
@@ -502,6 +511,7 @@ export function registerDiscountsRoutes(app: Express): void {
         message: `Found ${responseDiscounts.length} available discount(s) for customer`
       };
 
+      console.log('Customer discounts API: Returning', responseDiscounts.length, 'discounts');
       res.json(response);
 
     } catch (error) {
