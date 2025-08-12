@@ -388,6 +388,11 @@ export function registerDiscountsRoutes(app: Express): void {
       
       // Filter discounts based on customer eligibility
       const customerDiscounts = allDiscounts.filter(discount => {
+        // Only return discounts that have a discount code
+        if (!discount.code || discount.code.trim() === '') {
+          return false;
+        }
+
         // Check if discount is currently active (not expired)
         if (discount.expiresAt && new Date(discount.expiresAt) < now) {
           return false;

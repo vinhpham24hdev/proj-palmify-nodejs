@@ -56,7 +56,11 @@ Returns all discounts that the authenticated customer is eligible to use.
 
 The API automatically filters discounts based on:
 
-### 1. Customer Eligibility Types
+### 1. Discount Code Requirement
+- Only returns discounts that have a valid discount code
+- Excludes automatic/system discounts without codes
+
+### 2. Customer Eligibility Types
 - **All Customers**: Available to everyone
 - **Specific Customers**: Only available to customers in the `eligibleCustomerIds` list
 - **First Time Registration**: Available only to customers within the specified `validDays` after registration
