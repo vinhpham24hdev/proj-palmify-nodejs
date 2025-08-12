@@ -24,7 +24,6 @@ export interface ExtraInformation {
 export interface CouponOffer {
   offer_type: number;
   discount_percentage: number | null;
-  discount_amount: number | null;
   product_code_list: string[] | null;
 }
 
