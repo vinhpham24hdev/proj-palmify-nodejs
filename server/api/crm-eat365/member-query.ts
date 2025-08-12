@@ -13,6 +13,7 @@ import {
   LocalizedName,
   MemberPlan
 } from '../../../types/member';
+import { isCouponRedeemed } from './coupon-simulation';
 
 const router = express.Router();
 
@@ -120,8 +121,9 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Create coupon_list with coupon I
-    const couponList: Coupon[] = [
+    // Create coupon_list with coupon I, but filter out redeemed coupons
+    const memberId = customerMembership?.membershipNumber || customer.id;
+    const allCoupons: Coupon[] = [
       {
         coupon_id: "I",
         name: {
@@ -148,6 +150,10 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
         override_end_time: false
       }
     ];
+
+    // Filter out redeemed coupons
+    const couponList = allCoupons.filter(coupon => !isCouponRedeemed(memberId, coupon.coupon_id));
+    console.log(`Member query: Member ${memberId} has ${couponList.length} available coupons (${allCoupons.length} total)`);
 
 
 

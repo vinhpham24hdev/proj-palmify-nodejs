@@ -1,4 +1,5 @@
 import express from 'express';
+import { markCouponAsRedeemed } from './coupon-simulation';
 
 const router = express.Router();
 
@@ -15,6 +16,11 @@ router.post('/redeem', async (req, res) => {
     
     // Use coupon_id as the reference_id
     const referenceId = coupon_id || "";
+    
+    // Mark coupon as redeemed in simulation
+    if (member_id && coupon_id) {
+      markCouponAsRedeemed(member_id, coupon_id);
+    }
     
     // Return success response
     const response = {
