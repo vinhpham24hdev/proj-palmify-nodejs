@@ -277,7 +277,7 @@ router.post('/transaction/query', async (req, res) => {
 
     if (!foundTransaction) {
       const errorResponse = {
-        message_code: 4000 // Transaction not found
+        message_code: 4003 // Invalid transaction query - transaction not found
       };
       console.log(`Credit transaction not found for member ${member_id} and reference ${reference_id}`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
