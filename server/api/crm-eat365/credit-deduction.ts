@@ -136,6 +136,115 @@ router.post('/deduct', async (req, res) => {
   }
 });
 
+// POST /refund - Refund credit to member account (mounted at /credit so becomes /credit/refund)
+router.post('/refund', async (req, res) => {
+  try {
+    // Log URL and request body
+    console.log(`=== CREDIT REFUND REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`==============================`);
+
+    const { member_id, reference_id, order_reference_id, amount } = req.body;
+
+    // Validate required fields
+    if (!member_id || !reference_id || !order_reference_id) {
+      const errorResponse = {
+        message_code: 4000 // Invalid credit refund
+      };
+      console.log(`Credit refund validation failed: Missing required fields`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Validate amount - should be a positive number (null is allowed per spec but needs value)
+    if (amount === null || amount === undefined) {
+      const errorResponse = {
+        message_code: 4000 // Invalid credit refund - amount required
+      };
+      console.log(`Credit refund validation failed: Amount cannot be null or undefined: ${amount}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+    
+    if (typeof amount !== 'number' || amount <= 0) {
+      const errorResponse = {
+        message_code: 4000 // Invalid credit refund - invalid amount
+      };
+      console.log(`Credit refund validation failed: Invalid amount (must be positive number): ${amount}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Check if member exists
+    const memberData = getMemberPointData(member_id);
+    if (!memberData) {
+      const errorResponse = {
+        message_code: 4000 // Invalid credit refund
+      };
+      console.log(`Credit refund failed: Member ${member_id} not found`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Generate transaction ID and timestamp
+    const transaction_id = generateTransactionId();
+    const transaction_timestamp = Date.now();
+
+    // Add credit to member account (refund is positive amount)
+    const creditAdded = addMemberCredit(member_id, amount);
+    if (!creditAdded) {
+      const errorResponse = {
+        message_code: 4000 // Invalid credit refund
+      };
+      console.log(`Credit refund failed for member ${member_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Store transaction record
+    const transaction: CreditTransaction = {
+      transaction_id,
+      reference_id,
+      member_id,
+      order_reference_id,
+      amount,
+      transaction_timestamp,
+      transaction_type: 'SALE', // Note: keeping as SALE for consistency with interface
+      status: 'completed'
+    };
+
+    creditTransactions[transaction_id] = transaction;
+
+    // Success response
+    const response = {
+      transaction: {
+        transaction_id,
+        transaction_timestamp,
+        reference_id,
+        amount,
+        transaction_type: 'REFUND'
+      },
+      message_code: 0
+    };
+
+    console.log(`Credit refund success: Member ${member_id} refunded ${amount} credit for order ${order_reference_id}`);
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
+    res.status(200).json(response);
+
+  } catch (error) {
+    console.error('Credit refund error:', error);
+    
+    const errorResponse = {
+      message_code: 1 // System error
+    };
+    
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    res.status(500).json(errorResponse);
+  }
+});
+
 // Export transaction storage for debugging
 export function getAllCreditTransactions(): Record<string, CreditTransaction> {
   return creditTransactions;
