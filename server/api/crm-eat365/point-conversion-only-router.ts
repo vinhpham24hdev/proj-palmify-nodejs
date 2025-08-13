@@ -97,7 +97,7 @@ router.post('/redeem', async (req, res) => {
     }
     
     // Check if point is a valid multiple of minimum_point_required
-    if ((point - minimum_point_required) % minimum_point_required !== 0) {
+    if (point % minimum_point_required !== 0) {
       const errorResponse = {
         amount: 0,
         reference_id: "",
