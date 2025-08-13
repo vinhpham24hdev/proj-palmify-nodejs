@@ -68,9 +68,48 @@ router.post('/redeem', async (req, res) => {
       discount = 0 
     } = req.body;
     
-    // Calculate the converted amount based on the multiplier from policy (100 points = 1 unit)
-    // Using the hardcoded multiplier of 100 from the policy endpoint
-    const amount = Math.floor(point / 100);
+    // Hardcoded policy values (same as policy endpoint)
+    const minimum_point_required = 500;
+    const maximum_point_redeemable = 5000;
+    const multiplier = 100;
+    
+    // Validate point amount
+    if (point < minimum_point_required) {
+      const errorResponse = {
+        amount: 0,
+        reference_id: "",
+        message_code: 3001
+      };
+      console.log(`Point validation failed: ${point} is below minimum required ${minimum_point_required}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+    
+    if (point > maximum_point_redeemable) {
+      const errorResponse = {
+        amount: 0,
+        reference_id: "",
+        message_code: 3001
+      };
+      console.log(`Point validation failed: ${point} exceeds maximum redeemable ${maximum_point_redeemable}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+    
+    // Check if point is a valid multiple of minimum_point_required
+    if ((point - minimum_point_required) % minimum_point_required !== 0) {
+      const errorResponse = {
+        amount: 0,
+        reference_id: "",
+        message_code: 3001
+      };
+      console.log(`Point validation failed: ${point} is not a valid redemption amount. Valid amounts are multiples of ${minimum_point_required} starting from ${minimum_point_required}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+    
+    // Calculate the converted amount based on the multiplier from policy
+    const amount = Math.floor(point / multiplier);
     
     // Generate a unique reference ID for this redemption
     const reference_id = `PCR${Date.now()}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
@@ -82,7 +121,6 @@ router.post('/redeem', async (req, res) => {
       message_code: 0
     };
 
-    // Log response
     console.log(`Point conversion redeem: Member ${member_id} redeemed ${point} points for ${amount} amount units`);
     console.log(`Response:`, JSON.stringify(response, null, 2));
     
