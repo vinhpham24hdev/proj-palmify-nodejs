@@ -16,24 +16,52 @@ console.log("SUPABASE_URL exists:", !!supabaseUrl);
 console.log("SUPABASE_SERVICE_ROLE_KEY exists:", !!supabaseServiceKey);
 console.log("Environment:", process.env.NODE_ENV || 'development');
 
-// Create admin client with better error handling
-let supabaseAdminClient = null;
-try {
-  if (supabaseUrl && supabaseServiceKey) {
-    supabaseAdminClient = createClient(supabaseUrl, supabaseServiceKey, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: false
-      }
-    });
-    console.log("Supabase Admin Client created successfully");
-  } else {
-    console.error("Missing Supabase credentials:");
-    console.error("- SUPABASE_URL:", supabaseUrl ? "configured" : "MISSING");
-    console.error("- SUPABASE_SERVICE_ROLE_KEY:", supabaseServiceKey ? "configured" : "MISSING");
+// Create admin client with better error handling and token refresh
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+let supabaseAdminClient: SupabaseClient | null = null;
+
+function createSupabaseAdminClient(): SupabaseClient | null {
+  try {
+    if (supabaseUrl && supabaseServiceKey) {
+      return createClient(supabaseUrl, supabaseServiceKey, {
+        auth: {
+          autoRefreshToken: false, // Service role keys don't need refresh
+          persistSession: false,
+          detectSessionInUrl: false
+        },
+        global: {
+          headers: {
+            'apikey': supabaseServiceKey
+          }
+        }
+      });
+    } else {
+      console.error("Missing Supabase credentials:");
+      console.error("- SUPABASE_URL:", supabaseUrl ? "configured" : "MISSING");
+      console.error("- SUPABASE_SERVICE_ROLE_KEY:", supabaseServiceKey ? "configured" : "MISSING");
+      return null;
+    }
+  } catch (error) {
+    console.error("Failed to create Supabase admin client:", error);
+    return null;
   }
-} catch (error) {
-  console.error("Failed to create Supabase admin client:", error);
+}
+
+// Initialize admin client
+supabaseAdminClient = createSupabaseAdminClient();
+
+if (supabaseAdminClient) {
+  console.log("Supabase Admin Client created successfully");
+}
+
+// Function to get admin client (recreates if needed for long-running deployments)
+export function getSupabaseAdmin(): SupabaseClient | null {
+  if (!supabaseAdminClient && supabaseUrl && supabaseServiceKey) {
+    console.log("Recreating Supabase admin client for long-running deployment");
+    supabaseAdminClient = createSupabaseAdminClient();
+  }
+  return supabaseAdminClient;
 }
 
 export const supabaseAdmin = supabaseAdminClient;

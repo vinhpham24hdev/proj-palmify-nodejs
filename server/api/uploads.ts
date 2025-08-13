@@ -1,6 +1,6 @@
 import { Request, Response, Application } from "express";
 import multer from "multer";
-import { supabase, supabaseAdmin } from "../supabase";
+import { supabase, supabaseAdmin, getSupabaseAdmin } from "../supabase";
 import { requireAuth } from "../middleware/auth";
 
 // Configure multer for memory storage
@@ -19,6 +19,41 @@ const upload = multer({
   },
 });
 
+// Helper function to ensure admin client availability
+function ensureAdminClient(uploadType: string) {
+  const adminClient = getSupabaseAdmin();
+  if (!adminClient) {
+    console.error(`Supabase admin client not available for ${uploadType}`);
+    throw new Error("Storage admin client not configured properly");
+  }
+  console.log(`Using Supabase admin client for ${uploadType} upload`);
+  return adminClient;
+}
+
+// Enhanced error handling for uploads
+function handleUploadError(error: any, uploadType: string) {
+  console.error(`Supabase upload error for ${uploadType}:`, error);
+  console.error('Error details:', {
+    message: error.message,
+    name: error.name
+  });
+  
+  // Handle RLS policy errors specifically
+  if (error.message && error.message.includes('row-level security policy')) {
+    return {
+      message: "Storage security policy error - check RLS configuration", 
+      error: error.message,
+      debug: "Admin client should bypass RLS policies"
+    };
+  }
+  
+  return { 
+    message: `Failed to upload ${uploadType}`, 
+    error: error.message,
+    debug: `Using admin client: ${!!getSupabaseAdmin()}`
+  };
+}
+
 export function registerUploadsRoutes(app: Application) {
   // Blog image upload endpoint - for rich text editor
   app.post("/api/uploads/blog-images", requireAuth, upload.single('image'), async (req: Request, res: Response) => {
@@ -34,13 +69,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading blog image: ${fileName}, size: ${file.size} bytes`);
 
-      // Use admin client to bypass RLS policies
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
-
-      const { data, error } = await uploadClient.storage
+      const adminClient = ensureAdminClient('blog image');
+      
+      const { data, error } = await adminClient.storage
         .from('blog-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -48,8 +79,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'blog image');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -66,6 +97,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Blog image upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -84,13 +121,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading blog featured image: ${fileName}, size: ${file.size} bytes`);
 
-      // Use admin client to bypass RLS policies
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
+      const adminClient = ensureAdminClient('blog featured image');
 
-      const { data, error } = await uploadClient.storage
+      const { data, error } = await adminClient.storage
         .from('blog-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -98,8 +131,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload featured image", error: error.message });
+        const errorResponse = handleUploadError(error, 'blog featured image');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -116,11 +149,17 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Blog featured image upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
-  // Existing promo banner uploads (keep existing functionality)
+  // Promo banner upload endpoint
   app.post("/api/uploads/promo-banners", requireAuth, upload.single('image'), async (req: Request, res: Response) => {
     try {
       if (!req.file) {
@@ -134,7 +173,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading promo banner: ${fileName}, size: ${file.size} bytes`);
 
-      const { data, error } = await supabase!.storage
+      const adminClient = ensureAdminClient('promo banner');
+
+      const { data, error } = await adminClient.storage
         .from('banner-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -142,8 +183,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'promo banner');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -160,6 +201,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Promo banner upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -178,18 +225,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading product image: ${fileName}, size: ${file.size} bytes`);
 
-      // Ensure admin client is used to bypass RLS policies
-      if (!supabaseAdmin) {
-        console.error('Supabase admin client not available - falling back to regular client');
-        return res.status(500).json({ 
-          message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
-        });
-      }
-
-      console.log(`Using Supabase admin client for upload: ${filePath}`);
+      const adminClient = ensureAdminClient('product image');
       
-      const { data, error } = await supabaseAdmin.storage
+      const { data, error } = await adminClient.storage
         .from('product-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -197,27 +235,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        console.error('Error details:', {
-          message: error.message,
-          statusCode: error.statusCode,
-          error: error.error
-        });
-        
-        // Handle RLS policy errors specifically
-        if (error.message && error.message.includes('row-level security policy')) {
-          return res.status(500).json({ 
-            message: "Storage security policy error - check RLS configuration", 
-            error: error.message,
-            debug: "Admin client should bypass RLS policies"
-          });
-        }
-        
-        return res.status(500).json({ 
-          message: "Failed to upload image", 
-          error: error.message,
-          debug: `Using admin client: ${!!supabaseAdmin}`
-        });
+        const errorResponse = handleUploadError(error, 'product image');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -234,6 +253,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Product image upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -252,12 +277,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading category image: ${fileName}, size: ${file.size} bytes`);
 
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
+      const adminClient = ensureAdminClient('category image');
 
-      const { data, error } = await uploadClient.storage
+      const { data, error } = await adminClient.storage
         .from('category-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -265,8 +287,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'category image');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -283,6 +305,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Category image upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -301,12 +329,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading brand logo: ${fileName}, size: ${file.size} bytes`);
 
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
+      const adminClient = ensureAdminClient('brand logo');
 
-      const { data, error } = await uploadClient.storage
+      const { data, error } = await adminClient.storage
         .from('brand-logos')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -314,8 +339,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'brand logo');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -332,6 +357,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Brand logo upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -350,12 +381,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading banner image: ${fileName}, size: ${file.size} bytes`);
 
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
+      const adminClient = ensureAdminClient('banner image');
 
-      const { data, error } = await uploadClient.storage
+      const { data, error } = await adminClient.storage
         .from('banner-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -363,8 +391,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'banner image');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -381,6 +409,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Banner image upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -399,12 +433,9 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading avatar: ${fileName}, size: ${file.size} bytes`);
 
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
+      const adminClient = ensureAdminClient('avatar');
 
-      const { data, error } = await uploadClient.storage
+      const { data, error } = await adminClient.storage
         .from('user-avatars')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -412,8 +443,8 @@ export function registerUploadsRoutes(app: Application) {
         });
 
       if (error) {
-        console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        const errorResponse = handleUploadError(error, 'avatar');
+        return res.status(500).json(errorResponse);
       }
 
       const { data: { publicUrl } } = supabase!.storage
@@ -430,6 +461,12 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Avatar upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
@@ -444,11 +481,7 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading ${files.length} product images`);
 
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
-      }
-
+      const adminClient = ensureAdminClient('multiple product images');
       const uploadResults = [];
 
       for (const file of files) {
@@ -456,7 +489,7 @@ export function registerUploadsRoutes(app: Application) {
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExtension}`;
         const filePath = `products/${fileName}`;
 
-        const { data, error } = await uploadClient.storage
+        const { data, error } = await adminClient.storage
           .from('product-images')
           .upload(filePath, file.buffer, {
             contentType: file.mimetype,
@@ -495,7 +528,48 @@ export function registerUploadsRoutes(app: Application) {
 
     } catch (error) {
       console.error('Multiple product images upload error:', error);
+      if (error instanceof Error && error.message.includes('not configured')) {
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
+      }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
+  // File listing endpoint
+  app.get("/api/storage/images", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const adminClient = getSupabaseAdmin();
+      if (!adminClient) {
+        return res.status(500).json({ message: "Storage not configured" });
+      }
+
+      const { data, error } = await adminClient.storage
+        .from('product-images')
+        .list('products', {
+          limit: 100,
+          offset: 0,
+        });
+
+      if (error) {
+        console.error('Storage list error:', error);
+        return res.status(500).json({ message: "Failed to list images", error: error.message });
+      }
+
+      const images = data?.map((file: any) => ({
+        name: file.name,
+        size: file.metadata?.size || 0,
+        created: file.created_at,
+        url: supabase!.storage.from('product-images').getPublicUrl(`products/${file.name}`).data.publicUrl
+      })) || [];
+
+      res.json(images);
+
+    } catch (error) {
+      console.error('Image listing error:', error);
+      res.status(500).json({ message: "Failed to list images", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 }
