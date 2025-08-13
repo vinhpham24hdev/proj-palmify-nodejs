@@ -167,6 +167,19 @@ export function getAllPointTransactions(): Record<string, PointTransaction> {
   return pointTransactions;
 }
 
+// Credit simulation for member query system
+const memberCreditSimulation: Record<string, number> = {
+  "2025000001": 25,  // Alice - 25 credit
+  "2025000002": 50,  // John - 50 credit  
+  "2025000003": 15,  // Maria - 15 credit
+  "2025000004": 75   // David - 75 credit
+};
+
+// Get simulated credit balance for member query
+export function getSimulatedCreditBalance(member_id: string): number {
+  return memberCreditSimulation[member_id] || 0;
+}
+
 // Add or deduct credit from member account
 export function addMemberCredit(member_id: string, credit_amount: number): boolean {
   const member = memberPointDatabase[member_id];

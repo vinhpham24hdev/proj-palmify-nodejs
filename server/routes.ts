@@ -114,6 +114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/member', crmEat365Routes);
   app.use('/transaction', crmEat365Routes);
   app.use('/coupon', crmEat365Routes);
+  app.use('/credit', crmEat365Routes);
   
   // Point conversion routes - policy, redeem and rollback endpoints
   app.use('/point-conversion', pointConversionOnlyRouter);

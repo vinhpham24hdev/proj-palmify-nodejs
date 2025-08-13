@@ -22,8 +22,8 @@ function generateTransactionId(): string {
   return `CT${Date.now()}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
 }
 
-// POST /credit/deduct - Deduct credit from member account
-router.post('/credit/deduct', async (req, res) => {
+// POST /deduct - Deduct credit from member account (mounted at /credit so becomes /credit/deduct)
+router.post('/deduct', async (req, res) => {
   try {
     // Log URL and request body
     console.log(`=== CREDIT DEDUCTION REQUEST ===`);

@@ -14,7 +14,7 @@ import {
   MemberPlan
 } from '../../../types/member';
 import { getAvailableCouponsForMember } from './coupon-simulation';
-import { getMemberPointData } from './point-simulation';
+import { getMemberPointData, getSimulatedCreditBalance } from './point-simulation';
 
 const router = express.Router();
 
@@ -155,13 +155,17 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       ? `${customer.birthYear}-${customer.birthMonth.toString().padStart(2, '0')}-${customer.birthDay.toString().padStart(2, '0')}`
       : "";
 
+    // Get simulated credit balance
+    const creditBalance = getSimulatedCreditBalance(memberId);
+    console.log(`Credit simulation: Member ${memberId} has credit balance: ${creditBalance}`);
+    
     // Format member data
     const member: Member = {
       phone_number: (customer.phone || "").replace(/[\s\-\(\)]/g, ''), // Remove spaces and formatting
       member_id: customerMembership?.membershipNumber || customer.id,
       accumulated_points: totalAccumulatedPoints,
       point_balance: pointBalance,
-      credit: 0,
+      credit: creditBalance,
       first_name: customer.firstName,
       last_name: customer.lastName,
       remarks: "",
