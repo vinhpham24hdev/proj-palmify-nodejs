@@ -20,8 +20,7 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 1,
-        discount_percentage: 10,
-        product_code_list: null
+        discount_percentage: 10
       }
     ],
     condition_list: [],
@@ -45,19 +44,15 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 1,
-        discount_percentage: 15,
-        product_code_list: null
+        discount_percentage: 15
       }
     ],
     condition_list: [
       {
         condition_type: 1,
         quantity: 2,
-        total_price: null,
         product_code_list: ["000001"],
-        min_party_size: null,
-        has_max_party_size: false,
-        max_party_size: null
+        has_max_party_size: false
       }
     ],
     is_dine_in_supported: true,
@@ -80,9 +75,7 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 2,
-        discount_percentage: null,
-        discount_amount: 20,
-        product_code_list: null
+        discount_amount: 20
       }
     ],
     condition_list: [],
@@ -106,20 +99,14 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 2,
-        discount_percentage: null,
-        discount_amount: 25,
-        product_code_list: null
+        discount_amount: 25
       }
     ],
     condition_list: [
       {
         condition_type: 2,
-        quantity: null,
         total_price: 100,
-        product_code_list: null,
-        min_party_size: null,
-        has_max_party_size: false,
-        max_party_size: null
+        has_max_party_size: false
       }
     ],
     is_dine_in_supported: true,
@@ -175,11 +162,7 @@ export const availableCoupons: Coupon[] = [
       {
         condition_type: 3,
         quantity: 5,
-        total_price: null,
-        product_code_list: null,
-        min_party_size: null,
-        has_max_party_size: false,
-        max_party_size: null
+        has_max_party_size: false
       }
     ],
     is_dine_in_supported: true,
@@ -202,7 +185,6 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 4,
-        discount_percentage: null,
         discount_amount: 10,
         product_code_list: ["000001", "000002"]
       }
@@ -228,8 +210,6 @@ export const availableCoupons: Coupon[] = [
     offer_list: [
       {
         offer_type: 5,
-        discount_percentage: null,
-        discount_amount: null,
         product_code_list: ["000001"]
       }
     ],

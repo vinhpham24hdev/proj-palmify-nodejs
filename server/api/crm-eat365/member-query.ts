@@ -171,10 +171,29 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       error_message: ""
     };
 
+    // Helper function to remove null values recursively
+    const removeNullValues = (obj: any): any => {
+      if (Array.isArray(obj)) {
+        return obj.map(removeNullValues);
+      } else if (obj !== null && typeof obj === 'object') {
+        const cleanObj: any = {};
+        for (const [key, value] of Object.entries(obj)) {
+          if (value !== null) {
+            cleanObj[key] = removeNullValues(value);
+          }
+        }
+        return cleanObj;
+      }
+      return obj;
+    };
+
+    // Clean the response by removing null values
+    const cleanResponse = removeNullValues(response);
+
     // Log response
-    console.log(`Response:`, JSON.stringify(response, null, 2));
+    console.log(`Response:`, JSON.stringify(cleanResponse, null, 2));
     
-    res.json(response);
+    res.json(cleanResponse);
 
   } catch (error) {
     const errorResponse: MemberQueryErrorResponse = {
