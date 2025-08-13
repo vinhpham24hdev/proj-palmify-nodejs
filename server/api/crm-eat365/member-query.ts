@@ -111,7 +111,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     }
 
     // Calculate accumulated points - using totalSpent as proxy for accumulated points
-    const totalAccumulatedPoints = Math.floor(customer.totalSpent * 10); // 10 points per dollar spent
+    const totalAccumulatedPoints = Math.floor(customer.totalSpent * 10) + 200; // 10 points per dollar spent + 200 bonus points
 
     // Helper function to create localized name
     const createLocalizedName = (name: string): LocalizedName => ({
