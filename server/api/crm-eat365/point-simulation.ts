@@ -180,24 +180,27 @@ export function getSimulatedCreditBalance(member_id: string): number {
   return memberCreditSimulation[member_id] || 0;
 }
 
-// Add or deduct credit from member account
+// Add or deduct credit from member account using simulation
 export function addMemberCredit(member_id: string, credit_amount: number): boolean {
-  const member = memberPointDatabase[member_id];
-  if (!member) {
+  const currentBalance = getSimulatedCreditBalance(member_id);
+  
+  if (currentBalance === 0 && memberCreditSimulation[member_id] === undefined) {
     console.log(`Point simulation: Member ${member_id} not found for credit operation`);
     return false;
   }
 
   // Prevent negative credit balances
-  if (member.credit + credit_amount < 0) {
-    console.log(`Point simulation: Cannot deduct credit. Member ${member_id} would have negative balance: ${member.credit + credit_amount}`);
+  const newBalance = currentBalance + credit_amount;
+  if (newBalance < 0) {
+    console.log(`Point simulation: Cannot deduct credit. Member ${member_id} would have negative balance: ${newBalance}`);
     return false;
   }
 
-  member.credit += credit_amount;
+  // Update the simulated credit balance
+  memberCreditSimulation[member_id] = newBalance;
   
   const operation = credit_amount >= 0 ? 'added' : 'deducted';
   const amount = Math.abs(credit_amount);
-  console.log(`Point simulation: ${operation} ${amount} credit for member ${member_id}, new balance: ${member.credit}`);
+  console.log(`Point simulation: ${operation} ${amount} credit for member ${member_id}, new balance: ${newBalance}`);
   return true;
 }
