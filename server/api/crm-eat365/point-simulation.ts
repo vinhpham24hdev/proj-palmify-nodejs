@@ -169,10 +169,10 @@ export function getAllPointTransactions(): Record<string, PointTransaction> {
 
 // Credit simulation for member query system
 const memberCreditSimulation: Record<string, number> = {
-  "2025000001": 25,  // Alice - 25 credit
-  "2025000002": 50,  // John - 50 credit  
-  "2025000003": 15,  // Maria - 15 credit
-  "2025000004": 75   // David - 75 credit
+  "2025000001": 25,   // Alice - 25 credit
+  "2025000002": 500,  // John - 500 credit (increased as requested)
+  "2025000003": 15,   // Maria - 15 credit
+  "2025000004": 75    // David - 75 credit
 };
 
 // Get simulated credit balance for member query

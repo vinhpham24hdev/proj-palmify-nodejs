@@ -82,11 +82,11 @@ router.post('/deduct', async (req, res) => {
     const transaction_id = generateTransactionId();
     const transaction_timestamp = Date.now();
 
-    // Deduct credit from member account
+    // Deduct credit from member account using simulation
     const creditDeducted = addMemberCredit(member_id, -amount); // Negative amount to deduct
     if (!creditDeducted) {
       const errorResponse = {
-        message_code: 4004 // Credit deduction failed
+        message_code: 4000 // Invalid credit deduction
       };
       console.log(`Credit deduction failed for member ${member_id}`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
