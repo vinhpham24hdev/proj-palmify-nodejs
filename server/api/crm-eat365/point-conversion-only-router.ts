@@ -52,7 +52,6 @@ router.post('/preview', async (req, res) => {
     const validation = validatePointConversion(point);
     if (!validation.isValid) {
       const errorResponse = {
-        amount: 0,
         message_code: 3001
       };
       console.log(`Point validation failed: ${validation.error}`);
@@ -113,8 +112,6 @@ router.post('/redeem', async (req, res) => {
     const validation = validatePointConversion(point);
     if (!validation.isValid) {
       const errorResponse = {
-        amount: 0,
-        reference_id: "",
         message_code: 3001
       };
       console.log(`Point validation failed: ${validation.error}`);
