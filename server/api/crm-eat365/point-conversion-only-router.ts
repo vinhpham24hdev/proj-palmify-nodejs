@@ -1,5 +1,6 @@
 import express from 'express';
 import { handlePointConversionPolicyGet } from './point-conversion-policy';
+import { getMemberPointData, reducePointBalance } from './point-simulation';
 
 const router = express.Router();
 
@@ -119,6 +120,37 @@ router.post('/redeem', async (req, res) => {
       return res.status(200).json(errorResponse);
     }
     
+    // Check if member has sufficient points in simulation system
+    const memberPointData = getMemberPointData(member_id);
+    if (!memberPointData) {
+      const errorResponse = {
+        message_code: 3002 // Member not found
+      };
+      console.log(`Point validation failed: Member ${member_id} not found in simulation system`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    if (memberPointData.point_balance < point) {
+      const errorResponse = {
+        message_code: 3003 // Insufficient points
+      };
+      console.log(`Point validation failed: Member ${member_id} has insufficient points. Balance: ${memberPointData.point_balance}, Required: ${point}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Reduce points in simulation system
+    const pointReduced = reducePointBalance(member_id, point);
+    if (!pointReduced) {
+      const errorResponse = {
+        message_code: 3004 // Point reduction failed
+      };
+      console.log(`Point reduction failed for member ${member_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
     // Calculate the converted amount using shared function
     const amount = calculatePointConversion(point);
     
@@ -142,8 +174,6 @@ router.post('/redeem', async (req, res) => {
     
     // Return error response
     const errorResponse = {
-      amount: 0,
-      reference_id: "",
       message_code: 1
     };
     

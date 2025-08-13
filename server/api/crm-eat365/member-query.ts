@@ -14,6 +14,7 @@ import {
   MemberPlan
 } from '../../../types/member';
 import { getAvailableCouponsForMember } from './coupon-simulation';
+import { getMemberPointData } from './point-simulation';
 
 const router = express.Router();
 
@@ -113,14 +114,18 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
     // Get member ID for point calculation and coupon retrieval
     const memberId = customerMembership?.membershipNumber || customer.id;
     
-    // Calculate accumulated points - using totalSpent as proxy for accumulated points
+    // Get point data from simulation system
     let totalAccumulatedPoints;
+    let pointBalance;
     
-    // Special handling for specific test member
-    if (memberId === "2025000002") {
-      totalAccumulatedPoints = 5000; // Set 5000 points for test member
+    const memberPointData = getMemberPointData(memberId);
+    if (memberPointData) {
+      pointBalance = memberPointData.point_balance;
+      totalAccumulatedPoints = memberPointData.accumulated_points;
     } else {
+      // Fallback for members not in simulation system
       totalAccumulatedPoints = Math.floor(customer.totalSpent * 10) + 200; // 10 points per dollar spent + 200 bonus points
+      pointBalance = totalAccumulatedPoints;
     }
 
     // Helper function to create localized name
@@ -155,7 +160,7 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       phone_number: (customer.phone || "").replace(/[\s\-\(\)]/g, ''), // Remove spaces and formatting
       member_id: customerMembership?.membershipNumber || customer.id,
       accumulated_points: totalAccumulatedPoints,
-      point_balance: totalAccumulatedPoints, // Using same value as accumulated for now
+      point_balance: pointBalance,
       credit: 0,
       first_name: customer.firstName,
       last_name: customer.lastName,
