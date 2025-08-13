@@ -13,7 +13,7 @@ import {
   LocalizedName,
   MemberPlan
 } from '../../../types/member';
-import { isCouponRedeemed } from './coupon-simulation';
+import { getAvailableCouponsForMember } from './coupon-simulation';
 
 const router = express.Router();
 
@@ -121,39 +121,10 @@ router.post<{}, MemberQueryResponse | MemberQueryErrorResponse, MemberQueryReque
       en: name
     });
 
-    // Create coupon_list with coupon I, but filter out redeemed coupons
+    // Get available coupons for the member (filtering out redeemed ones)
     const memberId = customerMembership?.membershipNumber || customer.id;
-    const allCoupons: Coupon[] = [
-      {
-        coupon_id: "I",
-        name: {
-          default: "10% Whole Bill Discount",
-          tc: "全單10%折扣",
-          sc: "全单10%折扣",
-          en: "10% Whole Bill Discount"
-        },
-        offer_list: [
-          {
-            offer_type: 1,
-            discount_percentage: 10, // 10% as whole number per reference image
-            product_code_list: null
-          }
-        ],
-        condition_list: [],
-        is_dine_in_supported: true,
-        is_pick_up_supported: true,
-        is_delivery_supported: true,
-        is_verification_code_supported: false,
-        is_referring_store_defined_discount: false,
-        has_end_time: false,
-        end_time: 0,
-        override_end_time: false
-      }
-    ];
-
-    // Filter out redeemed coupons
-    const couponList = allCoupons.filter(coupon => !isCouponRedeemed(memberId, coupon.coupon_id));
-    console.log(`Member query: Member ${memberId} has ${couponList.length} available coupons (${allCoupons.length} total)`);
+    const couponList = getAvailableCouponsForMember(memberId);
+    console.log(`Member query: Member ${memberId} has ${couponList.length} available coupons`);
 
 
 
