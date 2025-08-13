@@ -1,6 +1,6 @@
 import express from 'express';
 import { handlePointConversionPolicyGet } from './point-conversion-policy';
-import { getMemberPointData, reducePointBalance } from './point-simulation';
+import { getMemberPointData, reducePointBalance, addMemberPoints } from './point-simulation';
 
 const router = express.Router();
 
@@ -34,9 +34,78 @@ function calculatePointConversion(point: number) {
   return Math.floor(point / multiplier);
 }
 
-// Only mount point conversion policy route - NO redeem/rollback endpoints
+// Point conversion policy and rollback endpoints
 // POST /policy/get (mounted at /point-conversion)
 router.post('/policy/get', handlePointConversionPolicyGet);
+
+// POST /rollback - Rollback point redemption
+router.post('/rollback', async (req, res) => {
+  try {
+    // Log URL and request body
+    console.log(`=== POINT CONVERSION ROLLBACK REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`=========================================`);
+
+    const { member_id, reference_id } = req.body;
+
+    // Validate required fields
+    if (!member_id || !reference_id) {
+      const errorResponse = {
+        message_code: 3001 // Validation error
+      };
+      console.log(`Point rollback validation failed: Missing required fields`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Check if member exists in simulation system
+    const memberPointData = getMemberPointData(member_id);
+    if (!memberPointData) {
+      const errorResponse = {
+        message_code: 3002 // Member not found
+      };
+      console.log(`Point rollback failed: Member ${member_id} not found in simulation system`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // For rollback, we need to extract the point amount from the reference_id or use a default
+    // Since reference_id format is PCR{timestamp}{randomChars}, we'll use a default rollback of 500 points
+    // In a real system, you'd store the original transaction details
+    const defaultRollbackPoints = 500;
+
+    // Add points back to member (rollback the redemption)
+    const pointAdded = addMemberPoints(member_id, defaultRollbackPoints);
+    if (!pointAdded) {
+      const errorResponse = {
+        message_code: 3004 // Point addition failed
+      };
+      console.log(`Point rollback failed for member ${member_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    console.log(`Point rollback: Added ${defaultRollbackPoints} points back to member ${member_id} for reference ${reference_id}`);
+
+    const response = {
+      message_code: 0
+    };
+
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    res.status(200).json(response);
+
+  } catch (error) {
+    console.error('Point rollback error:', error);
+    
+    const errorResponse = {
+      message_code: 1 // System error
+    };
+    
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    res.status(500).json(errorResponse);
+  }
+});
 
 // POST /preview - Preview point conversion
 router.post('/preview', async (req, res) => {

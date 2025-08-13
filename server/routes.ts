@@ -52,7 +52,7 @@ import { registerInventoryRoutes } from './api/inventory-routes';
 import posRoutes from './api/pos';
 import crmEat365Routes from './api/crm-eat365';
 import pointConversionOnlyRouter from './api/crm-eat365/point-conversion-only-router';
-import pointRollbackRouter from './api/crm-eat365/point-rollback';
+
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Note: No local uploads directory - system uses Supabase storage exclusively
@@ -115,11 +115,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/transaction', crmEat365Routes);
   app.use('/coupon', crmEat365Routes);
   
-  // Point conversion routes - only policy endpoint, no redeem/rollback
+  // Point conversion routes - policy, redeem and rollback endpoints
   app.use('/point-conversion', pointConversionOnlyRouter);
-  
-  // Point rollback routes
-  app.use('/point', pointRollbackRouter);
 
   // Remove session middleware - using simplified auth instead
 
