@@ -3,6 +3,36 @@ import { handlePointConversionPolicyGet } from './point-conversion-policy';
 
 const router = express.Router();
 
+// Shared validation function for point conversion
+function validatePointConversion(point: number) {
+  const minimum_point_required = 500;
+  const maximum_point_redeemable = 5000;
+  const multiplier = 100;
+
+  // Check minimum
+  if (point < minimum_point_required) {
+    return { isValid: false, error: `${point} is below minimum required ${minimum_point_required}` };
+  }
+
+  // Check maximum
+  if (point > maximum_point_redeemable) {
+    return { isValid: false, error: `${point} exceeds maximum redeemable ${maximum_point_redeemable}` };
+  }
+
+  // Check if point is a valid multiple of the multiplier (100), not minimum_point_required
+  if (point % multiplier !== 0) {
+    return { isValid: false, error: `${point} is not a valid redemption amount. Valid amounts are multiples of ${multiplier}` };
+  }
+
+  return { isValid: true, error: null };
+}
+
+// Shared calculation function
+function calculatePointConversion(point: number) {
+  const multiplier = 100;
+  return Math.floor(point / multiplier);
+}
+
 // Only mount point conversion policy route - NO redeem/rollback endpoints
 // POST /policy/get (mounted at /point-conversion)
 router.post('/policy/get', handlePointConversionPolicyGet);
@@ -18,11 +48,10 @@ router.post('/preview', async (req, res) => {
     
     const { member_id, point = 0, sub_total = 0, service_charge = 0, order_surcharge = 0, discount = 0 } = req.body;
     
-    // Calculate the converted amount based on the multiplier from policy (100 points = 1 unit)
-    // Using the hardcoded multiplier of 100 from the policy endpoint
-    const amount = Math.floor(point / 100);
+    // Calculate the converted amount using shared function
+    const amount = calculatePointConversion(point);
     
-    // Return success response
+    // Return success response (preview doesn't validate, just calculates)
     const response = {
       amount,
       message_code: 0
@@ -68,48 +97,21 @@ router.post('/redeem', async (req, res) => {
       discount = 0 
     } = req.body;
     
-    // Hardcoded policy values (same as policy endpoint)
-    const minimum_point_required = 500;
-    const maximum_point_redeemable = 5000;
-    const multiplier = 100;
-    
-    // Validate point amount
-    if (point < minimum_point_required) {
+    // Validate point amount using shared validation function
+    const validation = validatePointConversion(point);
+    if (!validation.isValid) {
       const errorResponse = {
         amount: 0,
         reference_id: "",
         message_code: 3001
       };
-      console.log(`Point validation failed: ${point} is below minimum required ${minimum_point_required}`);
+      console.log(`Point validation failed: ${validation.error}`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
       return res.status(200).json(errorResponse);
     }
     
-    if (point > maximum_point_redeemable) {
-      const errorResponse = {
-        amount: 0,
-        reference_id: "",
-        message_code: 3001
-      };
-      console.log(`Point validation failed: ${point} exceeds maximum redeemable ${maximum_point_redeemable}`);
-      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
-      return res.status(200).json(errorResponse);
-    }
-    
-    // Check if point is a valid multiple of minimum_point_required
-    if (point % minimum_point_required !== 0) {
-      const errorResponse = {
-        amount: 0,
-        reference_id: "",
-        message_code: 3001
-      };
-      console.log(`Point validation failed: ${point} is not a valid redemption amount. Valid amounts are multiples of ${minimum_point_required} starting from ${minimum_point_required}`);
-      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
-      return res.status(200).json(errorResponse);
-    }
-    
-    // Calculate the converted amount based on the multiplier from policy
-    const amount = Math.floor(point / multiplier);
+    // Calculate the converted amount using shared function
+    const amount = calculatePointConversion(point);
     
     // Generate a unique reference ID for this redemption
     const reference_id = `PCR${Date.now()}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
