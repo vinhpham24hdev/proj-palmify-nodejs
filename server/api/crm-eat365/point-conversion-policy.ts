@@ -1,14 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
-
-// Request body validation schema
-const pointConversionPolicyRequestSchema = z.object({
-  member_id: z.string(),
-  sub_total: z.number(),
-  service_charge: z.number(),
-  order_surcharge: z.number(),
-  discount: z.number()
-});
 
 // Response type definitions
 interface PointConversionPolicy {
@@ -30,24 +20,10 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
     console.log(`Body:`, JSON.stringify(req.body, null, 2));
     console.log(`=======================================`);
 
-    // Validate request body
-    const validationResult = pointConversionPolicyRequestSchema.safeParse(req.body);
-    
-    if (!validationResult.success) {
-      res.status(400).json({
-        policy: {
-          maximum_point_redeemable: 0,
-          minimum_point_required: 0,
-          multiplier: 0
-        },
-        message_code: 1
-      });
-      return;
-    }
+    // Extract request body data directly (no validation)
+    const { member_id, sub_total = 0, service_charge = 0, order_surcharge = 0, discount = 0 } = req.body;
 
-    const { member_id, sub_total, service_charge, order_surcharge, discount } = validationResult.data;
-
-    // Calculate total order amount
+    // Calculate total order amount with default values
     const totalAmount = sub_total + service_charge + order_surcharge - discount;
 
     // Define point conversion policy rules
