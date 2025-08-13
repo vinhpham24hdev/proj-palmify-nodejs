@@ -178,13 +178,18 @@ export function registerUploadsRoutes(app: Application) {
 
       console.log(`Uploading product image: ${fileName}, size: ${file.size} bytes`);
 
-      // Use admin client to bypass RLS policies
-      const uploadClient = supabaseAdmin || supabase;
-      if (!uploadClient) {
-        return res.status(500).json({ message: "Storage not configured" });
+      // Ensure admin client is used to bypass RLS policies
+      if (!supabaseAdmin) {
+        console.error('Supabase admin client not available - falling back to regular client');
+        return res.status(500).json({ 
+          message: "Storage admin client not configured properly",
+          debug: "supabaseAdmin is null"
+        });
       }
 
-      const { data, error } = await uploadClient.storage
+      console.log(`Using Supabase admin client for upload: ${filePath}`);
+      
+      const { data, error } = await supabaseAdmin.storage
         .from('product-images')
         .upload(filePath, file.buffer, {
           contentType: file.mimetype,
@@ -193,7 +198,26 @@ export function registerUploadsRoutes(app: Application) {
 
       if (error) {
         console.error('Supabase upload error:', error);
-        return res.status(500).json({ message: "Failed to upload image", error: error.message });
+        console.error('Error details:', {
+          message: error.message,
+          statusCode: error.statusCode,
+          error: error.error
+        });
+        
+        // Handle RLS policy errors specifically
+        if (error.message && error.message.includes('row-level security policy')) {
+          return res.status(500).json({ 
+            message: "Storage security policy error - check RLS configuration", 
+            error: error.message,
+            debug: "Admin client should bypass RLS policies"
+          });
+        }
+        
+        return res.status(500).json({ 
+          message: "Failed to upload image", 
+          error: error.message,
+          debug: `Using admin client: ${!!supabaseAdmin}`
+        });
       }
 
       const { data: { publicUrl } } = supabase!.storage
