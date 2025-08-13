@@ -51,7 +51,7 @@ import { registerConfigRoutes } from './api/config';
 import { registerInventoryRoutes } from './api/inventory-routes';
 import posRoutes from './api/pos';
 import crmEat365Routes from './api/crm-eat365';
-import pointConversionRouter from './api/crm-eat365/point-conversion-refactored';
+import pointConversionOnlyRouter from './api/crm-eat365/point-conversion-only-router';
 
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -115,8 +115,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/transaction', crmEat365Routes);
   app.use('/coupon', crmEat365Routes);
   
-  // Point conversion routes - policy, preview, redeem and rollback endpoints
-  app.use('/point-conversion', pointConversionRouter);
+  // Point conversion routes - policy, redeem and rollback endpoints
+  app.use('/point-conversion', pointConversionOnlyRouter);
 
   // Remove session middleware - using simplified auth instead
 
