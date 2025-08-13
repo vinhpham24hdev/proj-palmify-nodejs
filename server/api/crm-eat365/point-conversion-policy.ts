@@ -34,14 +34,17 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
     const validationResult = pointConversionPolicyRequestSchema.safeParse(req.body);
     
     if (!validationResult.success) {
-      res.status(400).json({
+      console.log(`Validation failed:`, validationResult.error.issues);
+      const errorResponse = {
         policy: {
           maximum_point_redeemable: 0,
           minimum_point_required: 0,
           multiplier: 0
         },
         message_code: 1
-      });
+      };
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      res.status(400).json(errorResponse);
       return;
     }
 
