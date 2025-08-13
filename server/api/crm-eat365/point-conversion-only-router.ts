@@ -48,10 +48,22 @@ router.post('/preview', async (req, res) => {
     
     const { member_id, point = 0, sub_total = 0, service_charge = 0, order_surcharge = 0, discount = 0 } = req.body;
     
+    // Validate point amount using shared validation function
+    const validation = validatePointConversion(point);
+    if (!validation.isValid) {
+      const errorResponse = {
+        amount: 0,
+        message_code: 3001
+      };
+      console.log(`Point validation failed: ${validation.error}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+    
     // Calculate the converted amount using shared function
     const amount = calculatePointConversion(point);
     
-    // Return success response (preview doesn't validate, just calculates)
+    // Return success response
     const response = {
       amount,
       message_code: 0
