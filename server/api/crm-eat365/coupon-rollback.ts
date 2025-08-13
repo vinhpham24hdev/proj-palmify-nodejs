@@ -1,4 +1,5 @@
 import express from 'express';
+import { rollbackCoupon } from './coupon-simulation';
 
 const router = express.Router();
 
@@ -13,25 +14,12 @@ router.post('/rollback', async (req, res) => {
     
     const { member_id, reference_id } = req.body;
     
-    // Validate required fields
-    if (!member_id || !reference_id) {
-      const response = {
-        message_code: 1 // Error code for missing required fields
-      };
-      res.status(400).json(response);
-      return;
+    // Attempt to rollback the coupon using reference_id as coupon_id
+    if (member_id && reference_id) {
+      rollbackCoupon(member_id, reference_id);
     }
-
-    // Simulate rollback processing
-    // In a real implementation, this would:
-    // 1. Validate the member_id exists
-    // 2. Verify the reference_id is a valid redeemed coupon
-    // 3. Rollback the coupon redemption in the system
-    // 4. Restore the coupon to the member's available coupons
     
-
-    
-    // Return success response
+    // Always return success response (as per API specification)
     const response = {
       message_code: 0
     };
@@ -46,7 +34,7 @@ router.post('/rollback', async (req, res) => {
     
     // Return error response
     const errorResponse = {
-      message_code: 500
+      message_code: 1
     };
     
     // Log error response

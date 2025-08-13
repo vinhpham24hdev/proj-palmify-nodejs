@@ -250,6 +250,20 @@ export function markCouponAsRedeemed(memberId: string, couponId: string): void {
   console.log(`Coupon simulation: Marked coupon ${couponId} as redeemed for member ${memberId}`);
 }
 
+// Helper function to rollback a specific coupon for a member
+export function rollbackCoupon(memberId: string, couponId: string): boolean {
+  const memberRedeemed = redeemedCoupons.get(memberId);
+  if (memberRedeemed && memberRedeemed.has(couponId)) {
+    memberRedeemed.delete(couponId);
+    if (memberRedeemed.size === 0) {
+      redeemedCoupons.delete(memberId);
+    }
+    console.log(`Coupon simulation: Rolled back coupon ${couponId} for member ${memberId}`);
+    return true;
+  }
+  return false;
+}
+
 // Helper function to reset coupon state (for testing)
 export function resetCouponState(memberId?: string): void {
   if (memberId) {
