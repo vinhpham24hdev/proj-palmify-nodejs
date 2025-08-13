@@ -30,28 +30,15 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
     console.log(`Body:`, JSON.stringify(req.body, null, 2));
     console.log(`=======================================`);
 
-    // Validate request body
-    const validationResult = pointConversionPolicyRequestSchema.safeParse(req.body);
-    
-    if (!validationResult.success) {
-      console.log(`Validation failed:`, validationResult.error.issues);
-      const errorResponse = {
-        policy: {
-          maximum_point_redeemable: 0,
-          minimum_point_required: 0,
-          multiplier: 0
-        },
-        message_code: 1
-      };
-      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
-      res.status(400).json(errorResponse);
-      return;
-    }
+    // Extract request body parameters (no validation, always return 200)
+    const { member_id, sub_total = 0, service_charge = 0, order_surcharge = 0, discount = 0 } = req.body;
 
-    const { member_id, sub_total, service_charge, order_surcharge, discount } = validationResult.data;
-
-    // Calculate total order amount
-    const totalAmount = sub_total + service_charge + order_surcharge - discount;
+    // Calculate total order amount (ensure numeric values)
+    const numericSubTotal = Number(sub_total) || 0;
+    const numericServiceCharge = Number(service_charge) || 0;
+    const numericOrderSurcharge = Number(order_surcharge) || 0;
+    const numericDiscount = Number(discount) || 0;
+    const totalAmount = numericSubTotal + numericServiceCharge + numericOrderSurcharge - numericDiscount;
 
     // Define point conversion policy rules
     const policy: PointConversionPolicy = {
@@ -73,6 +60,7 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
   } catch (error) {
     console.error('Point conversion policy error:', error);
     
+    // Always return HTTP 200 even on errors
     const errorResponse = {
       policy: {
         maximum_point_redeemable: 0,
@@ -85,6 +73,6 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
     // Log error response
     console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
     
-    res.status(500).json(errorResponse);
+    res.json(errorResponse);
   }
 }
