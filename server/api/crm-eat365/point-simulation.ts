@@ -14,6 +14,14 @@ interface MemberPointData {
   gender: string;
 }
 
+interface PointTransaction {
+  reference_id: string;
+  member_id: string;
+  points_redeemed: number;
+  timestamp: number;
+  status: 'redeemed' | 'rolled_back';
+}
+
 // Hardcoded member data with point balances
 const memberPointDatabase: Record<string, MemberPointData> = {
   "2025000001": {
@@ -112,7 +120,49 @@ export function addMemberPoints(member_id: string, points_to_add: number): boole
   return true;
 }
 
+// Transaction tracking for rollbacks
+const pointTransactions: Record<string, PointTransaction> = {};
+
+// Record a point redemption transaction
+export function recordPointTransaction(reference_id: string, member_id: string, points_redeemed: number): void {
+  pointTransactions[reference_id] = {
+    reference_id,
+    member_id,
+    points_redeemed,
+    timestamp: Date.now(),
+    status: 'redeemed'
+  };
+  console.log(`Point transaction recorded: ${reference_id} - ${member_id} redeemed ${points_redeemed} points`);
+}
+
+// Get transaction details for rollback
+export function getPointTransaction(reference_id: string): PointTransaction | null {
+  return pointTransactions[reference_id] || null;
+}
+
+// Mark transaction as rolled back
+export function markTransactionRolledBack(reference_id: string): boolean {
+  const transaction = pointTransactions[reference_id];
+  if (!transaction) {
+    return false;
+  }
+  
+  if (transaction.status === 'rolled_back') {
+    console.log(`Transaction ${reference_id} already rolled back`);
+    return false; // Already rolled back
+  }
+  
+  transaction.status = 'rolled_back';
+  console.log(`Transaction ${reference_id} marked as rolled back`);
+  return true;
+}
+
 // Get all members (for debugging)
 export function getAllMemberPointData(): Record<string, MemberPointData> {
   return memberPointDatabase;
+}
+
+// Get all transactions (for debugging)
+export function getAllPointTransactions(): Record<string, PointTransaction> {
+  return pointTransactions;
 }

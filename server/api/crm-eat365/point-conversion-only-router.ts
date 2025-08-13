@@ -1,6 +1,6 @@
 import express from 'express';
 import { handlePointConversionPolicyGet } from './point-conversion-policy';
-import { getMemberPointData, reducePointBalance, addMemberPoints } from './point-simulation';
+import { getMemberPointData, reducePointBalance, addMemberPoints, recordPointTransaction, getPointTransaction, markTransactionRolledBack } from './point-simulation';
 
 const router = express.Router();
 
@@ -70,13 +70,39 @@ router.post('/rollback', async (req, res) => {
       return res.status(200).json(errorResponse);
     }
 
-    // For rollback, we need to extract the point amount from the reference_id or use a default
-    // Since reference_id format is PCR{timestamp}{randomChars}, we'll use a default rollback of 500 points
-    // In a real system, you'd store the original transaction details
-    const defaultRollbackPoints = 500;
+    // Get the original transaction details
+    const transaction = getPointTransaction(reference_id);
+    if (!transaction) {
+      const errorResponse = {
+        message_code: 3005 // Transaction not found
+      };
+      console.log(`Point rollback failed: Transaction ${reference_id} not found`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Verify member_id matches the transaction
+    if (transaction.member_id !== member_id) {
+      const errorResponse = {
+        message_code: 3006 // Member ID mismatch
+      };
+      console.log(`Point rollback failed: Member ID mismatch. Transaction: ${transaction.member_id}, Request: ${member_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Check if transaction is already rolled back
+    if (transaction.status === 'rolled_back') {
+      const errorResponse = {
+        message_code: 3007 // Already rolled back
+      };
+      console.log(`Point rollback failed: Transaction ${reference_id} already rolled back`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
 
     // Add points back to member (rollback the redemption)
-    const pointAdded = addMemberPoints(member_id, defaultRollbackPoints);
+    const pointAdded = addMemberPoints(member_id, transaction.points_redeemed);
     if (!pointAdded) {
       const errorResponse = {
         message_code: 3004 // Point addition failed
@@ -86,7 +112,10 @@ router.post('/rollback', async (req, res) => {
       return res.status(200).json(errorResponse);
     }
 
-    console.log(`Point rollback: Added ${defaultRollbackPoints} points back to member ${member_id} for reference ${reference_id}`);
+    // Mark transaction as rolled back
+    markTransactionRolledBack(reference_id);
+
+    console.log(`Point rollback: Added ${transaction.points_redeemed} points back to member ${member_id} for reference ${reference_id}`);
 
     const response = {
       message_code: 0
@@ -225,6 +254,9 @@ router.post('/redeem', async (req, res) => {
     
     // Generate a unique reference ID for this redemption
     const reference_id = `PCR${Date.now()}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
+    
+    // Record the transaction for potential rollback
+    recordPointTransaction(reference_id, member_id, point);
     
     // Return success response
     const response = {
