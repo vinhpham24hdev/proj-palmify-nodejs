@@ -1,5 +1,5 @@
 import express from 'express';
-import { getMemberPointData, addMemberCredit } from './point-simulation';
+import { getMemberPointData, addMemberCredit, getSimulatedCreditBalance } from './point-simulation';
 
 const router = express.Router();
 
@@ -36,7 +36,7 @@ router.post('/deduct', async (req, res) => {
     // Validate required fields
     if (!member_id || !reference_id || !order_reference_id) {
       const errorResponse = {
-        message_code: 4001 // Validation error
+        message_code: 4000 // Invalid credit deduction
       };
       console.log(`Credit deduction validation failed: Missing required fields`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
@@ -46,7 +46,7 @@ router.post('/deduct', async (req, res) => {
     // Validate amount - should be a positive number
     if (amount === null || amount === undefined || amount <= 0) {
       const errorResponse = {
-        message_code: 4001 // Invalid amount
+        message_code: 4000 // Invalid credit deduction
       };
       console.log(`Credit deduction validation failed: Invalid amount: ${amount}`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
@@ -57,19 +57,23 @@ router.post('/deduct', async (req, res) => {
     const memberData = getMemberPointData(member_id);
     if (!memberData) {
       const errorResponse = {
-        message_code: 4002 // Member not found
+        message_code: 4000 // Invalid credit deduction
       };
       console.log(`Credit deduction failed: Member ${member_id} not found`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
       return res.status(200).json(errorResponse);
     }
 
+    // Get simulated credit balance instead of using memberData.credit directly
+    const creditBalance = getSimulatedCreditBalance(member_id);
+    console.log(`Credit deduction: Member ${member_id} has credit balance: ${creditBalance}`);
+
     // Check if member has sufficient credit
-    if (memberData.credit < amount) {
+    if (creditBalance < amount) {
       const errorResponse = {
-        message_code: 4003 // Insufficient credit
+        message_code: 4000 // Invalid credit deduction
       };
-      console.log(`Credit deduction failed: Member ${member_id} has insufficient credit. Balance: ${memberData.credit}, Required: ${amount}`);
+      console.log(`Credit deduction failed: Member ${member_id} has insufficient credit. Balance: ${creditBalance}, Required: ${amount}`);
       console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
       return res.status(200).json(errorResponse);
     }
