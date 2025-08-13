@@ -1,0 +1,140 @@
+import express from 'express';
+import { getMemberPointData, addMemberCredit } from './point-simulation';
+
+const router = express.Router();
+
+interface CreditTransaction {
+  transaction_id: string;
+  reference_id: string;
+  member_id: string;
+  order_reference_id: string;
+  amount: number;
+  transaction_timestamp: number;
+  transaction_type: 'SALE';
+  status: 'completed' | 'failed';
+}
+
+// In-memory storage for credit transactions
+const creditTransactions: Record<string, CreditTransaction> = {};
+
+// Generate unique transaction ID
+function generateTransactionId(): string {
+  return `CT${Date.now()}${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
+}
+
+// POST /credit/deduct - Deduct credit from member account
+router.post('/credit/deduct', async (req, res) => {
+  try {
+    // Log URL and request body
+    console.log(`=== CREDIT DEDUCTION REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`=================================`);
+
+    const { member_id, reference_id, order_reference_id, amount } = req.body;
+
+    // Validate required fields
+    if (!member_id || !reference_id || !order_reference_id) {
+      const errorResponse = {
+        message_code: 4001 // Validation error
+      };
+      console.log(`Credit deduction validation failed: Missing required fields`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Validate amount - should be a positive number
+    if (amount === null || amount === undefined || amount <= 0) {
+      const errorResponse = {
+        message_code: 4001 // Invalid amount
+      };
+      console.log(`Credit deduction validation failed: Invalid amount: ${amount}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Check if member exists
+    const memberData = getMemberPointData(member_id);
+    if (!memberData) {
+      const errorResponse = {
+        message_code: 4002 // Member not found
+      };
+      console.log(`Credit deduction failed: Member ${member_id} not found`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Check if member has sufficient credit
+    if (memberData.credit < amount) {
+      const errorResponse = {
+        message_code: 4003 // Insufficient credit
+      };
+      console.log(`Credit deduction failed: Member ${member_id} has insufficient credit. Balance: ${memberData.credit}, Required: ${amount}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Generate transaction ID and timestamp
+    const transaction_id = generateTransactionId();
+    const transaction_timestamp = Date.now();
+
+    // Deduct credit from member account
+    const creditDeducted = addMemberCredit(member_id, -amount); // Negative amount to deduct
+    if (!creditDeducted) {
+      const errorResponse = {
+        message_code: 4004 // Credit deduction failed
+      };
+      console.log(`Credit deduction failed for member ${member_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Store transaction record
+    const transaction: CreditTransaction = {
+      transaction_id,
+      reference_id,
+      member_id,
+      order_reference_id,
+      amount,
+      transaction_timestamp,
+      transaction_type: 'SALE',
+      status: 'completed'
+    };
+
+    creditTransactions[transaction_id] = transaction;
+
+    // Success response
+    const response = {
+      transaction: {
+        transaction_id,
+        transaction_timestamp,
+        reference_id,
+        amount,
+        transaction_type: 'SALE'
+      },
+      message_code: 0
+    };
+
+    console.log(`Credit deduction success: Member ${member_id} deducted ${amount} credit for order ${order_reference_id}`);
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
+    res.status(200).json(response);
+
+  } catch (error) {
+    console.error('Credit deduction error:', error);
+    
+    const errorResponse = {
+      message_code: 1 // System error
+    };
+    
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    res.status(500).json(errorResponse);
+  }
+});
+
+// Export transaction storage for debugging
+export function getAllCreditTransactions(): Record<string, CreditTransaction> {
+  return creditTransactions;
+}
+
+export default router;

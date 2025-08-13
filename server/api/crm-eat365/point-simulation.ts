@@ -43,7 +43,7 @@ const memberPointDatabase: Record<string, MemberPointData> = {
     last_name: "Doe",
     accumulated_points: 5000,
     point_balance: 5000,
-    credit: 0,
+    credit: 50, // Add some credit for testing
     remarks: "",
     date_of_birth: "",
     gender: "M"
@@ -165,4 +165,26 @@ export function getAllMemberPointData(): Record<string, MemberPointData> {
 // Get all transactions (for debugging)
 export function getAllPointTransactions(): Record<string, PointTransaction> {
   return pointTransactions;
+}
+
+// Add or deduct credit from member account
+export function addMemberCredit(member_id: string, credit_amount: number): boolean {
+  const member = memberPointDatabase[member_id];
+  if (!member) {
+    console.log(`Point simulation: Member ${member_id} not found for credit operation`);
+    return false;
+  }
+
+  // Prevent negative credit balances
+  if (member.credit + credit_amount < 0) {
+    console.log(`Point simulation: Cannot deduct credit. Member ${member_id} would have negative balance: ${member.credit + credit_amount}`);
+    return false;
+  }
+
+  member.credit += credit_amount;
+  
+  const operation = credit_amount >= 0 ? 'added' : 'deducted';
+  const amount = Math.abs(credit_amount);
+  console.log(`Point simulation: ${operation} ${amount} credit for member ${member_id}, new balance: ${member.credit}`);
+  return true;
 }
