@@ -10,7 +10,7 @@ interface CreditTransaction {
   order_reference_id: string;
   amount: number;
   transaction_timestamp: number;
-  transaction_type: 'SALE';
+  transaction_type: 'SALE' | 'REFUND'; // Support both transaction types
   status: 'completed' | 'failed';
 }
 
@@ -202,7 +202,7 @@ router.post('/refund', async (req, res) => {
       return res.status(200).json(errorResponse);
     }
 
-    // Store transaction record
+    // Store transaction record (store as REFUND for consistency)
     const transaction: CreditTransaction = {
       transaction_id,
       reference_id,
@@ -210,7 +210,7 @@ router.post('/refund', async (req, res) => {
       order_reference_id,
       amount,
       transaction_timestamp,
-      transaction_type: 'SALE', // Note: keeping as SALE for consistency with interface
+      transaction_type: 'REFUND', // Store as REFUND for transaction query consistency
       status: 'completed'
     };
 
@@ -235,6 +235,74 @@ router.post('/refund', async (req, res) => {
 
   } catch (error) {
     console.error('Credit refund error:', error);
+    
+    const errorResponse = {
+      message_code: 1 // System error
+    };
+    
+    console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+    res.status(500).json(errorResponse);
+  }
+});
+
+// POST /transaction/query - Query credit transaction by member_id and reference_id
+router.post('/transaction/query', async (req, res) => {
+  try {
+    // Log URL and request body
+    console.log(`=== CREDIT TRANSACTION QUERY REQUEST ===`);
+    console.log(`URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+    console.log(`Body:`, JSON.stringify(req.body, null, 2));
+    console.log(`========================================`);
+
+    const { member_id, reference_id } = req.body;
+
+    // Validate required fields
+    if (!member_id || !reference_id) {
+      const errorResponse = {
+        message_code: 4000 // Invalid transaction query
+      };
+      console.log(`Credit transaction query validation failed: Missing required fields`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Find transaction by reference_id and member_id
+    let foundTransaction: CreditTransaction | null = null;
+    for (const transaction of Object.values(creditTransactions)) {
+      if (transaction.reference_id === reference_id && transaction.member_id === member_id) {
+        foundTransaction = transaction;
+        break;
+      }
+    }
+
+    if (!foundTransaction) {
+      const errorResponse = {
+        message_code: 4000 // Transaction not found
+      };
+      console.log(`Credit transaction not found for member ${member_id} and reference ${reference_id}`);
+      console.log(`Response:`, JSON.stringify(errorResponse, null, 2));
+      return res.status(200).json(errorResponse);
+    }
+
+    // Success response
+    const response = {
+      transaction: {
+        transaction_id: foundTransaction.transaction_id,
+        transaction_timestamp: foundTransaction.transaction_timestamp,
+        reference_id: foundTransaction.reference_id,
+        amount: foundTransaction.amount,
+        transaction_type: foundTransaction.transaction_type
+      },
+      message_code: 0
+    };
+
+    console.log(`Credit transaction query success: Found transaction for member ${member_id} and reference ${reference_id}`);
+    console.log(`Response:`, JSON.stringify(response, null, 2));
+    
+    res.status(200).json(response);
+
+  } catch (error) {
+    console.error('Credit transaction query error:', error);
     
     const errorResponse = {
       message_code: 1 // System error
