@@ -1,5 +1,5 @@
 import express from 'express';
-import { markCouponAsRedeemed } from './coupon-simulation';
+import { markCouponAsRedeemed, isCouponRedeemed } from './coupon-simulation';
 
 const router = express.Router();
 
@@ -16,6 +16,21 @@ router.post('/redeem', async (req, res) => {
     
     // Use coupon_id as the reference_id
     const referenceId = coupon_id || "";
+    
+    // Check if coupon is already redeemed
+    if (member_id && coupon_id && isCouponRedeemed(member_id, coupon_id)) {
+      // Return 200 status but with message_code 2001 for already redeemed coupon
+      const response = {
+        reference_id: referenceId,
+        message_code: 2001,
+        error_message: "Coupon is redeemed"
+      };
+      
+      // Log response
+      console.log(`Response:`, JSON.stringify(response, null, 2));
+      
+      return res.json(response);
+    }
     
     // Mark coupon as redeemed in simulation
     if (member_id && coupon_id) {
