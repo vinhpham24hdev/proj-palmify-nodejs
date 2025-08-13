@@ -20,17 +20,11 @@ export async function handlePointConversionPolicyGet(req: Request, res: Response
     console.log(`Body:`, JSON.stringify(req.body, null, 2));
     console.log(`=======================================`);
 
-    // Extract request body data directly (no validation)
-    const { member_id, sub_total = 0, service_charge = 0, order_surcharge = 0, discount = 0 } = req.body;
-
-    // Calculate total order amount with default values
-    const totalAmount = sub_total + service_charge + order_surcharge - discount;
-
-    // Define point conversion policy rules
+    // Hardcoded response as requested
     const policy: PointConversionPolicy = {
-      maximum_point_redeemable: Math.floor(totalAmount * 0.5), // Can redeem up to 50% of order value in points
-      minimum_point_required: 100, // Minimum 100 points required to redeem
-      multiplier: 1 // 1 point = 1 unit of currency
+      maximum_point_redeemable: 5000,
+      minimum_point_required: 500,
+      multiplier: 100
     };
 
     const response: PointConversionPolicyResponse = {
