@@ -222,6 +222,7 @@ export interface RegisterRequestBody {
   lastName: string;
   email: string;
   password: string;
+  phone?: string;
   ageGroup?: string;
   languagePreference?: string;
   birthMonth?: number;

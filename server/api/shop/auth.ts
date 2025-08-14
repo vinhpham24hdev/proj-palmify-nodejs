@@ -259,6 +259,7 @@ export function registerAuthRoutes(app: Express): void {
         lastName,
         email,
         password,
+        phone,
         ageGroup,
         languagePreference,
         birthMonth,
@@ -273,7 +274,7 @@ export function registerAuthRoutes(app: Express): void {
         mobileAppPush
       } = req.body;
 
-      console.log("Extracted fields:", { firstName, lastName, email, ageGroup, termsAccepted });
+      console.log("Extracted fields:", { firstName, lastName, email, phone, ageGroup, termsAccepted });
 
       // Validate required fields
       if (!firstName || !lastName || !email || !password) {
@@ -396,6 +397,7 @@ export function registerAuthRoutes(app: Express): void {
         name: `${firstName.trim()} ${lastName.trim()}`,
         email: email.toLowerCase().trim(),
         password: hashedPassword,
+        phone: phone ? phone.trim() : null,
         ageGroup: ageGroup || null,
         languagePreference: languagePreference || "en",
         birthMonth: birthMonth || null,
