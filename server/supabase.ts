@@ -16,14 +16,13 @@ console.log("SUPABASE_URL exists:", !!supabaseUrl);
 console.log("SUPABASE_SERVICE_ROLE_KEY exists:", !!supabaseServiceKey);
 console.log("Environment:", process.env.NODE_ENV || 'development');
 
-// Create admin client with better error handling and token refresh
+// Create fresh admin client on-demand for long-running deployments
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-let supabaseAdminClient: SupabaseClient | null = null;
-
-function createSupabaseAdminClient(): SupabaseClient | null {
+function createFreshAdminClient(): SupabaseClient | null {
   try {
     if (supabaseUrl && supabaseServiceKey) {
+      console.log("Creating fresh Supabase admin client");
       return createClient(supabaseUrl, supabaseServiceKey, {
         auth: {
           autoRefreshToken: false, // Service role keys don't need refresh
@@ -48,23 +47,24 @@ function createSupabaseAdminClient(): SupabaseClient | null {
   }
 }
 
-// Initialize admin client
-supabaseAdminClient = createSupabaseAdminClient();
-
-if (supabaseAdminClient) {
-  console.log("Supabase Admin Client created successfully");
-}
-
-// Function to get admin client (recreates if needed for long-running deployments)
+// Function to get fresh admin client (creates new instance each time)
 export function getSupabaseAdmin(): SupabaseClient | null {
-  if (!supabaseAdminClient && supabaseUrl && supabaseServiceKey) {
-    console.log("Recreating Supabase admin client for long-running deployment");
-    supabaseAdminClient = createSupabaseAdminClient();
+  if (!supabaseUrl || !supabaseServiceKey) {
+    console.error("Cannot create admin client - missing credentials");
+    return null;
   }
-  return supabaseAdminClient;
+  
+  // Always create a fresh client to avoid token expiration issues
+  return createFreshAdminClient();
 }
 
-export const supabaseAdmin = supabaseAdminClient;
+// Create initial admin client for verification (legacy compatibility)
+const initialAdminClient = createFreshAdminClient();
+if (initialAdminClient) {
+  console.log("Supabase Admin Client configuration verified");
+}
+
+export const supabaseAdmin = initialAdminClient;
 
 // Storage bucket names
 export const STORAGE_BUCKETS = {
@@ -86,8 +86,8 @@ export async function uploadFile(
   file: any,
   folder?: string
 ): Promise<string> {
-  // Use admin client for uploads to bypass RLS policies
-  const uploadClient = supabaseAdmin || supabase;
+  // Use fresh admin client for uploads to bypass RLS policies
+  const uploadClient = getSupabaseAdmin() || supabase;
   
   if (!uploadClient) {
     throw new Error('Supabase Storage is not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.');

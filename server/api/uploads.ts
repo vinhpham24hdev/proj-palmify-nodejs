@@ -19,14 +19,14 @@ const upload = multer({
   },
 });
 
-// Helper function to ensure admin client availability
+// Helper function to ensure fresh admin client availability
 function ensureAdminClient(uploadType: string) {
   const adminClient = getSupabaseAdmin();
   if (!adminClient) {
     console.error(`Supabase admin client not available for ${uploadType}`);
     throw new Error("Storage admin client not configured properly");
   }
-  console.log(`Using Supabase admin client for ${uploadType} upload`);
+  console.log(`Using fresh Supabase admin client for ${uploadType} upload`);
   return adminClient;
 }
 
