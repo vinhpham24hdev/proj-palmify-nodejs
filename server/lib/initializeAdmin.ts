@@ -1,7 +1,7 @@
 import { db } from "../db";
 import { profiles } from "@shared/schema";
 import { eq } from "drizzle-orm";
-import { supabaseAdmin } from '../supabase';
+import { getSupabaseAdmin } from "./supabase";
 
 /**
  * Initialize default admin account on application startup
@@ -35,14 +35,14 @@ export async function initializeDefaultAdmin(): Promise<void> {
     };
     
     // Validate Supabase Admin client
-    if (!supabaseAdmin) {
+    if (!getSupabaseAdmin()) {
       throw new Error('Supabase Admin client not configured - cannot create default admin');
     }
     
     console.log(`👤 Creating default admin account: ${defaultAdmin.email}`);
     
     // Create user in Supabase Auth
-    const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+    const { data: authUser, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
       email: defaultAdmin.email,
       password: defaultAdmin.password,
       email_confirm: true,

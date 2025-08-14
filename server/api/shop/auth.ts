@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { shopStorage } from '../../storage/shop';
 import { customersStorage } from '../../storage/customers';
-import { supabaseAdmin } from '../../supabase';
+import { getSupabaseAdmin } from '../../supabase';
 import { 
   customerAuth,
   AuthenticatedRequest 
@@ -64,7 +64,7 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       // Authenticate with Supabase Auth
-      const { data: authData, error: authError } = await supabaseAdmin!.auth.signInWithPassword({
+      const { data: authData, error: authError } = await getSupabaseAdmin()!.auth.signInWithPassword({
         email: email.toLowerCase().trim(),
         password
       });
@@ -138,7 +138,7 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       // Use Supabase Admin to refresh the token
-      const { data: authData, error: authError } = await supabaseAdmin!.auth.refreshSession({
+      const { data: authData, error: authError } = await getSupabaseAdmin()!.auth.refreshSession({
         refresh_token: tokenToRefresh
       });
 
@@ -306,10 +306,11 @@ export function registerAuthRoutes(app: Express): void {
       console.log("Environment check - SUPABASE_URL:", !!process.env.SUPABASE_URL);
       console.log("Environment check - SUPABASE_SERVICE_ROLE_KEY:", !!process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-      const { supabaseAdmin } = await import('../../supabase');
-      console.log("Imported supabaseAdmin:", !!supabaseAdmin);
+      const { getSupabaseAdmin } = await import('../../supabase');
+      const adminClient = getSupabaseAdmin();
+      console.log("Fresh admin client available:", !!adminClient);
 
-      if (!supabaseAdmin) {
+      if (!adminClient) {
         console.error("CRITICAL: Supabase admin client is not available");
         console.error("This usually means environment variables are not properly configured in production");
         console.error("Required variables: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY");
@@ -324,7 +325,7 @@ export function registerAuthRoutes(app: Express): void {
       }
 
       // Check if user already exists in Supabase Auth
-      const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+      const { data: existingUsers, error: listError } = await adminClient.auth.admin.listUsers();
       if (listError) {
         console.error("Error checking existing users:", listError);
       } else {
@@ -337,7 +338,7 @@ export function registerAuthRoutes(app: Express): void {
         }
       }
 
-      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      const { data: authData, error: authError } = await adminClient.auth.admin.createUser({
         email: email.toLowerCase().trim(),
         password: password,
         email_confirm: true, // Auto-confirm email for mobile app registration
@@ -420,7 +421,7 @@ export function registerAuthRoutes(app: Express): void {
 
         // Create customer profile in Supabase profiles table
         console.log("Creating Supabase profile...");
-        const { error: profileError } = await supabaseAdmin
+        const { error: profileError } = await adminClient
           .from('profiles')
           .insert({
             id: authData.user.id,
@@ -556,7 +557,7 @@ export function registerAuthRoutes(app: Express): void {
         }
 
         // Sign in the user immediately after registration
-        const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+        const { data: signInData, error: signInError } = await adminClient.auth.signInWithPassword({
           email: email.toLowerCase().trim(),
           password: password
         });
@@ -659,7 +660,7 @@ export function registerAuthRoutes(app: Express): void {
         console.error("Database creation failed, cleaning up auth user:", dbError);
         if (authData?.user?.id) {
           try {
-            await supabaseAdmin.auth.admin.deleteUser(authData.user.id);
+            await adminClient.auth.admin.deleteUser(authData.user.id);
             console.log("Auth user cleanup completed");
           } catch (cleanupError) {
             console.error("Auth user cleanup failed:", cleanupError);

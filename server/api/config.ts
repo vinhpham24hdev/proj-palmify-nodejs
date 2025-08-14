@@ -22,7 +22,7 @@ export function registerConfigRoutes(app: Express): void {
 
   // Health check endpoint for production debugging
   app.get("/api/health", async (req: Request, res: Response<GetHealthResponse>) => {
-    const { supabaseAdmin } = await import('../supabase');
+    const { getSupabaseAdmin } = await import('../supabase');
     
     res.json({
       status: 'healthy',
@@ -33,7 +33,7 @@ export function registerConfigRoutes(app: Express): void {
       },
       supabase: {
         configured: !!process.env.SUPABASE_URL && !!process.env.SUPABASE_ANON_KEY,
-        adminClient: !!supabaseAdmin
+        adminClient: !!getSupabaseAdmin()
       },
       services: {
         authentication: !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY,

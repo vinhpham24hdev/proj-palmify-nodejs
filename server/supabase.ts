@@ -58,13 +58,12 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   return createFreshAdminClient();
 }
 
-// Create initial admin client for verification (legacy compatibility)
-const initialAdminClient = createFreshAdminClient();
-if (initialAdminClient) {
+// Verify admin client configuration on startup
+const verificationClient = createFreshAdminClient();
+if (verificationClient) {
   console.log("Supabase Admin Client configuration verified");
+  // Don't store the client - we'll create fresh ones as needed
 }
-
-export const supabaseAdmin = initialAdminClient;
 
 // Storage bucket names
 export const STORAGE_BUCKETS = {
@@ -130,8 +129,8 @@ export function getPublicUrl(bucket: StorageBucket, path: string): string {
  * Delete file from Supabase Storage
  */
 export async function deleteFile(bucket: StorageBucket, path: string): Promise<void> {
-  // Use admin client for deletion to bypass RLS policies
-  const deleteClient = supabaseAdmin || supabase;
+  // Use fresh admin client for deletion to bypass RLS policies
+  const deleteClient = getSupabaseAdmin() || supabase;
   
   if (!deleteClient) {
     throw new Error('Supabase Storage is not configured');
@@ -162,7 +161,7 @@ export function extractFilePathFromUrl(url: string, bucket: StorageBucket): stri
  * Initialize storage buckets and policies (run once during setup)
  */
 export async function initializeStorageBuckets(): Promise<void> {
-  const adminClient = supabaseAdmin || supabase;
+  const adminClient = getSupabaseAdmin() || supabase;
   
   if (!adminClient) {
     console.log('Supabase Storage not configured - skipping bucket initialization');

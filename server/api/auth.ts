@@ -3,7 +3,7 @@ import { ZodError, z } from 'zod';
 import { db } from "../db";
 import { profiles } from "../../shared/schema";
 import { eq, inArray, and, or, ilike, sql } from "drizzle-orm";
-import { supabaseAdmin } from '../supabase';
+import { getSupabaseAdmin } from '../supabase';
 import { requireAuth, adminAuth, AuthenticatedRequest } from '../middleware/auth';
 import {
   // Auth Session Endpoints
@@ -89,10 +89,10 @@ export function registerAuthRoutes(app: Express) {
       if (authHeader?.startsWith('Bearer ')) {
         const token = authHeader.substring(7);
         
-        if (supabaseAdmin) {
+        if (getSupabaseAdmin()) {
           try {
             // Get user info from token
-            const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+            const { data: { user }, error } = await getSupabaseAdmin().auth.getUser(token);
             
             if (user && !error) {
               logoutResults.userId = user.id;
@@ -283,7 +283,7 @@ export function registerAuthRoutes(app: Express) {
       }
 
       // Also check if user exists in Supabase Auth
-      if (supabaseAdmin) {
+      if (getSupabaseAdmin()) {
         try {
           // Note: getUserByEmail doesn't exist in newer Supabase versions, so we'll skip this check
           // and rely on the createUser call to fail if user already exists
@@ -296,13 +296,13 @@ export function registerAuthRoutes(app: Express) {
       // Use the password provided by the admin
 
       // Check if Supabase Admin is available
-      if (!supabaseAdmin) {
+      if (!getSupabaseAdmin()) {
         return res.status(500).json({ message: "Authentication service not configured" });
       }
 
       // Create user through Supabase Auth Admin API
       console.log('Creating Supabase user for email:', email);
-      const { data: authUser, error: authError } = await supabaseAdmin.auth.admin.createUser({
+      const { data: authUser, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
         email,
         password,
         email_confirm: true,
@@ -340,9 +340,9 @@ export function registerAuthRoutes(app: Express) {
         console.error('Database error during profile creation:', dbError);
         
         // Clean up the Supabase user since profile creation failed
-        if (supabaseAdmin) {
+        if (getSupabaseAdmin()) {
           try {
-            await supabaseAdmin.auth.admin.deleteUser(authUser.user.id);
+            await getSupabaseAdmin().auth.admin.deleteUser(authUser.user.id);
             console.log('Cleaned up Supabase user after profile creation failed');
           } catch (cleanupError) {
             console.error('Failed to cleanup Supabase user:', cleanupError);
@@ -379,8 +379,8 @@ export function registerAuthRoutes(app: Express) {
       
       // Handle password update if provided
       if (userData.password && userData.password.trim()) {
-        if (supabaseAdmin) {
-          const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(id, {
+        if (getSupabaseAdmin()) {
+          const { error: authError } = await getSupabaseAdmin().auth.admin.updateUserById(id, {
             password: userData.password
           });
           if (authError) {
@@ -425,8 +425,8 @@ export function registerAuthRoutes(app: Express) {
       }
       
       // First delete from Supabase Auth using admin client
-      if (supabaseAdmin) {
-        const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id);
+      if (getSupabaseAdmin()) {
+        const { error: authError } = await getSupabaseAdmin().auth.admin.deleteUser(id);
         if (authError) {
           console.error("Error deleting from Supabase Auth:", authError);
           // Continue with profile deletion even if auth deletion fails

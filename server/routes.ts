@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { ZodError } from "zod";
-import { initializeStorageBuckets, supabaseAdmin } from "./supabase";
+import { initializeStorageBuckets, getSupabaseAdmin } from "./supabase";
 
 
 
@@ -246,12 +246,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Storage images API endpoint for image selector
   app.get('/api/storage/images', adminAuth, async (req: Request, res: Response) => {
     try {
-      if (!supabaseAdmin) {
+      if (!getSupabaseAdmin()) {
         return res.status(503).json({ error: 'Storage service not available' });
       }
 
       // List files from product-images bucket
-      const { data: files, error } = await supabaseAdmin.storage
+      const { data: files, error } = await getSupabaseAdmin().storage
         .from('product-images')
         .list('products', {
           limit: 100,
@@ -265,7 +265,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Convert file list to expected format
       const storageFiles = files?.map(file => {
-        const { data: { publicUrl } } = supabaseAdmin!.storage
+        const { data: { publicUrl } } = getSupabaseAdmin()!.storage
           .from('product-images')
           .getPublicUrl(`products/${file.name}`);
           

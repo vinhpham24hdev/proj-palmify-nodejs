@@ -7,7 +7,7 @@ import {
   rewardPointsSettings,
   referralSettings
 } from "@shared/schema";
-import { supabaseAdmin } from '../supabase';
+import { getSupabaseAdmin } from "./supabase";
 import { eq } from "drizzle-orm";
 
 /**

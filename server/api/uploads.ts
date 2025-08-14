@@ -1,6 +1,6 @@
 import { Request, Response, Application } from "express";
 import multer from "multer";
-import { supabase, supabaseAdmin, getSupabaseAdmin } from "../supabase";
+import { supabase, getSupabaseAdmin } from "../supabase";
 import { requireAuth } from "../middleware/auth";
 
 // Configure multer for memory storage
@@ -100,7 +100,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -152,7 +152,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -204,7 +204,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -256,7 +256,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -308,7 +308,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -360,7 +360,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -412,7 +412,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -464,7 +464,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
@@ -531,7 +531,7 @@ export function registerUploadsRoutes(app: Application) {
       if (error instanceof Error && error.message.includes('not configured')) {
         return res.status(500).json({ 
           message: "Storage admin client not configured properly",
-          debug: "supabaseAdmin is null"
+          debug: "getSupabaseAdmin() is null"
         });
       }
       res.status(500).json({ message: "Upload failed", error: error instanceof Error ? error.message : 'Unknown error' });
